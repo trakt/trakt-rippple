@@ -494,6 +494,9 @@ final class ImagesManager {
 
     fileprivate func cachedShowPoster(with identifiers: Identifiers, for size: CGSize) -> URL? {
         guard let tmdb = identifiers.tmdb else { return nil }
+        if let livingPosterPath = LivingPosterManager.shared.posterPath(for: .show, tmdbId: tmdb) {
+            return imageURL(with: livingPosterPath, with: size, for: .poster)
+        }
         if let imagePath = showCache.object(forKey: String(tmdb) as NSString) {
             return imageURL(with: imagePath as String, with: size, for: .poster)
         } else {
@@ -503,6 +506,9 @@ final class ImagesManager {
 
     fileprivate func cachedMoviePoster(with identifiers: Identifiers, for size: CGSize) -> URL? {
         guard let tmdb = identifiers.tmdb else { return nil }
+        if let livingPosterPath = LivingPosterManager.shared.posterPath(for: .movie, tmdbId: tmdb) {
+            return imageURL(with: livingPosterPath, with: size, for: .poster)
+        }
         if let imagePath = movieCache.object(forKey: String(tmdb) as NSString) {
             return imageURL(with: imagePath as String, with: size, for: .poster)
         } else {
@@ -881,6 +887,7 @@ final class PosterImageView: UIImageView {
 
     var completion: ((Bool) -> Void)?
     var overrideBackgroundColor: UIColor?
+    private var reloadCount = 0
 
     var movie: Movie? {
         didSet {
@@ -912,6 +919,16 @@ final class PosterImageView: UIImageView {
                 show = nil
                 loadSeasonPoster()
             }
+        }
+    }
+
+    /// Loads the poster again, for when the title got another one. Loads still running no longer apply.
+    func reload() {
+        reloadCount += 1
+        if movie != nil {
+            loadMoviePoster()
+        } else if show != nil {
+            loadShowPoster()
         }
     }
 
@@ -1008,9 +1025,10 @@ final class PosterImageView: UIImageView {
 
         image = nil
 
+        let reloadCount = reloadCount
         let isCurrent: () -> Bool = { [weak self] in
             guard let self = self else { return false }
-            return movie == self.movie
+            return movie == self.movie && reloadCount == self.reloadCount
         }
 
         guard let tmdbId = movie.identifiers.tmdb else {
@@ -1020,10 +1038,7 @@ final class PosterImageView: UIImageView {
 
         if let imageURL = ImagesManager.shared.cachedMoviePoster(with: movie.identifiers,
                                                                  for: size) {
-            setPosterImage(with: imageURL) { [weak self] in
-                guard let self = self else { return false }
-                return movie == self.movie
-            }
+            setPosterImage(with: imageURL, ifCurrent: isCurrent)
             return
         }
 
@@ -1052,12 +1067,8 @@ final class PosterImageView: UIImageView {
                     ImagesManager.shared.storeMoviePoster(with: imagePath, for: movie.identifiers)
 
                     DispatchQueue.main.async { [weak self] in
-                        guard let self = self else { return }
-                        if movie != self.movie { return }
-                        self.setPosterImage(with: imageURL) { [weak self] in
-                            guard let self = self else { return false }
-                            return movie == self.movie
-                        }
+                        guard let self = self, isCurrent() else { return }
+                        self.setPosterImage(with: imageURL, ifCurrent: isCurrent)
                     }
 
                 } catch {
@@ -1078,9 +1089,10 @@ final class PosterImageView: UIImageView {
 
         image = nil
 
+        let reloadCount = reloadCount
         let isCurrent: () -> Bool = { [weak self] in
             guard let self = self else { return false }
-            return show == self.show
+            return show == self.show && reloadCount == self.reloadCount
         }
 
         guard let tmdbId = show.identifiers.tmdb else {
@@ -1090,10 +1102,7 @@ final class PosterImageView: UIImageView {
 
         if let imageURL = ImagesManager.shared.cachedShowPoster(with: show.identifiers,
                                                                 for: size) {
-            setPosterImage(with: imageURL) { [weak self] in
-                guard let self = self else { return false }
-                return show == self.show
-            }
+            setPosterImage(with: imageURL, ifCurrent: isCurrent)
             return
         }
 
@@ -1122,12 +1131,8 @@ final class PosterImageView: UIImageView {
                     ImagesManager.shared.storeShowPoster(with: imagePath, for: show.identifiers)
 
                     DispatchQueue.main.async { [weak self] in
-                        guard let self = self else { return }
-                        if show != self.show { return }
-                        self.setPosterImage(with: imageURL) { [weak self] in
-                            guard let self = self else { return false }
-                            return show == self.show
-                        }
+                        guard let self = self, isCurrent() else { return }
+                        self.setPosterImage(with: imageURL, ifCurrent: isCurrent)
                     }
 
                 } catch {

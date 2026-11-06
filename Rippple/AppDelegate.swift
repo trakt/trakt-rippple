@@ -290,6 +290,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         UserManager.shared.startManaging()
 
+        LivingPosterManager.shared.setup()
         ImagesManager.shared.setup()
 
         NetworkActivityIndicatorManager.shared.isEnabled = true

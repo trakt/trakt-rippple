@@ -1345,6 +1345,25 @@ extension MediaViewController: UITableViewDragDelegate {
         }
     }
 
+    override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        posterView(in: cell)?.isDisplayed = true
+    }
+
+    override func tableView(_ tableView: UITableView, didEndDisplaying cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        posterView(in: cell)?.isDisplayed = false
+    }
+
+    private func posterView(in cell: UITableViewCell) -> MediaPosterView? {
+        switch cell {
+        case let cell as MediaPosterTableViewCell:
+            return cell.posterView
+        case let cell as MediaHeroTableViewCell:
+            return cell.posterView
+        default:
+            return nil
+        }
+    }
+
     private func posterView(at indexPath: IndexPath) -> MediaPosterView? {
         switch tableView.cellForRow(at: indexPath) {
         case let cell as MediaPosterTableViewCell:

@@ -16,6 +16,7 @@ final class AppearanceViewController: UITableViewController {
 
     @IBOutlet var tintColorButton: UIButton!
     @IBOutlet var tintedAppearanceSwitch: UISwitch!
+    @IBOutlet var animatedPostersSwitch: UISwitch!
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -27,6 +28,7 @@ final class AppearanceViewController: UITableViewController {
         tintColorButton.setTitleColor(UIColor(asset: .globalTint), for: .highlighted)
 
         tintedAppearanceSwitch.isOn = UIApplication.shared.isTintedAppearanceEnabled
+        animatedPostersSwitch.isOn = LivingPosterManager.shared.isEnabled
 
         updateButton()
 
@@ -36,6 +38,10 @@ final class AppearanceViewController: UITableViewController {
 
     @IBAction private func tintedAppearanceValueChanged(_ sender: UISwitch) {
         UIApplication.shared.setTintedAppearance(enabled: sender.isOn)
+    }
+
+    @IBAction private func animatedPostersValueChanged(_ sender: UISwitch) {
+        LivingPosterManager.shared.isEnabled = sender.isOn
     }
 
     @objc
@@ -82,21 +88,12 @@ final class AppearanceViewController: UITableViewController {
             return "Apply the app tint color to backgrounds and cards."
         }
 
-        #if targetEnvironment(macCatalyst)
-        if section == 1 {
-            switch UIApplication.shared.currentUserInterfaceStyle {
-            case .unspecified:
-                return "Always two there are, no more, no less."
-            case .light:
-                return "In a dark place we find ourselves, and a little more knowledge LIGHTS our way."
-            case .dark:
-                return "Once you start down the DARK path, forever will it dominate your destiny."
-            @unknown default:
-                return "Always two there are, no more, no less."
-            }
-        } else {
-            return nil
+        if section == 2 {
+            return "Some posters come alive with depth and subtle motion. Drag one to tilt it."
         }
+
+        #if targetEnvironment(macCatalyst)
+        return nil
         #else
         if section == 1 {
             switch UIApplication.shared.currentUserInterfaceStyle {
@@ -116,6 +113,12 @@ final class AppearanceViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        #if targetEnvironment(macCatalyst)
+        if section == 1 {
+            return nil
+        }
+        #endif
+
         if section == 1 {
             return "Your Side Choose <(-_-)>"
         } else if section == 0 {
@@ -125,19 +128,13 @@ final class AppearanceViewController: UITableViewController {
         }
     }
 
-    override func numberOfSections(in tableView: UITableView) -> Int {
-        #if targetEnvironment(macCatalyst)
-        return 1
-        #else
-        return 2
-        #endif
-    }
-
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         if section == 0 {
             return 2
         } else if section == 1 {
             return 3
+        } else if section == 2 {
+            return 1
         } else {
             return 0
         }
@@ -192,21 +189,28 @@ final class AppearanceViewController: UITableViewController {
         }
     }
 
+    // The Mac hides the second section through its heights.
     #if targetEnvironment(macCatalyst)
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        if indexPath.section == 0 {
+        if indexPath.section == 0 || indexPath.section == 2 {
             return 44.0
         }
         return 0.0
     }
-    #endif
 
-    #if targetEnvironment(macCatalyst)
     override func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat {
-        if section == 0 {
+        if section == 0 || section == 2 {
             return super.tableView(tableView, heightForFooterInSection: section)
         } else {
-            return 0
+            return .leastNormalMagnitude
+        }
+    }
+
+    override func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
+        if section == 1 {
+            return .leastNormalMagnitude
+        } else {
+            return super.tableView(tableView, heightForHeaderInSection: section)
         }
     }
     #endif

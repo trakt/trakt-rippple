@@ -30,13 +30,25 @@ final class MediaPosterView: UIView {
     private let loadingIndicator = NVActivityIndicatorView(frame: CGRect(x: 0, y: 0, width: 80, height: 80),
                                                            type: .ballScaleMultiple)
     private lazy var tapRecognizer = UITapGestureRecognizer(target: self, action: #selector(openImageBrowser))
+    private lazy var livingPosterController = LivingPosterController(gestureView: self, cardView: posterImageView)
+    private let disposeBag = DisposeBag()
     private var needsImageLoad = false
+    private var livingPosterPath: String?
+
+    /// Whether the table currently shows this poster's row; only a displayed poster comes alive.
+    var isDisplayed = true {
+        didSet {
+            guard isDisplayed != oldValue else { return }
+            livingPosterController.setDisplayed(isDisplayed)
+        }
+    }
 
     var media: MediaModel? {
         didSet {
             guard media != oldValue else { return }
             tapRecognizer.isEnabled = false
             placeholderView.isHidden = false
+            livingPosterController.setMedia(media)
             needsImageLoad = true
             setNeedsLayout()
         }
@@ -59,6 +71,7 @@ final class MediaPosterView: UIView {
         // A cell is first laid out at a default size before the table sizes it, so wait until it's on screen.
         guard needsImageLoad, window != nil, bounds.width > 0, let media = media else { return }
         needsImageLoad = false
+        livingPosterPath = LivingPosterManager.shared.entry(for: media)?.tmdbPoster
         previewPosterImageView.showPoster(of: media)
         posterImageView.showPoster(of: media)
     }
@@ -66,6 +79,7 @@ final class MediaPosterView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         setNeedsLayout()
+        livingPosterController.update()
     }
 
     func makeContextMenuConfiguration(identifier: NSCopying) -> UIContextMenuConfiguration? {
@@ -151,10 +165,24 @@ final class MediaPosterView: UIView {
         tapRecognizer.isEnabled = false
         addGestureRecognizer(tapRecognizer)
 
+        onLivingPosterIndexChangedReceiver.listen { [weak self] _ in
+            guard let self = self else { return }
+            // The plain poster is the one the living poster was built from, so a title that got another one loads it
+            // before coming alive.
+            guard let path = LivingPosterManager.shared.entry(for: self.media)?.tmdbPoster, path != self.livingPosterPath else {
+                self.livingPosterController.update()
+                return
+            }
+            self.livingPosterPath = path
+            self.livingPosterController.posterDidLoad(false)
+            self.posterImageView.reload()
+        }.disposed(by: disposeBag)
+
         posterImageView.completion = { [weak self] result in
             guard let self = self else { return }
             self.tapRecognizer.isEnabled = result
             self.placeholderView.isHidden = result
+            self.livingPosterController.posterDidLoad(result)
             self.loadResultTransmitter.broadcast(result)
         }
     }

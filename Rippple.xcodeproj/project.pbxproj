@@ -349,6 +349,12 @@
 		3A8B290A2D9D6F770022574D /* SentimentsTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3A8B29092D9D6F770022574D /* SentimentsTableViewCell.xib */; };
 		3A8CD21E249E5BB80075FA90 /* MediaPosterTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A8CD21D249E5BB80075FA90 /* MediaPosterTableViewCell.swift */; };
 		B559E4C15CB339C72C774C59 /* MediaCardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A19E17D98518619BC2602E4 /* MediaCardLayout.swift */; };
+		47F335866EBFE15A8848789B /* LivingPosterAPIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E171F52CFCC7A1F851BCE9 /* LivingPosterAPIService.swift */; };
+		BA62859B394CF0611F744041 /* LivingPosterController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37B625BB6371C6FE631B8DB4 /* LivingPosterController.swift */; };
+		C1067817A07BC333E7E014A4 /* LivingPosterManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B818862D16FA87CFA1B1DAFE /* LivingPosterManager.swift */; };
+		04876CD212A5676D4A775872 /* LivingPosterManifest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 975D7CC124EF44C4A61B6DBE /* LivingPosterManifest.swift */; };
+		4440E8A839BC2A445BA92484 /* LivingPosterTiltController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB0E1D6099A18A81926117CA /* LivingPosterTiltController.swift */; };
+		D0859FF58EF2C8ABD910A383 /* LivingPosterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D8B3DBA5D416F4C784DAD9 /* LivingPosterView.swift */; };
 		2A4A014B1140FA60ECF32233 /* MediaTitleCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E9162C52158AA0C248995D /* MediaTitleCardView.swift */; };
 		CA6E9D8E9ED57B8394AD0A22 /* MediaPosterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54ECD5170EF2F820FEF31BB8 /* MediaPosterView.swift */; };
 		0E827B4D0819C7A44BE07BBD /* MediaBackdropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E62686124245D594A1B6891E /* MediaBackdropView.swift */; };
@@ -998,6 +1004,12 @@
 		3A8B29092D9D6F770022574D /* SentimentsTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SentimentsTableViewCell.xib; sourceTree = "<group>"; };
 		3A8CD21D249E5BB80075FA90 /* MediaPosterTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaPosterTableViewCell.swift; sourceTree = "<group>"; };
 		1A19E17D98518619BC2602E4 /* MediaCardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaCardLayout.swift; sourceTree = "<group>"; };
+		25E171F52CFCC7A1F851BCE9 /* LivingPosterAPIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterAPIService.swift; sourceTree = "<group>"; };
+		37B625BB6371C6FE631B8DB4 /* LivingPosterController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterController.swift; sourceTree = "<group>"; };
+		B818862D16FA87CFA1B1DAFE /* LivingPosterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterManager.swift; sourceTree = "<group>"; };
+		975D7CC124EF44C4A61B6DBE /* LivingPosterManifest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterManifest.swift; sourceTree = "<group>"; };
+		DB0E1D6099A18A81926117CA /* LivingPosterTiltController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterTiltController.swift; sourceTree = "<group>"; };
+		82D8B3DBA5D416F4C784DAD9 /* LivingPosterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterView.swift; sourceTree = "<group>"; };
 		79E9162C52158AA0C248995D /* MediaTitleCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaTitleCardView.swift; sourceTree = "<group>"; };
 		54ECD5170EF2F820FEF31BB8 /* MediaPosterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaPosterView.swift; sourceTree = "<group>"; };
 		E62686124245D594A1B6891E /* MediaBackdropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaBackdropView.swift; sourceTree = "<group>"; };
@@ -1869,6 +1881,19 @@
 			path = "Images Manager";
 			sourceTree = "<group>";
 		};
+		3796D70B78FE17906F7AA3EB /* Living Poster */ = {
+			isa = PBXGroup;
+			children = (
+				25E171F52CFCC7A1F851BCE9 /* LivingPosterAPIService.swift */,
+				37B625BB6371C6FE631B8DB4 /* LivingPosterController.swift */,
+				B818862D16FA87CFA1B1DAFE /* LivingPosterManager.swift */,
+				975D7CC124EF44C4A61B6DBE /* LivingPosterManifest.swift */,
+				DB0E1D6099A18A81926117CA /* LivingPosterTiltController.swift */,
+				82D8B3DBA5D416F4C784DAD9 /* LivingPosterView.swift */,
+			);
+			path = "Living Poster";
+			sourceTree = "<group>";
+		};
 		3A5A1E602323BAFE007D1F71 /* Button */ = {
 			isa = PBXGroup;
 			children = (
@@ -2295,6 +2320,7 @@
 				3AF5B928231D0C3300749ECC /* Context Menu */,
 				3A38BBE82265CD3200B36F0E /* Watchlist */,
 				3A59D99121DA327600305819 /* Images Manager */,
+				3796D70B78FE17906F7AA3EB /* Living Poster */,
 				3ABC59C021D5251900E957ED /* ProfileButton */,
 				3ADB6F16218B66D100465658 /* Ratings */,
 				3AD9FB012130027F00ADDF7F /* Comment Draft Manager */,
@@ -3811,6 +3837,12 @@
 				3A02D05E2B49EB0200B6E51B /* DeepLinksViewController.swift in Sources */,
 				3A8CD21E249E5BB80075FA90 /* MediaPosterTableViewCell.swift in Sources */,
 				B559E4C15CB339C72C774C59 /* MediaCardLayout.swift in Sources */,
+				47F335866EBFE15A8848789B /* LivingPosterAPIService.swift in Sources */,
+				BA62859B394CF0611F744041 /* LivingPosterController.swift in Sources */,
+				C1067817A07BC333E7E014A4 /* LivingPosterManager.swift in Sources */,
+				04876CD212A5676D4A775872 /* LivingPosterManifest.swift in Sources */,
+				4440E8A839BC2A445BA92484 /* LivingPosterTiltController.swift in Sources */,
+				D0859FF58EF2C8ABD910A383 /* LivingPosterView.swift in Sources */,
 				2A4A014B1140FA60ECF32233 /* MediaTitleCardView.swift in Sources */,
 				CA6E9D8E9ED57B8394AD0A22 /* MediaPosterView.swift in Sources */,
 				0E827B4D0819C7A44BE07BBD /* MediaBackdropView.swift in Sources */,
