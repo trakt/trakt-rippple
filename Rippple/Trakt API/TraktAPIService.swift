@@ -346,6 +346,7 @@ enum TraktAPIService {
     case popularLists(type: ListType?)
 
     case seasons(id: Int64, extended: Extended = .fullEpisodes)
+    case aliases(type: SearchType, id: Int64)
     case episodes(id: Int64, season: Int)
 
     case ratings(type: TraktObjectType)
@@ -380,6 +381,7 @@ enum TraktAPIService {
 
     case addToCollection(item: WatchlistedItem)
     case removeFromCollection(item: WatchlistedItem)
+    case syncCollection(items: CollectionSyncItems, remove: Bool)
 
     case peopleMovie(id: Int64)
     case peopleShow(id: Int64, extended: Extended?)
@@ -808,6 +810,8 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/shows/anticipated"
         case .seasons(let id, _):
             return "/shows/\(id)/seasons"
+        case .aliases(let type, let id):
+            return "/\(type == .movie ? "movies" : "shows")/\(id)/aliases"
         case .episodes(let id, let season):
             return "/shows/\(id)/seasons/\(season)"
         case .ratings(let type):
@@ -886,6 +890,8 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/sync/collection"
         case .removeFromCollection:
             return "/sync/collection/remove"
+        case .syncCollection(_, let remove):
+            return remove ? "/sync/collection/remove" : "/sync/collection"
         case .recommendedShows(let period, _, _, _):
             return "shows/favorited/\(period)"
         case .recommendedMovies(let period, _, _, _):
@@ -1242,7 +1248,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return .get
         case .anticipatedMovies:
             return .get
-        case .seasons:
+        case .seasons, .aliases:
             return .get
         case .episodes:
             return .get
@@ -1274,7 +1280,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return .get
         case .watchlist:
             return .get
-        case .addToWatchlist, .addToRecommendations, .removeFromWatchlist, .removeFromRecommendations, .addToCollection, .removeFromCollection:
+        case .addToWatchlist, .addToRecommendations, .removeFromWatchlist, .removeFromRecommendations, .addToCollection, .removeFromCollection, .syncCollection:
             return .post
         case .recommendedMovies:
             return .get
@@ -1669,6 +1675,8 @@ extension TraktAPIService: AuthorizedTargetType {
         case .seasons(_, let extended):
             return .requestParameters(parameters: ["extended": extended.rawValue],
                                       encoding: URLEncoding.default)
+        case .aliases:
+            return .requestPlain
         case .episodes:
             return .requestParameters(parameters: ["extended": "full"],
                                       encoding: URLEncoding.default)
@@ -1790,6 +1798,8 @@ extension TraktAPIService: AuthorizedTargetType {
             return .requestJSONEncodable(item)
         case .addToCollection(let item), .removeFromCollection(let item):
             return .requestJSONEncodable(item)
+        case .syncCollection(let items, _):
+            return .requestJSONEncodable(items)
         case .recommendedMovies(_, let parameters, let extended, let pageInfo),
              .recommendedShows(_, let parameters, let extended, let pageInfo):
             var params: [String: String] = ["extended": extended.rawValue,

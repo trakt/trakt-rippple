@@ -1823,6 +1823,89 @@ struct EpisodeProgress: Codable, Hashable {
 
 // Used to send stuff to trakt
 
+/// Library changes by Trakt id, for callers that hold ids and no full models.
+struct TitleAlias: Decodable {
+    let title: String
+}
+
+struct CollectionSyncItems: Encodable {
+    struct Item: Encodable {
+        struct Identifiers: Encodable {
+            let trakt: Int64
+        }
+
+        let ids: Identifiers
+        let collectedAt: String?
+        let mediaType: String?
+        let resolution: String?
+        let hdr: String?
+        let audio: String?
+        let audioChannels: String?
+
+        enum CodingKeys: String, CodingKey {
+            case ids
+            case collectedAt = "collected_at"
+            case mediaType = "media_type"
+            case resolution
+            case hdr
+            case audio
+            case audioChannels = "audio_channels"
+        }
+
+        /// `metadata` describes a file, so the item is sent as a digital copy.
+        init(traktID: Int64, collectedAt: Date? = nil, metadata: Metadata? = nil) {
+            ids = Identifiers(trakt: traktID)
+            self.collectedAt = collectedAt.map { ISO8601DateFormatter().string(from: $0) }
+            mediaType = metadata == nil ? nil : "digital"
+            resolution = metadata?.resolution
+            hdr = metadata?.hdr
+            audio = metadata?.audio
+            audioChannels = metadata?.audioChannels
+        }
+    }
+
+    /// The quality of a collected copy, in the values Trakt names.
+    struct Metadata: Codable, Equatable {
+        var resolution: String?
+        var hdr: String?
+        var audio: String?
+        var audioChannels: String?
+    }
+
+    let movies: [Item]
+    let episodes: [Item]
+}
+
+/// Trakt answers a collection change with 2xx even when it does not know some of the items.
+struct CollectionSyncResult: Decodable {
+    struct Item: Decodable {
+        struct Identifiers: Decodable {
+            let trakt: Int64?
+        }
+
+        let ids: Identifiers
+    }
+
+    struct NotFound: Decodable {
+        let movies: [Item]?
+        let episodes: [Item]?
+    }
+
+    let notFound: NotFound?
+
+    enum CodingKeys: String, CodingKey {
+        case notFound = "not_found"
+    }
+
+    var notFoundMovies: Set<Int64> {
+        Set(notFound?.movies?.compactMap { $0.ids.trakt } ?? [])
+    }
+
+    var notFoundEpisodes: Set<Int64> {
+        Set(notFound?.episodes?.compactMap { $0.ids.trakt } ?? [])
+    }
+}
+
 struct WatchlistedItem: Codable {
     let movies: [Movie]?
     let shows: [Show]?

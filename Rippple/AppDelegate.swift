@@ -279,8 +279,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         view.tintColor = UIColor(asset: .globalTint)
         #endif
         AppManager.shared.setup()
+        LibrarySyncLock.shared.setup()
         #if targetEnvironment(macCatalyst)
         MCPServerManager.shared.setup()
+        LibrarySyncManager.shared.setup()
         #endif
 
         UISwitch.appearance().onTintColor = RipppleAppearance.switchTintColor

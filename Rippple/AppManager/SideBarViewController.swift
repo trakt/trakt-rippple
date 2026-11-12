@@ -836,6 +836,7 @@ extension SidebarViewController: UICollectionViewDropDelegate {
     }
 
     private func addToCollection(models: [MediaModel]) {
+        guard !LibrarySyncLock.shared.refusesManualChange() else { return }
         SwiftMessages.show(message: "Adding to Library...", style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToCollection(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in

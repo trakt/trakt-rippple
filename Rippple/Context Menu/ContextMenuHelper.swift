@@ -329,18 +329,20 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(addWatchlist)
             }
 
-            if movie.isInCollection {
-                let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.removeFromCollection()
+            if !LibrarySyncLock.shared.locksLibrary {
+                if movie.isInCollection {
+                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.removeFromCollection()
+                    }
+                    listsActions.append(removeFromCollection)
+                } else {
+                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.addToCollection()
+                    }
+                    listsActions.append(addToCollection)
                 }
-                listsActions.append(removeFromCollection)
-            } else {
-                let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.addToCollection()
-                }
-                listsActions.append(addToCollection)
             }
 
             if ListsManager.shared.lists.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false || CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false {
@@ -458,18 +460,20 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(addWatchlist)
             }
 
-            if show.isInCollection {
-                let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.removeFromCollection()
+            if !LibrarySyncLock.shared.locksLibrary {
+                if show.isInCollection {
+                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.removeFromCollection()
+                    }
+                    listsActions.append(removeFromCollection)
+                } else {
+                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.addToCollection()
+                    }
+                    listsActions.append(addToCollection)
                 }
-                listsActions.append(removeFromCollection)
-            } else {
-                let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.addToCollection()
-                }
-                listsActions.append(addToCollection)
             }
 
             if ListsManager.shared.lists.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false || CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false {
@@ -676,18 +680,20 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(addWatchlist)
             }
 
-            if episode.isInCollection {
-                let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.removeFromCollection()
+            if !LibrarySyncLock.shared.locksLibrary {
+                if episode.isInCollection {
+                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.removeFromCollection()
+                    }
+                    listsActions.append(removeFromCollection)
+                } else {
+                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.addToCollection()
+                    }
+                    listsActions.append(addToCollection)
                 }
-                listsActions.append(removeFromCollection)
-            } else {
-                let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.addToCollection()
-                }
-                listsActions.append(addToCollection)
             }
 
             if ListsManager.shared.lists.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false || CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false {
@@ -1012,18 +1018,20 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(addWatchlist)
             }
 
-            if movie.isInCollection {
-                let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.removeFromCollection()
+            if !LibrarySyncLock.shared.locksLibrary {
+                if movie.isInCollection {
+                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.removeFromCollection()
+                    }
+                    listsActions.append(removeFromCollection)
+                } else {
+                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.addToCollection()
+                    }
+                    listsActions.append(addToCollection)
                 }
-                listsActions.append(removeFromCollection)
-            } else {
-                let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.addToCollection()
-                }
-                listsActions.append(addToCollection)
             }
 
             if ListsManager.shared.lists.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false || CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false {
@@ -1100,18 +1108,20 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(addWatchlist)
             }
 
-            if show.isInCollection {
-                let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.removeFromCollection()
+            if !LibrarySyncLock.shared.locksLibrary {
+                if show.isInCollection {
+                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.removeFromCollection()
+                    }
+                    listsActions.append(removeFromCollection)
+                } else {
+                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.addToCollection()
+                    }
+                    listsActions.append(addToCollection)
                 }
-                listsActions.append(removeFromCollection)
-            } else {
-                let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.addToCollection()
-                }
-                listsActions.append(addToCollection)
             }
 
             if ListsManager.shared.lists.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false || CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false {
@@ -1188,18 +1198,20 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(addWatchlist)
             }
 
-            if episode.isInCollection {
-                let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.removeFromCollection()
+            if !LibrarySyncLock.shared.locksLibrary {
+                if episode.isInCollection {
+                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.removeFromCollection()
+                    }
+                    listsActions.append(removeFromCollection)
+                } else {
+                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                        guard let self = self else { return }
+                        self.addToCollection()
+                    }
+                    listsActions.append(addToCollection)
                 }
-                listsActions.append(removeFromCollection)
-            } else {
-                let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
-                    guard let self = self else { return }
-                    self.addToCollection()
-                }
-                listsActions.append(addToCollection)
             }
 
             if ListsManager.shared.lists.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false || CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }).isEmpty == false {

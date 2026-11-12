@@ -909,6 +909,7 @@ extension MediaModel {
     }
 
     func addToCollection() {
+        guard !LibrarySyncLock.shared.refusesManualChange() else { return }
         if show?.airedEpisodes == 0 {
             SwiftMessages.show(message: "🤨 No aired episode found")
             return
@@ -1056,6 +1057,7 @@ extension MediaModel {
     }
 
     func removeFromCollection() {
+        guard !LibrarySyncLock.shared.refusesManualChange() else { return }
         SwiftMessages.show(message: "Removing from Library...", style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.removeFromCollection(item: watchlistItem),

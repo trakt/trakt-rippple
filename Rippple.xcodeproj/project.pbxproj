@@ -577,6 +577,16 @@
 		09C0DE250000000000000010 /* TraktOpenAPI.json in Resources */ = {isa = PBXBuildFile; fileRef = 09C0DE250000000000000006 /* TraktOpenAPI.json */; };
 		09C0DE250000000000000040 /* MCPToolsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE250000000000000030 /* MCPToolsView.swift */; };
 		09C0DE250000000000000041 /* MCPConsoleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE250000000000000031 /* MCPConsoleViewController.swift */; };
+		09C0DE260000000000000011 /* LibrarySyncFileNameParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE260000000000000001 /* LibrarySyncFileNameParser.swift */; };
+		09C0DE260000000000000012 /* LibrarySyncFolderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE260000000000000002 /* LibrarySyncFolderView.swift */; };
+		09C0DE260000000000000013 /* LibrarySyncFolderWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE260000000000000003 /* LibrarySyncFolderWatcher.swift */; };
+		09C0DE260000000000000014 /* LibrarySyncLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE260000000000000004 /* LibrarySyncLogView.swift */; };
+		09C0DE260000000000000019 /* LibrarySyncLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE260000000000000009 /* LibrarySyncLock.swift */; };
+		09C0DE26000000000000001A /* LibrarySyncOwnerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE26000000000000000A /* LibrarySyncOwnerView.swift */; };
+		09C0DE260000000000000015 /* LibrarySyncManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE260000000000000005 /* LibrarySyncManager.swift */; };
+		09C0DE260000000000000016 /* LibrarySyncMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE260000000000000006 /* LibrarySyncMatcher.swift */; };
+		09C0DE260000000000000017 /* LibrarySyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE260000000000000007 /* LibrarySyncModels.swift */; };
+		09C0DE260000000000000018 /* LibrarySyncSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C0DE260000000000000008 /* LibrarySyncSettingsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -1207,6 +1217,16 @@
 		09C0DE250000000000000006 /* TraktOpenAPI.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = TraktOpenAPI.json; sourceTree = "<group>"; };
 		09C0DE250000000000000030 /* MCPToolsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPToolsView.swift; sourceTree = "<group>"; };
 		09C0DE250000000000000031 /* MCPConsoleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPConsoleViewController.swift; sourceTree = "<group>"; };
+		09C0DE260000000000000001 /* LibrarySyncFileNameParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncFileNameParser.swift; sourceTree = "<group>"; };
+		09C0DE260000000000000002 /* LibrarySyncFolderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncFolderView.swift; sourceTree = "<group>"; };
+		09C0DE260000000000000003 /* LibrarySyncFolderWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncFolderWatcher.swift; sourceTree = "<group>"; };
+		09C0DE260000000000000004 /* LibrarySyncLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncLogView.swift; sourceTree = "<group>"; };
+		09C0DE260000000000000009 /* LibrarySyncLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncLock.swift; sourceTree = "<group>"; };
+		09C0DE26000000000000000A /* LibrarySyncOwnerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncOwnerView.swift; sourceTree = "<group>"; };
+		09C0DE260000000000000005 /* LibrarySyncManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncManager.swift; sourceTree = "<group>"; };
+		09C0DE260000000000000006 /* LibrarySyncMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncMatcher.swift; sourceTree = "<group>"; };
+		09C0DE260000000000000007 /* LibrarySyncModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncModels.swift; sourceTree = "<group>"; };
+		09C0DE260000000000000008 /* LibrarySyncSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySyncSettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2240,6 +2260,7 @@
 			isa = PBXGroup;
 			children = (
 				09C0DE250000000000000020 /* MCP */,
+				09C0DE260000000000000020 /* Library Sync */,
 				0A0B0C0D0E0F101112131420 /* Open In */,
 				09E0C90D2EA11A180051485C /* Calendar Manager */,
 				09EB07F5300A34D000BAD1D8 /* Upcoming Label Manager */,
@@ -2939,6 +2960,23 @@
 			path = MCP;
 			sourceTree = "<group>";
 		};
+		09C0DE260000000000000020 /* Library Sync */ = {
+			isa = PBXGroup;
+			children = (
+				09C0DE260000000000000001 /* LibrarySyncFileNameParser.swift */,
+				09C0DE260000000000000002 /* LibrarySyncFolderView.swift */,
+				09C0DE260000000000000003 /* LibrarySyncFolderWatcher.swift */,
+				09C0DE260000000000000004 /* LibrarySyncLogView.swift */,
+				09C0DE260000000000000009 /* LibrarySyncLock.swift */,
+				09C0DE26000000000000000A /* LibrarySyncOwnerView.swift */,
+				09C0DE260000000000000005 /* LibrarySyncManager.swift */,
+				09C0DE260000000000000006 /* LibrarySyncMatcher.swift */,
+				09C0DE260000000000000007 /* LibrarySyncModels.swift */,
+				09C0DE260000000000000008 /* LibrarySyncSettingsView.swift */,
+			);
+			path = "Library Sync";
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -3474,6 +3512,16 @@
 				09C0DE25000000000000000F /* MCPSettingsView.swift in Sources */,
 				09C0DE250000000000000041 /* MCPConsoleViewController.swift in Sources */,
 				09C0DE250000000000000040 /* MCPToolsView.swift in Sources */,
+				09C0DE260000000000000011 /* LibrarySyncFileNameParser.swift in Sources */,
+				09C0DE260000000000000012 /* LibrarySyncFolderView.swift in Sources */,
+				09C0DE260000000000000013 /* LibrarySyncFolderWatcher.swift in Sources */,
+				09C0DE260000000000000014 /* LibrarySyncLogView.swift in Sources */,
+				09C0DE260000000000000019 /* LibrarySyncLock.swift in Sources */,
+				09C0DE26000000000000001A /* LibrarySyncOwnerView.swift in Sources */,
+				09C0DE260000000000000015 /* LibrarySyncManager.swift in Sources */,
+				09C0DE260000000000000016 /* LibrarySyncMatcher.swift in Sources */,
+				09C0DE260000000000000017 /* LibrarySyncModels.swift in Sources */,
+				09C0DE260000000000000018 /* LibrarySyncSettingsView.swift in Sources */,
 				3AC8308C1FD7079400088486 /* LikeManager.swift in Sources */,
 				3A1C8CCA2D831A030046B3A0 /* AutomationSettingsView.swift in Sources */,
 				09A1F3082FD0C00100079A2C /* EmojiReactionsSettingsView.swift in Sources */,
@@ -4224,6 +4272,7 @@
 				DEVELOPMENT_TEAM = GZG6JGPM44;
 				ENABLE_APP_SANDBOX = YES;
 				"ENABLE_INCOMING_NETWORK_CONNECTIONS[sdk=macosx*]" = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
 				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
@@ -4268,6 +4317,7 @@
 				DEVELOPMENT_TEAM = GZG6JGPM44;
 				ENABLE_APP_SANDBOX = YES;
 				"ENABLE_INCOMING_NETWORK_CONNECTIONS[sdk=macosx*]" = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
 				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
