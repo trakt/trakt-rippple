@@ -72,6 +72,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
     var dimmedIfWatched = true
     var media: MediaModel! {
         didSet {
+            annotate(with: media)
             subtitle.isRedactedByDefault = false
             episodeTitleLabel?.isRedactedByDefault = false
             episodeTitleLabel?.text = nil

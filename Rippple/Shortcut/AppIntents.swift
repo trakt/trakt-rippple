@@ -1035,6 +1035,13 @@ extension UIViewController {
     }
 }
 
+extension UIView {
+    /// Lets the system know which media this view shows, so "this" and "the second one" can be resolved on screen.
+    func annotate(with media: MediaModel?) {
+        appEntityIdentifier = media.flatMap(MediaEntity.init(mediaModel:)).map { EntityIdentifier(for: $0) }
+    }
+}
+
 struct MediaEntityQuery: EntityStringQuery {
     func entities(for identifiers: [MediaEntity.ID]) async throws -> [MediaEntity] {
         var entities = [MediaEntity]()
