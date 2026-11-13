@@ -847,6 +847,12 @@ struct MediaEntity: AppEntity {
     @Property(title: "Type")
     var type: MediaEntityType
 
+    @Property(title: "Title")
+    var title: String
+
+    @Property(title: "Year")
+    var year: Int?
+
     static func movie(_ movie: MovieEntity) -> MediaEntity {
         MediaEntity(value: .movie(movie), type: .movie)
     }
@@ -866,6 +872,20 @@ struct MediaEntity: AppEntity {
     private init(value: Value, type: MediaEntityType) {
         self.value = value
         self.type = type
+        switch value {
+        case .movie(let movie):
+            title = movie.title
+            year = movie.year
+        case .show(let show):
+            title = show.title
+            year = nil
+        case .season(let season):
+            title = "\(season.show.title), season \(season.number)"
+            year = nil
+        case .episode(let episode):
+            title = "\(episode.show.title), \(episode.localizedEpisodeNumber): \(episode.title)"
+            year = nil
+        }
     }
 
     init?(mediaModel: MediaModel) {
@@ -930,16 +950,7 @@ struct MediaEntity: AppEntity {
     }
 
     fileprivate var transferableText: String {
-        switch value {
-        case .movie(let movie):
-            return movie.year.map { "\(movie.title) (\($0))" } ?? movie.title
-        case .show(let show):
-            return show.title
-        case .season(let season):
-            return "\(season.show.title), season \(season.number)"
-        case .episode(let episode):
-            return "\(episode.show.title), \(episode.localizedEpisodeNumber): \(episode.title)"
-        }
+        year.map { "\(title) (\($0))" } ?? title
     }
 }
 
