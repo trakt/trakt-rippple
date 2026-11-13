@@ -643,6 +643,7 @@ extension MediaModel {
                             WatchingManager.shared.refreshWatching()
                             AppManager.shared.isUserInteractionEnabled = true
                             SwiftMessages.show(message: "▶️ Checked in")
+                            self.donate(.checkIn)
                         }
                     }
                 } catch {
@@ -749,6 +750,7 @@ extension MediaModel {
                         WatchingManager.shared.refreshWatching(with: nil)
                         AppManager.shared.isUserInteractionEnabled = true
                         SwiftMessages.show(message: "▶️ Check-in canceled")
+                        self.donate(.cancelCheckIn)
                     }
                 } catch {
                     DispatchQueue.main.async {
@@ -808,6 +810,7 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         onMarkWatchedTransmitter.broadcast(self)
                         SwiftMessages.show(message: "✅ Added to watched history")
+                        self.donate(.markWatched)
                     }
                 } catch {
                     DispatchQueue.main.async {
@@ -841,6 +844,7 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         onMarkWatchedTransmitter.broadcast(self)
                         SwiftMessages.show(message: "✅ Added to watched history")
+                        self.donate(.markWatched)
                     }
                 } catch {
                     DispatchQueue.main.async {
@@ -891,6 +895,7 @@ extension MediaModel {
                         WatchlistManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
                         SwiftMessages.show(message: "🕒 Added to Watchlist")
+                        self.donate(.addToWatchlist)
                     }
 
                 } catch {

@@ -208,6 +208,7 @@ final class RatingsManager {
                         self.refreshRatings {
                             DispatchQueue.main.async {
                                 completion(nil)
+                                media.donate(.rate(rating))
                             }
                         }
                     } catch {

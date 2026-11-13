@@ -973,6 +973,42 @@ extension MediaEntity: IndexedEntity {
     }
 }
 
+// MARK: - Donations
+
+enum RipppleIntentDonation {
+    case addToWatchlist
+    case markWatched
+    case checkIn
+    case cancelCheckIn
+    case rate(Int)
+}
+
+extension MediaModel {
+    /// Tells the system about an action the user performed in the app's own UI. Actions run through an intent are donated by the system.
+    func donate(_ donation: RipppleIntentDonation) {
+        guard let media = MediaEntity(mediaModel: self) else { return }
+        switch (donation, media.type) {
+        case (.addToWatchlist, .movie), (.addToWatchlist, .show):
+            let intent = AddToWatchlistIntent()
+            intent.media = media
+            IntentDonationManager.shared.donate(intent: intent)
+        case (.markWatched, .movie), (.markWatched, .episode):
+            IntentDonationManager.shared.donate(intent: MarkWatchedIntent(media: media))
+        case (.checkIn, .movie), (.checkIn, .show), (.checkIn, .episode):
+            IntentDonationManager.shared.donate(intent: CheckInIntent(media: media))
+        case (.cancelCheckIn, _):
+            IntentDonationManager.shared.donate(intent: CancelCheckInIntent())
+        case (.rate(let rating), _):
+            let intent = RateMediaIntent()
+            intent.media = media
+            intent.rating = rating
+            IntentDonationManager.shared.donate(intent: intent)
+        case (.addToWatchlist, _), (.markWatched, _), (.checkIn, _):
+            break
+        }
+    }
+}
+
 extension UIViewController {
     func updateMediaUserActivity(with media: MediaModel?) {
         guard isViewLoaded else { return }

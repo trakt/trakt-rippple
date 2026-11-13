@@ -1658,6 +1658,7 @@ class ContextMenuHelper: NSObject {
 
     fileprivate func addToWatchlist() {
         SwiftMessages.show(message: "Adding to Watchlist...", style: .loading)
+        let addedMedia: MediaModel? = media
 
         TraktAPIProvider.provider.request(TraktAPIService.addToWatchlist(item: watchlistItem),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { /* [weak self] */ result in
@@ -1673,6 +1674,7 @@ class ContextMenuHelper: NSObject {
                         WatchlistManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
                         SwiftMessages.show(message: "🕒 Added to Watchlist")
+                        addedMedia?.donate(.addToWatchlist)
                     }
 
                 } catch {
