@@ -491,6 +491,7 @@
 		3AD80E1121295AAB00C70E7F /* SeasonTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD80E102129595000C70E7F /* SeasonTableViewCell.swift */; };
 		3AD80E1221295AB200C70E7F /* SeasonTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3AD80E0F2129595000C70E7F /* SeasonTableViewCell.xib */; };
 		3AD8E5B724967AFD0045A2F7 /* ShortcutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD8E5B624967AFD0045A2F7 /* ShortcutManager.swift */; };
+		5A07B1647A11D0C0FFEE0002 /* SpotlightManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A07B1647A11D0C0FFEE0001 /* SpotlightManager.swift */; };
 		3AD8FDC229F44C32006A26EC /* NotificationCenterManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD8FDC129F44C32006A26EC /* NotificationCenterManager.swift */; };
 		3AD8FDC429F45E6A006A26EC /* NotificationCenterViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD8FDC329F45E6A006A26EC /* NotificationCenterViewController.swift */; };
 		3AD910422D6884E400E09D0D /* SeasonButtonCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD910412D6884E400E09D0D /* SeasonButtonCollectionViewCell.swift */; };
@@ -1138,6 +1139,7 @@
 		3AD80E0F2129595000C70E7F /* SeasonTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SeasonTableViewCell.xib; sourceTree = "<group>"; };
 		3AD80E102129595000C70E7F /* SeasonTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonTableViewCell.swift; sourceTree = "<group>"; };
 		3AD8E5B624967AFD0045A2F7 /* ShortcutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutManager.swift; sourceTree = "<group>"; };
+		5A07B1647A11D0C0FFEE0001 /* SpotlightManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotlightManager.swift; sourceTree = "<group>"; };
 		3AD8FDC129F44C32006A26EC /* NotificationCenterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationCenterManager.swift; sourceTree = "<group>"; };
 		3AD8FDC329F45E6A006A26EC /* NotificationCenterViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationCenterViewController.swift; sourceTree = "<group>"; };
 		3AD910412D6884E400E09D0D /* SeasonButtonCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonButtonCollectionViewCell.swift; sourceTree = "<group>"; };
@@ -2737,6 +2739,7 @@
 			children = (
 				0A1B2C3D4E5F60718293A401 /* AppIntents.swift */,
 				3AD8E5B624967AFD0045A2F7 /* ShortcutManager.swift */,
+				5A07B1647A11D0C0FFEE0001 /* SpotlightManager.swift */,
 			);
 			path = Shortcut;
 			sourceTree = "<group>";
@@ -3719,6 +3722,7 @@
 				3AB30A4D2A87816100EB672D /* ServiceBrowseCollectionViewCell.swift in Sources */,
 				3AD80E1121295AAB00C70E7F /* SeasonTableViewCell.swift in Sources */,
 				3AD8E5B724967AFD0045A2F7 /* ShortcutManager.swift in Sources */,
+				5A07B1647A11D0C0FFEE0002 /* SpotlightManager.swift in Sources */,
 				0A1B2C3D4E5F60718293A402 /* AppIntents.swift in Sources */,
 				0A4E700530A1000000000005 /* ToWatchWidgetActionIntent.swift in Sources */,
 				0A6D801630AF000000000016 /* WatchingControlWidgetActionIntent.swift in Sources */,

@@ -362,6 +362,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         OpenActionManager.shared.setup()
 
         WatchlistManager.shared.setup()
+        SpotlightManager.shared.setup()
         CompletedShowsManager.shared.setup()
         DroppedShowsManager.shared.setup()
         WatchedManager.shared.setup()

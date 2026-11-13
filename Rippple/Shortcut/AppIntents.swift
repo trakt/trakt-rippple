@@ -7,6 +7,7 @@
 //
 
 import AppIntents
+import CoreSpotlight
 import CoreTransferable
 import Foundation
 import Moya
@@ -853,6 +854,9 @@ struct MediaEntity: AppEntity {
     @Property(title: "Year")
     var year: Int?
 
+    var spotlightDescription: String?
+    var spotlightThumbnailURL: URL?
+
     static func movie(_ movie: MovieEntity) -> MediaEntity {
         MediaEntity(value: .movie(movie), type: .movie)
     }
@@ -957,6 +961,15 @@ struct MediaEntity: AppEntity {
 extension MediaEntity: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         ProxyRepresentation(exporting: \.transferableText)
+    }
+}
+
+extension MediaEntity: IndexedEntity {
+    var attributeSet: CSSearchableItemAttributeSet {
+        let attributeSet = defaultAttributeSet
+        attributeSet.contentDescription = spotlightDescription
+        attributeSet.thumbnailURL = spotlightThumbnailURL
+        return attributeSet
     }
 }
 
