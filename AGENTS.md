@@ -6,12 +6,15 @@ This file applies to the whole repository. Keep changes simple, focused, and con
 
 - Rippple is a native Trakt client for iPhone, iPad, and Mac Catalyst. The deployment target is iOS 26 and the project uses Swift 5 language mode without strict concurrency checking.
 - Open and build `Rippple.xcodeproj` (`*.xcworkspace` is gitignored). Dependencies are managed with Swift Package Manager through the project.
-- Targets and their folders: `Rippple/` (app), `Widget/` (`WidgetExtension`), `WidgetIntent/`, and `NotificationService/`. The app target embeds the three extensions, and shared schemes exist for all four. `SmartListAssistantTests/` holds the smart list assistant's tests, described below.
+- Targets and their folders: `Rippple/` (app), `Widget/` (`WidgetExtension`), `WidgetIntent/`, and `NotificationService/`. The app target embeds the three extensions, and shared schemes exist for all four. `SmartListAssistantTests/` and `AppIntentsTests/` hold the only tests, described below.
 - The codebase is UIKit-first and still uses storyboards and XIBs. SwiftUI is used for suitable standalone, configuration, widget, and live-activity views, and is hosted in UIKit through `RipppleHostingController`.
 - `Rippple/MCP` is a Mac Catalyst-only local MCP server (`#if targetEnvironment(macCatalyst)`) that exposes Trakt tools over the Network framework and talks to Trakt through `mcpProvider`.
 - Every build runs three script phases: a lenient SwiftFormat lint on changed files, `Scripts/check-secrets.sh`, and a version script. The build fails if `Rippple/Secrets.swift` is missing or still contains template placeholders.
 - There is no app test suite and no CI workflow. Validate focused changes with SwiftFormat, a relevant build, and a manual smoke test.
-- The only test target, `SmartListAssistantTests`, tests the smart list assistant alone: how `SmartListAssistant` reads a typed request into a smart list. Each case of `SmartListAssistantTestCases` runs as its own Swift Testing test, hosted in the app, from the `SmartListAssistantTests` scheme. It isn't the place for other features' tests, and new features don't add test targets.
+- Two test targets exist, each for one feature that can't be checked by hand. Neither is the place for other features' tests, and new features don't add test targets.
+- `SmartListAssistantTests` tests the smart list assistant alone: how `SmartListAssistant` reads a typed request into a smart list. Each case of `SmartListAssistantTestCases` runs as its own Swift Testing test, hosted in the app, from the `SmartListAssistantTests` scheme.
+- `AppIntentsTests` tests what Rippple exposes to Siri, Shortcuts, and Spotlight: the intents and entities in `Rippple/Shortcut`. It is a UI testing bundle because AppIntentsTesting drives the app from outside, and it runs from the `AppIntentsTests` scheme on an iOS 27.2 or later simulator. It needs a network connection and `Secrets.swift`; the Spotlight test skips when signed out.
+- Before changing an intent, an entity, or what is indexed in Spotlight, add or update a test in `AppIntentsTests`, then run the scheme.
 - Before changing how smart list requests are read, add the requests involved, with their near misses, to `SmartListAssistantTestCases`, then run the scheme. A failing case prints its reading as a case to paste once it's reviewed as right. The tests need a network connection, `Secrets.swift` and Apple Intelligence where they run.
 
 ## Branches and releases

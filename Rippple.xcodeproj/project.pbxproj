@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		5A7C3A00000000000000000D /* SmartListAssistantTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C3A00000000000000000C /* SmartListAssistantTests.swift */; };
+		5A7C3B00000000000000000D /* AppIntentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C3B00000000000000000C /* AppIntentsTests.swift */; };
 		5A7C3A00000000000000000F /* SmartListAssistantTestCases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C3A00000000000000000E /* SmartListAssistantTestCases.swift */; };
 		5A7C2E1B30F0100000000017 /* KlipyAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C2E1B30F0100000000018 /* KlipyAPI.swift */; };
 		5A7C2E1B30F0100000000015 /* ComposerInsertViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C2E1B30F0100000000016 /* ComposerInsertViewController.swift */; };
@@ -604,6 +605,13 @@
 			remoteGlobalIDString = 3A9119C31FADC7EB00457D28;
 			remoteInfo = Rippple;
 		};
+		5A7C3B000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3A9119BC1FADC7EB00457D28 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3A9119C31FADC7EB00457D28;
+			remoteInfo = Rippple;
+		};
 		3A77A84E29FC18050006177D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 3A9119BC1FADC7EB00457D28 /* Project object */;
@@ -655,7 +663,9 @@
 
 /* Begin PBXFileReference section */
 		5A7C3A000000000000000002 /* SmartListAssistantTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SmartListAssistantTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A7C3B000000000000000002 /* AppIntentsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AppIntentsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A7C3A00000000000000000C /* SmartListAssistantTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartListAssistantTests.swift; sourceTree = "<group>"; };
+		5A7C3B00000000000000000C /* AppIntentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIntentsTests.swift; sourceTree = "<group>"; };
 		5A7C3A00000000000000000E /* SmartListAssistantTestCases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartListAssistantTestCases.swift; sourceTree = "<group>"; };
 		5A7C2E1B30F0100000000018 /* KlipyAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KlipyAPI.swift; sourceTree = "<group>"; };
 		5A7C2E1B30F0100000000016 /* ComposerInsertViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerInsertViewController.swift; sourceTree = "<group>"; };
@@ -1251,6 +1261,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A7C3B000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3A77A84629FC18050006177D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -1308,6 +1325,14 @@
 				5A7C3A00000000000000000E /* SmartListAssistantTestCases.swift */,
 			);
 			path = SmartListAssistantTests;
+			sourceTree = "<group>";
+		};
+		5A7C3B000000000000000003 /* AppIntentsTests */ = {
+			isa = PBXGroup;
+			children = (
+				5A7C3B00000000000000000C /* AppIntentsTests.swift */,
+			);
+			path = AppIntentsTests;
 			sourceTree = "<group>";
 		};
 		092A51452E0A7FA900DD0C15 /* Checkin View */ = {
@@ -2266,6 +2291,7 @@
 				3AD15CE3287C245A00FD0B2F /* WidgetIntent */,
 				3A77A84A29FC18050006177D /* NotificationService */,
 				5A7C3A000000000000000003 /* SmartListAssistantTests */,
+				5A7C3B000000000000000003 /* AppIntentsTests */,
 				3A9119C51FADC7EB00457D28 /* Products */,
 				31F48457202A6704839BA0C4 /* Frameworks */,
 			);
@@ -2279,6 +2305,7 @@
 				3AD15CE0287C245A00FD0B2F /* WidgetIntent.appex */,
 				3A77A84929FC18050006177D /* NotificationService.appex */,
 				5A7C3A000000000000000002 /* SmartListAssistantTests.xctest */,
+				5A7C3B000000000000000002 /* AppIntentsTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -3103,6 +3130,24 @@
 			productReference = 5A7C3A000000000000000002 /* SmartListAssistantTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		5A7C3B000000000000000007 /* AppIntentsTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A7C3B00000000000000000B /* Build configuration list for PBXNativeTarget "AppIntentsTests" */;
+			buildPhases = (
+				5A7C3B000000000000000004 /* Sources */,
+				5A7C3B000000000000000005 /* Frameworks */,
+				5A7C3B000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5A7C3B000000000000000008 /* PBXTargetDependency */,
+			);
+			name = AppIntentsTests;
+			productName = AppIntentsTests;
+			productReference = 5A7C3B000000000000000002 /* AppIntentsTests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -3142,6 +3187,10 @@
 						CreatedOnToolsVersion = 27.1;
 						TestTargetID = 3A9119C31FADC7EB00457D28;
 					};
+					5A7C3B000000000000000007 = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = 3A9119C31FADC7EB00457D28;
+					};
 				};
 			};
 			buildConfigurationList = 3A9119BF1FADC7EB00457D28 /* Build configuration list for PBXProject "Rippple" */;
@@ -3178,12 +3227,20 @@
 				3AD15CDF287C245A00FD0B2F /* WidgetIntent */,
 				3A77A84829FC18050006177D /* NotificationService */,
 				5A7C3A000000000000000007 /* SmartListAssistantTests */,
+				5A7C3B000000000000000007 /* AppIntentsTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5A7C3A000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A7C3B000000000000000006 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -3434,6 +3491,14 @@
 			files = (
 				5A7C3A00000000000000000D /* SmartListAssistantTests.swift in Sources */,
 				5A7C3A00000000000000000F /* SmartListAssistantTestCases.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A7C3B000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A7C3B00000000000000000D /* AppIntentsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -3896,6 +3961,11 @@
 			target = 3A9119C31FADC7EB00457D28 /* Rippple */;
 			targetProxy = 5A7C3A000000000000000001 /* PBXContainerItemProxy */;
 		};
+		5A7C3B000000000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 3A9119C31FADC7EB00457D28 /* Rippple */;
+			targetProxy = 5A7C3B000000000000000001 /* PBXContainerItemProxy */;
+		};
 		3A77A84F29FC18050006177D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 3A77A84829FC18050006177D /* NotificationService */;
@@ -3952,6 +4022,25 @@
 			};
 			name = Debug;
 		};
+		5A7C3B000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GZG6JGPM44;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = tv.trakt.rippple.appintentstests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Rippple;
+			};
+			name = Debug;
+		};
 		5A7C3A00000000000000000A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -3968,6 +4057,25 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Rippple.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Rippple";
+			};
+			name = Release;
+		};
+		5A7C3B00000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GZG6JGPM44;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = tv.trakt.rippple.appintentstests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Rippple;
 			};
 			name = Release;
 		};
@@ -4468,6 +4576,15 @@
 			buildConfigurations = (
 				5A7C3A000000000000000009 /* Debug */,
 				5A7C3A00000000000000000A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A7C3B00000000000000000B /* Build configuration list for PBXNativeTarget "AppIntentsTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A7C3B000000000000000009 /* Debug */,
+				5A7C3B00000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
