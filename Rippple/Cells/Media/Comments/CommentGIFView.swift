@@ -8,11 +8,15 @@
 
 import Kingfisher
 import KingfisherWebP
+import LRUCache
 import UIKit
 
 /// An attachment shared by discussions and compact comment previews.
 final class CommentGIFView: UIView {
     var onHeightChanged: (() -> Void)?
+
+    /// Trakt often reports GIFs as 0×0, so sizes seen once are kept: a row scrolled back into view keeps its height while its GIF reloads.
+    private static let imageSizeCache = LRUCache<URL, CGSize>(countLimit: 500)
 
     private let imageView = AnimatedImageView()
     private let statusButton = UIButton(type: .custom)
@@ -23,6 +27,9 @@ final class CommentGIFView: UIView {
     private var isCompact = false
     private var maximumHeight: CGFloat = 280
     private var isLoading = false
+    private var isConfiguring = false
+    /// Set when the size was unknown at display time: the row keeps the default box and the GIF fits inside it.
+    private var keepsPlaceholderSize = false
     private let compactPlaceholderSize: CGFloat = 96
     private let fullPlaceholderSize = CGSize(width: 176, height: 132)
     private var placeholderImageSize: CGSize?
@@ -106,8 +113,42 @@ final class CommentGIFView: UIView {
         height.priority = .defaultHigh
         height.isActive = true
         heightConstraint = height
+        if !isCompact {
+            heightAnchor.constraint(lessThanOrEqualToConstant: maximumHeight).isActive = true
+        }
         setContentCompressionResistancePriority(.required, for: .vertical)
         isHidden = true
+    }
+
+    private var showsLargePlaceholder: Bool {
+        return isLoading || statusButton.isUserInteractionEnabled
+    }
+
+    /// Ties the height to the width so a self-sizing cell is measured right on its first pass, not corrected once on screen.
+    private func updateHeightConstraint() {
+        guard !isCompact, let current = heightConstraint else { return }
+        let aspectSize = keepsPlaceholderSize
+            ? placeholderImageSize
+            : imageView.isHidden ? (showsLargePlaceholder ? placeholderImageSize : nil) : imageSize
+        let updated: NSLayoutConstraint
+        if let aspectSize = aspectSize, aspectSize.width > 0, aspectSize.height > 0 {
+            let ratio = aspectSize.height / aspectSize.width
+            guard current.secondAnchor == nil || abs(current.multiplier - ratio) > 0.001 else { return }
+            updated = heightAnchor.constraint(equalTo: widthAnchor, multiplier: ratio)
+        } else {
+            let height = showsLargePlaceholder ? fullPlaceholderSize.height : 44
+            guard current.secondAnchor != nil || abs(current.constant - height) > 0.5 else { return }
+            updated = heightAnchor.constraint(equalToConstant: height)
+        }
+        updated.priority = .defaultHigh
+        current.isActive = false
+        updated.isActive = true
+        heightConstraint = updated
+        guard !isConfiguring else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.onHeightChanged?()
+        }
     }
 
     func configure(with model: CommentModel) {
@@ -125,7 +166,11 @@ final class CommentGIFView: UIView {
     }
 
     func configure(gif: CommentGIF, isSpoilerBlurred: Bool) {
-        defer { setNeedsLayout() }
+        isConfiguring = true
+        defer {
+            isConfiguring = false
+            setNeedsLayout()
+        }
         guard let url = URL(string: gif.url), url.scheme?.lowercased() == "https", url.host != nil else {
             reset()
             isHidden = false
@@ -144,6 +189,13 @@ final class CommentGIFView: UIView {
                 placeholderImageSize = CGSize(width: width, height: height)
             }
         }
+        if placeholderImageSize == nil {
+            placeholderImageSize = CommentGIFView.imageSizeCache.value(forKey: url)
+        }
+        if placeholderImageSize == nil, !isCompact {
+            placeholderImageSize = fullPlaceholderSize
+            keepsPlaceholderSize = true
+        }
         loadImage()
     }
 
@@ -158,6 +210,7 @@ final class CommentGIFView: UIView {
         attachmentURL = nil
         isSpoilerBlurred = false
         placeholderImageSize = nil
+        keepsPlaceholderSize = false
         imageSize = CGSize(width: 4, height: 3)
         statusButton.setImage(nil, for: .normal)
         statusButton.isUserInteractionEnabled = false
@@ -177,6 +230,7 @@ final class CommentGIFView: UIView {
         statusButton.accessibilityHint = canRetry ? "Double-tap to retry loading the GIF." : nil
         statusButton.accessibilityLabel = accessibilityLabel
         statusButton.isHidden = false
+        updateHeightConstraint()
         setNeedsLayout()
     }
 
@@ -221,8 +275,12 @@ final class CommentGIFView: UIView {
                 self.isLoading = false
                 self.updateLoadingPulse()
                 self.imageSize = value.image.size
+                if value.image.size.width > 0, value.image.size.height > 0 {
+                    CommentGIFView.imageSizeCache.setValue(value.image.size, forKey: url)
+                }
                 self.statusButton.isHidden = true
                 self.imageView.isHidden = false
+                self.updateHeightConstraint()
                 self.setNeedsLayout()
             case .failure:
                 self.showPlaceholder(symbol: "exclamationmark.triangle", accessibilityLabel: "GIF couldn’t load", canRetry: true)
@@ -241,7 +299,6 @@ final class CommentGIFView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard !isHidden, bounds.width > 0, imageSize.width > 0, imageSize.height > 0 else { return }
-        let showsLargePlaceholder = isLoading || statusButton.isUserInteractionEnabled
         let preferredPlaceholderSize: CGSize
         if isCompact {
             let side: CGFloat = showsLargePlaceholder ? compactPlaceholderSize : 64
@@ -251,18 +308,6 @@ final class CommentGIFView: UIView {
         }
         let placeholderImageSize = showsLargePlaceholder ? placeholderImageSize : nil
         let layoutImageSize = imageView.isHidden ? (placeholderImageSize ?? imageSize) : imageSize
-        if !isCompact, let heightConstraint = heightConstraint {
-            let height = imageView.isHidden && placeholderImageSize == nil
-                ? preferredPlaceholderSize.height
-                : min(maximumHeight, bounds.width * (layoutImageSize.height / layoutImageSize.width))
-            if abs(heightConstraint.constant - height) > 0.5 {
-                heightConstraint.constant = height
-                DispatchQueue.main.async { [weak self] in
-                    guard let self = self else { return }
-                    self.onHeightChanged?()
-                }
-            }
-        }
         let scale = min(bounds.width / layoutImageSize.width, min(bounds.height, maximumHeight) / layoutImageSize.height)
         let size = CGSize(width: layoutImageSize.width * scale, height: layoutImageSize.height * scale)
         let alignsRight = isCompact != (effectiveUserInterfaceLayoutDirection == .rightToLeft)
