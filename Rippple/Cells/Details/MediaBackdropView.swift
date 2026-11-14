@@ -147,7 +147,7 @@ final class MediaBackdropView: UIView {
         return false
     }
 
-    /// Opens what's on screen: an episode hiding its still opens the show's backdrops, so a tap never reveals a spoiler.
+    /// An episode hiding its still behind the show's backdrop still opens its own stills: the tap is how to reveal them.
     @objc private func openImageBrowser() {
         guard let media = media else { return }
         switch media {
@@ -155,12 +155,8 @@ final class MediaBackdropView: UIView {
             delegate?.artworkView(self, didRequestImageBrowserFor: media, filter: .backdrop)
         case .season:
             delegate?.artworkView(self, didRequestImageBrowserFor: media, filter: nil)
-        case .episode(_, let show):
-            if showsEpisodeStill {
-                delegate?.artworkView(self, didRequestImageBrowserFor: media, filter: .still)
-            } else {
-                delegate?.artworkView(self, didRequestImageBrowserFor: .show(show), filter: .backdrop)
-            }
+        case .episode:
+            delegate?.artworkView(self, didRequestImageBrowserFor: media, filter: .still)
         case .list, .showProgress:
             return
         }
