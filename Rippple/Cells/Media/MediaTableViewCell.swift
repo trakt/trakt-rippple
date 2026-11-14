@@ -486,7 +486,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
 
         if toWatchMode {
             userFavoriteStatus?.isHiddenInStackView = true
-            collectedStatus?.isHiddenInStackView = true
+            collectedStatus?.media = media
             watchlistedStatus?.isHiddenInStackView = true
             watchedStatus?.isHiddenInStackView = true
             toWatchStatus?.isHiddenInStackView = true
@@ -629,7 +629,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
             }
 
             userFavoriteStatus?.isHiddenInStackView = true
-            collectedStatus?.isHiddenInStackView = true
+            collectedStatus?.media = .episode(episode, show)
             watchlistedStatus?.isHiddenInStackView = true
             watchedStatus?.isHiddenInStackView = true
             toWatchStatus?.isHiddenInStackView = true
