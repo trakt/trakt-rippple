@@ -11,6 +11,8 @@ import Receiver
 
 let (onLastWatchedEpisodeActivitiesChangedTransmitter, onLastWatchedEpisodeActivitiesChangedReceiver) = Receiver<LastEpisodesActivities>.make(with: .hot)
 let (onLastWatchedMovieActivitiesChangedTransmitter, onLastWatchedMovieActivitiesChangedReceiver) = Receiver<LastMoviesActivities>.make(with: .hot)
+let (onLastCollectedEpisodeActivitiesChangedTransmitter, onLastCollectedEpisodeActivitiesChangedReceiver) = Receiver<LastEpisodesActivities>.make(with: .hot)
+let (onLastCollectedMovieActivitiesChangedTransmitter, onLastCollectedMovieActivitiesChangedReceiver) = Receiver<LastMoviesActivities>.make(with: .hot)
 let (onLastHiddenShowActivitiesChangedTransmitter, onLastHiddenShowActivitiesChangedReceiver) = Receiver<LastShowsActivities>.make(with: .hot)
 let (onLastDroppedShowActivitiesChangedTransmitter, onLastDroppedShowActivitiesChangedReceiver) = Receiver<LastShowsActivities>.make(with: .hot)
 let (onLastHiddenUsersFromCommentsActivitiesChangedTransmitter, onLastHiddenUsersFromCommentsActivitiesChangedReceiver) = Receiver<LastCommentsActivities>.make(with: .hot)
@@ -44,11 +46,17 @@ final class TraktStatusCheckManager {
 
     private var lastActivities: LastActivities? {
         didSet {
-            if let lastEpisodeActivities = lastActivities?.episodes, oldValue?.episodes != lastEpisodeActivities {
+            if let lastEpisodeActivities = lastActivities?.episodes, oldValue?.episodes.watchedAt != lastEpisodeActivities.watchedAt {
                 onLastWatchedEpisodeActivitiesChangedTransmitter.broadcast(lastEpisodeActivities)
             }
-            if let lastMoviesActivities = lastActivities?.movies, oldValue?.movies != lastMoviesActivities {
+            if let lastMoviesActivities = lastActivities?.movies, oldValue?.movies.watchedAt != lastMoviesActivities.watchedAt {
                 onLastWatchedMovieActivitiesChangedTransmitter.broadcast(lastMoviesActivities)
+            }
+            if let lastEpisodeActivities = lastActivities?.episodes, oldValue?.episodes.collectedAt != lastEpisodeActivities.collectedAt {
+                onLastCollectedEpisodeActivitiesChangedTransmitter.broadcast(lastEpisodeActivities)
+            }
+            if let lastMoviesActivities = lastActivities?.movies, oldValue?.movies.collectedAt != lastMoviesActivities.collectedAt {
+                onLastCollectedMovieActivitiesChangedTransmitter.broadcast(lastMoviesActivities)
             }
             if let lastShowActivities = lastActivities?.shows, oldValue?.shows.hiddenAt != lastShowActivities.hiddenAt {
                 onLastHiddenShowActivitiesChangedTransmitter.broadcast(lastShowActivities)

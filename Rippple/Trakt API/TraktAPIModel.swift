@@ -2896,17 +2896,21 @@ struct LastActivities: Codable, Equatable, Hashable {
 
 struct LastEpisodesActivities: Codable, Equatable, Hashable {
     let watchedAt: Date
+    let collectedAt: Date?
 
     enum CodingKeys: String, CodingKey {
         case watchedAt = "watched_at"
+        case collectedAt = "collected_at"
     }
 }
 
 struct LastMoviesActivities: Codable, Equatable, Hashable {
     let watchedAt: Date
+    let collectedAt: Date?
 
     enum CodingKeys: String, CodingKey {
         case watchedAt = "watched_at"
+        case collectedAt = "collected_at"
     }
 }
 

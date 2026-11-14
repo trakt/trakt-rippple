@@ -65,6 +65,16 @@ final class CollectionManager: @unchecked Sendable {
             self.refresh()
         }.disposed(by: disposeBag)
 
+        onLastCollectedMovieActivitiesChangedReceiver.listen { [weak self] lastActivities in
+            guard let self = self, let collectedAt = lastActivities.collectedAt, self.lastMovieCollectionCheck < collectedAt else { return }
+            self.refreshMovieCollection()
+        }.disposed(by: disposeBag)
+
+        onLastCollectedEpisodeActivitiesChangedReceiver.listen { [weak self] lastActivities in
+            guard let self = self, let collectedAt = lastActivities.collectedAt, self.lastShowCollectionCheck < collectedAt else { return }
+            self.refreshShowCollection()
+        }.disposed(by: disposeBag)
+
         onUserLoggedOutReceiver.listen { [weak self] _ in
             guard let self = self else { return }
             self.loadedCollectionTypes.removeAll()
@@ -85,6 +95,8 @@ final class CollectionManager: @unchecked Sendable {
     static let shared = CollectionManager()
 
     private var lastRefreshedUser: User?
+    private var lastMovieCollectionCheck: Date = .now
+    private var lastShowCollectionCheck: Date = .now
 
     /// Types whose collected dates have loaded since launch or the last logout.
     private var loadedCollectionTypes = Set<ListMediaType>()
@@ -376,6 +388,7 @@ private extension CollectionManager {
         if SessionManager.shared.isLoggedOut {
             return
         }
+        lastMovieCollectionCheck = .now
         TraktAPIProvider.fetchMinimalMovieCollection { [weak self] result in
             guard let self = self else { return }
             switch result {
@@ -394,6 +407,7 @@ private extension CollectionManager {
         if SessionManager.shared.isLoggedOut {
             return
         }
+        lastShowCollectionCheck = .now
         TraktAPIProvider.fetchMinimalShowCollection { [weak self] result in
             guard let self = self else { return }
             switch result {
