@@ -54,7 +54,7 @@ enum ToWatchWidgetMedia {
 
 struct ToWatchWidgetActionHandler {
     let performAction: @Sendable (ToWatchWidgetAction, ToWatchWidgetMedia) async throws -> Void
-    let refreshEpisode: @Sendable (Int) async -> Void
+    let refreshEpisode: @Sendable (_ showTraktIdentifier: Int, _ watchedEpisodeTraktIdentifier: Int) async -> Void
     let refreshMovies: @Sendable () async -> Void
 }
 
@@ -154,7 +154,7 @@ struct EpisodesToWatchRefreshWidgetActionIntent: LiveActivityIntent {
         try await performToWatchWidgetAction(action,
                                              media: media,
                                              actionHandler: actionHandler) {
-            await actionHandler.refreshEpisode(showTraktIdentifier)
+            await actionHandler.refreshEpisode(showTraktIdentifier, episodeTraktIdentifier)
         }
         return .result()
     }

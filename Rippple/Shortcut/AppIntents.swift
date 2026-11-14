@@ -1564,8 +1564,9 @@ extension ToWatchWidgetActionHandler {
         case .markWatched:
             _ = try await MarkWatchedIntent(media: media).callAsFunction(donate: false)
         }
-    } refreshEpisode: { showTraktIdentifier in
-        await EpisodeToWatchManager.shared.refreshProgress(forShowWithTraktIdentifier: Int64(showTraktIdentifier))
+    } refreshEpisode: { showTraktIdentifier, watchedEpisodeTraktIdentifier in
+        await EpisodeToWatchManager.shared.refreshProgress(forShowWithTraktIdentifier: Int64(showTraktIdentifier),
+                                                           watchedEpisodeTraktIdentifier: Int64(watchedEpisodeTraktIdentifier))
     } refreshMovies: {
         await MovieToWatchManager.shared.refreshProgressAfterWidgetAction()
     }

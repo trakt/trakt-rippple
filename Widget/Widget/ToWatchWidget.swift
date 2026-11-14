@@ -408,31 +408,24 @@ private struct ToWatchWidgetRow: View {
     @ViewBuilder
     private var actionButton: some View {
         if let systemImage = action.systemImage {
+            // A toggle because the system turns it on at the tap, the only change a widget shows while its action runs.
+            let toggleStyle = ToWatchWidgetActionToggleStyle(color: actionColor,
+                                                             backgroundOpacity: usesSystemRendering ? 0.12 : 0.16)
             switch item {
             case .episode(let episode):
-                Button(intent: EpisodesToWatchRefreshWidgetActionIntent(action: action, episode: episode)) {
-                    actionButtonLabel(systemImage: systemImage)
+                Toggle(isOn: false, intent: EpisodesToWatchRefreshWidgetActionIntent(action: action, episode: episode)) {
+                    Image(systemName: systemImage)
                 }
-                .buttonStyle(.plain)
+                .toggleStyle(toggleStyle)
                 .accessibilityLabel(actionAccessibilityLabel)
             case .movie(let movie):
-                Button(intent: MoviesToWatchRefreshWidgetActionIntent(action: action, movie: movie)) {
-                    actionButtonLabel(systemImage: systemImage)
+                Toggle(isOn: false, intent: MoviesToWatchRefreshWidgetActionIntent(action: action, movie: movie)) {
+                    Image(systemName: systemImage)
                 }
-                .buttonStyle(.plain)
+                .toggleStyle(toggleStyle)
                 .accessibilityLabel(actionAccessibilityLabel)
             }
         }
-    }
-
-    private func actionButtonLabel(systemImage: String) -> some View {
-        Image(systemName: systemImage)
-            .font(.caption.weight(.bold))
-            .foregroundStyle(actionColor)
-            .frame(width: actionCircleSize, height: actionCircleSize)
-            .background(actionColor.opacity(usesSystemRendering ? 0.12 : 0.16), in: Circle())
-            .frame(width: actionTargetSize, height: actionTargetSize)
-            .contentShape(Rectangle())
     }
 
     private var posterShape: UnevenRoundedRectangle {
@@ -441,6 +434,23 @@ private struct ToWatchWidgetRow: View {
                                bottomTrailingRadius: posterCornerRadius,
                                topTrailingRadius: posterCornerRadius,
                                style: .continuous)
+    }
+}
+
+/// Draws the action as a button that fades once tapped, until the widget reloads.
+private struct ToWatchWidgetActionToggleStyle: ToggleStyle {
+    let color: Color
+    let backgroundOpacity: Double
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.caption.weight(.bold))
+            .foregroundStyle(color)
+            .frame(width: actionCircleSize, height: actionCircleSize)
+            .background(color.opacity(backgroundOpacity), in: Circle())
+            .opacity(configuration.isOn ? 0.5 : 1)
+            .frame(width: actionTargetSize, height: actionTargetSize)
+            .contentShape(Rectangle())
     }
 }
 

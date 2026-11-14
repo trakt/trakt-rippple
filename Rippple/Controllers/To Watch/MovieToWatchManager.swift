@@ -60,6 +60,7 @@ final class MovieToWatchManager {
     static let shared = MovieToWatchManager()
 
     private let disposeBag = DisposeBag()
+    private let backgroundTask = ToWatchBackgroundTask()
 
     private init() {
         debouncedForceRefresh = Debouncer(delay: 1.0) { [weak self] in
@@ -309,6 +310,7 @@ final class MovieToWatchManager {
             guard let self = self else { return }
             print("MovieToWatchManager.debouncedForceRefresh because onWatchingItemChangedReceiver")
             if let watchingItem = watchingItem, let movie = watchingItem.movie, (self.movies ?? Set<Movie>()).contains(movie) {
+                self.backgroundTask.begin()
                 self.debouncedForceRefresh.call()
             } else if let oldWatchingItem = oldWatchingItem, oldWatchingItem.movie != nil { // Cancel checkin or checkin ended -> check if the checkin was about a movie or do nothing
                 self.debouncedForceRefresh.call()
@@ -320,6 +322,7 @@ final class MovieToWatchManager {
             switch media {
             case .movie:
                 print("MovieToWatchManager.debouncedRefreshProgress because onMarkWatchedReceiver")
+                self.backgroundTask.begin()
                 self.debouncedRefreshProgress.call()
             default:
                 break
@@ -533,6 +536,7 @@ final class MovieToWatchManager {
         onMovieToWatchChangedTransmitter.broadcast(filteredMediaModels)
         status = .content
         updateAppIcon()
+        backgroundTask.end()
     }
 }
 

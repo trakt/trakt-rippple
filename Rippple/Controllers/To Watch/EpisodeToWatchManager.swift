@@ -29,6 +29,8 @@ final class EpisodeToWatchManager {
     private var fallbackRetryGeneration = 0
     private var fallbackRetryWorkItem: DispatchWorkItem?
 
+    private let backgroundTask = ToWatchBackgroundTask()
+
     enum Status {
         case loading
         case content
@@ -148,6 +150,13 @@ final class EpisodeToWatchManager {
         onEpisodeToWatchChangedTransmitter.broadcast(visibleEpisodeToWatchMediaModels())
         status = .content
         updateAppIcon()
+
+        fallbackRetryLock.lock()
+        let isWaitingForFallbackRetry = fallbackRetryWorkItem != nil
+        fallbackRetryLock.unlock()
+        if !isWaitingForFallbackRetry {
+            backgroundTask.end()
+        }
     }
 
     private func visibleEpisodeToWatchMediaModels() -> [MediaModel] {
@@ -330,6 +339,21 @@ final class EpisodeToWatchManager {
             }
         }.disposed(by: disposeBag)
 
+        onMarkWatchedReceiver.listen { [weak self] media in
+            guard let self = self else { return }
+            switch media {
+            case .episode, .season, .show:
+                self.backgroundTask.begin()
+            default:
+                break
+            }
+        }.disposed(by: disposeBag)
+
+        WatchingManager.shared.onWatchingItemChangedReceiver.hotOnly().listen { [weak self] watchingItem, _ in
+            guard let self = self, watchingItem?.show != nil else { return }
+            self.backgroundTask.begin()
+        }.disposed(by: disposeBag)
+
         onRewatchingChangedReceiver.listen { show in
             if show.isInToWatch {
                 ProgressManager.shared.refreshProgress(for: show)
@@ -424,25 +448,35 @@ final class EpisodeToWatchManager {
     }
 
     @MainActor
-    func refreshProgress(forShowWithTraktIdentifier showTraktIdentifier: Int64) async {
+    func refreshProgress(forShowWithTraktIdentifier showTraktIdentifier: Int64,
+                         watchedEpisodeTraktIdentifier: Int64) async {
         if let show = mediaModels.compactMap(\.show).first(where: {
             $0.identifiers.trakt == showTraktIdentifier
         }) {
             status = .loading
-            ProgressManager.shared.resetCache(for: show)
 
-            let operation = UpdateShowProgressOperation(shows: [show], mediaModels: mediaModels)
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                operation.completionBlock = {
-                    continuation.resume()
+            var retryDelays = EpisodeToWatchManager.fallbackRetryDelays[...]
+            while true {
+                ProgressManager.shared.resetCache(for: show)
+
+                let operation = UpdateShowProgressOperation(shows: [show], mediaModels: mediaModels)
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    operation.completionBlock = {
+                        continuation.resume()
+                    }
+                    operationQueue.addOperation(operation)
                 }
-                operationQueue.addOperation(operation)
+                if !operation.isCancelled {
+                    mediaModels = operation.mediaModels
+                }
+
+                guard nextEpisodeToWatchTraktIdentifier(for: show) == watchedEpisodeTraktIdentifier,
+                      let retryDelay = retryDelays.popFirst() else { break }
+                // Give Trakt time to update progress before pulling the watched state again.
+                try? await _Concurrency.Task.sleep(for: .seconds(retryDelay))
             }
 
             status = .content
-            if !operation.isCancelled {
-                mediaModels = operation.mediaModels
-            }
         }
 
         debouncedTransmit.fireNow()
@@ -451,6 +485,13 @@ final class EpisodeToWatchManager {
                 continuation.resume()
             }
         }
+    }
+
+    private func nextEpisodeToWatchTraktIdentifier(for show: Show) -> Int64? {
+        for case .showProgress(let progressShow, let progress) in mediaModels where progressShow == show {
+            return progress.nextEpisodeToWatch?.identifiers.trakt
+        }
+        return nil
     }
 
     func refreshForBackgroundTask(completion: @escaping @Sendable (Bool) -> Void) {

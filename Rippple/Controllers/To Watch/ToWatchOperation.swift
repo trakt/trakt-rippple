@@ -8,12 +8,34 @@
 
 import Foundation
 import Moya
+import UIKit
 
 struct ToWatchGroup<Media: Codable & Hashable>: Codable {
     let name: String
     let order: Int
     let shows: Set<Media>
     let source: String?
+}
+
+// MARK: - Background time
+
+/// Keeps the app running after a watch so the To Watch refresh still reaches the widgets when the user leaves right away.
+final class ToWatchBackgroundTask {
+    private var identifier = UIBackgroundTaskIdentifier.invalid
+
+    func begin() {
+        guard identifier == .invalid else { return }
+        identifier = UIApplication.shared.beginBackgroundTask(withName: "To Watch refresh") { [weak self] in
+            guard let self = self else { return }
+            self.end()
+        }
+    }
+
+    func end() {
+        guard identifier != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(identifier)
+        identifier = .invalid
+    }
 }
 
 // MARK: - Asynchronous operation
