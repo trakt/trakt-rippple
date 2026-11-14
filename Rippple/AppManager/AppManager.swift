@@ -116,6 +116,19 @@ final class AppManager: NSObject, ASWebAuthenticationPresentationContextProvidin
             ?? windows.first
     }
 
+    /// One window per visible scene: the one showing its topmost modal, so the toast is never covered.
+    fileprivate var toastWindows: [UIWindow] {
+        return windows.compactMap { window in
+            guard let activationState = window.windowScene?.activationState,
+                  activationState == .foregroundActive || activationState == .foregroundInactive else { return nil }
+            var topViewController = window.rootViewController
+            while let presentedViewController = topViewController?.presentedViewController, !presentedViewController.isBeingDismissed {
+                topViewController = presentedViewController
+            }
+            return topViewController?.viewIfLoaded?.window ?? window
+        }
+    }
+
     fileprivate var confettiWindow: UIWindow? {
         return UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
@@ -166,40 +179,21 @@ final class AppManager: NSObject, ASWebAuthenticationPresentationContextProvidin
             isUserInteractionEnabled = isUserInteractionEnabledWithLayer
 
             if !isUserInteractionEnabledWithLayer {
-                let window = AppManager.shared.confettiWindow ?? AppManager.shared.mainWindow
-                var containerView = UIView()
-                if let window = window {
-                    if let v = window.viewWithTag(6481548447) {
-                        containerView = v
-                    } else {
-                        containerView = PassThroughView(frame: window.bounds)
-                        containerView.tag = 6481548447
-                        containerView.backgroundColor = .clear
-                        containerView.isUserInteractionEnabled = true
-                        containerView.layer.zPosition = 1000
-                        containerView.translatesAutoresizingMaskIntoConstraints = false
-                        window.addSubview(containerView)
-                        NSLayoutConstraint.activate([
-                            containerView.topAnchor.constraint(equalTo: window.topAnchor),
-                            containerView.bottomAnchor.constraint(equalTo: window.bottomAnchor),
-                            containerView.leadingAnchor.constraint(equalTo: window.leadingAnchor),
-                            containerView.trailingAnchor.constraint(equalTo: window.trailingAnchor)
-                        ])
-                    }
-                } else {
-                    return // no window is a bad sign, abort
+                for window in toastWindows {
+                    let containerView = SwiftMessages.containerView(in: window)
+                    containerView.backgroundColor = .black.withAlphaComponent(0.7)
+                    dimmedContainerViews.add(containerView)
                 }
-                containerView.backgroundColor = .black.withAlphaComponent(0.7)
             } else {
-                let window = AppManager.shared.confettiWindow ?? AppManager.shared.mainWindow
-                if let window = window {
-                    if let v = window.viewWithTag(6481548447) {
-                        v.backgroundColor = .clear
-                    }
+                for containerView in dimmedContainerViews.allObjects {
+                    containerView.backgroundColor = .clear
                 }
+                dimmedContainerViews.removeAllObjects()
             }
         }
     }
+
+    private let dimmedContainerViews = NSHashTable<UIView>.weakObjects()
 
     override private init() {
         super.init()
@@ -706,161 +700,93 @@ enum SwiftMessages {
             return
         }
 
-        let window = AppManager.shared.confettiWindow ?? AppManager.shared.mainWindow
-        var containerView = UIView()
-        if let window = window {
-            if let v = window.viewWithTag(6481548447) {
-                containerView = v
-            } else {
-                containerView = PassThroughView(frame: window.bounds)
-                containerView.tag = 6481548447
-                containerView.backgroundColor = .clear
-                containerView.isUserInteractionEnabled = true
-                containerView.layer.zPosition = 1000
-                containerView.translatesAutoresizingMaskIntoConstraints = false
-                window.addSubview(containerView)
-                NSLayoutConstraint.activate([
-                    containerView.topAnchor.constraint(equalTo: window.topAnchor),
-                    containerView.bottomAnchor.constraint(equalTo: window.bottomAnchor),
-                    containerView.leadingAnchor.constraint(equalTo: window.leadingAnchor),
-                    containerView.trailingAnchor.constraint(equalTo: window.trailingAnchor)
-                ])
-            }
-        } else {
+        guard let style = style else { return }
+
+        let containerViews = AppManager.shared.toastWindows.map { containerView(in: $0) }
+        if containerViews.isEmpty {
             return // no window is a bad sign, abort
         }
+
         for toast in toasts {
             // if there's already a retry toast and this is currently a retry toast we are asking to display, we return
             if case .retry = toast.1, toast.0.view.superview != nil { return }
             toast.0.close()
         }
         toasts.removeAll()
-        switch style! {
+
+        var tintColor: UIColor?
+        var subtext: String?
+        var retryDate: Date?
+        let duration: TimeInterval
+        let haptic: UINotificationFeedbackGenerator.FeedbackType
+        switch style {
         case .content:
-            let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
-
-            view.pillView.backgroundColor = .darkGray
-            view.message.textColor = .white
-            view.message.text = message
-
-            view.subtext.textColor = .white
-            view.subtext.isHidden = true
-
-            view.setNeedsUpdateConstraints()
-            view.setNeedsLayout()
-
-            let appleToastView = AppleToastView(child: view, config: .init(darkBackgroundColor: .clear, lightBackgroundColor: .clear))
-            let config = ToastConfiguration(
-                dismissBy: [.time(time: TimeInterval(3))],
-                animationTime: 0.2,
-                attachTo: containerView
-            )
-            let toast = Toast.custom(view: appleToastView, config: config)
-
-            toast.show(haptic: .success)
-
-            toasts.append((toast, style!))
+            duration = 3
+            haptic = .success
         case .error(let error):
-            let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
-
-            view.pillView.backgroundColor = .systemRed
-            view.message.textColor = .white
-            view.message.text = message
-
-            view.subtext.textColor = .white
-            view.subtext.text = error.localizedDescription
-            view.subtext.isHidden = false
-
-            view.setNeedsUpdateConstraints()
-            view.setNeedsLayout()
-
-            let appleToastView = AppleToastView(child: view, config: .init(darkBackgroundColor: .clear, lightBackgroundColor: .clear))
-            let config = ToastConfiguration(
-                dismissBy: [.time(time: TimeInterval(5))],
-                animationTime: 0.2,
-                attachTo: containerView
-            )
-            let toast = Toast.custom(view: appleToastView, config: config)
-
-            toast.show(haptic: .error)
-
-            toasts.append((toast, style!))
+            tintColor = .systemRed
+            subtext = error.localizedDescription
+            duration = 5
+            haptic = .error
         case .standout:
-            let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
-
-            view.pillView.backgroundColor = .systemRed
-            view.message.textColor = .white
-            view.message.text = message
-
-            view.subtext.textColor = .white
-            view.subtext.isHidden = true
-
-            view.setNeedsUpdateConstraints()
-            view.setNeedsLayout()
-
-            let appleToastView = AppleToastView(child: view, config: .init(darkBackgroundColor: .clear, lightBackgroundColor: .clear))
-            let config = ToastConfiguration(
-                dismissBy: [.time(time: TimeInterval(5))],
-                animationTime: 0.2,
-                attachTo: containerView
-            )
-            let toast = Toast.custom(view: appleToastView, config: config)
-
-            toast.show(haptic: .error)
-
-            toasts.append((toast, style!))
+            tintColor = (AppManager.shared.currentTint ?? .original).color
+            duration = 5
+            haptic = .error
         case .loading:
-            let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
-
-            view.pillView.backgroundColor = .darkGray
-            view.message.textColor = .white.withAlphaComponent(0.75)
-            view.message.text = message
-
-            view.subtext.textColor = .white.withAlphaComponent(0.75)
-            view.subtext.isHidden = true
-
-            view.setNeedsUpdateConstraints()
-            view.setNeedsLayout()
-
-            let appleToastView = AppleToastView(child: view, config: .init(darkBackgroundColor: .clear, lightBackgroundColor: .clear))
-            let config = ToastConfiguration(
-                dismissBy: [.time(time: TimeInterval(3000))], // should be dismissed by the confirmation or error banner
-                animationTime: 0.2,
-                attachTo: containerView
-            )
-            let toast = Toast.custom(view: appleToastView, config: config)
-
-            toast.show(haptic: .warning)
-
-            toasts.append((toast, style!))
+            duration = 3000 // should be dismissed by the confirmation or error banner
+            haptic = .warning
         case .retry(let retryAfter):
+            subtext = "Waiting for auto-retry..."
+            retryDate = Date.now.addingTimeInterval(TimeInterval(retryAfter))
+            duration = TimeInterval(retryAfter)
+            haptic = .warning
+        }
+
+        UINotificationFeedbackGenerator().notificationOccurred(haptic)
+
+        for containerView in containerViews {
             let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
 
-            view.pillView.backgroundColor = .darkGray
-            view.message.textColor = .white.withAlphaComponent(0.75)
+            view.applyGlass(tintColor: tintColor)
             view.message.text = message
-
-            view.subtext.textColor = .white.withAlphaComponent(0.75)
-            view.subtext.text = "Waiting for auto-retry..."
-            view.subtext.isHidden = false
-
-            view.date = Date.now.addingTimeInterval(TimeInterval(retryAfter))
-
-            view.setNeedsUpdateConstraints()
-            view.setNeedsLayout()
+            view.subtext.text = subtext
+            view.subtext.isHidden = subtext == nil
+            if let retryDate = retryDate {
+                view.date = retryDate
+            }
 
             let appleToastView = AppleToastView(child: view, config: .init(darkBackgroundColor: .clear, lightBackgroundColor: .clear))
             let config = ToastConfiguration(
-                dismissBy: [.time(time: TimeInterval(retryAfter))],
+                dismissBy: [.time(time: duration)],
                 animationTime: 0.2,
                 attachTo: containerView
             )
             let toast = Toast.custom(view: appleToastView, config: config)
 
-            toast.show(haptic: .warning)
+            toast.show()
 
-            toasts.append((toast, style!))
+            toasts.append((toast, style))
         }
+    }
+
+    fileprivate static func containerView(in window: UIWindow) -> UIView {
+        if let containerView = window.viewWithTag(6481548447) {
+            return containerView
+        }
+        let containerView = PassThroughView(frame: window.bounds)
+        containerView.tag = 6481548447
+        containerView.backgroundColor = .clear
+        containerView.isUserInteractionEnabled = true
+        containerView.layer.zPosition = 1000
+        containerView.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(containerView)
+        NSLayoutConstraint.activate([
+            containerView.topAnchor.constraint(equalTo: window.topAnchor),
+            containerView.bottomAnchor.constraint(equalTo: window.bottomAnchor),
+            containerView.leadingAnchor.constraint(equalTo: window.leadingAnchor),
+            containerView.trailingAnchor.constraint(equalTo: window.trailingAnchor)
+        ])
+        return containerView
     }
 }
 

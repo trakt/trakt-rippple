@@ -10,7 +10,7 @@ import UIKit
 
 final class RipppleBannerMessage: UIView {
     @IBOutlet var message: UILabel!
-    @IBOutlet var pillView: UIView!
+    @IBOutlet var pillView: UIVisualEffectView!
     @IBOutlet var subtext: UILabel!
 
     private let relativeDateTimeFormatter: RelativeDateTimeFormatter = {
@@ -41,20 +41,13 @@ final class RipppleBannerMessage: UIView {
         }
     }
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
+    func applyGlass(tintColor: UIColor?) {
+        let effect = UIGlassEffect(style: .regular)
+        effect.tintColor = tintColor
+        pillView.effect = effect
+        pillView.cornerConfiguration = .capsule()
 
-        pillView.layer.cornerCurve = .circular
-        pillView.layer.shadowColor = UIColor.darkGray.cgColor
-        pillView.layer.shadowOffset = CGSize(width: 0, height: 0)
-        pillView.layer.shadowRadius = 2
-        pillView.layer.shadowOpacity = 0.2
-        pillView.layer.cornerRadius = pillView.bounds.size.height / 2.0
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-
-        pillView.layer.cornerRadius = pillView.bounds.size.height / 2.0
+        message.textColor = tintColor == nil ? .label : .white
+        subtext.textColor = tintColor == nil ? .secondaryLabel : .white.withAlphaComponent(0.8)
     }
 }
