@@ -17,6 +17,9 @@ class SessionManager: NSObject {
 
     private var authSession: ASWebAuthenticationSession!
 
+    private var wakeUpCompletions = [(Bool) -> Void]()
+    private var isShowingRefreshMessage = false
+
     var token: Token? {
         didSet {
             guard let token = token else {
@@ -47,24 +50,53 @@ class SessionManager: NSObject {
         }
     }
 
+    /// Requests carrying the old token are held by `TokenSource` until the refresh ends, so nothing has to wait here.
     func wakeUp(completion: @escaping (_ isLoggedIn: Bool) -> Void) {
-        if let token = token {
-            if token.createdAt.advanced(by: min(Double(token.expiresIn), 24 * 60 * 60)) < Date.now.timeIntervalSince1970 {
-                refreshToken(refreshToken: token.refreshToken) { [weak self] newToken in
-                    guard let self = self else { return }
+        guard let token = token else {
+            completion(false)
+            return
+        }
+        guard token.createdAt.advanced(by: min(Double(token.expiresIn), 24 * 60 * 60)) < Date.now.timeIntervalSince1970 else {
+            print("SessionManager - token didn't need a refresh, setting things up with the old token.")
+            TraktAPIProvider.source.token = token.accessToken
+            UserManager.shared.reloadSettings()
+            completion(isLoggedIn)
+            return
+        }
+
+        wakeUpCompletions.append(completion)
+        // A second refresh with the same refresh token could invalidate the session.
+        guard wakeUpCompletions.count == 1 else { return }
+
+        TraktAPIProvider.source.token = token.accessToken
+        TraktAPIProvider.source.beginRefresh()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self = self, !self.wakeUpCompletions.isEmpty else { return }
+            self.isShowingRefreshMessage = true
+            SwiftMessages.show(message: "Refreshing your session...", style: .loading)
+        }
+        refreshToken(refreshToken: token.refreshToken) { [weak self] newToken in
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                // The user may have logged out while the refresh was running.
+                if let newToken = newToken, self.token?.refreshToken == token.refreshToken {
                     self.token = newToken
-                    TraktAPIProvider.source.token = newToken!.accessToken
+                    TraktAPIProvider.source.token = newToken.accessToken
+                }
+                TraktAPIProvider.source.endRefresh()
+                if self.isShowingRefreshMessage {
+                    self.isShowingRefreshMessage = false
+                    SwiftMessages.hideLoading()
+                }
+                if self.isLoggedIn {
                     UserManager.shared.reloadSettings()
+                }
+                let completions = self.wakeUpCompletions
+                self.wakeUpCompletions.removeAll()
+                for completion in completions {
                     completion(self.isLoggedIn)
                 }
-            } else {
-                print("SessionManager - token didn't need a refresh, setting things up with the old token.")
-                TraktAPIProvider.source.token = token.accessToken
-                UserManager.shared.reloadSettings()
-                completion(isLoggedIn)
             }
-        } else {
-            completion(false)
         }
     }
 

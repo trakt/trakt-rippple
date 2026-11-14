@@ -163,21 +163,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Called when the scene has moved from an inactive state to an active state.
         // Use this method to restart any tasks that were paused (or not yet started) when the scene was inactive.
 
-        let dispatchGroup = DispatchGroup()
-        dispatchGroup.enter()
-        SessionManager.shared.wakeUp { _ in
-            dispatchGroup.leave()
-        }
-        dispatchGroup.wait()
-
-        if SessionManager.shared.isLoggedIn,
-           DeeplinkManager.shared.shouldOpenDeeplink() {
-            UIApplication.shared.switchToDeeplink()
-        }
-
         let timeSinceInactive = Date().timeIntervalSince(inactiveTimestamp)
-        print("Time since the app is inactive: \(timeSinceInactive)")
-        applicationLifecycleTransmitter.broadcast(.didBecomeActive(timeSinceInactive))
+        SessionManager.shared.wakeUp { _ in
+            if SessionManager.shared.isLoggedIn,
+               DeeplinkManager.shared.shouldOpenDeeplink() {
+                UIApplication.shared.switchToDeeplink()
+            }
+
+            print("Time since the app is inactive: \(timeSinceInactive)")
+            applicationLifecycleTransmitter.broadcast(.didBecomeActive(timeSinceInactive))
+        }
     }
 
     func sceneWillResignActive(_ scene: UIScene) {

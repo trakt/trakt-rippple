@@ -291,6 +291,20 @@ final class RipppleRetryPolicy: RequestInterceptor {
         self.retryableURLErrorCodes = retryableURLErrorCodes
     }
 
+    private static let traktAPIHost = URL(string: TraktAPIConfiguration.baseURL)?.host
+
+    /// Holds Trakt API requests while the token is being refreshed. Moya adds the token after this step, so held
+    /// requests leave with the new one.
+    func adapt(_ urlRequest: URLRequest, for session: Session, completion: @escaping (Result<URLRequest, Error>) -> Void) {
+        guard urlRequest.url?.host == RipppleRetryPolicy.traktAPIHost else {
+            completion(.success(urlRequest))
+            return
+        }
+        TraktAPIProvider.source.afterRefresh {
+            completion(.success(urlRequest))
+        }
+    }
+
     func retry(_ request: Request,
                for session: Session,
                dueTo error: Error,
@@ -309,6 +323,9 @@ final class RipppleRetryPolicy: RequestInterceptor {
             } else if request.retryCount < retryLimit {
                 completion(.retryWithDelay(pow(Double(exponentialBackoffBase), Double(request.retryCount)) * exponentialBackoffScale))
             } else {
+                if TraktAPIProvider.source.isRefreshing {
+                    SwiftMessages.show(message: "Refreshing your session...", style: .retry(60))
+                }
                 completion(.retryWithDelay(TimeInterval(60)))
             }
             return

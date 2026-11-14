@@ -207,12 +207,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                                                   "EmojiReactionsSettings.enabled": true,
                                                   "EmojiReactionsSettings.shower": true])
 
-        let dispatchGroup = DispatchGroup()
-        dispatchGroup.enter()
-        SessionManager.shared.wakeUp { _ in
-            dispatchGroup.leave()
-        }
-        dispatchGroup.wait()
+        SessionManager.shared.wakeUp { _ in }
 
         let existingVersion = UserDefaults.standard.object(forKey: "CurrentVersionNumber") as? String
         let appVersionNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as! String

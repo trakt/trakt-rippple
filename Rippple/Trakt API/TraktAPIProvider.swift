@@ -375,7 +375,47 @@ private final class MediaReactionsCacheBuster: PluginType {
 
 final class TokenSource {
     var token: String?
+
+    private let lock = NSLock()
+    private var refreshing = false
+    private var waitingRequests = [() -> Void]()
+
     init() {}
+
+    var isRefreshing: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return refreshing
+    }
+
+    func beginRefresh() {
+        lock.lock()
+        refreshing = true
+        lock.unlock()
+    }
+
+    func endRefresh() {
+        lock.lock()
+        refreshing = false
+        let requests = waitingRequests
+        waitingRequests.removeAll()
+        lock.unlock()
+        for request in requests {
+            request()
+        }
+    }
+
+    /// Runs `request` right away, or once the token refresh in flight has ended.
+    func afterRefresh(_ request: @escaping () -> Void) {
+        lock.lock()
+        guard refreshing else {
+            lock.unlock()
+            request()
+            return
+        }
+        waitingRequests.append(request)
+        lock.unlock()
+    }
 }
 
 protocol AuthorizedTargetType: TargetType {

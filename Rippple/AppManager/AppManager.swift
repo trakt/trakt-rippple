@@ -686,6 +686,14 @@ enum SwiftMessages {
         case retry(Int)
     }
 
+    static func hideLoading() {
+        toasts.removeAll { toast, style in
+            guard case .loading = style else { return false }
+            toast.close()
+            return true
+        }
+    }
+
     static func show(message: String, style: Style? = .content) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async {
