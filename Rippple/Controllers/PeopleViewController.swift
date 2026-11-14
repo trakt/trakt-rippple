@@ -122,6 +122,8 @@ final class PeopleViewController: UITableViewController {
     private func buildPeopleView() {
         guard let shows = shows, let movies = movies else { return }
 
+        allJobs.removeAll()
+
         allJobs.append(Jobs(title: "Actor in Movies",
                             isRecentlyWatched: false,
                             crew: nil,
