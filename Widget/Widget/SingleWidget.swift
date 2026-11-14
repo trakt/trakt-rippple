@@ -886,11 +886,6 @@ struct TraktShow: Codable {
     let status: String?
 }
 
-/// Artwork from `extended=images`: one scheme-less, medium-sized URL per type.
-struct TraktImages: Codable {
-    let images: [String: [String]]?
-}
-
 struct TMDbConfiguration: Codable {
     let images: TMDbImagesConfiguration
 }
@@ -949,20 +944,15 @@ struct TMDbImageLoader {
     /// Trakt's medium variant (600px posters, 1280px fanart) fits every widget size.
     private func loadTraktImage(for traktId: Int64?, mediaType: String, imageType: ImageType) async -> UIImage? {
         guard let traktId = traktId else { return nil }
-        let endpoint = mediaType == "movie" ? "movies" : "shows"
-        var request = URLRequest(url: URL(string: "\(TraktAPIConfiguration.baseURL)/\(endpoint)/\(traktId)?extended=images")!)
-        request.setValue(TraktAPIConfiguration.clientId, forHTTPHeaderField: "trakt-api-key")
-        request.setValue("2", forHTTPHeaderField: "trakt-api-version")
-        do {
-            let (data, _) = try await session.data(for: request)
-            let images = try JSONDecoder().decode(TraktImages.self, from: data).images ?? [:]
-            let path = imageType == .poster ? images["poster"]?.first : images["fanart"]?.first ?? images["poster"]?.first
-            guard let path = path, let imageURL = URL(string: "https://\(path)") else { return nil }
-            let (image, _) = try await session.data(from: imageURL)
-            return UIImage(data: image)
-        } catch {
-            return nil
+        let folder = mediaType == "movie" ? "movies" : "shows"
+        for slot in imageType == .poster ? ["poster"] : ["fanart", "poster"] {
+            guard let imageURL = URL(string: "https://media.trakt.tv/\(folder)/\(traktId)/medium/\(slot).webp"),
+                  let (data, response) = try? await session.data(from: imageURL),
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let image = UIImage(data: data) else { continue }
+            return image
         }
+        return nil
     }
 
     private func loadTMDbImage(for tmdbId: Int64?, mediaType: String, with width: CGFloat, imageType: ImageType) async -> UIImage? {

@@ -8,7 +8,6 @@
 
 import Foundation
 @preconcurrency import Kingfisher
-import LRUCache
 import Moya
 import Receiver
 import UIKit
@@ -167,14 +166,6 @@ final class ImagesManager {
 
     private let peopleCache = NSCache<NSString, NSString>()
 
-    /// Trakt `images` for one media, empty when Trakt has none. Refreshed after ten minutes.
-    private struct TraktImagesEntry {
-        let images: [String: [String]]
-        let expiresAt = Date().addingTimeInterval(10 * 60)
-    }
-
-    private let traktImagesCache = LRUCache<String, TraktImagesEntry>(countLimit: 500)
-
     enum CacheMode: CaseIterable, Hashable {
         case balanced
         case offlineFirst
@@ -204,7 +195,7 @@ final class ImagesManager {
         case logo
     }
 
-    /// Trakt artwork types returned with `extended=images`.
+    /// Trakt artwork slots on `media.trakt.tv`.
     enum TraktImageKind: String {
         case poster
         case fanart
@@ -226,29 +217,18 @@ final class ImagesManager {
     enum TraktImageTarget {
         case movie(Movie)
         case show(Show)
-        case season(Show, Season)
-        case episode(Show, Episode)
+        case season(Season)
+        case episode(Episode)
         case person(Person)
 
-        /// The request returning the images and the key its result is cached under. Nil without a Trakt id.
-        fileprivate var request: (service: TraktAPIService, cacheKey: String)? {
+        /// The `media.trakt.tv` folder of the media. Nil without a Trakt id.
+        fileprivate var path: String? {
             switch self {
-            case .movie(let movie):
-                guard let id = movie.identifiers.trakt else { return nil }
-                return (.movie(id: String(id), extended: .images), "movie-\(id)")
-            case .show(let show):
-                guard let id = show.identifiers.trakt else { return nil }
-                return (.show(id: String(id), extended: .images), "show-\(id)")
-            case .season(let show, let season):
-                guard let id = show.identifiers.trakt else { return nil }
-                return (.seasons(id: id, extended: .images), "season-\(id)-\(season.number)")
-            case .episode(let show, let episode):
-                guard let id = show.identifiers.trakt else { return nil }
-                return (.episode(id: String(id), season: episode.season, episode: episode.number, extended: .images),
-                        "episode-\(id)-\(episode.season)-\(episode.number)")
-            case .person(let person):
-                guard let id = person.ids.trakt else { return nil }
-                return (.people(id: id, extended: .images), "person-\(id)")
+            case .movie(let movie): return movie.identifiers.trakt.map { "movies/\($0)" }
+            case .show(let show): return show.identifiers.trakt.map { "shows/\($0)" }
+            case .season(let season): return season.identifiers.trakt.map { "seasons/\($0)" }
+            case .episode(let episode): return episode.identifiers.trakt.map { "episodes/\($0)" }
+            case .person(let person): return person.ids.trakt.map { "people/\($0)" }
             }
         }
     }
@@ -314,7 +294,6 @@ final class ImagesManager {
 
         cache.clearMemoryCache()
         cache.clearDiskCache()
-        traktImagesCache.removeAll()
     }
 
     private func expirationDescription(_ expiration: StorageExpiration) -> String {
@@ -443,51 +422,11 @@ final class ImagesManager {
 
     // MARK: - Trakt fallback
 
-    /// Resolves a Trakt-hosted image for `target`, for use when TMDb has none.
-    /// `completion` runs synchronously on a cache hit, otherwise on a background queue.
-    func traktImageURL(for target: TraktImageTarget,
-                       kind: TraktImageKind,
-                       size: CGSize,
-                       completion: @escaping (URL?) -> Void) {
-        guard let request = target.request else {
-            completion(nil)
-            return
-        }
-
-        if let entry = traktImagesCache.value(forKey: request.cacheKey), entry.expiresAt > Date() {
-            completion(traktImageURL(in: entry.images, kind: kind, size: size))
-            return
-        }
-
-        TraktAPIProvider.provider.request(request.service, callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            do {
-                let response = try result.get().filterSuccessfulStatusCodes()
-
-                let images: [String: [String]]
-                if case .season(_, let season) = target {
-                    let seasons = try response.map([TraktImages].self, using: TraktAPIProvider.decoder)
-                    images = seasons.first { $0.number == season.number }?.images ?? [:]
-                } else {
-                    images = try response.map(TraktImages.self, using: TraktAPIProvider.decoder).images ?? [:]
-                }
-
-                self.traktImagesCache.setValue(TraktImagesEntry(images: images), forKey: request.cacheKey)
-                completion(self.traktImageURL(in: images, kind: kind, size: size))
-            } catch {
-                print("Trakt images Error: \(error)")
-                completion(nil)
-            }
-        }
-    }
-
-    /// Trakt links one variant without a scheme; use `full` for targets wider than `medium`.
-    private func traktImageURL(in images: [String: [String]], kind: TraktImageKind, size: CGSize) -> URL? {
-        guard let path = images[kind.rawValue]?.first else { return nil }
+    /// Trakt-hosted image for `target`, for use when TMDb has none. Built from the Trakt id, so it answers 404 when Trakt has none either.
+    func traktImageURL(for target: TraktImageTarget, kind: TraktImageKind, size: CGSize) -> URL? {
+        guard let path = target.path else { return nil }
         let variant = size.width > kind.mediumWidth ? "full" : "medium"
-        let sizedPath = path.replacingOccurrences(of: "/(thumb|medium|full)/", with: "/\(variant)/", options: .regularExpression)
-        return URL(string: "https://" + sizedPath)
+        return URL(string: "https://media.trakt.tv/\(path)/\(variant)/\(kind.rawValue).webp")
     }
 
     // MARK: - TMDb caches
@@ -636,7 +575,6 @@ final class ImagesManager {
             self.showLogoCache.removeAllObjects()
             self.episodeStillsCache.removeAllObjects()
             self.peopleCache.removeAllObjects()
-            self.traktImagesCache.removeAll()
             ImageCache.default.clearMemoryCache()
         }.disposed(by: disposeBag)
 
@@ -676,7 +614,7 @@ extension MediaModel {
 
         switch self {
         case .movie(let movie):
-            let fallback = { ImagesManager.shared.traktImageURL(for: .movie(movie), kind: .fanart, size: size, completion: completion) }
+            let fallback = { completion(ImagesManager.shared.traktImageURL(for: .movie(movie), kind: .fanart, size: size)) }
 
             guard let tmdbId = movie.identifiers.tmdb else {
                 fallback()
@@ -720,7 +658,7 @@ extension MediaModel {
                 }
             }
         case .show(let show), .episode(_, let show):
-            let fallback = { ImagesManager.shared.traktImageURL(for: .show(show), kind: .fanart, size: size, completion: completion) }
+            let fallback = { completion(ImagesManager.shared.traktImageURL(for: .show(show), kind: .fanart, size: size)) }
 
             guard let tmdbId = show.identifiers.tmdb else {
                 fallback()
@@ -775,7 +713,7 @@ extension MediaModel {
     func posterURL(targetSize size: CGSize, with completion: @escaping (_ url: URL?) -> Void) {
         switch self {
         case .movie(let movie):
-            let fallback = { ImagesManager.shared.traktImageURL(for: .movie(movie), kind: .poster, size: size, completion: completion) }
+            let fallback = { completion(ImagesManager.shared.traktImageURL(for: .movie(movie), kind: .poster, size: size)) }
 
             guard let tmdbId = movie.identifiers.tmdb else {
                 fallback()
@@ -819,7 +757,7 @@ extension MediaModel {
                 }
             }
         case .show(let show):
-            let fallback = { ImagesManager.shared.traktImageURL(for: .show(show), kind: .poster, size: size, completion: completion) }
+            let fallback = { completion(ImagesManager.shared.traktImageURL(for: .show(show), kind: .poster, size: size)) }
 
             guard let tmdbId = show.identifiers.tmdb else {
                 fallback()
@@ -1005,16 +943,15 @@ final class PosterImageView: UIImageView {
     }
 
     private func loadTraktPoster(for target: ImagesManager.TraktImageTarget, ifCurrent isCurrent: @escaping () -> Bool) {
-        ImagesManager.shared.traktImageURL(for: target, kind: .poster, size: size) { [weak self] imageURL in
-            DispatchQueue.main.async { [weak self] in
-                guard let self = self, isCurrent() else { return }
-                guard let imageURL = imageURL else {
-                    self.image = nil
-                    if let completion = self.completion { completion(false) }
-                    return
-                }
-                self.setPosterImage(with: imageURL, ifCurrent: isCurrent)
+        let imageURL = ImagesManager.shared.traktImageURL(for: target, kind: .poster, size: size)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, isCurrent() else { return }
+            guard let imageURL = imageURL else {
+                self.image = nil
+                if let completion = self.completion { completion(false) }
+                return
             }
+            self.setPosterImage(with: imageURL, ifCurrent: isCurrent)
         }
     }
 
@@ -1159,7 +1096,7 @@ final class PosterImageView: UIImageView {
         }
 
         guard let tmdbId = season.0.identifiers.tmdb else {
-            loadTraktPoster(for: .season(season.0, season.1), ifCurrent: isCurrent)
+            loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
             return
         }
 
@@ -1184,7 +1121,7 @@ final class PosterImageView: UIImageView {
                     let images = try response.map(PostersOnlyImages.self, using: TmdbAPIProvider.decoder)
 
                     if images.posters.isEmpty {
-                        self.loadTraktPoster(for: .season(season.0, season.1), ifCurrent: isCurrent)
+                        self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
                         return
                     } // no posters
 
@@ -1208,11 +1145,11 @@ final class PosterImageView: UIImageView {
 
                 } catch {
                     print("Season posters Error: \(error)")
-                    self.loadTraktPoster(for: .season(season.0, season.1), ifCurrent: isCurrent)
+                    self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
                 }
             case .failure(let error):
                 print("Season posters Failure: \(error)")
-                self.loadTraktPoster(for: .season(season.0, season.1), ifCurrent: isCurrent)
+                self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
             }
         }
     }
@@ -1246,17 +1183,16 @@ final class PeopleProfileImageView: UIImageView {
     }
 
     private func loadTraktHeadshot(for person: Person, ifCurrent isCurrent: @escaping () -> Bool) {
-        ImagesManager.shared.traktImageURL(for: .person(person), kind: .headshot, size: size) { [weak self] imageURL in
-            DispatchQueue.main.async { [weak self] in
-                guard let self = self, isCurrent() else { return }
-                guard let imageURL = imageURL else {
-                    self.image = nil
-                    return
-                }
-                self.kf.setImage(with: imageURL,
-                                 placeholder: nil,
-                                 options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
+        let imageURL = ImagesManager.shared.traktImageURL(for: .person(person), kind: .headshot, size: size)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, isCurrent() else { return }
+            guard let imageURL = imageURL else {
+                self.image = nil
+                return
             }
+            self.kf.setImage(with: imageURL,
+                             placeholder: nil,
+                             options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
         }
     }
 
@@ -1380,15 +1316,14 @@ final class BigPeopleProfileImageView: UIImageView {
     }
 
     private func loadTraktHeadshot(for person: Person, ifCurrent isCurrent: @escaping () -> Bool) {
-        ImagesManager.shared.traktImageURL(for: .person(person), kind: .headshot, size: size) { [weak self] imageURL in
-            DispatchQueue.main.async { [weak self] in
-                guard let self = self, isCurrent() else { return }
-                guard let imageURL = imageURL else {
-                    self.image = nil
-                    return
-                }
-                self.setProfileImage(with: imageURL, ifCurrent: isCurrent)
+        let imageURL = ImagesManager.shared.traktImageURL(for: .person(person), kind: .headshot, size: size)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, isCurrent() else { return }
+            guard let imageURL = imageURL else {
+                self.image = nil
+                return
             }
+            self.setProfileImage(with: imageURL, ifCurrent: isCurrent)
         }
     }
 
@@ -1519,18 +1454,17 @@ final class PosterButton: UIButton {
     }
 
     private func loadTraktPoster(for target: ImagesManager.TraktImageTarget, ifCurrent isCurrent: @escaping () -> Bool) {
-        ImagesManager.shared.traktImageURL(for: target, kind: .poster, size: size) { [weak self] imageURL in
-            DispatchQueue.main.async { [weak self] in
-                guard let self = self, isCurrent() else { return }
-                guard let imageURL = imageURL else {
-                    self.setImage(nil, for: .normal)
-                    return
-                }
-                self.kf.setImage(with: imageURL,
-                                 for: .normal,
-                                 placeholder: nil,
-                                 options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
+        let imageURL = ImagesManager.shared.traktImageURL(for: target, kind: .poster, size: size)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, isCurrent() else { return }
+            guard let imageURL = imageURL else {
+                self.setImage(nil, for: .normal)
+                return
             }
+            self.kf.setImage(with: imageURL,
+                             for: .normal,
+                             placeholder: nil,
+                             options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
         }
     }
 
@@ -1682,7 +1616,7 @@ final class PosterButton: UIButton {
         }
 
         guard let tmdbId = season.0.identifiers.tmdb else {
-            loadTraktPoster(for: .season(season.0, season.1), ifCurrent: isCurrent)
+            loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
             return
         }
 
@@ -1707,7 +1641,7 @@ final class PosterButton: UIButton {
                     let images = try response.map(PostersOnlyImages.self, using: TmdbAPIProvider.decoder)
 
                     if images.posters.isEmpty {
-                        self.loadTraktPoster(for: .season(season.0, season.1), ifCurrent: isCurrent)
+                        self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
                         return
                     } // no posters
 
@@ -1730,11 +1664,11 @@ final class PosterButton: UIButton {
 
                 } catch {
                     print("Season posters Error: \(error)")
-                    self.loadTraktPoster(for: .season(season.0, season.1), ifCurrent: isCurrent)
+                    self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
                 }
             case .failure(let error):
                 print("Season posters Failure: \(error)")
-                self.loadTraktPoster(for: .season(season.0, season.1), ifCurrent: isCurrent)
+                self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
             }
         }
     }
@@ -1930,18 +1864,17 @@ final class BackdropImageView: UIImageView {
                                    kind: ImagesManager.TraktImageKind = .fanart,
                                    defaultTransitionDuration: TimeInterval? = nil,
                                    ifCurrent isCurrent: @escaping () -> Bool) {
-        ImagesManager.shared.traktImageURL(for: target, kind: kind, size: size) { [weak self] imageURL in
-            DispatchQueue.main.async { [weak self] in
-                guard let self = self, isCurrent() else { return }
-                guard let imageURL = imageURL else {
-                    self.image = nil
-                    if let completion = self.completion { completion(false) }
-                    return
-                }
-                self.setBackdropImage(with: imageURL,
-                                      defaultTransitionDuration: defaultTransitionDuration,
-                                      ifCurrent: isCurrent)
+        let imageURL = ImagesManager.shared.traktImageURL(for: target, kind: kind, size: size)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, isCurrent() else { return }
+            guard let imageURL = imageURL else {
+                self.image = nil
+                if let completion = self.completion { completion(false) }
+                return
             }
+            self.setBackdropImage(with: imageURL,
+                                  defaultTransitionDuration: defaultTransitionDuration,
+                                  ifCurrent: isCurrent)
         }
     }
 
@@ -2103,7 +2036,7 @@ final class BackdropImageView: UIImageView {
         }
 
         guard let tmdbId = show.identifiers.tmdb else {
-            loadTraktBackdrop(for: .episode(show, episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
+            loadTraktBackdrop(for: .episode(episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
             return
         }
 
@@ -2128,7 +2061,7 @@ final class BackdropImageView: UIImageView {
                     let images = try response.map(StillsImages.self, using: TmdbAPIProvider.decoder)
 
                     if images.stills.isEmpty {
-                        self.loadTraktBackdrop(for: .episode(show, episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
+                        self.loadTraktBackdrop(for: .episode(episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
                         return
                     } // no posters
 
@@ -2149,11 +2082,11 @@ final class BackdropImageView: UIImageView {
 
                 } catch {
                     print("Tv posters Error: \(error)")
-                    self.loadTraktBackdrop(for: .episode(show, episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
+                    self.loadTraktBackdrop(for: .episode(episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
                 }
             case .failure(let error):
                 print("Tv posters Failure: \(error)")
-                self.loadTraktBackdrop(for: .episode(show, episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
+                self.loadTraktBackdrop(for: .episode(episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
             }
         }
     }
@@ -2210,19 +2143,25 @@ final class LogoImageView: UIImageView {
     }
 
     private func loadTraktLogo(for target: ImagesManager.TraktImageTarget, ifCurrent isCurrent: @escaping () -> Bool) {
-        ImagesManager.shared.traktImageURL(for: target, kind: .logo, size: size) { [weak self] imageURL in
-            DispatchQueue.main.async { [weak self] in
+        let imageURL = ImagesManager.shared.traktImageURL(for: target, kind: .logo, size: size)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, isCurrent() else { return }
+            guard let imageURL = imageURL else {
+                self.image = nil
+                if let completion = self.completion { completion(false) }
+                return
+            }
+            self.kf.setImage(with: imageURL,
+                             placeholder: nil,
+                             options: ImagesManager.shared.options(adding: [.processor(self.filter)])) { [weak self] result in
                 guard let self = self, isCurrent() else { return }
-                guard let imageURL = imageURL else {
-                    self.image = nil
-                    if let completion = self.completion { completion(false) }
-                    return
-                }
-                self.kf.setImage(with: imageURL,
-                                 placeholder: nil,
-                                 options: ImagesManager.shared.options(adding: [.processor(self.filter)])) { [weak self] _ in
-                    guard let self = self else { return }
+
+                switch result {
+                case .success:
                     if let completion = self.completion { completion(true) }
+                case .failure(let error):
+                    if error.isTaskCancelled || error.isNotCurrentTask { return }
+                    if let completion = self.completion { completion(false) }
                 }
             }
         }
