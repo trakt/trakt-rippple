@@ -44,6 +44,7 @@ enum DeeplinkType: Equatable {
         switch (lhs, rhs) {
         case (.user(let left), .user(let right)): return left == right
         case (.show(let left), .show(let right)): return left == right
+        case (.movie(let left), .movie(let right)): return left == right
         case (.season(let left1, let left2), .season(let right1, let right2)): return left1 == right1 && left2 == right2
         case (.episode(let left1, let left2, let left3), .episode(let right1, let right2, let right3)): return left1 == right1 && left2 == right2 && left3 == right3
         case (.comment(let left), .comment(let right)): return left == right
@@ -57,6 +58,7 @@ enum DeeplinkType: Equatable {
         case (.tmdbEpisode(let left1, let left2, let left3), .tmdbEpisode(let right1, let right2, let right3)): return left1 == right1 && left2 == right2 && left3 == right3
         case (.tmdbSeason(let left1, let left2), .tmdbSeason(let right1, let right2)): return left1 == right1 && left2 == right2
         case (.browseThisWeek, .browseThisWeek): return true
+        case (.search(let left), .search(let right)): return left == right
         case (.appIconSettings, .appIconSettings): return true
         case (.toWatch, .toWatch): return true
         case (.toWatchMovies, .toWatchMovies): return true

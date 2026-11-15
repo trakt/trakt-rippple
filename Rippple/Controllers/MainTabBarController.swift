@@ -185,6 +185,8 @@ final class MainTabBarController: UITabBarController {
         }.disposed(by: disposeBag)
 
         delegate = self
+
+        DeeplinkManager.shared.register(responder: self)
     }
 
     private func updateProfileTabImage(for user: User?) {
@@ -980,5 +982,32 @@ private final class TabBarContextMenuInteractionDelegate: NSObject, UIContextMen
 
         let parameters = UIPreviewParameters()
         return UITargetedPreview(view: view, parameters: parameters)
+    }
+}
+
+extension MainTabBarController: DeeplinkResponder {
+    /// Deeplinks to a screen that is one of the tabs select that tab, unless a modal covers the tab bar.
+    func handle(deeplink: DeeplinkType, in window: UIWindow) -> Bool {
+        guard viewIfLoaded?.window == window, presentedViewController == nil else { return false }
+
+        let deeplinkTab: Tab
+        switch deeplink {
+        case .toWatch, .toWatchMovies, .toWatchEpisodes:
+            deeplinkTab = .toWatch
+        case .history:
+            deeplinkTab = .history
+        case .calendar:
+            deeplinkTab = .calendar
+        default:
+            return false
+        }
+        guard let tab = tabs.first(where: { $0.identifier == deeplinkTab.rawValue }) else { return false }
+
+        selectedTab = tab
+        if let navigationController = tab.viewController as? UINavigationController {
+            navigationController.popToRootViewController(animated: false)
+            (navigationController.viewControllers.first as? ToWatchViewController)?.open(deeplink: deeplink)
+        }
+        return true
     }
 }

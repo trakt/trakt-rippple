@@ -632,6 +632,10 @@ public extension UIApplication {
     }
 
     func switchToDeeplink() {
+        if let mainWindow = AppManager.shared.mainWindow,
+           DeeplinkManager.shared.handleDeeplinkWithResponders(in: mainWindow) {
+            return
+        }
         let main = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "deeplink")
         present(main)
     }

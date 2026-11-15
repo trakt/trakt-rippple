@@ -164,6 +164,8 @@ class SidebarViewController: UIViewController {
         updatePurchasedState()
         collectionView.reloadData()
 
+        DeeplinkManager.shared.register(responder: self)
+
         checkinView.isHidden = true
 
         WatchingManager.shared.onWatchingItemChangedReceiver.listen { [weak self] watchingItem, _ in
@@ -712,6 +714,42 @@ struct Item: Hashable {
     let subtitle: String?
     let image: UIImage?
     private let identifier = UUID()
+}
+
+extension SidebarViewController: DeeplinkResponder {
+    /// Deeplinks to a screen that is one of the sidebar items select that item, unless a modal covers the split view.
+    func handle(deeplink: DeeplinkType, in window: UIWindow) -> Bool {
+        guard let splitViewController = splitViewController,
+              splitViewController.viewIfLoaded?.window == window,
+              !splitViewController.isCollapsed,
+              splitViewController.presentedViewController == nil else { return false }
+
+        let secondaryViewControllerIndex: Int
+        switch deeplink {
+        case .toWatch, .toWatchMovies, .toWatchEpisodes:
+            secondaryViewControllerIndex = 1
+        case .history:
+            secondaryViewControllerIndex = 2
+        case .calendar:
+            secondaryViewControllerIndex = 6
+        default:
+            return false
+        }
+        let indexPath = secondaryViewControllerIndex < tabsItems.count
+            ? IndexPath(row: secondaryViewControllerIndex, section: 0)
+            : IndexPath(row: secondaryViewControllerIndex - tabsItems.count, section: 1)
+        guard secondaryViewControllers.indices.contains(secondaryViewControllerIndex),
+              indexPath.section < collectionView.numberOfSections,
+              indexPath.row < collectionView.numberOfItems(inSection: indexPath.section) else { return false }
+
+        collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
+        selectItem(at: indexPath, allowsReselection: false)
+        if let navigationController = secondaryViewControllers[secondaryViewControllerIndex] as? UINavigationController {
+            navigationController.popToRootViewController(animated: false)
+            (navigationController.viewControllers.first as? ToWatchViewController)?.open(deeplink: deeplink)
+        }
+        return true
+    }
 }
 
 let tabsItems = [Item(title: "Browse", subtitle: nil, image: UIImage(systemName: "sparkles.rectangle.stack")),

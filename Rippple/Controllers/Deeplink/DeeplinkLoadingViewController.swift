@@ -107,6 +107,8 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             return
         }
 
+        (navigationController as? DeeplinkNavigationController)?.deeplink = deeplink
+
         process(deeplink: deeplink)
     }
 

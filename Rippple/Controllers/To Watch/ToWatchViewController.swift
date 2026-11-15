@@ -212,3 +212,25 @@ extension ToWatchViewController: UISearchResultsUpdating {
 protocol ToWatchSearchable: AnyObject {
     func updateSearchQuery(_ query: String)
 }
+
+extension ToWatchViewController {
+    /// Switches to the list the deeplink asks for. Returns false when it isn't a To Watch deeplink.
+    @discardableResult
+    func open(deeplink: DeeplinkType) -> Bool {
+        switch deeplink {
+        case .toWatch:
+            break
+        case .toWatchMovies:
+            if currentType != .movies {
+                currentType = .movies
+            }
+        case .toWatchEpisodes:
+            if currentType != .episodes {
+                currentType = .episodes
+            }
+        default:
+            return false
+        }
+        return true
+    }
+}
