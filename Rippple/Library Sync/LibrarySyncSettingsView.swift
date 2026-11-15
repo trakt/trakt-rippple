@@ -152,7 +152,7 @@ struct LibrarySyncSettingsView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { count in
-                Text("\(count == 0 ? "Nothing in your Trakt Library needs to be removed right now." : "\(count) \(count == 1 ? "item" : "items") in your Trakt Library \(count == 1 ? "is" : "are") not in your folders and will be removed now.") From then on, anything in your Trakt Library that is not in your folders is removed, including items added from other apps and files Rippple could not identify. Add to Library and Remove from Library are turned off in Rippple on all your devices.")
+                Text("\(count == 0 ? "Nothing in your Trakt Library needs to be removed right now." : "\(count) \(count == 1 ? "item" : "items") in your Trakt Library \(count == 1 ? "is" : "are") not in your folders and will be removed now.") From then on, anything in your Trakt Library that is not in your folders is removed, including items added from other apps and files Rippple could not identify. Items Trakt syncs from Plex or Jellyfin are kept. The items in your folders get the dates of their files in your Trakt Library. Add to Library and Remove from Library are turned off in Rippple on all your devices.")
             }
             .alert("Remove \(snapshot.pendingRemovalCount) items from your Trakt Library?", isPresented: $isConfirmingRemovals) {
                 Button("Remove", role: .destructive) {
@@ -171,7 +171,7 @@ struct LibrarySyncSettingsView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("The activity log is cleared and can no longer undo anything. Every file is scanned and identified again, including the files left out after an undo. Resetting removes nothing from your Trakt Library.")
+                Text("The activity log is erased, so past changes can no longer be undone. Every file is identified again from scratch, including files left out after an undo. Your folders and settings are kept, and your Trakt Library is not cleared.")
             }
             .alert("Clear your Trakt Library?", isPresented: Binding(get: { clearCount != nil }, set: { if !$0 { clearCount = nil } }), presenting: clearCount) { _ in
                 Button("Clear", role: .destructive, action: clearLibrary)
@@ -194,7 +194,7 @@ struct LibrarySyncSettingsView: View {
                 "Rippple scans the video files in the folders you give it access to on your Mac, identifies the movies and episodes, and keeps your Trakt Library up to date automatically.",
                 "Folders and their sub-folders are scanned while Rippple is open.",
                 "**Add Only** adds what it identifies and never removes anything from your Trakt Library.",
-                "**Add and Remove** also removes whatever is in your Trakt Library but not in your folders.",
+                "**Add and Remove** also removes whatever is in your Trakt Library but not in your folders, except what Trakt syncs from Plex or Jellyfin.",
                 "Rippple only scans, it never changes your files."
             ])
             LabeledContent("Library Sync") {
@@ -262,10 +262,20 @@ struct LibrarySyncSettingsView: View {
         }
 
         Section("Danger Zone") {
-            Button("Reset Library Sync…", role: .destructive) { isConfirmingReset = true }
+            Button(role: .destructive) {
+                isConfirmingReset = true
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Reset Library Sync…")
+                    Text("Erases the log and identifies every file again.").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
             Button(role: .destructive, action: checkLibraryClear) {
                 HStack {
-                    Text("Clear Trakt Library…")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Clear Trakt Library…")
+                        Text("Removes everything and turns Library Sync off.").font(.footnote).foregroundStyle(.secondary)
+                    }
                     Spacer()
                     if isClearing { ProgressView() }
                 }

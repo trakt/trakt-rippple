@@ -1844,6 +1844,7 @@ struct CollectionSyncItems: Encodable {
         let hdr: String?
         let audio: String?
         let audioChannels: String?
+        let is3D: Bool?
 
         enum CodingKeys: String, CodingKey {
             case ids
@@ -1853,17 +1854,19 @@ struct CollectionSyncItems: Encodable {
             case hdr
             case audio
             case audioChannels = "audio_channels"
+            case is3D = "3d"
         }
 
-        /// `metadata` describes a file, so the item is sent as a digital copy.
+        /// `metadata` with no media type describes a file, so the item is sent as a digital copy.
         init(traktID: Int64, collectedAt: Date? = nil, metadata: Metadata? = nil) {
             ids = Identifiers(trakt: traktID)
             self.collectedAt = collectedAt.map { ISO8601DateFormatter().string(from: $0) }
-            mediaType = metadata == nil ? nil : "digital"
+            mediaType = metadata.map { $0.mediaType ?? "digital" }
             resolution = metadata?.resolution
             hdr = metadata?.hdr
             audio = metadata?.audio
             audioChannels = metadata?.audioChannels
+            is3D = metadata?.is3D
         }
     }
 
@@ -1873,6 +1876,8 @@ struct CollectionSyncItems: Encodable {
         var hdr: String?
         var audio: String?
         var audioChannels: String?
+        var mediaType: String?
+        var is3D: Bool?
     }
 
     let movies: [Item]

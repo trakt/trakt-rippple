@@ -6,6 +6,7 @@ struct LibrarySyncLogView: View {
         case added = "Added"
         case removed = "Removed"
         case undone = "Undone"
+        case redated = "Dates"
         case failed = "Failed"
 
         init(_ action: LibrarySyncLogEntry.Action) {
@@ -13,6 +14,7 @@ struct LibrarySyncLogView: View {
             case .added: self = .added
             case .removed: self = .removed
             case .undidAdd, .undidRemove: self = .undone
+            case .redated: self = .redated
             case .failed: self = .failed
             }
         }
@@ -96,6 +98,7 @@ struct LibrarySyncLogView: View {
         case .removed: return "Removed from Library"
         case .undidAdd: return "Addition undone"
         case .undidRemove: return "Removal undone"
+        case .redated: return "Dates updated"
         case .failed: return "Failed"
         }
     }
@@ -105,6 +108,7 @@ struct LibrarySyncLogView: View {
         case .added: return "plus.circle.fill"
         case .removed: return "minus.circle.fill"
         case .undidAdd, .undidRemove: return "arrow.uturn.backward.circle.fill"
+        case .redated: return "calendar.circle.fill"
         case .failed: return "exclamationmark.triangle.fill"
         }
     }
@@ -113,7 +117,7 @@ struct LibrarySyncLogView: View {
         switch action {
         case .added: return .green
         case .removed, .failed: return .red
-        case .undidAdd, .undidRemove: return .blue
+        case .undidAdd, .undidRemove, .redated: return .blue
         }
     }
 }

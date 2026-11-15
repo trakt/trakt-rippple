@@ -75,6 +75,8 @@ final class LibrarySyncManager {
     /// Scans wait while an undo is being sent, or they could add back what it removes.
     private var activeUndos = 0
     private var newlyNotFound = 0
+    /// Each item is given its file's date once per launch, in case Trakt keeps another date.
+    private var redateAttempts = Set<LibrarySyncMedia>()
     /// Changes when sync stops, so that work already running sends nothing more to Trakt.
     private var generation = 0
     /// Changes when the account signs out: what the user asked for on one account never runs on the next.
@@ -184,6 +186,7 @@ final class LibrarySyncManager {
         pendingRemovalCount = 0
         approvedRemovalCount = nil
         removalsPausedReason = nil
+        redateAttempts.removeAll()
         matcher.reset()
     }
 
@@ -273,7 +276,8 @@ final class LibrarySyncManager {
             let library = try? await self.fetchLibrary()
             // Read after the wait: the scan may just have identified another copy in a folder that stays.
             let kept = Set(self.folders.flatMap { $0.files.flatMap { $0.media } })
-            let held = removals.subtracting(kept).filter { library?.contains($0) ?? true }
+            // Without the Library nothing tells what a Plex or Jellyfin server holds: the next scan removes the rest.
+            let held = library.map { library in removals.subtracting(kept).filter { library.contains($0) && !library.isOnMediaServer($0) } } ?? []
             // Tied to the account, not to the scan: removing another folder must not cancel this one.
             if await self.remove(Array(held), from: library, message: "Folder \(folder.name) removed", isCurrent: { session == self.session }) {
                 CollectionManager.shared.refresh()
@@ -374,7 +378,8 @@ final class LibrarySyncManager {
             var library = try await fetchLibrary()
             let changed = await addMissing(to: &library, generation: generation)
             let removed = await removeUnmatched(from: library, generation: generation)
-            if changed || removed { CollectionManager.shared.refresh() }
+            let redated = await redateMatched(in: &library, generation: generation)
+            if changed || removed || redated { CollectionManager.shared.refresh() }
         } catch {
             record(LibrarySyncLogEntry(action: .failed, message: "Could not read the Trakt Library: \(error.localizedDescription)"))
         }
@@ -506,6 +511,11 @@ final class LibrarySyncManager {
                 }
             }
         }
+        // Only the ids are read: these values are not plain dates.
+        let moviesOnMediaServers = try await LibrarySyncMatcher.request(.collectionMinimal(type: .movies, onMediaServers: true), as: [String: String].self, provider: provider)
+        let showsOnMediaServers = try await LibrarySyncMatcher.request(.collectionMinimal(type: .shows, onMediaServers: true), as: [String: [String: [String: String]]].self, provider: provider)
+        library.movieIDsOnMediaServers = Set(moviesOnMediaServers.keys.compactMap { Int64($0) })
+        library.episodeIDsOnMediaServers = Set(showsOnMediaServers.values.flatMap { $0.values.flatMap { $0.keys.compactMap { Int64($0) } } })
         return library
     }
 
@@ -520,12 +530,15 @@ final class LibrarySyncManager {
                 let key = FileKey(folderID: folder.id, name: file.name)
                 let missing = file.media.filter { !library.contains($0) }
                 if missing.isEmpty {
-                    updateFile(key) { $0.status = .synced }
+                    updateFile(key) { file in
+                        file.status = .synced
+                        file.heldQualities = nil
+                    }
                     continue
                 }
                 for media in missing where queued.insert(media).inserted {
                     additions.append((key, media))
-                    qualities[media] = file.quality ?? CollectionSyncItems.Metadata()
+                    qualities[media] = file.heldQualities?[media] ?? file.quality ?? CollectionSyncItems.Metadata()
                 }
             }
         }
@@ -570,6 +583,8 @@ final class LibrarySyncManager {
                 let reason = LibrarySyncManager.describe(error)
                 for key in Set(batch.map { $0.key }) {
                     updateFile(key) { file in
+                        // Items removed to get a new date were in the Library: every scan tries again until they are back.
+                        guard file.heldQualities == nil else { return }
                         file.status = .failed
                         file.detail = reason
                     }
@@ -579,7 +594,10 @@ final class LibrarySyncManager {
         }
         for folder in folders {
             for file in folder.files where file.status == .pending && !file.media.isEmpty && file.media.allSatisfy({ library.contains($0) }) {
-                updateFile(FileKey(folderID: folder.id, name: file.name)) { $0.status = .synced }
+                updateFile(FileKey(folderID: folder.id, name: file.name)) { file in
+                    file.status = .synced
+                    file.heldQualities = nil
+                }
             }
         }
         publish()
@@ -643,6 +661,117 @@ final class LibrarySyncManager {
         return await remove(removals, from: library, message: "Not found in your folders", isCurrent: { generation == self.generation })
     }
 
+    /// Add and Remove only. Gives what Trakt already held the date of its file, under the same doubts that pause
+    /// removals. Trakt keeps the date of an item sent again, so each batch is removed, then added with its date and
+    /// the quality Trakt held.
+    private func redateMatched(in library: inout LibrarySyncLibrary, generation: Int) async -> Bool {
+        guard mode == .addAndRemove, enabled, removalsPausedReason == nil else { return false }
+        var qualities = [LibrarySyncMedia: CollectionSyncItems.Metadata]()
+        for file in folders.flatMap(\.files) where file.status == .synced {
+            for media in file.media where qualities[media] == nil {
+                qualities[media] = file.quality ?? CollectionSyncItems.Metadata()
+            }
+        }
+        let created = creationDates()
+        let outdated = qualities.keys.filter { media in
+            guard let date = created[media], let collectedAt = library.collectedAt(media) else { return false }
+            return abs(collectedAt.timeIntervalSince(date)) > 1 && !library.isOnMediaServer(media) && !redateAttempts.contains(media)
+        }
+        guard !outdated.isEmpty else { return false }
+        let session = session
+        progress = "Updating the date of \(outdated.count) \(outdated.count == 1 ? "item" : "items")"
+        publish()
+        do {
+            for type in [LibrarySyncMedia.MediaType.movie, .episode] where outdated.contains(where: { $0.type == type }) {
+                let stored = try await storedQualities(type)
+                for media in outdated where media.type == type {
+                    if let quality = stored[media.traktID] { qualities[media] = quality }
+                }
+            }
+        } catch {
+            record(LibrarySyncLogEntry(action: .failed, message: "Could not read the Trakt Library: \(error.localizedDescription)"))
+            return false
+        }
+
+        var redated = 0
+        var changed = false
+        var unrestored = Set<LibrarySyncMedia>()
+        for batch in LibrarySyncManager.batches(outdated) {
+            guard enabled, mode == .addAndRemove, generation == self.generation else { break }
+            redateAttempts.formUnion(batch)
+            // Pending is saved first: if the items are removed and not added back, any later scan adds them, in either mode.
+            let items = Set(batch)
+            let keys = folders.flatMap { folder in
+                // A file left pending by an earlier batch may hold more items in this one.
+                folder.files.filter { ($0.status == .synced || $0.status == .pending) && !items.isDisjoint(with: $0.media) }.map { FileKey(folderID: folder.id, name: $0.name) }
+            }
+            for key in keys {
+                updateFile(key) { file in
+                    file.status = .pending
+                    let held = qualities.filter { items.contains($0.key) && file.media.contains($0.key) }
+                    file.heldQualities = (file.heldQualities ?? [:]).merging(held) { _, new in new }
+                }
+            }
+            persist()
+            do {
+                try await LibrarySyncMatcher.send(.syncCollection(items: LibrarySyncManager.items(batch.map { ($0, nil) }), remove: true))
+                changed = true
+                // Sent even if sync stopped meanwhile, unless the account signed out: these items have their files.
+                guard session == self.session else { break }
+                let result = try await LibrarySyncMatcher.send(.syncCollection(items: LibrarySyncManager.items(batch.map { ($0, created[$0]) }, metadata: qualities), remove: false))
+                guard session == self.session else { break }
+                // What Trakt did not take back stays pending: the next scan adds it again or reports it.
+                let rejected = Set(batch.filter { media in
+                    (media.type == .movie ? result?.notFoundMovies : result?.notFoundEpisodes)?.contains(media.traktID) ?? false
+                })
+                for media in batch {
+                    switch media.type {
+                    case .movie: library.movies[media.traktID] = rejected.contains(media) ? nil : created[media]
+                    case .episode: library.episodes[media.traktID] = rejected.contains(media) ? nil : created[media]
+                    }
+                }
+                unrestored.formUnion(rejected)
+                for key in keys where file(key).map({ unrestored.isDisjoint(with: $0.media) }) ?? false {
+                    updateFile(key) { file in
+                        file.status = .synced
+                        file.heldQualities = nil
+                    }
+                }
+                if !rejected.isEmpty { rescanRequested = true }
+                redated += batch.count - rejected.count
+            } catch {
+                guard session == self.session else { break }
+                unrestored.formUnion(batch)
+                rescanRequested = true
+                record(LibrarySyncLogEntry(action: .failed, message: "Could not update the date of \(batch.count) \(batch.count == 1 ? "item" : "items"): \(LibrarySyncManager.describe(error))"))
+            }
+        }
+        if redated > 0 {
+            record(LibrarySyncLogEntry(action: .redated, message: "Updated the date of \(redated) \(redated == 1 ? "item" : "items") to match \(redated == 1 ? "its file" : "their files")"))
+        }
+        return changed
+    }
+
+    /// The quality Trakt holds for each of its items of one type, keyed by Trakt id.
+    private func storedQualities(_ type: LibrarySyncMedia.MediaType) async throws -> [Int64: CollectionSyncItems.Metadata] {
+        var qualities = [Int64: CollectionSyncItems.Metadata]()
+        var listed = Set<Int64>()
+        var pageInfo = PageInfo.firstPage(with: 250)
+        while true {
+            let target = TraktAPIService.collection(slug: "me", type: type == .movie ? .movies : .episodes, extended: .metadata, sort: nil, pageInfo: pageInfo)
+            let items = try await LibrarySyncMatcher.request(target, as: [LibrarySyncStoredItem].self, provider: TraktAPIProvider.noChacheProvider)
+            let known = listed.count
+            for item in items {
+                guard let traktID = (type == .movie ? item.movie : item.episode)?.ids.trakt else { continue }
+                listed.insert(traktID)
+                qualities[traktID] = item.metadata.map { CollectionSyncItems.Metadata(resolution: $0.resolution, hdr: $0.hdr, audio: $0.audio, audioChannels: $0.audioChannels, mediaType: $0.mediaType, is3D: $0.is3D) }
+            }
+            // A page that brings nothing new is the end, whatever its size.
+            guard items.count == pageInfo.limit, listed.count > known else { return qualities }
+            pageInfo = pageInfo.nextPage
+        }
+    }
+
     /// The mode is read again before each batch: the user may have switched to Add Only while this was waiting.
     private func remove(_ removals: [LibrarySyncMedia], from library: LibrarySyncLibrary?, message: String, isCurrent: () -> Bool) async -> Bool {
         let session = session
@@ -664,12 +793,13 @@ final class LibrarySyncManager {
         return changed
     }
 
-    /// The Library ids that none of the files accepted by `counts` stand for.
+    /// The Library ids that none of the files accepted by `counts` stand for and no Plex or Jellyfin server holds.
     private func unaccounted(in library: LibrarySyncLibrary, counts: (LibrarySyncFile) -> Bool) -> (movies: [Int64], episodes: [Int64]) {
         let wanted = folders.flatMap { folder in folder.files.filter(counts).flatMap { $0.media } }
         let wantedMovies = Set(wanted.filter { $0.type == .movie }.map { $0.traktID })
         let wantedEpisodes = Set(wanted.filter { $0.type == .episode }.map { $0.traktID })
-        return (library.movies.keys.filter { !wantedMovies.contains($0) }, library.episodes.keys.filter { !wantedEpisodes.contains($0) })
+        return (library.movies.keys.filter { !wantedMovies.contains($0) && !library.movieIDsOnMediaServers.contains($0) },
+                library.episodes.keys.filter { !wantedEpisodes.contains($0) && !library.episodeIDsOnMediaServers.contains($0) })
     }
 
     /// Removals are found by id; the names are only for the log, so a failure here does not stop the sync.

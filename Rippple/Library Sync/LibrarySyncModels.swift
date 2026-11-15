@@ -43,6 +43,8 @@ struct LibrarySyncFile: Codable, Identifiable, Equatable {
     var created: Date?
     /// Read from the file name, and sent with the items when they are added.
     var quality: CollectionSyncItems.Metadata?
+    /// The quality Trakt held for items removed to get a new date, kept until they are back in the Library.
+    var heldQualities: [LibrarySyncMedia: CollectionSyncItems.Metadata]?
     var status: Status
     var media: [LibrarySyncMedia]
     var detail: String?
@@ -70,6 +72,7 @@ struct LibrarySyncLogEntry: Codable, Identifiable, Equatable {
         case removed
         case undidAdd
         case undidRemove
+        case redated
         case failed
     }
 
@@ -103,10 +106,47 @@ struct LibrarySyncLogEntry: Codable, Identifiable, Equatable {
     }
 }
 
+/// A Library item as Trakt lists it, read for the quality Trakt holds.
+struct LibrarySyncStoredItem: Decodable {
+    struct Media: Decodable {
+        struct Identifiers: Decodable {
+            let trakt: Int64?
+        }
+
+        let ids: Identifiers
+    }
+
+    struct Metadata: Decodable {
+        let mediaType: String?
+        let resolution: String?
+        let hdr: String?
+        let audio: String?
+        let audioChannels: String?
+        let is3D: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case mediaType = "media_type"
+            case resolution
+            case hdr
+            case audio
+            case audioChannels = "audio_channels"
+            case is3D = "3d"
+        }
+    }
+
+    let movie: Media?
+    let episode: Media?
+    let metadata: Metadata?
+}
+
 /// What Trakt holds, keyed by Trakt id.
 struct LibrarySyncLibrary {
     var movies: [Int64: Date]
     var episodes: [Int64: Date]
+    /// What Trakt syncs from a Plex or Jellyfin server. Trakt adds back whatever is removed from these, and only
+    /// cleans up the items its own sync added, so Library Sync neither removes nor replaces them.
+    var movieIDsOnMediaServers = Set<Int64>()
+    var episodeIDsOnMediaServers = Set<Int64>()
 
     func contains(_ media: LibrarySyncMedia) -> Bool {
         collectedAt(media) != nil
@@ -116,6 +156,13 @@ struct LibrarySyncLibrary {
         switch media.type {
         case .movie: return movies[media.traktID]
         case .episode: return episodes[media.traktID]
+        }
+    }
+
+    func isOnMediaServer(_ media: LibrarySyncMedia) -> Bool {
+        switch media.type {
+        case .movie: return movieIDsOnMediaServers.contains(media.traktID)
+        case .episode: return episodeIDsOnMediaServers.contains(media.traktID)
         }
     }
 }

@@ -184,6 +184,7 @@ enum Extended: String {
     case fullEpisodes = "episodes,full"
     case images
     case min
+    case metadata
 }
 
 enum WatchedType: String {
@@ -371,7 +372,8 @@ enum TraktAPIService {
     case watchlist(slug: String = "me", type: ListMediaType?, extended: Extended?, sort: WatchlistSort?, pageInfo: PageInfo)
     case recommended(slug: String = "me", type: ListMediaType?, extended: Extended?, sort: WatchlistSort?, pageInfo: PageInfo)
     case collection(slug: String = "me", type: ListMediaType?, extended: Extended?, sort: WatchlistSort?, pageInfo: PageInfo)
-    case collectionMinimal(type: ListMediaType)
+    /// `onMediaServers` keeps only what Trakt syncs from a Plex or Jellyfin server.
+    case collectionMinimal(type: ListMediaType, onMediaServers: Bool = false)
 
     case addToWatchlist(item: WatchlistedItem)
     case removeFromWatchlist(item: WatchlistedItem)
@@ -876,7 +878,7 @@ extension TraktAPIService: AuthorizedTargetType {
             default:
                 return "/users/\(slug)/collection"
             }
-        case .collectionMinimal(let type):
+        case .collectionMinimal(let type, _):
             return "/sync/collection/minimal/\(type)"
         case .addToWatchlist:
             return "/sync/watchlist"
@@ -1503,8 +1505,10 @@ extension TraktAPIService: AuthorizedTargetType {
                                       encoding: URLEncoding.default)
         case .likeComment, .unlikeComment, .likeList, .unlikeList:
             return .requestPlain
-        case .stats, .collectionMinimal:
+        case .stats:
             return .requestPlain
+        case .collectionMinimal(_, let onMediaServers):
+            return onMediaServers ? .requestParameters(parameters: ["available_on": "digital"], encoding: URLEncoding.default) : .requestPlain
         case .movieSocial(_, let pageInfo),
              .showSocial(_, let pageInfo),
              .seasonSocial(_, _, let pageInfo),
