@@ -621,7 +621,10 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
                 meta?.text = "\(progress.toRewatchCount) to rewatch"
             } else {
                 let behind = progress.behind
-                if behind > 0 {
+                let leftToWatch = progress.leftToWatch
+                if behind > 0, leftToWatch > behind {
+                    meta?.text = "\(behind) behind, \(leftToWatch) left"
+                } else if behind > 0 {
                     meta?.text = "\(behind) behind"
                 } else {
                     meta?.text = "At least one behind"

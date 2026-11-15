@@ -1792,6 +1792,16 @@ struct ShowProgress: Codable, Hashable {
         }
         return behind
     }
+
+    var leftToWatch: Int {
+        var leftToWatch = 0
+        for season in seasons where season.number != 0 {
+            for episode in season.episodes where !episode.completed {
+                leftToWatch += 1
+            }
+        }
+        return leftToWatch
+    }
 }
 
 struct SeasonProgress: Codable, Hashable {
