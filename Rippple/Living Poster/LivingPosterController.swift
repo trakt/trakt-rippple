@@ -17,7 +17,7 @@ final class LivingPosterController {
         static let appearanceDelay: TimeInterval = 0.3
         static let perspective: CGFloat = -1 / 1000
         /// Share of the bundle's full tilt that the poster reaches; beyond it, the layers separate enough to break the illusion.
-        static let tiltRange: CGFloat = 0.5
+        static let tiltRange: CGFloat = 0.625
         static let liftShadowOpacity: Float = 0.35
         static let liftShadowRadius: CGFloat = 18
         static let liftShadowOffset: CGFloat = 12

@@ -8,13 +8,17 @@
 
 import UIKit
 
-/// Turns a finger drag or a hovering pointer into a tilt from -1 to 1 per axis, eased every frame. Its recognizers
-/// run alongside the view's own, so taps, long presses and scrolling behave as before.
+/// Turns a finger drag or a hovering pointer into a tilt from -1 to 1 per axis, eased every frame. A drag that starts
+/// in the poster's bottom left corner tilts the poster and nothing else, and a touch anywhere else is left to taps,
+/// long presses and scrolling.
 final class LivingPosterTiltController: NSObject {
     private enum Constant {
         /// Share of the remaining distance covered per 60 Hz frame.
         static let easing: CGFloat = 0.15
         static let longPressDuration: TimeInterval = 0.3
+        /// Share of the poster's width and of its height that the area a drag has to start in covers, from the bottom
+        /// left corner: a quarter of the poster.
+        static let grabShare: CGFloat = 0.5
     }
 
     /// The eased tilt, and how far the poster is lifted while touched, from 0 to 1.
@@ -95,6 +99,12 @@ final class LivingPosterTiltController: NSObject {
         return CGPoint(x: max(-1, min(1, x)), y: max(-1, min(1, y)))
     }
 
+    private func isInGrabArea(_ location: CGPoint) -> Bool {
+        guard let bounds = view?.bounds, bounds.contains(location) else { return false }
+        return location.x <= bounds.minX + bounds.width * Constant.grabShare
+            && location.y >= bounds.maxY - bounds.height * Constant.grabShare
+    }
+
     // MARK: - Easing
 
     private var target: (tilt: CGPoint, lift: CGFloat) {
@@ -137,15 +147,26 @@ final class LivingPosterTiltController: NSObject {
 // MARK: - UIGestureRecognizerDelegate
 
 extension LivingPosterTiltController: UIGestureRecognizerDelegate {
-    /// A drag tilts only when it's mostly horizontal, so a vertical one scrolls.
-    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard gestureRecognizer === panRecognizer else { return true }
-        let velocity = panRecognizer.velocity(in: view)
-        return abs(velocity.x) > abs(velocity.y)
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // A pointer already tilts by hovering, so its drags keep their usual meaning.
+        let isTiltTouch = touch.type != .indirectPointer && isInGrabArea(touch.location(in: view))
+        if gestureRecognizer === panRecognizer {
+            return isTiltTouch
+        }
+        if gestureRecognizer === longPressRecognizer {
+            return isTiltTouch == false
+        }
+        return true
     }
 
-    /// The tilt drag runs alone: once it begins it ends a pending long press, as the table's scroll does today, and a
-    /// long press that recognized first keeps the touch. The reset runs alongside everything so it never delays them.
+    /// A touch in the grab area is there to tilt: the menu, the drag and the scroll wait for the tilt drag to fail, which
+    /// only a touch lifted without moving does, so a tap still goes through.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        return gestureRecognizer === panRecognizer && recognizers.contains(otherGestureRecognizer) == false
+    }
+
+    /// The tilt drag runs alone. The reset runs alongside everything so it never delays them.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         return gestureRecognizer !== panRecognizer
