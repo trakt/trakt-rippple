@@ -827,9 +827,21 @@ final class PosterImageView: UIImageView {
     var overrideBackgroundColor: UIColor?
     private var reloadCount = 0
 
+    /// A poster plays its title's living poster preview over itself. The detail card, which shows the living poster
+    /// itself, turns it off.
+    var playsLivingPosterPreview = true
+    private var livingPosterPreviewView: LivingPosterPreviewView?
+
+    private func updateLivingPosterPreview() {
+        let playsPreview = playsLivingPosterPreview && isRounded == false && isBlurred == false
+        let media: MediaModel? = playsPreview ? movie.map { .movie($0) } ?? show.map { .show($0) } : nil
+        LivingPosterPreviewView.show(media, over: self, in: &livingPosterPreviewView)
+    }
+
     var movie: Movie? {
         didSet {
             if movie == oldValue { return }
+            updateLivingPosterPreview()
             if movie != nil {
                 show = nil
                 season = nil
@@ -841,6 +853,7 @@ final class PosterImageView: UIImageView {
     var show: Show? {
         didSet {
             if show == oldValue { return }
+            updateLivingPosterPreview()
             if show != nil {
                 movie = nil
                 season = nil
@@ -1402,9 +1415,17 @@ final class PosterButton: UIButton {
     var scale: CGFloat = 1.0
     var isRounded = false
 
+    private var livingPosterPreviewView: LivingPosterPreviewView?
+
+    private func updateLivingPosterPreview() {
+        let media: MediaModel? = isRounded ? nil : movie.map { .movie($0) } ?? show.map { .show($0) }
+        LivingPosterPreviewView.show(media, over: self, in: &livingPosterPreviewView)
+    }
+
     var movie: Movie? {
         didSet {
             if movie == oldValue { return }
+            updateLivingPosterPreview()
             if movie != nil {
                 show = nil
                 season = nil
@@ -1416,6 +1437,7 @@ final class PosterButton: UIButton {
     var show: Show? {
         didSet {
             if show == oldValue { return }
+            updateLivingPosterPreview()
             if show != nil {
                 movie = nil
                 season = nil

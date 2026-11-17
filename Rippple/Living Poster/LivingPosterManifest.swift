@@ -190,11 +190,15 @@ struct LivingPosterIndex: Codable {
         let tmdbId: Int64
         /// The TMDb poster the bundle was built from, shown as the title's plain poster everywhere.
         let tmdbPoster: String
+        /// Animated WebP renditions of the living poster at rest, by TMDb poster size name (`w185`, `w342`, `w500`), as
+        /// paths from the base URL. Missing from entries published before previews existed.
+        let preview: [String: String]?
 
         enum CodingKeys: String, CodingKey {
             case manifest
             case tmdbId = "tmdb_id"
             case tmdbPoster = "tmdb_poster"
+            case preview
         }
     }
 

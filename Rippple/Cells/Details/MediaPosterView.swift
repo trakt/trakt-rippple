@@ -119,6 +119,7 @@ final class MediaPosterView: UIView {
 
         for imageView in [previewPosterImageView, posterImageView] {
             imageView.translatesAutoresizingMaskIntoConstraints = false
+            imageView.playsLivingPosterPreview = false
             imageView.overrideBackgroundColor = .clear
             imageView.backgroundColor = .clear
             imageView.fadesCachedImages = false

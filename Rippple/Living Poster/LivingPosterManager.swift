@@ -71,6 +71,19 @@ final class LivingPosterManager {
 
     // MARK: - Index
 
+    /// The animated preview a small poster `width` pixels wide shows for the title, when the user sees living posters:
+    /// the first size wider than the poster, as TMDb posters are picked, or the largest one.
+    func previewURL(for media: MediaModel?, width: CGFloat) -> URL? {
+        guard isEligible, let previews = entry(for: media)?.preview else { return nil }
+        let sizes = previews.keys
+            .compactMap { key in key.hasPrefix("w") ? Double(key.dropFirst()).map { (key: key, width: $0) } : nil }
+            .sorted { $0.width < $1.width }
+        guard let size = sizes.first(where: { $0.width > Double(width) }) ?? sizes.last, let path = previews[size.key] else {
+            return nil
+        }
+        return LivingPosterAPIService.baseURL.appendingPathComponent(path)
+    }
+
     /// The title's published living poster, or nil when it has none.
     func entry(for media: MediaModel?) -> LivingPosterIndex.Entry? {
         switch media {
