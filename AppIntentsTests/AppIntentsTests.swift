@@ -71,4 +71,14 @@ final class AppIntentsTests: XCTestCase {
             XCTAssertTrue(["movie", "show"].contains(type.rawValue), "Unexpected media type \(type.rawValue)")
         }
     }
+
+    func testSpotlightFindsIndexedMediaByTitle() async throws {
+        let indexed = try await mediaEntity.spotlightQuery()
+        try XCTSkipIf(indexed.isEmpty, "Nothing indexed: sign in to an account with a watchlist or To Watch items.")
+        let media = indexed[0]
+        let title: String = try media.title
+
+        let results = try await mediaEntity.spotlightQuery(title)
+        XCTAssertTrue(results.contains { $0.identifier == media.identifier }, "\(title) not found by its title")
+    }
 }

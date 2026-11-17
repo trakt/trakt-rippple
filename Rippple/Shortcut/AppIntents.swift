@@ -848,7 +848,7 @@ struct MediaEntity: AppEntity {
     @Property(title: "Type")
     var type: MediaEntityType
 
-    @Property(title: "Title")
+    @Property(title: "Title", indexingKey: \.title)
     var title: String
 
     @Property(title: "Year")
