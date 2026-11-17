@@ -89,7 +89,11 @@ final class AppearanceViewController: UITableViewController {
         }
 
         if section == 2 {
-            return "Some posters come alive with depth and subtle motion. Drag one to tilt it."
+            #if targetEnvironment(macCatalyst)
+            return "Some posters come alive with depth and subtle motion. Point at any poster to tilt it."
+            #else
+            return "Some posters come alive with depth and subtle motion. Touch and hold any poster to tilt it."
+            #endif
         }
 
         #if targetEnvironment(macCatalyst)

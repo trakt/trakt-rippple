@@ -8,16 +8,16 @@
 
 import UIKit
 
-/// Turns a finger drag or a hovering pointer into a tilt from -1 to 1 per axis, eased every frame. A drag that starts
-/// in the poster's bottom left corner tilts the poster and nothing else, and a touch anywhere else is left to taps,
-/// long presses and scrolling.
+/// Turns a held finger or a hovering pointer into a tilt from -1 to 1 per axis, eased every frame. On a touch screen a
+/// finger held still lifts the poster, then tilts it and nothing else until it's raised, so a tap or a swipe is left to
+/// the tap and the scroll. On the Mac a drag that starts in the poster's bottom left corner tilts it.
 final class LivingPosterTiltController: NSObject {
     private enum Constant {
         /// Share of the remaining distance covered per 60 Hz frame.
         static let easing: CGFloat = 0.15
         static let longPressDuration: TimeInterval = 0.3
-        /// Share of the poster's width and of its height that the area a drag has to start in covers, from the bottom
-        /// left corner: a quarter of the poster.
+        /// Share of the poster's width and of its height that the area a Mac drag has to start in covers, from the
+        /// bottom left corner: a quarter of the poster.
         static let grabShare: CGFloat = 0.5
     }
 
@@ -25,10 +25,16 @@ final class LivingPosterTiltController: NSObject {
     var onUpdate: ((CGPoint, CGFloat) -> Void)?
 
     private weak var view: UIView?
-    private lazy var panRecognizer = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
     private lazy var hoverRecognizer = UIHoverGestureRecognizer(target: self, action: #selector(handleHover(_:)))
+    #if targetEnvironment(macCatalyst)
+    private lazy var dragRecognizer = UIPanGestureRecognizer(target: self, action: #selector(handleDrag(_:)))
     private lazy var longPressRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
-    private lazy var recognizers = [panRecognizer, hoverRecognizer, longPressRecognizer]
+    private lazy var recognizers: [UIGestureRecognizer] = [dragRecognizer, hoverRecognizer, longPressRecognizer]
+    #else
+    private lazy var dragRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(handleDrag(_:)))
+    private lazy var recognizers: [UIGestureRecognizer] = [dragRecognizer, hoverRecognizer]
+    private let liftFeedback = UIImpactFeedbackGenerator(style: .light)
+    #endif
 
     private var displayLink: CADisplayLink?
     private var lastTimestamp: CFTimeInterval?
@@ -41,14 +47,18 @@ final class LivingPosterTiltController: NSObject {
         self.view = view
         super.init()
 
-        panRecognizer.delegate = self
-        panRecognizer.cancelsTouchesInView = false
-        panRecognizer.maximumNumberOfTouches = 1
+        dragRecognizer.delegate = self
+        #if targetEnvironment(macCatalyst)
+        dragRecognizer.cancelsTouchesInView = false
+        dragRecognizer.maximumNumberOfTouches = 1
 
         longPressRecognizer.delegate = self
         longPressRecognizer.cancelsTouchesInView = false
         longPressRecognizer.delaysTouchesEnded = false
         longPressRecognizer.minimumPressDuration = Constant.longPressDuration
+        #else
+        dragRecognizer.minimumPressDuration = Constant.longPressDuration
+        #endif
 
         recognizers.forEach { view.addGestureRecognizer($0) }
     }
@@ -62,9 +72,14 @@ final class LivingPosterTiltController: NSObject {
 
     // MARK: - Gestures
 
-    @objc private func handlePan(_ recognizer: UIPanGestureRecognizer) {
+    @objc private func handleDrag(_ recognizer: UIGestureRecognizer) {
         switch recognizer.state {
         case .began, .changed:
+            #if !targetEnvironment(macCatalyst)
+            if recognizer.state == .began {
+                liftFeedback.impactOccurred()
+            }
+            #endif
             touchTilt = tilt(at: recognizer.location(in: view))
         default:
             touchTilt = nil
@@ -82,6 +97,7 @@ final class LivingPosterTiltController: NSObject {
         startEasing()
     }
 
+    #if targetEnvironment(macCatalyst)
     @objc private func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.state == .began else { return }
         // Back to rest at once.
@@ -91,6 +107,7 @@ final class LivingPosterTiltController: NSObject {
         lift = 0
         onUpdate?(tilt, lift)
     }
+    #endif
 
     private func tilt(at location: CGPoint) -> CGPoint {
         guard let bounds = view?.bounds, bounds.width > 0, bounds.height > 0 else { return .zero }
@@ -99,11 +116,13 @@ final class LivingPosterTiltController: NSObject {
         return CGPoint(x: max(-1, min(1, x)), y: max(-1, min(1, y)))
     }
 
+    #if targetEnvironment(macCatalyst)
     private func isInGrabArea(_ location: CGPoint) -> Bool {
         guard let bounds = view?.bounds, bounds.contains(location) else { return false }
         return location.x <= bounds.minX + bounds.width * Constant.grabShare
             && location.y >= bounds.maxY - bounds.height * Constant.grabShare
     }
+    #endif
 
     // MARK: - Easing
 
@@ -149,26 +168,30 @@ final class LivingPosterTiltController: NSObject {
 extension LivingPosterTiltController: UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         // A pointer already tilts by hovering, so its drags keep their usual meaning.
+        #if targetEnvironment(macCatalyst)
         let isTiltTouch = touch.type != .indirectPointer && isInGrabArea(touch.location(in: view))
-        if gestureRecognizer === panRecognizer {
+        if gestureRecognizer === dragRecognizer {
             return isTiltTouch
         }
         if gestureRecognizer === longPressRecognizer {
             return isTiltTouch == false
         }
         return true
+        #else
+        return gestureRecognizer !== dragRecognizer || touch.type != .indirectPointer
+        #endif
     }
 
-    /// A touch in the grab area is there to tilt: the menu, the drag and the scroll wait for the tilt drag to fail, which
-    /// only a touch lifted without moving does, so a tap still goes through.
+    /// Everything else waits for the tilt to fail: a touch that moves or ends before the poster lifts goes on to scroll
+    /// or tap, and once it lifts nothing else gets the touch until it ends.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        return gestureRecognizer === panRecognizer && recognizers.contains(otherGestureRecognizer) == false
+        return gestureRecognizer === dragRecognizer && recognizers.contains(otherGestureRecognizer) == false
     }
 
-    /// The tilt drag runs alone. The reset runs alongside everything so it never delays them.
+    /// The tilt runs alone. The Mac's reset runs alongside everything so it never delays them.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        return gestureRecognizer !== panRecognizer
+        return gestureRecognizer !== dragRecognizer
     }
 }

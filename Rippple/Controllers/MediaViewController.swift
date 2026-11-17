@@ -1336,8 +1336,6 @@ extension MediaViewController: UITableViewDragDelegate {
 
     private func dragItems(at indexPath: IndexPath) -> [UIDragItem] {
         switch tableView.cellForRow(at: indexPath) {
-        case let cell as MediaPosterTableViewCell:
-            return UIDragItem.mediaItems(from: cell)
         case let cell as MediaHeroTableViewCell where media.episode == nil:
             return UIDragItem.mediaItems(from: cell)
         default:
@@ -1364,58 +1362,9 @@ extension MediaViewController: UITableViewDragDelegate {
         }
     }
 
-    private func posterView(at indexPath: IndexPath) -> MediaPosterView? {
-        switch tableView.cellForRow(at: indexPath) {
-        case let cell as MediaPosterTableViewCell:
-            return cell.posterView
-        case let cell as MediaHeroTableViewCell where cell.posterView.isHidden == false:
-            return cell.posterView
-        default:
-            return nil
-        }
-    }
-
     func tableView(_ tableView: UITableView, dragPreviewParametersForRowAt indexPath: IndexPath) -> UIDragPreviewParameters? {
         guard let cell = tableView.cellForRow(at: indexPath), let source = cell as? MediaDragSource else { return nil }
         return UIDragItem.dragPreviewParameters(from: source.dragPreviewView, in: cell)
-    }
-
-    override func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
-        guard let posterView = posterView(at: indexPath),
-              posterView.bounds.contains(posterView.convert(point, from: tableView)) else { return nil }
-        return posterView.makeContextMenuConfiguration(identifier: indexPath as NSCopying)
-    }
-
-    override func tableView(_ tableView: UITableView, previewForHighlightingContextMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        return posterPreview(for: configuration)
-    }
-
-    override func tableView(_ tableView: UITableView, previewForDismissingContextMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        return posterPreview(for: configuration)
-    }
-
-    private func posterPreview(for configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        guard let indexPath = configuration.identifier as? IndexPath, let posterView = posterView(at: indexPath) else { return nil }
-        return UITargetedPreview(view: posterView.posterImageView, parameters: UIPreviewParameters())
-    }
-
-    private func writeToPhotoAlbum(image: UIImage) {
-        SwiftMessages.show(message: "Saving image...", style: .loading)
-        UIImageWriteToSavedPhotosAlbum(image, self, #selector(saveCompleted), nil)
-    }
-
-    @objc private func saveCompleted(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeRawPointer) {
-        if let error = error {
-            SwiftMessages.show(message: "Image not saved!", style: .error(error))
-        } else {
-            SwiftMessages.show(message: "Image saved!", style: .content)
-        }
-    }
-
-    private func share(image: UIImage) {
-        let activityViewController = UIActivityViewController(activityItems: [image],
-                                                              applicationActivities: nil)
-        UIApplication.shared.present(activityViewController)
     }
 }
 
@@ -1579,14 +1528,6 @@ extension MediaViewController: MediaArtworkViewDelegate {
         let browserNavigationController = UINavigationController(rootViewController: imageBrowserViewController)
         browserNavigationController.modalPresentationStyle = .formSheet
         present(browserNavigationController, animated: true, completion: nil)
-    }
-
-    func artworkView(_ view: UIView, didRequestSaving image: UIImage) {
-        writeToPhotoAlbum(image: image)
-    }
-
-    func artworkView(_ view: UIView, didRequestSharing image: UIImage) {
-        share(image: image)
     }
 }
 
