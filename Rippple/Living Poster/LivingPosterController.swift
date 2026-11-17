@@ -47,6 +47,8 @@ final class LivingPosterController {
     private var isLoading = false
     private var pendingStart: DispatchWorkItem?
     private var livingView: LivingPosterView?
+    /// Set from giving way to another living poster until the plain poster that replaces this one has loaded.
+    private var isYielding = false
     private var tiltController: LivingPosterTiltController?
     private let liftView = UIView()
     private let liftClipView = UIView()
@@ -105,6 +107,7 @@ final class LivingPosterController {
         self.media = media
         isPosterLoaded = false
         isPlainPosterHeld = false
+        isYielding = false
     }
 
     /// Holds the plain poster back when the title has a living version to show instead, and says whether it did.
@@ -123,6 +126,13 @@ final class LivingPosterController {
 
     func posterDidLoad(_ didLoad: Bool) {
         isPosterLoaded = didLoad
+        // This poster stays plain for now: coming alive again would take over from the poster it just gave way to,
+        // and the two would go on replacing each other.
+        guard isYielding == false else {
+            isYielding = false
+            updateTilt()
+            return
+        }
         update()
     }
 
@@ -151,9 +161,13 @@ final class LivingPosterController {
         DispatchQueue.main.asyncAfter(deadline: .now() + Constant.appearanceDelay, execute: work)
     }
 
-    /// Another living poster took over.
+    /// Another living poster took over. A card that skipped its plain poster is empty without the living one, so it
+    /// gets the plain poster now.
     func deactivate() {
         tearDown()
+        guard isPlainPosterHeld else { return }
+        isYielding = true
+        releasePlainPoster()
     }
 
     // MARK: - Loading
@@ -266,9 +280,14 @@ final class LivingPosterController {
 
     // MARK: - Tilt
 
+    /// The living version once it's on the card. While its stills load, the plain poster is still what shows and tilts.
+    private var shownLivingView: LivingPosterView? {
+        return livingView?.superview == nil ? nil : livingView
+    }
+
     /// Tilting is the user's own gesture, so it doesn't wait for the living version, only skips Reduce Motion.
     private var canTilt: Bool {
-        return (isPosterLoaded || livingView?.superview != nil)
+        return (isPosterLoaded || shownLivingView != nil)
             && isDisplayed
             && gestureView?.window != nil
             && UIAccessibility.isReduceMotionEnabled == false
@@ -297,7 +316,7 @@ final class LivingPosterController {
     private func apply(tilt input: CGPoint, lift: CGFloat) {
         guard let cardView = cardView else { return }
         let tilt = CGPoint(x: input.x * Constant.tiltRange, y: input.y * Constant.tiltRange)
-        livingView?.setTilt(tilt)
+        shownLivingView?.setTilt(tilt)
 
         guard tilt != .zero || lift > 0 else {
             settle()
@@ -305,8 +324,8 @@ final class LivingPosterController {
         }
         raise(from: cardView)
 
-        let maximumAngle = CGFloat(livingView?.manifest.tilt?.maxDegrees ?? Constant.maximumDegrees) * .pi / 180
-        let liftScale = CGFloat(livingView?.manifest.tilt?.liftScale ?? Constant.liftScale)
+        let maximumAngle = CGFloat(shownLivingView?.manifest.tilt?.maxDegrees ?? Constant.maximumDegrees) * .pi / 180
+        let liftScale = CGFloat(shownLivingView?.manifest.tilt?.liftScale ?? Constant.liftScale)
         // The edge that leans back shrinks; growing by as much keeps the card over its resting frame, so nothing
         // behind it ever shows.
         let size = cardView.bounds.size
@@ -329,7 +348,7 @@ final class LivingPosterController {
     /// moves into a copy of the card placed in the cell, over everything else, where it can grow past the card and over
     /// the rows around it.
     private func raise(from cardView: UIImageView) {
-        let content: UIView = livingView ?? stillView
+        let content: UIView = shownLivingView ?? stillView
         guard content.superview !== liftClipView, let gestureView = gestureView else { return }
         let cell = sequence(first: gestureView, next: \.superview).first { $0 is UITableViewCell } as? UITableViewCell
         let host: UIView = cell?.contentView ?? gestureView
@@ -362,7 +381,7 @@ final class LivingPosterController {
 
     /// Back inside the card at rest, where it looks exactly the same.
     private func settle() {
-        if let livingView = livingView, let cardView = cardView, livingView.superview === liftClipView {
+        if let livingView = shownLivingView, let cardView = cardView, livingView.superview === liftClipView {
             livingView.frame = cardView.bounds
             cardView.addSubview(livingView)
         }
