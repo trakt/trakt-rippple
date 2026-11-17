@@ -186,7 +186,14 @@ extension LivingPosterTiltController: UIGestureRecognizerDelegate {
     /// or tap, and once it lifts nothing else gets the touch until it ends.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-        return gestureRecognizer === dragRecognizer && recognizers.contains(otherGestureRecognizer) == false
+        guard gestureRecognizer === dragRecognizer, recognizers.contains(otherGestureRecognizer) == false else { return false }
+        #if targetEnvironment(macCatalyst)
+        return true
+        #else
+        // Not the other long presses: the table's drag and drop holds a long press back until its own lift fails, so
+        // with each waiting for the other the poster would only lift once the finger moved.
+        return (otherGestureRecognizer is UILongPressGestureRecognizer) == false
+        #endif
     }
 
     /// The tilt runs alone. The Mac's reset runs alongside everything so it never delays them.
