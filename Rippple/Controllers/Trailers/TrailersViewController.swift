@@ -12,6 +12,9 @@ import UIKit
 final class TrailersViewController: UIViewController {
     var media: MediaModel?
 
+    private let filter = VideoTypeFilter()
+    private let filterButtonItem = UIBarButtonItem()
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -19,7 +22,10 @@ final class TrailersViewController: UIViewController {
 
         guard let media = media else { return }
 
-        let hostingViewController = RipppleHostingController(rootView: TrailersView(mediaModel: media))
+        configureFilterButton()
+        updateSubtitle()
+
+        let hostingViewController = RipppleHostingController(rootView: TrailersView(mediaModel: media, filter: filter))
         addChild(hostingViewController)
         hostingViewController.view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(hostingViewController.view)
@@ -31,5 +37,66 @@ final class TrailersViewController: UIViewController {
             hostingViewController.view.topAnchor.constraint(equalTo: view.topAnchor),
             hostingViewController.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
+    }
+
+    private func configureFilterButton() {
+        filterButtonItem.accessibilityLabel = "Filter Videos"
+        filterButtonItem.image = UIImage(systemName: "line.3.horizontal.decrease")
+        filterButtonItem.menu = filterMenu()
+        filter.onChange = { [weak self] in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.navigationItem.rightBarButtonItem = self.filter.types.count > 1 ? self.filterButtonItem : nil
+                self.updateSubtitle()
+            }
+        }
+    }
+
+    private func updateSubtitle() {
+        switch filter.loadState {
+        case .loading:
+            navigationItem.subtitle = "Loading..."
+            return
+        case .failed:
+            navigationItem.subtitle = "Couldn’t load videos"
+            return
+        case .loaded:
+            break
+        }
+
+        let visibleTypes = filter.visibleTypes
+        let count = visibleTypes.reduce(filter.untypedCount) { $0 + $1.count }
+        let videos = count == 1 ? "1 Video" : "\(count) Videos"
+
+        if filter.types.count < 2 || visibleTypes.count == filter.types.count {
+            navigationItem.subtitle = videos
+        } else if visibleTypes.isEmpty {
+            navigationItem.subtitle = "No Types Selected"
+        } else if visibleTypes.count <= 2 {
+            navigationItem.subtitle = "\(visibleTypes.map(\.name.capitalized).joined(separator: ", ")) · \(videos)"
+        } else {
+            navigationItem.subtitle = "\(visibleTypes.count) Types · \(videos)"
+        }
+    }
+
+    private func filterMenu() -> UIMenu {
+        let deferredMenuElement = UIDeferredMenuElement.uncached { [weak self] completion in
+            guard let self = self else {
+                completion([])
+                return
+            }
+            let actions = self.filter.types.map { type in
+                UIAction(title: "\(type.name.capitalized) · \(type.count)",
+                         attributes: .keepsMenuPresented,
+                         state: self.filter.hiddenTypes.contains(type.name) ? .off : .on) { [weak self] _ in
+                    guard let self = self else { return }
+                    self.filter.toggle(type.name)
+                    self.filterButtonItem.menu = self.filterMenu()
+                    self.updateSubtitle()
+                }
+            }
+            completion([UIMenu(title: "What do you want to see?", options: .displayInline, children: actions)])
+        }
+        return UIMenu(children: [deferredMenuElement])
     }
 }
