@@ -2341,7 +2341,20 @@ struct SocialIdentifiers: Codable {
     let twitter: String?
     let facebook: String?
     let instagram: String?
+    let tiktok: String?
+    let youtube: String?
     let wikipedia: String?
+    let wikipediaLanguage: String?
+
+    enum CodingKeys: String, CodingKey {
+        case twitter
+        case facebook
+        case instagram
+        case tiktok
+        case youtube
+        case wikipedia
+        case wikipediaLanguage = "wikipedia_language"
+    }
 }
 
 struct Crew: Codable {

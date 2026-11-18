@@ -41,12 +41,19 @@ final class PeopleViewController: UITableViewController {
             socials += (person?.socialIds?.twitter != nil ? 1 : 0)
             socials += (person?.socialIds?.instagram != nil ? 1 : 0)
             socials += (person?.socialIds?.facebook != nil ? 1 : 0)
+            socials += (person?.socialIds?.tiktok != nil ? 1 : 0)
+            socials += (person?.socialIds?.youtube != nil ? 1 : 0)
             socials += (person?.socialIds?.wikipedia != nil ? 1 : 0)
 
             fetchMovies()
             fetchShows()
             fetchKnownFor()
         }
+    }
+
+    private var hasBiography: Bool {
+        guard let biography = person?.biography else { return false }
+        return !biography.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var movies: People? {
@@ -552,6 +559,9 @@ extension PeopleViewController {
         if section == allJobs.count + 2 {
             return socials + 2
         }
+        if section == allJobs.count + 3, !hasBiography {
+            return 0
+        }
         return 1
     }
 
@@ -655,6 +665,20 @@ extension PeopleViewController {
             if person?.socialIds?.facebook != nil {
                 if index == indexPath.row {
                     cell.title.text = "Facebook"
+                    cell.linkImage.image = UIImage(systemName: "link")
+                }
+                index += 1
+            }
+            if person?.socialIds?.tiktok != nil {
+                if index == indexPath.row {
+                    cell.title.text = "TikTok"
+                    cell.linkImage.image = UIImage(systemName: "link")
+                }
+                index += 1
+            }
+            if person?.socialIds?.youtube != nil {
+                if index == indexPath.row {
+                    cell.title.text = "YouTube"
                     cell.linkImage.image = UIImage(systemName: "link")
                 }
                 index += 1
@@ -786,6 +810,26 @@ extension PeopleViewController {
                 }
                 index += 1
             }
+            if let url = person?.tiktokURL {
+                if index == indexPath.row {
+                    if UIApplication.shared.canOpenURL(url) {
+                        UIApplication.shared.open(url)
+                    } else {
+                        present(SFSafariViewController(url: url), animated: true, completion: nil)
+                    }
+                }
+                index += 1
+            }
+            if let url = person?.youtubeURL {
+                if index == indexPath.row {
+                    if UIApplication.shared.canOpenURL(url) {
+                        UIApplication.shared.open(url)
+                    } else {
+                        present(SFSafariViewController(url: url), animated: true, completion: nil)
+                    }
+                }
+                index += 1
+            }
             if let url = person?.wikipediaURL {
                 if index == indexPath.row {
                     if UIApplication.shared.canOpenURL(url) {
@@ -810,12 +854,6 @@ extension PeopleViewController {
            person.birthday == nil,
            person.birthplace == nil,
            person.death == nil {
-            return 0
-        }
-
-        if indexPath.section == 3 + allJobs.count,
-           let person = person,
-           person.biography?.isEmpty == true {
             return 0
         }
 
@@ -942,6 +980,18 @@ extension PeopleViewController: LinkTableViewCellDelegate {
             }
             index += 1
         }
+        if let url = person?.tiktokURL {
+            if index == indexPath.row {
+                theUrl = url
+            }
+            index += 1
+        }
+        if let url = person?.youtubeURL {
+            if index == indexPath.row {
+                theUrl = url
+            }
+            index += 1
+        }
         if let url = person?.wikipediaURL {
             if index == indexPath.row {
                 theUrl = url
@@ -1001,9 +1051,20 @@ extension Person {
         return URL(string: "https://www.facebook.com/\(info)")
     }
 
+    var tiktokURL: URL? {
+        guard let info = socialIds?.tiktok else { return nil }
+        return URL(string: "https://www.tiktok.com/@\(info)")
+    }
+
+    var youtubeURL: URL? {
+        guard let info = socialIds?.youtube else { return nil }
+        return URL(string: "https://www.youtube.com/channel/\(info)")
+    }
+
     var wikipediaURL: URL? {
         guard let info = socialIds?.wikipedia else { return nil }
-        return URL(string: "https://wikipedia.org/wiki/\(info)")
+        let language = socialIds?.wikipediaLanguage ?? "en"
+        return URL(string: "https://\(language).wikipedia.org/wiki/\(info)")
     }
 
     var homepageURL: URL? {
