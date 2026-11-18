@@ -706,8 +706,8 @@ enum SwiftMessages {
 
         guard let style = style else { return }
 
-        let containerViews = AppManager.shared.toastWindows.map { containerView(in: $0) }
-        if containerViews.isEmpty {
+        let hostViews = AppManager.shared.toastWindows.map { hostView(in: $0) }
+        if hostViews.isEmpty {
             return // no window is a bad sign, abort
         }
 
@@ -748,7 +748,7 @@ enum SwiftMessages {
 
         UINotificationFeedbackGenerator().notificationOccurred(haptic)
 
-        for containerView in containerViews {
+        for hostView in hostViews {
             let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
 
             view.applyGlass(tintColor: tintColor)
@@ -763,7 +763,7 @@ enum SwiftMessages {
             let config = ToastConfiguration(
                 dismissBy: [.time(time: duration)],
                 animationTime: 0.2,
-                attachTo: containerView
+                attachTo: hostView
             )
             let toast = Toast.custom(view: appleToastView, config: config)
 
@@ -792,9 +792,107 @@ enum SwiftMessages {
         ])
         return containerView
     }
+
+    private static func hostView(in window: UIWindow) -> ToastHostView {
+        let containerView = containerView(in: window)
+        if let hostView = containerView.subviews.compactMap({ $0 as? ToastHostView }).first {
+            return hostView
+        }
+        let hostView = ToastHostView()
+        containerView.addSubview(hostView)
+        hostView.pin(in: containerView, safeAreaOf: window)
+        return hostView
+    }
 }
 
-final class PassThroughView: UIView {
+/// Holds the toasts of a window. Toast centres them on its superview, so this view spans the safe area horizontally,
+/// moves to the right of the hinge while a Duo is half folded, and keeps the pill off the top edge or just under the
+/// Mac title bar.
+private final class ToastHostView: PassThroughView {
+    private static let hingeClearance: CGFloat = 36
+    /// Keeps the pill off the screen's top edge when nothing sits there, as on a Duo whose status bar is on the side.
+    private static let minimumTopInset: CGFloat = 16
+
+    private var leftConstraint: NSLayoutConstraint?
+
+    private var isHalfFolded = false {
+        didSet {
+            guard isHalfFolded != oldValue else { return }
+            setNeedsLayout()
+        }
+    }
+
+    init() {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        backgroundColor = .clear
+        insetsLayoutMarginsFromSafeArea = false
+        updateTopMargin()
+
+        #if !targetEnvironment(macCatalyst)
+        if #available(iOS 27.1, *) {
+            let hingeInteraction = UIHingeInteraction { [weak self] _, update in
+                guard let self = self else { return }
+                self.isHalfFolded = update.hinge?.status == .partiallyOpen
+            }
+            addInteraction(hingeInteraction)
+        }
+        #endif
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func pin(in containerView: UIView, safeAreaOf window: UIWindow) {
+        let leftConstraint = leftAnchor.constraint(equalTo: window.safeAreaLayoutGuide.leftAnchor)
+        NSLayoutConstraint.activate([
+            topAnchor.constraint(equalTo: containerView.topAnchor),
+            bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
+            rightAnchor.constraint(equalTo: window.safeAreaLayoutGuide.rightAnchor),
+            leftConstraint
+        ])
+        self.leftConstraint = leftConstraint
+    }
+
+    override func layoutSubviews() {
+        updateHingeConstraint()
+        super.layoutSubviews()
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        updateTopMargin()
+    }
+
+    /// The fold runs down the middle of the screen while it is landscape, so a half-folded Duo shows the pill on the
+    /// right half instead of across the hinge.
+    private func updateHingeConstraint() {
+        guard let leftConstraint = leftConstraint, let window = window else { return }
+        var constant: CGFloat = 0
+        if isHalfFolded, let screen = window.windowScene?.screen, screen.bounds.width > screen.bounds.height {
+            let hingeX = window.convert(CGPoint(x: screen.bounds.midX, y: screen.bounds.midY), from: screen.coordinateSpace).x
+            let safeLeft = window.safeAreaInsets.left
+            if hingeX > safeLeft, hingeX < window.bounds.width - window.safeAreaInsets.right {
+                constant = hingeX + ToastHostView.hingeClearance - safeLeft
+            }
+        }
+        guard leftConstraint.constant != constant else { return }
+        leftConstraint.constant = constant
+    }
+
+    private func updateTopMargin() {
+        #if targetEnvironment(macCatalyst)
+        // Toast pads the pill by 10 pt, so this leaves a 4 pt gap under the title bar.
+        directionalLayoutMargins.top = safeAreaInsets.top - 6
+        #else
+        directionalLayoutMargins.top = max(safeAreaInsets.top, ToastHostView.minimumTopInset) + 8
+        #endif
+    }
+}
+
+class PassThroughView: UIView {
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         for subview in subviews {
             if !subview.isHidden && subview.isUserInteractionEnabled && subview.point(inside: convert(point, to: subview), with: event) {
