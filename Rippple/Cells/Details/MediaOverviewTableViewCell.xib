@@ -20,7 +20,7 @@
                         <rect key="frame" x="12" y="4" width="454" height="241"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                     </view>
-                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="fillProportionally" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="Ose-v0-zlF">
+                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="6" translatesAutoresizingMaskIntoConstraints="NO" id="Ose-v0-zlF">
                         <rect key="frame" x="24" y="18" width="430" height="213"/>
                         <subviews>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" horizontalCompressionResistancePriority="999" verticalCompressionResistancePriority="1000" text="An epic saga of war, passion, and power set in Feudal Japan." lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="hHe-6E-8A0">
@@ -49,6 +49,8 @@
                 </constraints>
             </tableViewCellContentView>
             <connections>
+                <outlet property="card" destination="dIu-9q-MMf" id="Ovc-Cd-a01"/>
+                <outlet property="cardBottomConstraint" destination="CcD-fB-jCY" id="Ovc-Cb-a02"/>
                 <outlet property="overviewLabel" destination="IUJ-BR-BD0" id="X2o-kC-2Cu"/>
                 <outlet property="taglineLabel" destination="hHe-6E-8A0" id="TTF-OY-F0r"/>
             </connections>

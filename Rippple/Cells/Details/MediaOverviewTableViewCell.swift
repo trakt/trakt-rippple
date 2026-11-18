@@ -11,6 +11,15 @@ import UIKit
 final class MediaOverviewTableViewCell: TintedCanvasTableViewCell {
     @IBOutlet var taglineLabel: UILabel!
     @IBOutlet var overviewLabel: UILabel!
+    @IBOutlet var card: CardView!
+    @IBOutlet var cardBottomConstraint: NSLayoutConstraint!
+
+    var cardType: CardType = .alone {
+        didSet {
+            card.cardType = cardType
+            cardBottomConstraint.constant = cardType == .top || cardType == .middle ? 0 : 4
+        }
+    }
 
     var media: MediaModel! {
         didSet {

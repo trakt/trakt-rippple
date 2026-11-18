@@ -248,10 +248,6 @@ final class MediaViewController: UITableViewController {
             linkCount += 1
         }
 
-        if linkCount > 0 {
-            snapshot.insertItems([.spacer(5.001)], afterItem: .summary)
-        }
-
         snapshot.appendItems([.spacer(5.005)])
         snapshot.appendItems([.openIn])
 
@@ -366,6 +362,7 @@ final class MediaViewController: UITableViewController {
         case .summary:
             let cell = tableView.dequeueReusableCell(withIdentifier: "overview") as! MediaOverviewTableViewCell
             cell.media = self.media
+            cell.cardType = self.linkCount > 0 ? .top : .alone
             return cell
         case .seasons:
             let cell = tableView.dequeueReusableCell(withIdentifier: "more") as! MediaMoreTableViewCell
@@ -405,15 +402,7 @@ final class MediaViewController: UITableViewController {
             let cell = tableView.dequeueReusableCell(withIdentifier: "link") as! LinkTableViewCell
             cell.title.text = title
             cell.linkImage.image = UIImage(systemName: imageName)
-            if self.linkCount == 1 {
-                cell.cardType = .alone
-            } else if indexPath.row == 0 {
-                cell.cardType = .top
-            } else if indexPath.row == self.linkCount - 1 {
-                cell.cardType = .bottom
-            } else {
-                cell.cardType = .middle
-            }
+            cell.cardType = indexPath.row == self.linkCount - 1 ? .bottom : .middle
             if url.absoluteString == "https://trailers" || url.absoluteString == "https://trivia" {
                 cell.actions.setImage(UIImage(systemName: "chevron.right"), for: .normal)
                 cell.actions.isEnabled = false

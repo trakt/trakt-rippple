@@ -27,23 +27,23 @@ final class PeopleViewController: UITableViewController {
     private let cast: Cast?
     private let job: Job?
 
-    private var socials = 0
+    private var links = [(title: String, imageName: String, url: URL)]()
     private var didRecordView = false
 
     /// fetched for full info
     private var person: Person? {
         didSet {
-            socials = 0
-            socials += (person?.ids.trakt != nil ? 1 : 0)
-            socials += (person?.ids.tmdb != nil ? 1 : 0)
-            socials += (person?.ids.imdb != nil ? 1 : 0)
-            socials += (person?.homepage != nil ? 1 : 0)
-            socials += (person?.socialIds?.twitter != nil ? 1 : 0)
-            socials += (person?.socialIds?.instagram != nil ? 1 : 0)
-            socials += (person?.socialIds?.facebook != nil ? 1 : 0)
-            socials += (person?.socialIds?.tiktok != nil ? 1 : 0)
-            socials += (person?.socialIds?.youtube != nil ? 1 : 0)
-            socials += (person?.socialIds?.wikipedia != nil ? 1 : 0)
+            links = [("Open on Trakt", "link", person?.traktURL),
+                     ("Open on TMDb", "link", person?.tmdbURL),
+                     ("Open on IMDb", "link", person?.imdbURL),
+                     ("Open Official Website", "network", person?.homepageURL),
+                     ("X", "link", person?.twitterURL),
+                     ("Instagram", "link", person?.instagramURL),
+                     ("Facebook", "link", person?.facebookURL),
+                     ("TikTok", "link", person?.tiktokURL),
+                     ("YouTube", "link", person?.youtubeURL),
+                     ("Wikipedia", "link", person?.wikipediaURL)]
+                .compactMap { title, imageName, url in url.map { (title, imageName, $0) } }
 
             fetchMovies()
             fetchShows()
@@ -54,6 +54,10 @@ final class PeopleViewController: UITableViewController {
     private var hasBiography: Bool {
         guard let biography = person?.biography else { return false }
         return !biography.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var linkRowOffset: Int {
+        hasBiography ? 0 : 1
     }
 
     private var movies: People? {
@@ -557,10 +561,10 @@ extension PeopleViewController {
             return 2
         }
         if section == allJobs.count + 2 {
-            return socials + 2
+            return hasBiography ? 2 : 0
         }
-        if section == allJobs.count + 3, !hasBiography {
-            return 0
+        if section == allJobs.count + 3 {
+            return linkRowOffset + links.count + 1
         }
         return 1
     }
@@ -610,110 +614,42 @@ extension PeopleViewController {
             cell.moreButton.isHidden = job.isRecentlyWatched == true || job.knownFor != nil ? false : true
 
             return cell
-        } else if indexPath.section == 2 + allJobs.count {
+        } else if indexPath.section == 3 + allJobs.count {
+            let linkRow = indexPath.row - linkRowOffset
+            guard links.indices.contains(linkRow) else {
+                let cell = tableView.dequeueReusableCell(withIdentifier: "spacer") as! SpacerTableViewCell
+                cell.space = 5
+                return cell
+            }
+
+            let link = links[linkRow]
             let cell = tableView.dequeueReusableCell(withIdentifier: "link") as! LinkTableViewCell
+            cell.title.text = link.title
+            cell.linkImage.image = UIImage(systemName: link.imageName)
+            cell.delegate = self
 
-            var index = 0
-            if index == indexPath.row {
-                let cell = tableView.dequeueReusableCell(withIdentifier: "spacer") as! SpacerTableViewCell
-                cell.space = 5
-                return cell
-            }
-            index += 1
-            if person?.ids.trakt != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Open on Trakt"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.ids.tmdb != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Open on TMDb"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.ids.imdb != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Open on IMDb"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.homepage != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Open Official Website"
-                    cell.linkImage.image = UIImage(systemName: "network")
-                }
-                index += 1
-            }
-            if person?.socialIds?.twitter != nil {
-                if index == indexPath.row {
-                    cell.title.text = "X"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.socialIds?.instagram != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Instagram"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.socialIds?.facebook != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Facebook"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.socialIds?.tiktok != nil {
-                if index == indexPath.row {
-                    cell.title.text = "TikTok"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.socialIds?.youtube != nil {
-                if index == indexPath.row {
-                    cell.title.text = "YouTube"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.socialIds?.wikipedia != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Wikipedia"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if index == indexPath.row {
-                let cell = tableView.dequeueReusableCell(withIdentifier: "spacer") as! SpacerTableViewCell
-                cell.space = 5
-                return cell
-            }
-
-            if socials == 1 {
-                cell.cardType = .alone
-            } else if indexPath.row == 1 {
+            if linkRow == links.count - 1 {
+                cell.cardType = links.count == 1 && !hasBiography ? .alone : .bottom
+            } else if linkRow == 0, !hasBiography {
                 cell.cardType = .top
-            } else if indexPath.row == socials {
-                cell.cardType = .bottom
             } else {
                 cell.cardType = .middle
             }
 
-            cell.delegate = self
             return cell
         } else {
+            if indexPath.row == 0 {
+                let cell = tableView.dequeueReusableCell(withIdentifier: "spacer") as! SpacerTableViewCell
+                cell.space = 5
+                return cell
+            }
+
             let cell = tableView.dequeueReusableCell(withIdentifier: "bio") as! PeopleBioTableViewCell
 
             if let person = person {
                 cell.person = person
             }
+            cell.cardType = links.isEmpty ? .alone : .top
 
             return cell
         }
@@ -738,107 +674,14 @@ extension PeopleViewController {
             NotesManager.shared.showNotes(for: noteItem)
         }
 
-        if indexPath.section == 2 + allJobs.count {
-            var index = 1
-            if let url = person?.traktURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.tmdbURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.imdbURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.homepageURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.twitterURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.instagramURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.facebookURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.tiktokURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.youtubeURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.wikipediaURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
+        if indexPath.section == 3 + allJobs.count {
+            let linkRow = indexPath.row - linkRowOffset
+            guard links.indices.contains(linkRow) else { return }
+            let url = links[linkRow].url
+            if UIApplication.shared.canOpenURL(url) {
+                UIApplication.shared.open(url)
+            } else {
+                present(SFSafariViewController(url: url), animated: true, completion: nil)
             }
         }
     }
@@ -936,84 +779,26 @@ extension PeopleViewController: PeopleMediaTableViewCellDelegate {
 extension PeopleViewController: LinkTableViewCellDelegate {
     func cell(_ cell: LinkTableViewCell, action: LinkTableViewCell.Action) {
         guard let indexPath = tableView.indexPath(for: cell) else { return }
-        var theUrl: URL!
-        var index = 1
-        if let url = person?.traktURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.tmdbURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.imdbURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.homepageURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.twitterURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.instagramURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.facebookURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.tiktokURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.youtubeURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.wikipediaURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
+        let linkRow = indexPath.row - linkRowOffset
+        guard links.indices.contains(linkRow) else { return }
+        let url = links[linkRow].url
+
         let alertController = UIAlertController(title: "What do you want to do?",
-                                                message: theUrl.absoluteString,
+                                                message: url.absoluteString,
                                                 preferredStyle: .alert)
         alertController.addAction(UIAlertAction(title: "Do nothing", style: .cancel))
 
         alertController.addAction(UIAlertAction(title: "Share the link", style: .default, handler: { _ in
-            UIApplication.shared.present(UIActivityViewController(activityItems: [theUrl!],
+            UIApplication.shared.present(UIActivityViewController(activityItems: [url],
                                                                   applicationActivities: nil))
         }))
 
         alertController.addAction(UIAlertAction(title: "Open in Safari", style: .default, handler: { _ in
-            UIApplication.shared.open(theUrl)
+            UIApplication.shared.open(url)
         }))
 
         alertController.addAction(UIAlertAction(title: "Open in app", style: .default, handler: { _ in
-            self.present(SFSafariViewController(url: theUrl), animated: true, completion: nil)
+            self.present(SFSafariViewController(url: url), animated: true, completion: nil)
         }))
 
         present(alertController, animated: true)
