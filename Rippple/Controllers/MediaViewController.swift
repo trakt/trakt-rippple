@@ -222,29 +222,29 @@ final class MediaViewController: UITableViewController {
         snapshot.appendSections([.links])
 
         if TraktAPIProvider.source.token != nil, media.movie != nil || media.showShow != nil {
-            snapshot.appendItems([.link("Trivia", "lightbulb", URL(string: "https://trivia")!)])
+            snapshot.appendItems([.link("Read the Trivia", URL(string: "https://trivia")!)])
             linkCount += 1
         }
 
         switch media! {
         case .movie:
-            snapshot.appendItems([.link("Watch Trailers & more", "play.rectangle", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link("Watch Trailers & more", URL(string: "https://trailers")!)])
             linkCount += 1
         case .show:
-            snapshot.appendItems([.link("Watch Opening Credits & more", "play.rectangle", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link("Watch Opening Credits & more", URL(string: "https://trailers")!)])
             linkCount += 1
         case .season:
-            snapshot.appendItems([.link("Watch Recaps & more", "play.rectangle", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link("Watch Recaps & more", URL(string: "https://trailers")!)])
             linkCount += 1
         case .episode:
-            snapshot.appendItems([.link("Watch Clips & more", "play.rectangle", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link("Watch Clips & more", URL(string: "https://trailers")!)])
             linkCount += 1
         case .list, .showProgress:
             break
         }
 
         if let homepage = media.homepageURL {
-            snapshot.appendItems([.link("Open Official Website", "network", homepage)])
+            snapshot.appendItems([.link("Open Official Website", homepage)])
             linkCount += 1
         }
 
@@ -292,7 +292,7 @@ final class MediaViewController: UITableViewController {
         case stats
         case whereToWatch
         case related
-        case link(String, String, URL)
+        case link(String, URL)
         case collection(List)
         case notes
         case spacer(Float)
@@ -398,19 +398,11 @@ final class MediaViewController: UITableViewController {
             cell.delegate = self
             cell.media = self.media
             return cell
-        case .link(let title, let imageName, let url):
+        case .link(let title, let url):
             let cell = tableView.dequeueReusableCell(withIdentifier: "link") as! LinkTableViewCell
             cell.title.text = title
-            cell.linkImage.image = UIImage(systemName: imageName)
             cell.cardType = indexPath.row == self.linkCount - 1 ? .bottom : .middle
-            if url.absoluteString == "https://trailers" || url.absoluteString == "https://trivia" {
-                cell.actions.setImage(UIImage(systemName: "chevron.right"), for: .normal)
-                cell.actions.isEnabled = false
-            } else {
-                cell.actions.setImage(UIImage(systemName: "ellipsis"), for: .normal)
-                cell.actions.isEnabled = true
-            }
-            cell.delegate = self
+            cell.url = url.absoluteString == "https://trailers" || url.absoluteString == "https://trivia" ? nil : url
             return cell
         case .collection(let list):
             let cell = tableView.dequeueReusableCell(withIdentifier: "custom list") as! ListTableViewCell
@@ -1280,7 +1272,7 @@ extension MediaViewController {
             } else {
                 performSegue(withIdentifier: "seasons", sender: media.season)
             }
-        case .link(_, _, let url):
+        case .link(_, let url):
             if url.absoluteString == "https://trailers" {
                 let trailersViewController = TrailersViewController()
                 trailersViewController.media = media
@@ -1466,38 +1458,6 @@ extension MediaViewController: ListTableViewCellDelegate {
                     performSegue(withIdentifier: "user", sender: list)
                 }
             }
-        }
-    }
-}
-
-extension MediaViewController: LinkTableViewCellDelegate {
-    func cell(_ cell: LinkTableViewCell, action: LinkTableViewCell.Action) {
-        guard let indexPath = tableView.indexPath(for: cell) else { return }
-        guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
-
-        switch item {
-        case .link(_, _, let url):
-            let alertController = UIAlertController(title: "What do you want to do?",
-                                                    message: url.absoluteString,
-                                                    preferredStyle: .alert)
-            alertController.addAction(UIAlertAction(title: "Do nothing", style: .cancel))
-
-            alertController.addAction(UIAlertAction(title: "Share the link", style: .default, handler: { _ in
-                UIApplication.shared.present(UIActivityViewController(activityItems: [url],
-                                                                      applicationActivities: nil))
-            }))
-
-            alertController.addAction(UIAlertAction(title: "Open in Safari", style: .default, handler: { _ in
-                UIApplication.shared.open(url)
-            }))
-
-            alertController.addAction(UIAlertAction(title: "Open in app", style: .default, handler: { _ in
-                self.present(SFSafariViewController(url: url), animated: true, completion: nil)
-            }))
-
-            present(alertController, animated: true)
-        default:
-            return
         }
     }
 }

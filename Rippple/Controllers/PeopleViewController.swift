@@ -27,23 +27,23 @@ final class PeopleViewController: UITableViewController {
     private let cast: Cast?
     private let job: Job?
 
-    private var links = [(title: String, imageName: String, url: URL)]()
+    private var links = [(title: String, url: URL)]()
     private var didRecordView = false
 
     /// fetched for full info
     private var person: Person? {
         didSet {
-            links = [("Open on Trakt", "link", person?.traktURL),
-                     ("Open on TMDb", "link", person?.tmdbURL),
-                     ("Open on IMDb", "link", person?.imdbURL),
-                     ("Open Official Website", "network", person?.homepageURL),
-                     ("X", "link", person?.twitterURL),
-                     ("Instagram", "link", person?.instagramURL),
-                     ("Facebook", "link", person?.facebookURL),
-                     ("TikTok", "link", person?.tiktokURL),
-                     ("YouTube", "link", person?.youtubeURL),
-                     ("Wikipedia", "link", person?.wikipediaURL)]
-                .compactMap { title, imageName, url in url.map { (title, imageName, $0) } }
+            links = [("Open on Trakt", person?.traktURL),
+                     ("Open on TMDb", person?.tmdbURL),
+                     ("Open on IMDb", person?.imdbURL),
+                     ("Open Official Website", person?.homepageURL),
+                     ("X", person?.twitterURL),
+                     ("Instagram", person?.instagramURL),
+                     ("Facebook", person?.facebookURL),
+                     ("TikTok", person?.tiktokURL),
+                     ("YouTube", person?.youtubeURL),
+                     ("Wikipedia", person?.wikipediaURL)]
+                .compactMap { title, url in url.map { (title, $0) } }
 
             fetchMovies()
             fetchShows()
@@ -625,8 +625,7 @@ extension PeopleViewController {
             let link = links[linkRow]
             let cell = tableView.dequeueReusableCell(withIdentifier: "link") as! LinkTableViewCell
             cell.title.text = link.title
-            cell.linkImage.image = UIImage(systemName: link.imageName)
-            cell.delegate = self
+            cell.url = link.url
 
             if linkRow == links.count - 1 {
                 cell.cardType = links.count == 1 && !hasBiography ? .alone : .bottom
@@ -773,35 +772,6 @@ extension PeopleViewController: PeopleMediaTableViewCellDelegate {
         case .showMedia(let mediaItem):
             performSegue(withIdentifier: "media", sender: mediaItem.movie != nil ? mediaItem.movie! : mediaItem.show!)
         }
-    }
-}
-
-extension PeopleViewController: LinkTableViewCellDelegate {
-    func cell(_ cell: LinkTableViewCell, action: LinkTableViewCell.Action) {
-        guard let indexPath = tableView.indexPath(for: cell) else { return }
-        let linkRow = indexPath.row - linkRowOffset
-        guard links.indices.contains(linkRow) else { return }
-        let url = links[linkRow].url
-
-        let alertController = UIAlertController(title: "What do you want to do?",
-                                                message: url.absoluteString,
-                                                preferredStyle: .alert)
-        alertController.addAction(UIAlertAction(title: "Do nothing", style: .cancel))
-
-        alertController.addAction(UIAlertAction(title: "Share the link", style: .default, handler: { _ in
-            UIApplication.shared.present(UIActivityViewController(activityItems: [url],
-                                                                  applicationActivities: nil))
-        }))
-
-        alertController.addAction(UIAlertAction(title: "Open in Safari", style: .default, handler: { _ in
-            UIApplication.shared.open(url)
-        }))
-
-        alertController.addAction(UIAlertAction(title: "Open in app", style: .default, handler: { _ in
-            self.present(SFSafariViewController(url: url), animated: true, completion: nil)
-        }))
-
-        present(alertController, animated: true)
     }
 }
 

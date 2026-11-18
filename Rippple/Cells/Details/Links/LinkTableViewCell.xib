@@ -24,24 +24,24 @@
                     <stackView opaque="NO" contentMode="scaleToFill" alignment="center" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="j5p-qw-Ult">
                         <rect key="frame" x="26" y="14" width="340" height="43"/>
                         <subviews>
-                            <imageView userInteractionEnabled="NO" contentMode="center" horizontalHuggingPriority="251" verticalHuggingPriority="251" horizontalCompressionResistancePriority="1000" verticalCompressionResistancePriority="1000" translatesAutoresizingMaskIntoConstraints="NO" id="Y39-gu-xrH">
-                                <rect key="frame" x="0.0" y="6" width="30" height="31"/>
-                                <color key="tintColor" systemColor="secondaryLabelColor"/>
-                                <constraints>
-                                    <constraint firstAttribute="height" constant="30" id="HKs-tO-4ZE"/>
-                                    <constraint firstAttribute="width" constant="30" id="h43-EA-PTH"/>
-                                </constraints>
-                                <imageReference key="image" image="link" catalog="system" symbolScale="default"/>
-                                <preferredSymbolConfiguration key="preferredSymbolConfiguration" configurationType="font">
+                            <stackView opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="249" axis="vertical" spacing="2" translatesAutoresizingMaskIntoConstraints="NO" id="Lnk-Sv-001">
+                                <rect key="frame" x="38" y="4" width="251" height="35"/>
+                                <subviews>
+                                <label userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="249" verticalHuggingPriority="251" verticalCompressionResistancePriority="1000" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="6zd-gM-cSo">
+                                    <rect key="frame" x="0.0" y="0.0" width="251" height="20.5"/>
+                                    <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                     <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
-                                </preferredSymbolConfiguration>
-                            </imageView>
-                            <label userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="249" verticalHuggingPriority="251" verticalCompressionResistancePriority="1000" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="6zd-gM-cSo">
-                                <rect key="frame" x="38" y="11.5" width="251" height="20.5"/>
-                                <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-                                <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
-                                <nil key="highlightedColor"/>
-                            </label>
+                                    <nil key="highlightedColor"/>
+                                </label>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="249" verticalHuggingPriority="251" verticalCompressionResistancePriority="1000" text="example.com" textAlignment="natural" lineBreakMode="middleTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Lnk-Sb-002">
+                                        <rect key="frame" x="0.0" y="22.5" width="251" height="16"/>
+                                        <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
+                                        <color key="textColor" systemColor="secondaryLabelColor"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
+                                </subviews>
+                            </stackView>
                             <button opaque="NO" contentMode="scaleToFill" horizontalCompressionResistancePriority="1000" verticalCompressionResistancePriority="1000" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" preferredBehavioralStyle="pad" translatesAutoresizingMaskIntoConstraints="NO" id="kb8-on-po7">
                                 <rect key="frame" x="297" y="4.5" width="43" height="34"/>
                                 <state key="normal" title="Button"/>
@@ -49,9 +49,6 @@
                                     <imageReference key="image" image="ellipsis" catalog="system" symbolScale="default"/>
                                     <preferredSymbolConfiguration key="preferredSymbolConfigurationForImage" scale="medium" weight="medium"/>
                                 </buttonConfiguration>
-                                <connections>
-                                    <action selector="presentShow:" destination="5QG-VC-Wu4" eventType="touchUpInside" id="npG-Sg-Lrx"/>
-                                </connections>
                             </button>
                         </subviews>
                     </stackView>
@@ -70,7 +67,7 @@
             <connections>
                 <outlet property="actions" destination="kb8-on-po7" id="hZL-Zg-Zs0"/>
                 <outlet property="card" destination="F5q-FT-Mxr" id="z65-Xm-o8S"/>
-                <outlet property="linkImage" destination="Y39-gu-xrH" id="Jo5-tq-2Oz"/>
+                <outlet property="subtitle" destination="Lnk-Sb-002" id="Lnk-Ob-003"/>
                 <outlet property="title" destination="6zd-gM-cSo" id="xKr-c5-TLr"/>
             </connections>
             <point key="canvasLocation" x="-72.463768115942031" y="36.495535714285715"/>
@@ -78,7 +75,6 @@
     </objects>
     <resources>
         <image name="ellipsis" catalog="system" width="128" height="37"/>
-        <image name="link" catalog="system" width="128" height="124"/>
         <systemColor name="secondaryLabelColor">
             <color red="0.23529411759999999" green="0.23529411759999999" blue="0.26274509800000001" alpha="0.59999999999999998" colorSpace="custom" customColorSpace="sRGB"/>
         </systemColor>
