@@ -1083,7 +1083,7 @@ final class MediaViewController: UITableViewController {
                     let lists = try response.map([List].self, using: TraktAPIProvider.decoder)
 
                     DispatchQueue.main.async {
-                        self.officialList = lists.first
+                        self.officialList = List.collection(in: lists)
                     }
                 } catch {
                     print("Error fetching movie lists \(error)")
@@ -1107,7 +1107,7 @@ final class MediaViewController: UITableViewController {
                     let lists = try response.map([List].self, using: TraktAPIProvider.decoder)
 
                     DispatchQueue.main.async {
-                        self.officialList = lists.first
+                        self.officialList = List.collection(in: lists)
                     }
                 } catch {
                     print("Error fetching show lists \(error)")

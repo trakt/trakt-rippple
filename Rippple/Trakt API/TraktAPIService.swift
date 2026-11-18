@@ -1077,9 +1077,9 @@ extension TraktAPIService: AuthorizedTargetType {
         case .savedFilter(_, let path, _, _):
             return path
         case .showLists(let id, let type):
-            return "/shows/\(id)/lists/\(type)"
+            return "/shows/\(id)/lists/\(type)/popular"
         case .movieLists(let id, let type):
-            return "/movies/\(id)/lists/\(type)"
+            return "/movies/\(id)/lists/\(type)/popular"
         case .notes(let userId, let noteType, _, _):
             return "/users/\(userId)/notes/\(noteType)"
         case .addNotes:
@@ -2120,10 +2120,10 @@ extension TraktAPIService: AuthorizedTargetType {
             }
             return .requestParameters(parameters: params,
                                       encoding: URLEncoding.default)
-        case .showLists:
-            return .requestPlain
-        case .movieLists:
-            return .requestPlain
+        case .showLists, .movieLists:
+            // The default page of ten can cut off a title's collection behind chart and award lists.
+            return .requestParameters(parameters: ["limit": "100"],
+                                      encoding: URLEncoding.default)
         case .updateListItem(let note, _, _, _), .updateWatchlistItem(let note, _), .updateRecommendationItem(let note, _):
             return .requestParameters(parameters: ["notes": note],
                                       encoding: JSONEncoding.default)
