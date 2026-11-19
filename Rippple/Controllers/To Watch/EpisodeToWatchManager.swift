@@ -510,6 +510,7 @@ final class EpisodeToWatchManager {
 
         print("EpisodeToWatchManager.forceRefresh START")
 
+        let previousShows = shows ?? []
         let sourcesOperation = ToWatchSourcesOperation(sources: toWatchSources(), lastKnownGroups: showsInList ?? [])
         sourcesOperation.completionBlock = { [weak self] in
             guard let self = self, !sourcesOperation.isCancelled else {
@@ -517,7 +518,7 @@ final class EpisodeToWatchManager {
                 return
             }
 
-            let updateShowsProgressOperation = UpdateShowsProgressOperation(shows: sourcesOperation.media)
+            let updateShowsProgressOperation = UpdateShowsProgressOperation(shows: sourcesOperation.media, previousShows: previousShows)
             updateShowsProgressOperation.completionBlock = { [weak self] in
                 guard !updateShowsProgressOperation.isCancelled else {
                     completion?(false)
@@ -584,7 +585,7 @@ final class EpisodeToWatchManager {
 
         print("EpisodeToWatchManager.refreshProgress for all shows \(shows.count) START")
 
-        let updateShowsProgressOperation = UpdateShowsProgressOperation(shows: shows)
+        let updateShowsProgressOperation = UpdateShowsProgressOperation(shows: shows, previousShows: shows)
         updateShowsProgressOperation.completionBlock = { [weak self] in
             DispatchQueue.main.async { [weak self] in
                 guard let self = self, !updateShowsProgressOperation.isCancelled else { return }
@@ -761,6 +762,7 @@ extension EpisodeType {
 
 private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchecked Sendable {
     private let shows: Set<Show>
+    private let previousShows: Set<Show>
     private var showProgressMap = [Show: ShowProgress]()
     private var sourceFetchFailed = false
 
@@ -771,8 +773,10 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
         !isCancelled && !sourceFetchFailed
     }
 
-    init(shows: Set<Show>) {
+    /// `previousShows` is a snapshot taken by the caller: the manager's `shows` changes on the main thread while this runs.
+    init(shows: Set<Show>, previousShows: Set<Show>) {
         self.shows = shows
+        self.previousShows = previousShows
     }
 
     override func execute() {
@@ -783,7 +787,6 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
         print("EpisodeToWatchManager.forceRefresh shows after filter \(shows.count)")
 
         // Reset the cache for shows that have new episodes
-        let previousShows = EpisodeToWatchManager.shared.shows ?? []
         for show in shows {
             if let index = previousShows.firstIndex(of: show), previousShows[index].airedEpisodes != show.airedEpisodes {
                 print("EpisodeToWatchManager reseting cache for \(show.title) because number of aired episode is different")
