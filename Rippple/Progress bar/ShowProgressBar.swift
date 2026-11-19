@@ -15,25 +15,19 @@ final class ShowProgressBar: UIView {
     var hideIfNoProgress = false
 
     @IBInspectable var color: UIColor? = UIColor(asset: .globalTint)
+    private var drawGeneration = 0
     private var showsProgress: ShowProgress? {
         didSet {
             if showsProgress?.lastWatchedAt != nil {
-                DispatchQueue.main.async {
-                    self.setNeedsDisplay()
-                    self.superview?.isHidden = false
-                    self.invalidateCellIntrinsicContentSize()
-                }
+                setNeedsDisplay()
+                superview?.isHidden = false
+            } else if hideIfNoProgress {
+                superview?.isHidden = true
             } else {
-                DispatchQueue.main.async {
-                    if self.hideIfNoProgress {
-                        self.superview?.isHidden = true
-                    } else {
-                        self.superview?.isHidden = false
-                        self.setNeedsDisplay()
-                    }
-                    self.invalidateCellIntrinsicContentSize()
-                }
+                superview?.isHidden = false
+                setNeedsDisplay()
             }
+            invalidateCellIntrinsicContentSize()
         }
     }
 
@@ -49,9 +43,12 @@ final class ShowProgressBar: UIView {
         backgroundMask.path = UIBezierPath(roundedRect: rect, cornerRadius: 10).cgPath
         layer.mask = backgroundMask
 
+        drawGeneration += 1
+        let generation = drawGeneration
+
         guard let showsProgress = showsProgress else { return }
 
-        DispatchQueue.global(qos: .userInteractive).async {
+        DispatchQueue.global(qos: .userInteractive).async { [weak self] in
             let width = rect.width
             let seasonWidth: CGFloat = 2
             var episodes: CGFloat = 0
@@ -85,7 +82,9 @@ final class ShowProgressBar: UIView {
                 }
             }
 
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
+                // A newer draw or a reused cell already replaced these layers.
+                guard let self = self, self.drawGeneration == generation else { return }
                 let watchedShape = CAShapeLayer()
                 watchedShape.path = watchedPath.cgPath
                 watchedShape.fillColor = color
@@ -126,10 +125,14 @@ final class ShowProgressBar: UIView {
                 superview?.isHidden = true
                 invalidateCellIntrinsicContentSize()
             }
+            drawGeneration += 1
             if media!.show?.isWatchedAtLeastOnce == true {
+                let requestedMedia = media
                 media!.progress(with: { [weak self] progress in
-                    guard let self = self else { return }
-                    self.showsProgress = progress
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self = self, self.media == requestedMedia else { return }
+                        self.showsProgress = progress
+                    }
                 })
             } else {
                 showsProgress = nil
