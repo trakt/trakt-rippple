@@ -258,13 +258,13 @@ final class BrowseConfigManager {
         { "module": "L2", "filter": { "section": "movies", "name": "Most Watched Movies", "path": "/movies/watched/monthly", "query": \"\(filter.query)\" } }
         { "module": "L1", "filter": { "section": "shows", "name": "Popular Shows", "path": "/shows/popular", "query": \"\(filter.query)\" } }
         { "module": "L2", "filter": { "section": "movies", "name": "Popular Movies", "path": "/movies/popular", "query": \"\(filter.query)\" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Action & Adventure", "path": "/search/movie,show", "query": "genres=action,adventure&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Drama & Romance", "path": "/search/movie,show", "query": "genres=drama,romance&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Science Fiction & Fantasy", "path": "/search/movie,show", "query": "genres=science-fiction,fantasy&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Comedy & Family", "path": "/search/movie,show", "query": "genres=comedy,family&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Crime & Mystery", "path": "/search/movie,show", "query": "genres=crime,mystery&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Animation & Children", "path": "/search/movie,show", "query": "genres=animation,children&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "And More", "path": "/search/movie,show", "query": "genres=-action,-adventure,-animation,-children,-comedy,-family,-science-fiction,-fantasy,-drama,-romance&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Action & Adventure", "path": "/media/trending", "query": "genres=action,adventure&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Drama & Romance", "path": "/media/trending", "query": "genres=drama,romance&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Science Fiction & Fantasy", "path": "/media/trending", "query": "genres=science-fiction,fantasy&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Comedy & Family", "path": "/media/trending", "query": "genres=comedy,family&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Crime & Mystery", "path": "/media/trending", "query": "genres=crime,mystery&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Animation & Children", "path": "/media/trending", "query": "genres=animation,children&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "And More", "path": "/media/trending", "query": "genres=-action,-adventure,-animation,-children,-comedy,-family,-science-fiction,-fantasy,-drama,-romance&\(filter.query)" } }
         """
     }
 

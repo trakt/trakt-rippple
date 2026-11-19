@@ -2103,9 +2103,6 @@ extension TraktAPIService: AuthorizedTargetType {
             return .requestPlain
         case .savedFilter(let section, _, let query, let pageInfo):
             var queryString = query.removingPercentEncoding!
-            if section == "search", !queryString.localizedCaseInsensitiveContains("query=") {
-                queryString += "&query="
-            }
             if section == "calendars" {
                 queryString += "&extended=full"
             } else {
