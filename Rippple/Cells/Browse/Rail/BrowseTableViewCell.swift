@@ -16,6 +16,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         let path: String
         let query: String
         let limit: Int?
+        let usesUSCatalogue: Bool
 
         init(filter: SavedFilter) {
             let filter = filter.normalized
@@ -23,6 +24,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             path = filter.path
             query = filter.query
             limit = filter.limit
+            usesUSCatalogue = StreamingServicesManager.shared.usesUSCatalogue(path: filter.path, query: filter.query)
         }
     }
 
@@ -76,6 +78,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
     }
 
     private let disposeBag = DisposeBag()
+    private var fetchedUSCatalogue = false
 
     private let contextMenu = ContextMenuHelper()
     private var didConfigureCollectionView = false
@@ -243,6 +246,16 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             if self.savedFilter?.path != "/users/me/watched/shows" { return }
             self.fetchItems(ignoringCache: true)
         }.disposed(by: disposeBag)
+
+        // Results fetched before the user's country was known may be unfiltered; replacing the task drops them.
+        onStreamingServicesChangedReceiver.listen { [weak self] in
+            guard let self = self,
+                  let filter = self.savedFilter,
+                  StreamingServicesManager.shared.usesUSCatalogue(path: filter.path, query: filter.query) != self.fetchedUSCatalogue else {
+                return
+            }
+            self.fetchItems()
+        }.disposed(by: disposeBag)
     }
 
     private func fetchItems(ignoringCache: Bool = false) {
@@ -250,6 +263,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         notes = nil
 
         guard let filter = savedFilter else { return }
+        fetchedUSCatalogue = StreamingServicesManager.shared.usesUSCatalogue(path: filter.path, query: filter.query)
 
         if reuseIdentifier == "History" {
             fetchHistory(filter: filter, ignoringCache: ignoringCache)
@@ -301,12 +315,12 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         task = Task {
             let entry: CacheEntry
             if filter.path.localizedStandardContains("27798283") || filter.path.localizedStandardContains("27798281") || filter.path.localizedStandardContains("27798291") || filter.path.localizedStandardContains("27798288") || filter.path.localizedStandardContains("27798292") {
-                let mediaItems = try await self.fetch(filter: filter)
+                let mediaItems = try await StreamingServicesManager.shared.removingWatched(from: self.fetch(filter: filter), filter: filter)
                 entry = CacheEntry(items: mediaItems.compactMap { MediaModel(item: $0) },
                                    notes: mediaItems.map { $0.notes },
                                    expirationDate: Date().addingTimeInterval(Self.cacheLifetime))
             } else {
-                let items = try await self.fetch(filter: filter).compactMap { MediaModel(item: $0) }
+                let items = try await self.fetchRemovingWatched(filter: filter).compactMap { MediaModel(item: $0) }
                 entry = CacheEntry(items: items,
                                    notes: nil,
                                    expirationDate: Date().addingTimeInterval(Self.cacheLifetime))
@@ -376,13 +390,29 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         cache.removeAll()
     }
 
-    private func fetch(filter: SavedFilter) async throws -> [MediaItem] {
+    /// Watched titles are removed locally from US catalogue results, so a few more pages keep the rail filled.
+    private func fetchRemovingWatched(filter: SavedFilter) async throws -> [MediaItem] {
+        let limit = filter.limit ?? 30
+        var items = try await StreamingServicesManager.shared.removingWatched(from: fetch(filter: filter), filter: filter)
+        guard StreamingServicesManager.shared.removesWatchedLocally(filter: filter) else { return items }
+
+        for page in 2...4 where items.count < limit && !Task.isCancelled {
+            // A later page failing keeps the titles already loaded.
+            guard let pageItems = try? await fetch(filter: filter, page: page), !pageItems.isEmpty else { break }
+            items += StreamingServicesManager.shared.removingWatched(from: pageItems, filter: filter)
+        }
+        return Array(items.prefix(limit))
+    }
+
+    private func fetch(filter: SavedFilter, page: Int = 1) async throws -> [MediaItem] {
         let filter = filter.normalized
+        var pageInfo = PageInfo.firstPage(with: filter.limit ?? 30)
+        pageInfo.page = page
         return try await withCheckedThrowingContinuation { continuation in
             TraktAPIProvider.provider.request(.savedFilter(section: filter.section,
                                                            path: filter.path,
                                                            query: filter.query,
-                                                           pageInfo: PageInfo.firstPage(with: filter.limit ?? 30)),
+                                                           pageInfo: pageInfo),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
                 switch result {
                 case .success(let moyaResponse):

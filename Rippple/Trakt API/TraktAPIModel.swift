@@ -2718,11 +2718,13 @@ struct SavedFilter: Codable, Equatable, Hashable {
     }
 
     var normalized: SavedFilter {
-        if path != "/all/trending" { return self }
+        let normalizedPath = path == "/all/trending" ? "/media/trending" : path
+        let normalizedQuery = StreamingServicesManager.normalizedQuery(query)
+        if normalizedPath == path, normalizedQuery == query { return self }
         return SavedFilter(section: section,
                            name: name,
-                           path: "/media/trending",
-                           query: query,
+                           path: normalizedPath,
+                           query: normalizedQuery,
                            limit: limit)
     }
 

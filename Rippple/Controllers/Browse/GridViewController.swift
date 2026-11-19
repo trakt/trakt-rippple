@@ -195,6 +195,14 @@ final class GridViewController: UICollectionViewController {
                 self.reloadData()
             }
         }.disposed(by: disposeBag)
+
+        onStreamingServicesChangedReceiver.listen { [weak self] in
+            guard let self = self,
+                  StreamingServicesManager.shared.usesUSCatalogue(path: self.savedFilter.path, query: self.savedFilter.query) != self.loadedUSCatalogue else {
+                return
+            }
+            self.reloadData()
+        }.disposed(by: disposeBag)
     }
 
     func reloadData() {
@@ -202,13 +210,20 @@ final class GridViewController: UICollectionViewController {
 
         navigationItem.subtitle = "Loading..."
         nextPage = nil
+        loadGeneration += 1
+        let generation = loadGeneration
+        loadedUSCatalogue = StreamingServicesManager.shared.usesUSCatalogue(path: savedFilter.path, query: savedFilter.query)
+        let subtitle = loadedUSCatalogue ? "\(savedFilter.name) (US)" : savedFilter.name
 
         _Concurrency.Task {
             do {
-                let mediaCollection = try await self.fetch(filter: savedFilter, pageInfo: PageInfo.firstPage(with: 100)).compactMap { MediaModel(item: $0) }
-                self.rebuildDatasource(with: mediaCollection, appending: false)
-                navigationItem.subtitle = savedFilter.name
+                let page = try await self.fetch(filter: savedFilter, pageInfo: PageInfo.firstPage(with: 100))
+                guard generation == self.loadGeneration else { return }
+                self.nextPage = page.nextPage
+                self.rebuildDatasource(with: StreamingServicesManager.shared.removingWatched(from: page.items, filter: self.savedFilter).compactMap { MediaModel(item: $0) }, appending: false)
+                navigationItem.subtitle = subtitle
             } catch {
+                guard generation == self.loadGeneration else { return }
                 print("error fetching : \(error)")
                 navigationItem.subtitle = "\(error)"
             }
@@ -492,7 +507,10 @@ final class GridViewController: UICollectionViewController {
     }
 
     private var nextPage: PageInfo?
-    private func fetch(filter: SavedFilter, pageInfo: PageInfo) async throws -> [MediaItem] {
+    /// Pages from an earlier load, such as one made before the user's catalogue was known, are dropped.
+    private var loadGeneration = 0
+    private var loadedUSCatalogue = false
+    private func fetch(filter: SavedFilter, pageInfo: PageInfo) async throws -> (items: [MediaItem], nextPage: PageInfo?) {
         let filter = filter.normalized
         return try await withCheckedThrowingContinuation { continuation in
             cancellable = TraktAPIProvider.provider.request(.savedFilter(section: filter.section,
@@ -505,33 +523,33 @@ final class GridViewController: UICollectionViewController {
                     do {
                         let response = try moyaResponse.filterSuccessfulStatusCodes()
 
+                        var nextPage: PageInfo?
                         if let response = response.response,
-                           let pageInfo = PageInfo(headers: response.allHeaderFields)?.nextPage {
-                            if pageInfo.page <= pageInfo.pageCount {
-                                self.nextPage = pageInfo
-                            }
+                           let pageInfo = PageInfo(headers: response.allHeaderFields)?.nextPage,
+                           pageInfo.page <= pageInfo.pageCount {
+                            nextPage = pageInfo
                         }
 
                         if filter.path == "/shows/popular" {
                             let items = try response.map([Show].self, using: TraktAPIProvider.decoder).map { MediaItem(movie: nil, show: $0, episode: nil, season: nil, list: nil, watchers: nil, listedAt: nil, collectedAt: nil, lastCollectedAt: nil, hiddenAt: nil, notes: nil) }
-                            continuation.resume(returning: items)
+                            continuation.resume(returning: (items, nextPage))
                         } else if filter.path == "/movies/popular" {
                             let items = try response.map([Movie].self, using: TraktAPIProvider.decoder).map { MediaItem(movie: $0, show: nil, episode: nil, season: nil, list: nil, watchers: nil, listedAt: nil, collectedAt: nil, lastCollectedAt: nil, hiddenAt: nil, notes: nil) }
-                            continuation.resume(returning: items)
+                            continuation.resume(returning: (items, nextPage))
                         } else if filter.path == "/recommendations/shows" {
                             let items = try response.map([Show].self, using: TraktAPIProvider.decoder).map { MediaItem(movie: nil, show: $0, episode: nil, season: nil, list: nil, watchers: nil, listedAt: nil, collectedAt: nil, lastCollectedAt: nil, hiddenAt: nil, notes: nil) }
-                            continuation.resume(returning: items)
+                            continuation.resume(returning: (items, nextPage))
                         } else if filter.path == "/recommendations/movies" {
                             let items = try response.map([Movie].self, using: TraktAPIProvider.decoder).map { MediaItem(movie: $0, show: nil, episode: nil, season: nil, list: nil, watchers: nil, listedAt: nil, collectedAt: nil, lastCollectedAt: nil, hiddenAt: nil, notes: nil) }
-                            continuation.resume(returning: items)
+                            continuation.resume(returning: (items, nextPage))
                         } else if filter.section == "WatchedItem" {
                             let items = try response.map([WatchedItem].self, using: TraktAPIProvider.decoder).map { MediaItem(movie: $0.movie, show: $0.show, episode: nil, season: nil, list: nil, watchers: nil, listedAt: nil, collectedAt: nil, lastCollectedAt: nil, hiddenAt: nil, notes: nil) }
-                            continuation.resume(returning: items)
+                            continuation.resume(returning: (items, nextPage))
                         } else {
                             let items = try response.map([MediaItem].self, using: TraktAPIProvider.decoder).filter { media in
                                 media.movie != nil || media.season != nil || media.episode != nil || media.show != nil
                             }
-                            continuation.resume(returning: items)
+                            continuation.resume(returning: (items, nextPage))
                         }
                     } catch {
                         continuation.resume(throwing: error)
@@ -556,12 +574,16 @@ final class GridViewController: UICollectionViewController {
         }
         loadingSupplementaryView.activityIndicator.isHidden = false
 
+        let generation = loadGeneration
         _Concurrency.Task {
             do {
-                let mediaCollection = try await self.fetch(filter: savedFilter, pageInfo: theNextPageToLoad).compactMap { MediaModel(item: $0) }
-                self.rebuildDatasource(with: mediaCollection)
+                let page = try await self.fetch(filter: savedFilter, pageInfo: theNextPageToLoad)
+                guard generation == self.loadGeneration else { return }
+                self.nextPage = page.nextPage
+                self.rebuildDatasource(with: StreamingServicesManager.shared.removingWatched(from: page.items, filter: self.savedFilter).compactMap { MediaModel(item: $0) })
                 loadingSupplementaryView.activityIndicator.isHidden = true
             } catch {
+                guard generation == self.loadGeneration else { return }
                 print("error fetching : \(error)")
                 loadingSupplementaryView.activityIndicator.isHidden = true
             }

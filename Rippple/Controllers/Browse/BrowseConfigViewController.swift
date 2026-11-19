@@ -60,6 +60,14 @@ final class BrowseConfigManager {
         }.disposed(by: disposeBag)
     }
 
+    /// A trending rail for each streaming service, in the order of the Streaming On rail.
+    private static func serviceRails(section: String, title: String) -> String {
+        StreamingServicesManager.services.map { service in
+            #"{ "module": "L1", "filter": { "section": "\#(section)", "name": "\#(title) on \#(service.name)", "path": "/\#(section)/trending", "query": "\#(service.query)" } }"#
+        }
+        .joined(separator: "\n")
+    }
+
     private func loadCurrent() {
         if let model = UserDefaults.standard.string(forKey: "BrowseConfigManager.currentConfig") {
             do {
@@ -219,13 +227,7 @@ final class BrowseConfigManager {
     { "module": "L1", "filter": { "section": "lists", "name": "Walt Disney Animation Studios", "path": "/lists/1406012/items", "query": "" } }
     { "module": "L1", "filter": { "section": "lists", "name": "Pixar", "path": "/lists/801240/items", "query": "" } }
     { "module": "L1", "filter": { "section": "lists", "name": "Studio Ghibli", "path": "/lists/36748244/items", "query": "" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Disney+", "path": "/movies/trending", "query": "watchnow=disney_plus" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Netflix", "path": "/movies/trending", "query": "watchnow=netflix" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Apple TV", "path": "/movies/trending", "query": "watchnow=apple_tv_plus" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Amazon Prime", "path": "/movies/trending", "query": "watchnow=amazon_prime_video" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on HBO Max", "path": "/movies/trending", "query": "watchnow=hbo_max" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Paramount+", "path": "/movies/trending", "query": "watchnow=paramountplusessential,paramount_plus_premium" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Hulu", "path": "/movies/trending", "query": "watchnow=us-hulu" } }
+    \(BrowseConfigManager.serviceRails(section: "movies", title: "Movies"))
     { "module": "L2", "filter": { "section": "movies", "name": "Movies Recommendations", "path": "/recommendations/movies", "query": "" } }
     """
 
@@ -244,13 +246,7 @@ final class BrowseConfigManager {
     { "module": "L1", "filter": { "section": "lists", "name": "Rolling Stone's 100 Greatest TV Shows", "path": "/lists/2748259/items", "query": "" } }
     { "module": "L1", "filter": { "section": "lists", "name": "IGN Top 100 Animated Series", "path": "/lists/37675685/items", "query": "" } }
     { "module": "L1", "filter": { "section": "lists", "name": "100 Anime to Watch Before You Die", "path": "/lists/5707382/items", "query": "" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Netflix", "path": "/shows/trending", "query": "watchnow=netflix" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Disney+", "path": "/shows/trending", "query": "watchnow=disney_plus" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Prime Video", "path": "/shows/trending", "query": "watchnow=amazon_prime_video" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Apple TV", "path": "/shows/trending", "query": "watchnow=apple_tv_plus" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on HBO Max", "path": "/shows/trending", "query": "watchnow=hbo_max" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Paramount+", "path": "/shows/trending", "query": "watchnow=paramountplusessential,paramount_plus_premium" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Hulu", "path": "/shows/trending", "query": "watchnow=us-hulu" } }
+    \(BrowseConfigManager.serviceRails(section: "shows", title: "Shows"))
     { "module": "L2", "filter": { "section": "shows", "name": "TV Shows Recommendations", "path": "/recommendations/shows", "query": "" } }
     """
 

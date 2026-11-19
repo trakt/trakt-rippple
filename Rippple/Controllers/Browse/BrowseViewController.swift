@@ -33,6 +33,9 @@ final class BrowseViewController: UITableViewController {
         }
     }
 
+    /// The service a service page shows, so its title and rail labels follow the current catalogue on every reload.
+    private var serviceFilter: SavedFilter?
+
     var followsShelfConfig = false {
         didSet {
             if followsShelfConfig {
@@ -176,6 +179,7 @@ final class BrowseViewController: UITableViewController {
                 return cell
             } else if let cell = tableView.dequeueReusableCell(withIdentifier: identifier) as? ServicesBrowseTableViewCell {
                 cell.presentingViewController = self
+                cell.loadItems()
                 return cell
             } else {
                 let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
@@ -280,6 +284,13 @@ final class BrowseViewController: UITableViewController {
             guard let self = self else { return }
             if !self.followsShelfConfig { return }
             self.model = model
+        }.disposed(by: disposeBag)
+
+        onStreamingServicesChangedReceiver.listen { [weak self] in
+            Task { [weak self] in
+                guard let self = self else { return }
+                await self.reloadData(scrollToTop: false)
+            }
         }.disposed(by: disposeBag)
 
         onUserLoggedOutReceiver.listen { _ in
@@ -563,7 +574,7 @@ final class BrowseViewController: UITableViewController {
                 navigationItem.title = "Shelf"
                 navigationItem.subtitle = nil
             } else {
-                navigationItem.subtitle = first.module == "Browse" ? "Home" : first.module
+                navigationItem.subtitle = serviceFilter.map { StreamingServicesManager.shared.displayName(of: $0) } ?? (first.module == "Browse" ? "Home" : first.module)
             }
 
             snapshot.appendSections([.content])
@@ -575,14 +586,14 @@ final class BrowseViewController: UITableViewController {
                 }
                 if moduleType.module == "C1" {
                     if moduleTypes.first != moduleType {
-                        snapshot.appendItems([.header(filter.name, filter, moduleType)])
+                        snapshot.appendItems([.header(headerTitle(for: filter), filter, moduleType)])
                     }
                     snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
                     if isDisplayingNewAndHot {
                         snapshot.appendItems([.weeklyTrackerLink])
                     }
                 } else {
-                    snapshot.appendItems([.header(filter.name, filter, moduleType)])
+                    snapshot.appendItems([.header(headerTitle(for: filter), filter, moduleType)])
                     snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
                 }
             }
@@ -761,6 +772,7 @@ final class BrowseViewController: UITableViewController {
 
     func showBrowse(with filter: SavedFilter) {
         let browseViewController = UIStoryboard(name: "Browse", bundle: nil).instantiateViewController(identifier: "standalone browse") as! BrowseViewController
+        browseViewController.serviceFilter = filter.query.localizedStandardContains("watchnow") ? filter : nil
         browseViewController.model = browseModel(for: filter)
         show(browseViewController, sender: self)
     }
@@ -806,6 +818,7 @@ final class BrowseViewController: UITableViewController {
 
         if let browseViewController = segue.destination as? BrowseViewController,
            let filter = sender as? SavedFilter {
+            browseViewController.serviceFilter = filter.query.localizedStandardContains("watchnow") ? filter : nil
             browseViewController.model = browseModel(for: filter)
         }
 
@@ -862,6 +875,11 @@ extension BrowseViewController {
         if savedFilter.section == "movies,shows",
            !["/media/trending", "/all/trending"].contains(savedFilter.path) { return }
         performSegue(withIdentifier: "grid", sender: savedFilter)
+    }
+
+    /// A service page's title already marks the US catalogue, so its own rails aren't marked again.
+    private func headerTitle(for filter: SavedFilter) -> String {
+        serviceFilter != nil ? filter.name : StreamingServicesManager.shared.displayName(of: filter)
     }
 }
 
