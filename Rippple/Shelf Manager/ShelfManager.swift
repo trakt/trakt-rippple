@@ -278,15 +278,13 @@ extension SavedFilter {
         return [path]
     }
 
+    /// Rows edited on the Shelf are re-encoded as compact JSON, so lines are decoded rather than matched as text.
     private func matchesShelf(line: String) -> Bool {
-        let section = """
-        "section": "\(section)"
-        """
-        return line.localizedStandardContains(section) && shelfPaths.contains { shelfPath in
-            let pathAndQuery = """
-            "path": "\(shelfPath)", "query": "\(query)"
-            """
-            return line.localizedStandardContains(pathAndQuery)
+        guard let data = line.data(using: .utf8),
+              let module = try? JSONDecoder().decode(BrowseViewController.ModuleType.self, from: data) else {
+            return false
         }
+        return module.filter.section == section && shelfPaths.contains(module.filter.path) &&
+            StreamingServicesManager.normalizedQuery(module.filter.query) == StreamingServicesManager.normalizedQuery(query)
     }
 }
