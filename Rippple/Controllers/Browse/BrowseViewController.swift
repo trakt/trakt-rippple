@@ -268,22 +268,27 @@ final class BrowseViewController: UITableViewController {
         menuBarButtonItem?.primaryAction = nil
         menuBarButtonItem?.menu = menu()
 
+        // Configurations can change from iCloud or network callbacks, and the Mac toolbar menu must be set on the main thread.
         onBrowseConfigChangedReceiver.skipRepeats().listen { [weak self] model in
-            guard let self = self else { return }
-            if self.followsShelfConfig {
-                return
-            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                if self.followsShelfConfig {
+                    return
+                }
 
-            // Only change Browse config if it's the main browse, not if it's a sub browse
-            if menuBarButtonItem == nil { return }
-            self.model = model
-            self.menuBarButtonItem?.menu = menu()
+                // Only change Browse config if it's the main browse, not if it's a sub browse
+                if self.menuBarButtonItem == nil { return }
+                self.model = model
+                self.menuBarButtonItem?.menu = self.menu()
+            }
         }.disposed(by: disposeBag)
 
         onShelfConfigChangedReceiver.skipRepeats().listen { [weak self] model in
-            guard let self = self else { return }
-            if !self.followsShelfConfig { return }
-            self.model = model
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                if !self.followsShelfConfig { return }
+                self.model = model
+            }
         }.disposed(by: disposeBag)
 
         onStreamingServicesChangedReceiver.listen { [weak self] in

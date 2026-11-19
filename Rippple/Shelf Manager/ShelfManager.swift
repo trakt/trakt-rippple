@@ -165,6 +165,14 @@ final class ShelfManager {
     }
 
     @objc func ubiquitousKeyValueStoreDidChange(_ notification: NSNotification) {
+        // iCloud posts this on a background queue, and Shelf listeners update UIKit, such as the Mac toolbar menu.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.ubiquitousKeyValueStoreDidChange(notification)
+            }
+            return
+        }
         if let keys = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String] {
             for key in keys where key == "ShelfManager.shelf" {
                 if let shelf = NSUbiquitousKeyValueStore.default.string(forKey: "ShelfManager.shelf") {
