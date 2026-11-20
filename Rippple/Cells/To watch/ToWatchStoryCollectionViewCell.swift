@@ -43,22 +43,13 @@ final class ToWatchStoryCollectionViewCell: UICollectionViewCell {
             return
         }
 
-        let symbolFont = days.font.withSize(days.font.pointSize * 0.8)
-        let configuration = UIImage.SymbolConfiguration(font: symbolFont)
-        guard let symbol = UIImage(systemName: "flag.fill", withConfiguration: configuration) else {
+        guard let flag = NSAttributedString.finaleFlag(font: days.font, color: days.textColor) else {
             days.text = relativeDate
             days.accessibilityLabel = nil
             return
         }
 
-        let attachment = NSTextAttachment()
-        attachment.image = symbol.withTintColor(days.textColor, renderingMode: .alwaysOriginal)
-        attachment.bounds = CGRect(x: 0,
-                                   y: (days.font.capHeight - symbol.size.height) / 2,
-                                   width: symbol.size.width,
-                                   height: symbol.size.height)
-
-        let value = NSMutableAttributedString(attachment: attachment)
+        let value = NSMutableAttributedString(attributedString: flag)
         value.append(NSAttributedString(string: " \(relativeDate)",
                                         attributes: [.font: days.font as Any,
                                                      .foregroundColor: days.textColor as Any]))

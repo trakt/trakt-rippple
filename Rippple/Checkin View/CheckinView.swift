@@ -194,7 +194,7 @@ final class CheckinView: UIView {
             poster.movie = nil
             poster.show = show
             title.text = show.title
-            subtitle.text = episode.localizedEpisodeNumber
+            subtitle.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode)
         }
     }
 }

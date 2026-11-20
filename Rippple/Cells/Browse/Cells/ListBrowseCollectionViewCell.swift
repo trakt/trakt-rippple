@@ -239,7 +239,7 @@ final class ListBrowseCollectionViewCell: UICollectionViewCell {
         case .episode(let episode, let show):
             poster.show = show
             titleLabel.text = show.title
-            subtitleLabel.text = episodeMetadata(episode)
+            subtitleLabel.setText(episodeMetadata(episode), flaggingFinaleOf: episode, redacting: nil)
         case .season(let season, let show):
             poster.season = (show, season)
             titleLabel.text = show.title
@@ -251,7 +251,11 @@ final class ListBrowseCollectionViewCell: UICollectionViewCell {
             subtitleLabel.isRedactedByDefault =
                 metadata.episodeTitleRange != nil &&
                 UserDefaults.standard.bool(forKey: "GeneralSettings.towatchepisodetitle") == false
-            subtitleLabel.setText(metadata.text, redacting: metadata.episodeTitleRange)
+            if let episode = progress.nextEpisodeToWatch {
+                subtitleLabel.setText(metadata.text, flaggingFinaleOf: episode, redacting: metadata.episodeTitleRange)
+            } else {
+                subtitleLabel.setText(metadata.text, redacting: metadata.episodeTitleRange)
+            }
         case .list:
             fatalError("This type is not handled")
         }

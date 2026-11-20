@@ -284,7 +284,7 @@ private struct ToWatchWidgetRow: View {
                         .foregroundStyle(.primary)
                         .lineLimit(2)
                     if let primaryDetails {
-                        Text(primaryDetails)
+                        Text(primaryDetails, flaggingFinale: isFinale)
                             .font(.caption.bold())
                             .foregroundStyle(Color.primary.opacity(0.9))
                     }
@@ -380,6 +380,11 @@ private struct ToWatchWidgetRow: View {
         case .movie(let movie):
             return movie.localizedDetails
         }
+    }
+
+    private var isFinale: Bool? {
+        guard case .episode(let episode) = item else { return nil }
+        return episode.isFinale
     }
 
     private var secondaryDetails: String? {

@@ -150,13 +150,15 @@ final class WidgetManager {
                     if let episodeToWatch = progress.nextEpisodeToWatch {
                         subtitle = episodeToWatch.localizedEpisodeNumber
                     }
+                    let isFinale = progress.nextEpisodeToWatch?.isBingeableFinale
                     let progress = WidgetModel(label: "Next Episode",
                                                title: show.title,
                                                subtitle: subtitle,
                                                image: url,
                                                behind: behindText,
                                                redacted: false,
-                                               deeplink: model.deeplink)
+                                               deeplink: model.deeplink,
+                                               isFinale: isFinale)
                     self.store(singleWidget: progress, with: WidgetType.showsToWatch.rawValue)
                 }
             default:
@@ -213,7 +215,8 @@ final class WidgetManager {
                                            subtitle: model.episode!.localizedEpisodeNumber,
                                            image: url,
                                            redacted: false,
-                                           deeplink: model.deeplink)
+                                           deeplink: model.deeplink,
+                                           isFinale: model.episode!.isBingeableFinale)
                 self.store(singleWidget: progress, with: WidgetType.showsComing.rawValue)
             }
         }.disposed(by: disposeBag)
@@ -300,7 +303,8 @@ final class WidgetManager {
                                                            redacted: false,
                                                            deeplink: episode.mediaModel(given: show).deeplink,
                                                            runtime: episode.runtime,
-                                                           endDate: last.watchDate)
+                                                           endDate: last.watchDate,
+                                                           isFinale: episode.isBingeableFinale)
                                 self.store(singleWidget: progress, with: WidgetType.lastWatched.rawValue)
                             }
                         }
@@ -486,7 +490,8 @@ final class WidgetManager {
                                     seasonNumber: episode.season,
                                     episodeNumber: episode.number,
                                     runtime: episode.runtime ?? show.runtime,
-                                    behind: episodeBehindText(for: progress))
+                                    behind: episodeBehindText(for: progress),
+                                    isFinale: episode.isBingeableFinale)
     }
 
     private func episodeBehindText(for progress: ShowProgress) -> String {
@@ -528,7 +533,8 @@ final class WidgetManager {
                                       title: show.title,
                                       metadata: episode.localizedEpisodeNumber,
                                       releaseDate: releaseDate,
-                                      deeplink: deeplink)
+                                      deeplink: deeplink,
+                                      isFinale: episode.isBingeableFinale)
         }
         UpcomingWidgetStorage.publishEpisodes(items)
         WidgetCenter.shared.reloadTimelines(ofKind: UpcomingWidgetStorage.kind)

@@ -1879,3 +1879,89 @@ extension UIDragItem {
         }
     }
 }
+
+// MARK: - Finale flag
+
+extension NSAttributedString {
+    static func finaleFlag(font: UIFont, color: UIColor) -> NSAttributedString? {
+        let configuration = UIImage.SymbolConfiguration(font: font.withSize(font.pointSize * 0.8))
+        guard let symbol = UIImage(systemName: "flag.fill", withConfiguration: configuration) else { return nil }
+
+        let image = symbol.withTintColor(color, renderingMode: .alwaysOriginal)
+        image.accessibilityLabel = "Finale"
+        let attachment = NSTextAttachment()
+        attachment.image = image
+        attachment.bounds = CGRect(x: 0,
+                                   y: (font.capHeight - symbol.size.height) / 2,
+                                   width: symbol.size.width,
+                                   height: symbol.size.height)
+        return NSAttributedString(attachment: attachment)
+    }
+}
+
+extension Episode {
+    /// `text` with a flag before this episode's number when it is a finale, or nil otherwise.
+    func finaleFlagged(_ text: String, font: UIFont, color: UIColor) -> (text: NSAttributedString, flagLength: Int, location: Int)? {
+        guard isBingeableFinale, let flag = NSAttributedString.finaleFlag(font: font, color: color) else { return nil }
+
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
+        let numberRange = (text as NSString).range(of: localizedEpisodeNumber)
+        let location = numberRange.location == NSNotFound ? 0 : numberRange.location
+
+        let prefix = NSMutableAttributedString(attributedString: flag)
+        prefix.append(NSAttributedString(string: " ", attributes: attributes))
+
+        let value = NSMutableAttributedString(string: text, attributes: attributes)
+        value.insert(prefix, at: location)
+        return (value, prefix.length, location)
+    }
+
+    /// `attributedText` with a flag before this episode's number when it is a finale, styled like that number.
+    func finaleFlagged(_ attributedText: NSAttributedString, fallbackColor: UIColor) -> NSAttributedString {
+        guard isBingeableFinale else { return attributedText }
+        let location = (attributedText.string as NSString).range(of: localizedEpisodeNumber).location
+        guard location != NSNotFound,
+              let font = attributedText.attribute(.font, at: location, effectiveRange: nil) as? UIFont else { return attributedText }
+
+        let color = attributedText.attribute(.foregroundColor, at: location, effectiveRange: nil) as? UIColor ?? fallbackColor
+        guard let flag = NSAttributedString.finaleFlag(font: font, color: color) else { return attributedText }
+
+        let prefix = NSMutableAttributedString(attributedString: flag)
+        prefix.append(NSAttributedString(string: " ", attributes: attributedText.attributes(at: location, effectiveRange: nil)))
+        let value = NSMutableAttributedString(attributedString: attributedText)
+        value.insert(prefix, at: location)
+        return value
+    }
+}
+
+extension UILabel {
+    func setText(_ text: String, flaggingFinaleOf episode: Episode) {
+        if let label = self as? RedactableLabel {
+            label.setText(text, flaggingFinaleOf: episode, redacting: nil)
+            return
+        }
+        guard let flagged = episode.finaleFlagged(text, font: font, color: textColor) else {
+            self.text = text
+            return
+        }
+        attributedText = flagged.text
+    }
+}
+
+extension RedactableLabel {
+    func setText(_ text: String, flaggingFinaleOf episode: Episode, redacting range: NSRange?) {
+        guard let flagged = episode.finaleFlagged(text, font: font, color: textColor) else {
+            setText(text, redacting: range)
+            return
+        }
+        let shiftedRange = range.map { range in
+            guard range.location != NSNotFound, range.length > 0 else {
+                return NSRange(location: 0, length: 0)
+            }
+            return range.location >= flagged.location
+                ? NSRange(location: range.location + flagged.flagLength, length: range.length)
+                : range
+        }
+        setAttributedText(flagged.text, redacting: shiftedRange)
+    }
+}

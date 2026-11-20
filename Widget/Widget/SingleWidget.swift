@@ -293,10 +293,11 @@ struct SingleWidgetProvider: IntentTimelineProvider {
                                                                 mediaType: "tv",
                                                                 with: imageWidthToGet(for: context))
 
-            let progress = await TraktItemLoader().loadProgress(from: URL(string: "\(TraktAPIConfiguration.baseURL)/shows/\(show.ids.trakt)/progress/watched?last_activity=watched")!)
+            let progress = await TraktItemLoader().loadProgress(from: URL(string: "\(TraktAPIConfiguration.baseURL)/shows/\(show.ids.trakt)/progress/watched?extended=full&last_activity=watched")!)
 
             var behind: String?
             var subtitle: String?
+            var isFinale: Bool?
             var deeplink = URL(string: "ripl://shows/\(show.ids.trakt)")
             if let progress = progress {
                 let behindCount = progress.behind
@@ -325,10 +326,13 @@ struct SingleWidgetProvider: IntentTimelineProvider {
                     }
 
                     subtitle = episodeToWatch.localizedEpisodeNumber
+                    isFinale = episodeToWatch.isFinale
                     deeplink = URL(string: "ripl://shows/\(show.ids.trakt)/seasons/\(episodeToWatch.season)/episodes/\(episodeToWatch.number)")
                 }
                 if toRewatchCount > 0, let nextEpisodeToWatch = nextEpisodeToRewtach {
                     subtitle = nextEpisodeToWatch.localizedEpisodeNumber
+                    // The progress only gives the rewatch episode's numbers, so its type needs its own request.
+                    isFinale = await TraktItemLoader().loadFirstEpisode(from: URL(string: "\(TraktAPIConfiguration.baseURL)/shows/\(show.ids.trakt)/seasons/\(nextEpisodeToWatch.season)/episodes/\(nextEpisodeToWatch.number)?extended=full")!)?.isFinale
                     deeplink = URL(string: "ripl://shows/\(show.ids.trakt)/seasons/\(nextEpisodeToWatch.season)/episodes/\(nextEpisodeToWatch.number)")
                 }
                 if nextEpisodeToWatch == nil, nextEpisodeToRewtach == nil, progress.completed == 0 {
@@ -336,6 +340,7 @@ struct SingleWidgetProvider: IntentTimelineProvider {
                         behind = "Coming..."
                         refreshDate = firstEpisode.firstAired
                         subtitle = firstEpisode.localizedEpisodeNumber
+                        isFinale = firstEpisode.isFinale
                         deeplink = URL(string: "ripl://shows/\(show.ids.trakt)/seasons/1/episodes/1")
                     }
                 }
@@ -347,7 +352,8 @@ struct SingleWidgetProvider: IntentTimelineProvider {
                                           image: nil,
                                           behind: behind,
                                           deeplink: deeplink,
-                                          endDate: refreshDate)
+                                          endDate: refreshDate,
+                                          isFinale: isFinale)
 
             let entry = Entry(date: Date(),
                               configuration: configuration,
@@ -472,7 +478,7 @@ struct SingleWidgetEntryView: View {
                             .redacted(reason: progress.redacted ? .placeholder : [])
                     }
                     if let subtitle = progress.subtitle, configuration?.info?.boolValue ?? true {
-                        Text(subtitle)
+                        Text(subtitle, flaggingFinale: progress.isFinale)
                             .font(.caption.bold())
                             .foregroundColor(.white)
                             .opacity(0.9)
@@ -851,11 +857,17 @@ struct TraktEpisode: Codable {
     let number: Int
 
     let firstAired: Date?
+    var episodeType: String?
 
     enum CodingKeys: String, CodingKey {
         case firstAired = "first_aired"
         case number
         case season
+        case episodeType = "episode_type"
+    }
+
+    var isFinale: Bool {
+        ["mid_season_finale", "season_finale", "series_finale"].contains(episodeType)
     }
 
     var localizedEpisodeNumber: String {

@@ -48,7 +48,8 @@ final class LiveActivityManager {
                                               deeplink: watchingItem.episode?.mediaModel(given: show).deeplink,
                                               progress: WatchingManager.shared.progress,
                                               runtime: Int(watchingItem.expireDate.timeIntervalSinceReferenceDate - watchingItem.startDate.timeIntervalSinceReferenceDate),
-                                              endDate: watchingItem.expireDate)
+                                              endDate: watchingItem.expireDate,
+                                              isFinale: watchingItem.episode?.isBingeableFinale)
                 } else {
                     return
                 }

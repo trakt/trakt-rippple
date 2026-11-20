@@ -50,9 +50,9 @@ final class ToWatchBrowseCollectionViewCell: UICollectionViewCell {
                                                                                 options: .backwards)
                         sublabel?.isRedactedByDefault =
                             UserDefaults.standard.bool(forKey: "GeneralSettings.towatchepisodetitle") == false
-                        sublabel?.setText(episodeText, redacting: episodeTitleRange)
+                        sublabel?.setText(episodeText, flaggingFinaleOf: nextEpisodeToWatch, redacting: episodeTitleRange)
                     } else {
-                        sublabel?.text = nextEpisodeToWatch.localizedEpisodeNumber
+                        sublabel?.setText(nextEpisodeToWatch.localizedEpisodeNumber, flaggingFinaleOf: nextEpisodeToWatch, redacting: nil)
                     }
                 } else {
                     sublabel?.text = ""
@@ -109,9 +109,9 @@ final class StandardHistoryBrowseCollectionViewCell: UICollectionViewCell {
                 backdrop.showEpisodeSpoilers = true
                 backdrop.media = media
                 if let title = episode.title {
-                    sublabel?.text = episode.localizedEpisodeNumber + " · \(title)"
+                    sublabel?.setText(episode.localizedEpisodeNumber + " · \(title)", flaggingFinaleOf: episode)
                 } else {
-                    sublabel?.text = episode.localizedEpisodeNumber
+                    sublabel?.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode)
                 }
             case .movie(let movie):
                 label?.text = movie.title

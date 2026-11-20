@@ -69,7 +69,7 @@ final class G1BrowseCollectionViewCell: UICollectionViewCell {
             case .episode(let episode, let show):
                 backdrop.media = show.mediaModel
                 title.text = show.title
-                subtitle.text = episode.localizedEpisodeNumber
+                subtitle.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
                 subtitle.isHidden = false
                 if let episodeTitle = episode.title {
                     meta.text = episodeTitle
@@ -102,9 +102,9 @@ final class G1BrowseCollectionViewCell: UICollectionViewCell {
                                                                                 options: .backwards)
                         subtitle.isRedactedByDefault =
                             UserDefaults.standard.bool(forKey: "GeneralSettings.towatchepisodetitle") == false
-                        subtitle.setText(episodeText, redacting: episodeTitleRange)
+                        subtitle.setText(episodeText, flaggingFinaleOf: episode, redacting: episodeTitleRange)
                     } else {
-                        subtitle.text = episode.localizedEpisodeNumber
+                        subtitle.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
                     }
                 } else {
                     backdrop.media = show.mediaModel

@@ -244,30 +244,30 @@ final class EpisodeShowTableViewCell: TintedCanvasTableViewCell {
             title.isRedactedByDefault =
                 isWatched == false &&
                 UserDefaults.standard.bool(forKey: "GeneralSettings.listsepisodetitle") == false
-            title.setText(episodeText, redacting: episodeTitleRange)
+            title.setText(episodeText, flaggingFinaleOf: episode, redacting: episodeTitleRange)
         } else if let episodeType = episode.episodeType {
             title.isRedactedByDefault = false
             switch episodeType {
             case .standard:
-                title.text = episode.localizedEpisodeNumber
+                title.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
             case .seriesPremiere:
-                title.text = episode.localizedEpisodeNumber + " · Series Premiere"
+                title.setText(episode.localizedEpisodeNumber + " · Series Premiere", flaggingFinaleOf: episode, redacting: nil)
             case .seasonPremiere:
-                title.text = episode.localizedEpisodeNumber + " · Season Premiere"
+                title.setText(episode.localizedEpisodeNumber + " · Season Premiere", flaggingFinaleOf: episode, redacting: nil)
             case .midSeasonFinale:
-                title.text = episode.localizedEpisodeNumber + " · Mid Season Finale"
+                title.setText(episode.localizedEpisodeNumber + " · Mid Season Finale", flaggingFinaleOf: episode, redacting: nil)
             case .midSeasonPremiere:
-                title.text = episode.localizedEpisodeNumber + " · Mid Season Premiere"
+                title.setText(episode.localizedEpisodeNumber + " · Mid Season Premiere", flaggingFinaleOf: episode, redacting: nil)
             case .seasonFinale:
-                title.text = episode.localizedEpisodeNumber + " · Season Finale"
+                title.setText(episode.localizedEpisodeNumber + " · Season Finale", flaggingFinaleOf: episode, redacting: nil)
             case .seriesFinale:
-                title.text = episode.localizedEpisodeNumber + " · Series Finale"
+                title.setText(episode.localizedEpisodeNumber + " · Series Finale", flaggingFinaleOf: episode, redacting: nil)
             case .unknown:
-                title.text = episode.localizedEpisodeNumber
+                title.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
             }
         } else {
             title.isRedactedByDefault = false
-            title.text = episode.localizedEpisodeNumber
+            title.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
         }
     }
 }

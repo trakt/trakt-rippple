@@ -225,7 +225,7 @@ private struct UpcomingWidgetPoster: View {
 
     private var label: some View {
         VStack(spacing: 0) {
-            Text(item.metadata)
+            Text(item.metadata, flaggingFinale: item.isFinale)
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.primary)
             Text(item.releaseDate, style: .relative)

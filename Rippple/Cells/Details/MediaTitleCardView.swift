@@ -490,11 +490,13 @@ final class MediaTitleCardView: UIView {
 
         let metadataPrefix = "__\(show.title)__ \(episode.localizedEpisodeNumber)"
         genreLabel.isRedactedByDefault = false
-        genreLabel.setAttributedText(markdownParser.parse(metadataPrefix))
+        genreLabel.setAttributedText(episode.finaleFlagged(markdownParser.parse(metadataPrefix),
+                                                           fallbackColor: genreLabel.textColor))
 
         if let episodeTitle = episode.title {
             let markdown = "\(metadataPrefix) - \(episodeTitle)"
-            let attributedText = markdownParser.parse(markdown)
+            let attributedText = episode.finaleFlagged(markdownParser.parse(markdown),
+                                                       fallbackColor: genreLabel.textColor)
             let episodeTitleRange = (attributedText.string as NSString).range(of: episodeTitle,
                                                                               options: .backwards)
             let redactsEpisodeTitle =

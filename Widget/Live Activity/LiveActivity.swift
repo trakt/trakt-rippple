@@ -49,7 +49,7 @@ struct RipppleLiveActivityWidget: Widget {
                                     .lineLimit(2)
                             }
                             if let subtitle = progress.subtitle {
-                                Text(subtitle)
+                                Text(subtitle, flaggingFinale: progress.isFinale)
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                             }
@@ -159,7 +159,7 @@ struct MediumLiveActivityView: View {
                             .lineLimit(2)
                     }
                     if let subtitle = progress.subtitle {
-                        Text(subtitle)
+                        Text(subtitle, flaggingFinale: progress.isFinale)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     }
@@ -215,7 +215,7 @@ struct SmallLiveActivityView: View {
                     }
                     HStack {
                         if let subtitle = progress.subtitle {
-                            Text(subtitle)
+                            Text(subtitle, flaggingFinale: progress.isFinale)
                                 .foregroundColor(.secondary)
                                 .font(.body)
                                 .fontWeight(.light)
@@ -273,7 +273,7 @@ struct ActivityWidgetEntryViewLegacy: View {
                             .lineLimit(2)
                     }
                     if let subtitle = progress.subtitle {
-                        Text(subtitle)
+                        Text(subtitle, flaggingFinale: progress.isFinale)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     }
