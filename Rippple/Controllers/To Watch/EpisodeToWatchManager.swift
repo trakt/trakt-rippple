@@ -78,6 +78,19 @@ final class EpisodeToWatchManager {
         }
     }
 
+    /// True until the first fetch after a login lands: there is no cache to show yet.
+    var isFirstLoad: Bool {
+        shows == nil
+    }
+
+    /// True when the last refresh could not fetch a list with nothing cached for it, or a show's progress. Main thread only.
+    var lastRefreshFailed: Bool {
+        sourceRefreshFailed || progressRefreshFailed
+    }
+
+    private var sourceRefreshFailed = false
+    private var progressRefreshFailed = false
+
     var shows: Set<Show>? {
         didSet {
             if let shows = shows {
@@ -246,6 +259,8 @@ final class EpisodeToWatchManager {
             self.timer?.invalidate()
             self.timer = nil
             self.status = .content
+            self.sourceRefreshFailed = false
+            self.progressRefreshFailed = false
             self.showsInList = nil
             self.shows = nil
             self.mediaModels = []
@@ -529,6 +544,8 @@ final class EpisodeToWatchManager {
                         completion?(false)
                         return
                     }
+                    self.sourceRefreshFailed = sourcesOperation.hasUnrecoveredFailure
+                    self.progressRefreshFailed = updateShowsProgressOperation.progressFetchFailed
                     self.shows = sourcesOperation.media
                     self.showsInList = sourcesOperation.groups
                     self.mediaModels = updateShowsProgressOperation.mediaModels
@@ -589,6 +606,7 @@ final class EpisodeToWatchManager {
         updateShowsProgressOperation.completionBlock = { [weak self] in
             DispatchQueue.main.async { [weak self] in
                 guard let self = self, !updateShowsProgressOperation.isCancelled else { return }
+                self.progressRefreshFailed = updateShowsProgressOperation.progressFetchFailed
                 self.mediaModels = updateShowsProgressOperation.mediaModels
                 self.futureMediaModels = updateShowsProgressOperation.futureMediaModels
                 self.fallbackRetryDetection(generation: fallbackRetryGeneration)
@@ -765,6 +783,8 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
     private let previousShows: Set<Show>
     private var showProgressMap = [Show: ShowProgress]()
     private var sourceFetchFailed = false
+    /// A show's progress failed to load, so it is missing from `mediaModels`. Upcoming calendar failures don't count.
+    private(set) var progressFetchFailed = false
 
     private(set) var mediaModels = [MediaModel]()
     private(set) var futureMediaModels = [MediaModel]()
@@ -804,6 +824,7 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
                     guard let self = self, !self.isCancelled else { return }
                     guard let showProgress = showProgress else {
                         self.sourceFetchFailed = true
+                        self.progressFetchFailed = true
                         return
                     }
                     self.showProgressMap[show] = showProgress

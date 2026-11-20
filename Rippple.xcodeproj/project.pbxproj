@@ -151,6 +151,7 @@
 		3A171BA528857A45005EEDA9 /* LockWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A171BA428857A45005EEDA9 /* LockWidget.swift */; };
 		3A17702E2638AD2700F2F928 /* ToWatchFooterTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3A17702D2638AD2600F2F928 /* ToWatchFooterTableViewCell.xib */; };
 		3A1770302638AD2E00F2F928 /* ToWatchFooterTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A17702F2638AD2E00F2F928 /* ToWatchFooterTableViewCell.swift */; };
+		3AC0FFEE2F00000200A1B2C3 /* ToWatchCaughtUpTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC0FFEE2F00000100A1B2C3 /* ToWatchCaughtUpTableViewCell.swift */; };
 		3A17B2C72D311CD300043162 /* PurchaseWhyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A17B2C62D311CC900043162 /* PurchaseWhyView.swift */; };
 		3A1878A5283B9B7800E54540 /* PinnedImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A1878A4283B9B7800E54540 /* PinnedImageView.swift */; };
 		3A1A784D281C59F7004A6D0E /* TabBarCustomizationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A1A784C281C59F7004A6D0E /* TabBarCustomizationViewController.swift */; };
@@ -811,6 +812,7 @@
 		3A171BA428857A45005EEDA9 /* LockWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockWidget.swift; sourceTree = "<group>"; };
 		3A17702D2638AD2600F2F928 /* ToWatchFooterTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ToWatchFooterTableViewCell.xib; sourceTree = "<group>"; };
 		3A17702F2638AD2E00F2F928 /* ToWatchFooterTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchFooterTableViewCell.swift; sourceTree = "<group>"; };
+		3AC0FFEE2F00000100A1B2C3 /* ToWatchCaughtUpTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchCaughtUpTableViewCell.swift; sourceTree = "<group>"; };
 		3A17B2C62D311CC900043162 /* PurchaseWhyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseWhyView.swift; sourceTree = "<group>"; };
 		3A1878A4283B9B7800E54540 /* PinnedImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinnedImageView.swift; sourceTree = "<group>"; };
 		3A1A784C281C59F7004A6D0E /* TabBarCustomizationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBarCustomizationViewController.swift; sourceTree = "<group>"; };
@@ -2739,6 +2741,7 @@
 				09F4C1942E71BB0A0097829D /* ToWatchSettingsTableViewCell.xib */,
 				3A17702F2638AD2E00F2F928 /* ToWatchFooterTableViewCell.swift */,
 				3A17702D2638AD2600F2F928 /* ToWatchFooterTableViewCell.xib */,
+				3AC0FFEE2F00000100A1B2C3 /* ToWatchCaughtUpTableViewCell.swift */,
 				3A67BF5526A6BB780093E40B /* ToWatchStoryCollectionViewCell.swift */,
 				3A67BF5726A6BB8B0093E40B /* ToWatchStoryCollectionViewCell.xib */,
 				3A67BF5926A6BF6F0093E40B /* ToWatchStoriesTableViewCell.swift */,
@@ -3761,6 +3764,7 @@
 				0998A7B72E2D2B9900079A2C /* CommentReactionButton.swift in Sources */,
 				3AD9329E1FB77932005289B5 /* ProfileViewController.swift in Sources */,
 				3A1770302638AD2E00F2F928 /* ToWatchFooterTableViewCell.swift in Sources */,
+				3AC0FFEE2F00000200A1B2C3 /* ToWatchCaughtUpTableViewCell.swift in Sources */,
 				3A81B28929E57866001F6144 /* LoadingIndicatorTableViewCell.swift in Sources */,
 				3A510DEA292E26D2000BC1B7 /* CollaborationsManager.swift in Sources */,
 				3A1878A5283B9B7800E54540 /* PinnedImageView.swift in Sources */,

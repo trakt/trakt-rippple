@@ -100,6 +100,14 @@ final class MovieToWatchManager {
         }
     }
 
+    /// True until the first fetch after a login lands: there is no cache to show yet.
+    var isFirstLoad: Bool {
+        movies == nil
+    }
+
+    /// True when the last refresh could not fetch a list and had nothing cached for it. Main thread only.
+    private(set) var lastRefreshFailed = false
+
     fileprivate var movies: Set<Movie>? {
         didSet {
             if let movies = movies {
@@ -220,6 +228,7 @@ final class MovieToWatchManager {
             self.timer?.invalidate()
             self.timer = nil
             self.status = .content
+            self.lastRefreshFailed = false
             self.moviesInList = nil
             self.movies = nil
             self.mediaModels = []
@@ -466,6 +475,7 @@ final class MovieToWatchManager {
                         completion?(false)
                         return
                     }
+                    self.lastRefreshFailed = sourcesOperation.hasUnrecoveredFailure
                     self.movies = movies
                     self.moviesInList = sourcesOperation.groups
                     self.releaseInfoCache = updateMoviesWatchedOperation.releaseInfoByMovieId

@@ -228,6 +228,8 @@ final class ToWatchSourcesOperation<Media: Codable & Hashable>: ToWatchAsyncOper
     private(set) var media = Set<Media>()
     private(set) var groups = [ToWatchGroup<Media>]()
     private var sourceFetchFailed = false
+    /// A source failed with no last known media to fall back on, so `media` may be missing items.
+    private(set) var hasUnrecoveredFailure = false
 
     var completedSuccessfully: Bool {
         !isCancelled && !sourceFetchFailed
@@ -266,6 +268,8 @@ final class ToWatchSourcesOperation<Media: Codable & Hashable>: ToWatchAsyncOper
             if let lastKnownGroup = lastKnownGroups.first(where: { $0.matches(source) }) {
                 print("ToWatchSourcesOperation reusing the last known media for \(source.name)")
                 append(lastKnownGroup.shows, from: source)
+            } else {
+                hasUnrecoveredFailure = true
             }
         }
     }

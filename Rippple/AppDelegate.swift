@@ -154,6 +154,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         UserDefaults.standard.register(defaults: ["MovieToWatchSettings.upcoming": true,
                                                   "EpisodeToWatchSettings.upcoming": true,
+                                                  "MovieToWatchSettings.stats": true,
+                                                  "EpisodeToWatchSettings.stats": true,
                                                   "GeneralSettings.dragging": true,
                                                   "GeneralSettings.actorEpisodeCountSpoilers": true,
                                                   "GeneralSettings.episodeImageSpoilers": true,

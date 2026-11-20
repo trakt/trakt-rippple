@@ -47,6 +47,7 @@ final class EpisodesToWatchViewController: UITableViewController {
         case anticipatedHeader(String, String)
         case header
         case footer
+        case caughtUp
         case stories([MediaModel])
     }
 
@@ -76,6 +77,10 @@ final class EpisodesToWatchViewController: UITableViewController {
             return tableView.dequeueReusableCell(withIdentifier: "empty")
         case .footer:
             let cell = tableView.dequeueReusableCell(withIdentifier: "footer") as! ToWatchFooterTableViewCell
+            cell.mode = .episodes
+            return cell
+        case .caughtUp:
+            let cell = tableView.dequeueReusableCell(withIdentifier: "caughtUp") as! ToWatchCaughtUpTableViewCell
             cell.mode = .episodes
             return cell
         case .stories(let mediaModels):
@@ -125,15 +130,18 @@ final class EpisodesToWatchViewController: UITableViewController {
         }
 
         contentUnavailableConfiguration = nil
+        // Nothing is cached right after a login: only the empty state shows until the first fetch lands.
+        let isFirstLoad = models.isEmpty && EpisodeToWatchManager.shared.isFirstLoad
+        let statsEnabled = isFirstLoad == false && UserDefaults.standard.bool(forKey: "EpisodeToWatchSettings.stats")
         snapshot.appendSections([Section.stories, Section.header, Section.content(nil, nil), Section.footer])
 
-        if UserDefaults.standard.bool(forKey: "EpisodeToWatchSettings.upcoming"), upcomingModels.isEmpty == false {
+        if isFirstLoad == false, UserDefaults.standard.bool(forKey: "EpisodeToWatchSettings.upcoming"), upcomingModels.isEmpty == false {
             snapshot.appendItems([Wrapper.anticipatedHeader(UpcomingLabelManager.shared.label, "See more"),
                                   Wrapper.stories(upcomingModels)], toSection: Section.stories)
         }
 
         if models.isEmpty {
-            snapshot.appendItems([.footer], toSection: Section.footer)
+            snapshot.appendItems(statsEnabled ? [.caughtUp, .footer] : [.caughtUp], toSection: Section.footer)
         } else if let allShowsInList = EpisodeToWatchManager.shared.showsInList,
                   EpisodeToWatchGroupMode.currentValue() == .byLists {
             let hideDuplicates = EpisodeToWatchSettings.shared.hideDuplicates
@@ -153,7 +161,9 @@ final class EpisodesToWatchViewController: UITableViewController {
                 snapshot.appendItems(items.removingDuplicates().map { .content($0, showsInList.name) }.removingDuplicates(),
                                      toSection: section)
             }
-            snapshot.appendItems([.footer], toSection: Section.footer)
+            if statsEnabled {
+                snapshot.appendItems([.footer], toSection: Section.footer)
+            }
         } else {
             var remainingModels = models
             if let allShowsInList = EpisodeToWatchManager.shared.showsInList,
@@ -174,7 +184,9 @@ final class EpisodesToWatchViewController: UITableViewController {
                 }
             }
             snapshot.appendItems(remainingModels.map { .content($0, nil) }.removingDuplicates(), toSection: Section.content(nil, nil))
-            snapshot.appendItems([.footer], toSection: Section.footer)
+            if statsEnabled {
+                snapshot.appendItems([.footer], toSection: Section.footer)
+            }
         }
 
         dataSource.apply(snapshot, animatingDifferences: animatingDifferences)
@@ -280,6 +292,7 @@ final class EpisodesToWatchViewController: UITableViewController {
         tableView.register(UINib(nibName: "MediaTableViewCell", bundle: nil), forCellReuseIdentifier: "media")
         tableView.register(UINib(nibName: "ToWatchCalendarTableViewCell", bundle: nil), forCellReuseIdentifier: "calendar")
         tableView.register(UINib(nibName: "ToWatchFooterTableViewCell", bundle: nil), forCellReuseIdentifier: "footer")
+        tableView.register(ToWatchCaughtUpTableViewCell.self, forCellReuseIdentifier: "caughtUp")
         tableView.register(UINib(nibName: "ToWatchStoriesTableViewCell", bundle: nil), forCellReuseIdentifier: "stories")
         tableView.register(UINib(nibName: "ActivityHeaderTableViewCell", bundle: nil), forCellReuseIdentifier: "header")
         dataSource.defaultRowAnimation = .fade
@@ -300,6 +313,15 @@ final class EpisodesToWatchViewController: UITableViewController {
             }
         }.disposed(by: disposeBag)
 
+        episodeToWatchStatsEnabledReceiver.listen { [weak self] _ in
+            guard let self = self else { return }
+            DispatchQueue.main.async {
+                if self.searchQuery.isEmpty {
+                    self.updateSnapshot(animatingDifferences: false)
+                }
+            }
+        }.disposed(by: disposeBag)
+
         upcomingLabelUpdatedReceiver.listen { [weak self] _ in
             guard let self = self else { return }
             DispatchQueue.main.async {
@@ -313,9 +335,11 @@ final class EpisodesToWatchViewController: UITableViewController {
         onEpisodeToWatchChangedReceiver.listen { [weak self] models in
             guard let self = self else { return }
             DispatchQueue.main.async {
+                // Switching to or from the empty state swaps the whole screen, which reads better as a cut.
+                let involvesEmptyState = self.models.isEmpty || models.isEmpty
                 self.models = models
                 if self.searchQuery.isEmpty {
-                    self.updateSnapshot(animatingDifferences: animate)
+                    self.updateSnapshot(animatingDifferences: animate && involvesEmptyState == false)
                     animate = true
                 }
             }
@@ -421,51 +445,6 @@ extension EpisodesToWatchViewController {
             if UpcomingLabelManager.shared.isToggleableLabel(title.emojiUnescapedString) {
                 UpcomingLabelManager.shared.toggleLabel()
             }
-        case .footer:
-            var preferredStyle = UIAlertController.Style.alert
-            if traitCollection.userInterfaceIdiom == .phone {
-                preferredStyle = .actionSheet
-            }
-            let alertController = UIAlertController(title: "To Watch Options",
-                                                    message: "See some lists Rippple uses to build your To Watch list and configure this list how you see fit.",
-                                                    preferredStyle: preferredStyle)
-
-            let cancel = UIAlertAction(title: "Cancel", style: .cancel)
-            alertController.addAction(cancel)
-
-            let pinned = UIAlertAction(title: "Pinned Shows", style: .default) { [weak self] _ in
-                guard let self = self else { return }
-                self.performSegue(withIdentifier: ViewControllerSegue.pinned.rawValue, sender: nil)
-            }
-            alertController.addAction(pinned)
-
-            let hidden = UIAlertAction(title: "Hidden from Progress", style: .default) { [weak self] _ in
-                guard let self = self else { return }
-                self.performSegue(withIdentifier: ViewControllerSegue.hidden.rawValue, sender: nil)
-            }
-            alertController.addAction(hidden)
-
-            let completed = UIAlertAction(title: "Completed Shows", style: .default) { [weak self] _ in
-                guard let self = self else { return }
-                self.performSegue(withIdentifier: ViewControllerSegue.completed.rawValue, sender: nil)
-            }
-            alertController.addAction(completed)
-
-            let dropped = UIAlertAction(title: "Dropped Shows", style: .default) { [weak self] _ in
-                guard let self = self else { return }
-                self.performSegue(withIdentifier: ViewControllerSegue.dropped.rawValue, sender: nil)
-            }
-            alertController.addAction(dropped)
-
-            let config = UIAlertAction(title: "To Watch Configuration", style: .default) { [weak self] _ in
-                guard let self = self else { return }
-                self.performSegue(withIdentifier: ViewControllerSegue.settings.rawValue, sender: nil)
-            }
-            alertController.addAction(config)
-
-            alertController.popoverPresentationController?.sourceView = tableView.cellForRow(at: indexPath)
-
-            present(alertController, animated: true)
         default:
             break
         }
@@ -510,6 +489,15 @@ extension EpisodesToWatchViewController {
             return (tableView.frame.size.height * 0.7) - 100
         case .footer:
             return UITableView.automaticDimension
+        case .caughtUp:
+            // Fills what is left of the screen so the empty state floats in the middle of it, above the stats card if any.
+            let insets = tableView.adjustedContentInset
+            let statsHeight: CGFloat = dataSource.snapshot().indexOfItem(.footer) == nil ? 0 : 200
+            let aboveHeight = (0..<indexPath.section).reduce(CGFloat(0)) { $0 + tableView.rect(forSection: $1).height }
+            let fittingHeight = ToWatchCaughtUpTableViewCell.fittingHeight(for: .episodes,
+                                                                           width: tableView.bounds.width,
+                                                                           traitCollection: tableView.traitCollection)
+            return max(300, fittingHeight, tableView.bounds.height - insets.top - insets.bottom - aboveHeight - statsHeight)
         case .stories:
             return 135
         case .subheader, .anticipatedHeader:

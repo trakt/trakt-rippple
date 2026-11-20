@@ -42,6 +42,7 @@ final class MoviesToWatchViewController: UITableViewController {
         case anticipatedHeader(String, String)
         case header
         case footer
+        case caughtUp
         case stories([MediaModel])
     }
 
@@ -79,6 +80,10 @@ final class MoviesToWatchViewController: UITableViewController {
             return tableView.dequeueReusableCell(withIdentifier: "empty")
         case .footer:
             let cell = tableView.dequeueReusableCell(withIdentifier: "footer") as! ToWatchFooterTableViewCell
+            cell.mode = .movies
+            return cell
+        case .caughtUp:
+            let cell = tableView.dequeueReusableCell(withIdentifier: "caughtUp") as! ToWatchCaughtUpTableViewCell
             cell.mode = .movies
             return cell
         case .stories(let mediaModels):
@@ -122,15 +127,18 @@ final class MoviesToWatchViewController: UITableViewController {
         }
 
         contentUnavailableConfiguration = nil
+        // Nothing is cached right after a login: only the empty state shows until the first fetch lands.
+        let isFirstLoad = models.isEmpty && MovieToWatchManager.shared.isFirstLoad
+        let statsEnabled = isFirstLoad == false && UserDefaults.standard.bool(forKey: "MovieToWatchSettings.stats")
         snapshot.appendSections([Section.stories, Section.header, Section.content(nil, nil), Section.footer])
 
-        if UserDefaults.standard.bool(forKey: "MovieToWatchSettings.upcoming"), upcomingModels.isEmpty == false {
+        if isFirstLoad == false, UserDefaults.standard.bool(forKey: "MovieToWatchSettings.upcoming"), upcomingModels.isEmpty == false {
             snapshot.appendItems([Wrapper.anticipatedHeader(UpcomingLabelManager.shared.label, "See more"),
                                   Wrapper.stories(upcomingModels)], toSection: Section.stories)
         }
 
         if models.isEmpty {
-            snapshot.appendItems([.footer], toSection: Section.footer)
+            snapshot.appendItems(statsEnabled ? [.caughtUp, .footer] : [.caughtUp], toSection: Section.footer)
         } else if let allMoviesInList = MovieToWatchManager.shared.moviesInList,
                   MovieToWatchGroupMode.currentValue() == .byLists {
             let hideDuplicates = MovieToWatchSettings.shared.hideDuplicates
@@ -150,7 +158,9 @@ final class MoviesToWatchViewController: UITableViewController {
                 snapshot.appendItems(items.removingDuplicates().map { .content($0, moviesInList.name) }.removingDuplicates(),
                                      toSection: section)
             }
-            snapshot.appendItems([.footer], toSection: Section.footer)
+            if statsEnabled {
+                snapshot.appendItems([.footer], toSection: Section.footer)
+            }
         } else {
             var remainingModels = models
             if let moviesInList = MovieToWatchManager.shared.moviesInList,
@@ -171,7 +181,9 @@ final class MoviesToWatchViewController: UITableViewController {
                 }
             }
             snapshot.appendItems(remainingModels.map { .content($0, nil) }.removingDuplicates(), toSection: Section.content(nil, nil))
-            snapshot.appendItems([.footer], toSection: Section.footer)
+            if statsEnabled {
+                snapshot.appendItems([.footer], toSection: Section.footer)
+            }
         }
 
         dataSource.apply(snapshot, animatingDifferences: animatingDifferences)
@@ -265,6 +277,7 @@ final class MoviesToWatchViewController: UITableViewController {
         tableView.register(UINib(nibName: "MediaTableViewCell", bundle: nil), forCellReuseIdentifier: "media")
         tableView.register(UINib(nibName: "ToWatchStoriesTableViewCell", bundle: nil), forCellReuseIdentifier: "stories")
         tableView.register(UINib(nibName: "ToWatchFooterTableViewCell", bundle: nil), forCellReuseIdentifier: "footer")
+        tableView.register(ToWatchCaughtUpTableViewCell.self, forCellReuseIdentifier: "caughtUp")
         tableView.register(UINib(nibName: "ActivityHeaderTableViewCell", bundle: nil), forCellReuseIdentifier: "header")
         dataSource.defaultRowAnimation = .fade
         tableView.dataSource = dataSource
@@ -285,6 +298,15 @@ final class MoviesToWatchViewController: UITableViewController {
             }
         }.disposed(by: disposeBag)
 
+        movieToWatchStatsEnabledReceiver.listen { [weak self] _ in
+            guard let self = self else { return }
+            DispatchQueue.main.async {
+                if self.searchQuery.isEmpty {
+                    self.updateSnapshot(animatingDifferences: false)
+                }
+            }
+        }.disposed(by: disposeBag)
+
         upcomingLabelUpdatedReceiver.listen { [weak self] _ in
             guard let self = self else { return }
             DispatchQueue.main.async {
@@ -298,9 +320,11 @@ final class MoviesToWatchViewController: UITableViewController {
         onMovieToWatchChangedReceiver.listen { [weak self] models in
             guard let self = self else { return }
             DispatchQueue.main.async {
+                // Switching to or from the empty state swaps the whole screen, which reads better as a cut.
+                let involvesEmptyState = self.models.isEmpty || models.isEmpty
                 self.models = models
                 if self.searchQuery.isEmpty {
-                    self.updateSnapshot(animatingDifferences: animate)
+                    self.updateSnapshot(animatingDifferences: animate && involvesEmptyState == false)
                     animate = true
                 }
             }
@@ -370,8 +394,6 @@ extension MoviesToWatchViewController {
             if UpcomingLabelManager.shared.isToggleableLabel(title.emojiUnescapedString) {
                 UpcomingLabelManager.shared.toggleLabel()
             }
-        case .footer:
-            performSegue(withIdentifier: ViewControllerSegue.settings.rawValue, sender: nil)
         default:
             break
         }
@@ -416,6 +438,15 @@ extension MoviesToWatchViewController {
             return (tableView.frame.size.height * 0.7) - 100
         case .footer:
             return UITableView.automaticDimension
+        case .caughtUp:
+            // Fills what is left of the screen so the empty state floats in the middle of it, above the stats card if any.
+            let insets = tableView.adjustedContentInset
+            let statsHeight: CGFloat = dataSource.snapshot().indexOfItem(.footer) == nil ? 0 : 200
+            let aboveHeight = (0..<indexPath.section).reduce(CGFloat(0)) { $0 + tableView.rect(forSection: $1).height }
+            let fittingHeight = ToWatchCaughtUpTableViewCell.fittingHeight(for: .movies,
+                                                                           width: tableView.bounds.width,
+                                                                           traitCollection: tableView.traitCollection)
+            return max(300, fittingHeight, tableView.bounds.height - insets.top - insets.bottom - aboveHeight - statsHeight)
         case .stories:
             return 135
         case .subheader, .anticipatedHeader:
