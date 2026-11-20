@@ -24,6 +24,9 @@ final class MediaPreviewViewController: UIViewController {
         loadingIndicator.startAnimating()
 
         precondition(media != nil, "Media should not be nil")
+
+        tinyPosterImageView.playsLivingPosterPreview = false
+        posterImageView.isInContextMenuPreview = true
     }
 
     override func viewWillAppear(_ animated: Bool) {

@@ -830,12 +830,15 @@ final class PosterImageView: UIImageView {
     /// A poster plays its title's living poster preview over itself. The detail card, which shows the living poster
     /// itself, turns it off.
     var playsLivingPosterPreview = true
+    /// See `LivingPosterPreviewView.isInContextMenuPreview`.
+    var isInContextMenuPreview = false
     private var livingPosterPreviewView: LivingPosterPreviewView?
 
     private func updateLivingPosterPreview() {
         let playsPreview = playsLivingPosterPreview && isRounded == false && isBlurred == false
         let media: MediaModel? = playsPreview ? movie.map { .movie($0) } ?? show.map { .show($0) } : nil
         LivingPosterPreviewView.show(media, over: self, in: &livingPosterPreviewView)
+        livingPosterPreviewView?.isInContextMenuPreview = isInContextMenuPreview
     }
 
     var movie: Movie? {

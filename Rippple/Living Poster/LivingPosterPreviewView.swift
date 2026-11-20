@@ -43,6 +43,11 @@ final class LivingPosterPreviewView: AnimatedImageView {
         }
     }
 
+    /// A context menu preview: much bigger than the rows that cached its previews, so it starts from the smallest one
+    /// in the cache and replaces it with the one for its size. UIKit keeps the view off screen and mirrors it into the
+    /// menu, so it plays whenever it's in a window.
+    var isInContextMenuPreview = false
+
     private let disposeBag = DisposeBag()
     private var needsLoad = false
     private var previewURL: URL?
@@ -118,16 +123,41 @@ final class LivingPosterPreviewView: AnimatedImageView {
         isHidden = true
         guard let url = url else { return }
 
-        kf.setImage(with: url, options: LivingPosterPreviewView.options) { [weak self] result in
-            guard let self = self, self.previewURL == url, case .success = result else { return }
-            LivingPosterPreviewVisibility.shared.watch(self)
-            self.alpha = 0
-            self.isHidden = false
-            UIView.animate(withDuration: Constant.fadeDuration) { [weak self] in
-                guard let self = self else { return }
-                self.alpha = 1
-            }
+        guard isInContextMenuPreview, LivingPosterPreviewView.isCached(url) == false,
+              let cachedURL = LivingPosterManager.shared.previewURLs(for: media).first(where: LivingPosterPreviewView.isCached) else {
+            load(url)
+            return
         }
+        kf.setImage(with: cachedURL, options: LivingPosterPreviewView.options) { [weak self] result in
+            guard let self = self, self.previewURL == url else { return }
+            if case .success = result {
+                self.reveal()
+            }
+            self.load(url)
+        }
+    }
+
+    /// Keeps what's showing until `url` replaces it, and keeps it if `url` fails.
+    private func load(_ url: URL) {
+        kf.setImage(with: url, options: LivingPosterPreviewView.options + [.keepCurrentImageWhileLoading]) { [weak self] result in
+            guard let self = self, self.previewURL == url, case .success = result, self.isHidden else { return }
+            self.reveal()
+        }
+    }
+
+    private func reveal() {
+        LivingPosterPreviewVisibility.shared.watch(self)
+        alpha = 0
+        isHidden = false
+        UIView.animate(withDuration: Constant.fadeDuration) { [weak self] in
+            guard let self = self else { return }
+            self.alpha = 1
+        }
+    }
+
+    private static func isCached(_ url: URL) -> Bool {
+        let processorIdentifier = LivingPosterPreviewProcessor().identifier
+        return KingfisherManager.shared.cache.imageCachedType(forKey: url.cacheKey, processorIdentifier: processorIdentifier).cached
     }
 }
 
@@ -141,7 +171,7 @@ extension LivingPosterPreviewView {
             if current.isHidden { return false }
             view = current.superview
         }
-        return convert(bounds, to: nil).intersects(window.bounds)
+        return isInContextMenuPreview || convert(bounds, to: nil).intersects(window.bounds)
     }
 
     fileprivate func updatePlayback() {
