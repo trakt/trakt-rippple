@@ -639,6 +639,7 @@ final class ComposerViewController: UIViewController {
         }
         switch session.cancelPolicy(for: draft) {
         case .dismiss:
+            view.window?.endEditing(true)
             dismiss(animated: true)
         case .confirm(let title, let message, let keepTitle, let loseTitle):
             presentSheet(title: title, message: message, actions: [
@@ -646,6 +647,7 @@ final class ComposerViewController: UIViewController {
                 ComposerAlertAction(title: loseTitle, style: .destructive) { [weak self] in
                     guard let self = self else { return }
                     self.session.discardDraft()
+                    self.view.window?.endEditing(true)
                     self.dismiss(animated: true)
                 }
             ], anchor: cancelItem)
@@ -655,11 +657,13 @@ final class ComposerViewController: UIViewController {
                 ComposerAlertAction(title: "Save Draft") { [weak self] in
                     guard let self = self else { return }
                     self.session.saveDraft(self.draft)
+                    self.view.window?.endEditing(true)
                     self.dismiss(animated: true)
                 },
                 ComposerAlertAction(title: "Lose Comment", style: .destructive) { [weak self] in
                     guard let self = self else { return }
                     self.session.discardDraft()
+                    self.view.window?.endEditing(true)
                     self.dismiss(animated: true)
                 }
             ], anchor: cancelItem)
