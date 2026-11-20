@@ -175,6 +175,7 @@ final class BrowseConfigManager {
     { "module": "Services", "filter": { "section": "services", "name": "Streaming On", "path": "", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Trending TV Shows", "path": "/shows/trending", "query": "" } }
     { "module": "L1", "filter": { "section": "movies", "name": "Trending Movies", "path": "/movies/trending", "query": "" } }
+    { "module": "L1", "filter": { "section": "lists", "name": "Animated Posters", "path": "/users/kcador/lists/animated-posters/items", "query": "sort_by=random", "limit": 100 } }
     { "module": "T1", "filter": { "section": "shows", "name": "Most Watched TV Shows this month", "path": "/shows/watched/monthly", "query": "" } }
     { "module": "T1", "filter": { "section": "movies", "name": "Most Watched Movies this month", "path": "/movies/watched/monthly", "query": "" } }
     { "module": "L3", "filter": { "section": "lists", "name": "Rotten Tomatoes Best Movies of 2026", "path": "/lists/33527137/items", "query": "" } }
@@ -194,6 +195,7 @@ final class BrowseConfigManager {
     { "module": "Services", "filter": { "section": "services", "name": "Streaming On", "path": "", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Trending TV Shows", "path": "/shows/trending", "query": "" } }
     { "module": "L1", "filter": { "section": "movies", "name": "Trending Movies", "path": "/movies/trending", "query": "" } }
+    { "module": "L1", "filter": { "section": "lists", "name": "Animated Posters", "path": "/users/kcador/lists/animated-posters/items", "query": "sort_by=random", "limit": 100 } }
     { "module": "T1", "filter": { "section": "shows", "name": "Most Watched TV Shows", "path": "/shows/watched/monthly", "query": "" } }
     { "module": "T1", "filter": { "section": "movies", "name": "Most Watched Movies", "path": "/movies/watched/monthly", "query": "" } }
     { "module": "L3", "filter": { "section": "lists", "name": "Rotten Tomatoes Best Movies of 2026", "path": "/lists/33527137/items", "query": "" } }
