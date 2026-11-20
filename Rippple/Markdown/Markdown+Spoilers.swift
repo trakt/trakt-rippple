@@ -117,6 +117,20 @@ final class RedactableLabel: UILabel {
     private var tapGestureRecognizer: UITapGestureRecognizer?
     private var isUpdatingText = false
     private var isRedacted = false
+    /// UILabel reports the first character's color as its textColor, which is clear once a redaction starts there.
+    private var unredactedTextColor: UIColor?
+
+    override var textColor: UIColor! {
+        get {
+            return unredactedTextColor ?? super.textColor
+        }
+        set {
+            super.textColor = newValue
+            if isUpdatingText == false {
+                unredactedTextColor = newValue
+            }
+        }
+    }
 
     override var text: String? {
         get {
@@ -174,6 +188,7 @@ final class RedactableLabel: UILabel {
     }
 
     private func setup() {
+        unredactedTextColor = super.textColor
         sourceContent = super.text.map(SourceContent.text)
 
         let tapGestureRecognizer = UITapGestureRecognizer(target: self,
@@ -193,6 +208,9 @@ final class RedactableLabel: UILabel {
     private func updateText() {
         isUpdatingText = true
         super.attributedText = nil
+        if let unredactedTextColor = unredactedTextColor {
+            super.textColor = unredactedTextColor
+        }
 
         if let sourceContent = sourceContent {
             if isRedacted {
