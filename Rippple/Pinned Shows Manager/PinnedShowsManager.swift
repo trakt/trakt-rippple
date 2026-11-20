@@ -108,6 +108,14 @@ final class PinnedShowsManager {
     }
 
     @objc private func loadPinnedShows() {
+        // iCloud posts key-value store changes on a background queue, and To Watch reads the pins on the main thread.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.loadPinnedShows()
+            }
+            return
+        }
         if let encodedShows = NSUbiquitousKeyValueStore.default.object(forKey: "EpisodeToWatchManager.pinnedShows") as? Data {
             if let pinnedShows = try? JSONDecoder().decode(Set<Show>.self, from: encodedShows) {
                 self.pinnedShows = Set<Show>(pinnedShows)
