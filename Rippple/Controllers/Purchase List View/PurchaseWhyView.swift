@@ -160,35 +160,35 @@ private struct ReviewsView: View {
             Text("Loved by people who track")
                 .font(.title3)
                 .bold()
-            ReviewItemView(title: "Best APP EVER!",
+            ReviewItemView(title: "One of the best Movie & TV trackers!",
                            rating: 5,
-                           name: "Ace873219",
-                           review: "My wife and I have tried many apps to track our TV/Movies. By far this app is the best! Far superior in every way, shape, and form. It connects seamlessly with your Trakt account and is a one stop shop for all of your entertainment tracking needs.",
+                           name: "Hulk",
+                           review: "If you use Trakt, you owe it to yourself to try this app. It is easy to use, has a beautiful Interface, and provides everything you need and more to keep track & discover new things to watch. Absolutely love this app, and it keeps getting better!",
                            country: "United States")
 
-            ReviewItemView(title: "Great app with bright future",
+            ReviewItemView(title: "This is the one",
                            rating: 5,
-                           name: "Not_Found_Xavi",
-                           review: "✅ Features rich trakt app\n✅ Great Design\n✅ Talkative Developers\n✅ Fairly priced",
-                           country: "Spain")
+                           name: "Tic0uk",
+                           review: "Fab app, does everything I need and more. It’s a really slick interface… the whole app feels made by someone who just ‘gets it’ and understands what their customers would want. Highly recommended.",
+                           country: "United Kingdom")
 
-            ReviewItemView(title: "The best",
+            ReviewItemView(title: "Great TV Time replacement",
                            rating: 5,
-                           name: "Devs.Nate",
-                           review: "I’ve tried a LOT of apps and this is by far the best one",
+                           name: "Holodoctor1",
+                           review: "I’m impressed with all of the features and customization, which made it a no brainer. No other app even comes close. Very pleased with Rippple!",
                            country: "United States")
 
-            ReviewItemView(title: "My favorite Trakt app.",
+            ReviewItemView(title: "Absolute Perfection In My Eyes",
                            rating: 5,
-                           name: "Tom Coolen",
-                           review: "I love the look and feel of the app and the streamlined experience it provides.",
-                           country: "Belgium")
+                           name: "Whoseveret",
+                           review: "This app basically rectifies almost every single gripe I had with the Trakt app… I strongly believe that every single one of Trakt’s users should be downloading this client.",
+                           country: "United States")
 
-            ReviewItemView(title: "Best app for Trakt",
+            ReviewItemView(title: "Same great app as before with more features",
                            rating: 5,
-                           name: "_ATi_",
-                           review: "its my favorite app so far for Trakt thanks for building such an amazing app",
-                           country: "Türkiye")
+                           name: "anjp6219",
+                           review: "Still one of my favorite iOS Trakt clients! The Shelf is my number one feature, it’s customizable to include all lists and sections of your account in one place.",
+                           country: "United States")
         }
     }
 }
