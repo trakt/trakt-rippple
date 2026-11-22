@@ -290,46 +290,34 @@ final class AppManager: NSObject, ASWebAuthenticationPresentationContextProvidin
     }
 
     func checkRating() {
-        let minute: TimeInterval = 60.0
-        let hour: TimeInterval = 60.0 * minute
-        let day: TimeInterval = 24 * hour
-        let month: TimeInterval = 30 * day
-        let twoMonths: TimeInterval = 2 * month
-        let sixMonths: TimeInterval = 6 * month
-        let year: TimeInterval = 12 * month
+        let day: TimeInterval = 24 * 60 * 60
+        let week: TimeInterval = 7 * day
+        let fourMonths: TimeInterval = 120 * day
+        let requiredActions = 5
 
-        defer {
-            UserDefaults.standard.synchronize()
-        }
+        let defaults = UserDefaults.standard
+        let referenceDateKey = "SKStoreReviewController.checkRating.dateFirstChecked"
+        let intervalKey = "SKStoreReviewController.checkRating.nextCheckTimeInterval"
+        let actionsKey = "SKStoreReviewController.checkRating.successfulActions"
 
-        // check the date, start with a 2 month ask, then 6, then every year
-        let dateFirstChecked = UserDefaults.standard.object(forKey: "SKStoreReviewController.checkRating.dateFirstChecked") as? Date
-        guard let dateFirstChecked else {
-            print("⭐️ Checking if app needs to ask for rating for the first time...")
-            UserDefaults.standard.set(Date.now, forKey: "SKStoreReviewController.checkRating.dateFirstChecked")
-            UserDefaults.standard.set(twoMonths, forKey: "SKStoreReviewController.checkRating.nextCheckTimeInterval")
+        let actions = defaults.integer(forKey: actionsKey) + 1
+        defaults.set(actions, forKey: actionsKey)
+        guard let referenceDate = defaults.object(forKey: referenceDateKey) as? Date else {
+            defaults.set(Date.now, forKey: referenceDateKey)
+            defaults.set(week, forKey: intervalKey)
             return
         }
-        let nextCheckTimeInterval = TimeInterval(UserDefaults.standard.integer(forKey: "SKStoreReviewController.checkRating.nextCheckTimeInterval"))
-        if nextCheckTimeInterval == 0 { // just a failsafe
-            UserDefaults.standard.set(twoMonths, forKey: "SKStoreReviewController.checkRating.nextCheckTimeInterval")
-            return
-        }
-        if Date.now >= dateFirstChecked.addingTimeInterval(nextCheckTimeInterval) {
-            print("⭐️ App asked for rating because \(Date.now) is >= to \(dateFirstChecked.addingTimeInterval(nextCheckTimeInterval))!")
-            guard let windowScene = mainWindow?.windowScene else { return }
-            AppStore.requestReview(in: windowScene)
-            // reset the reference date
-            UserDefaults.standard.set(Date.now, forKey: "SKStoreReviewController.checkRating.dateFirstChecked")
-            // update the time interval to check
-            if nextCheckTimeInterval == twoMonths {
-                UserDefaults.standard.set(sixMonths, forKey: "SKStoreReviewController.checkRating.nextCheckTimeInterval")
-            } else if nextCheckTimeInterval >= sixMonths {
-                UserDefaults.standard.set(year, forKey: "SKStoreReviewController.checkRating.nextCheckTimeInterval")
-            }
-        } else {
-            print("⭐️ App is not asking for rating because the conditions are not met!")
-        }
+
+        // installs that were never asked still store the old two-month wait; installs already asked store six months or more
+        let storedInterval = TimeInterval(defaults.integer(forKey: intervalKey))
+        let interval = storedInterval >= fourMonths ? fourMonths : week
+        guard actions >= requiredActions, Date.now >= referenceDate.addingTimeInterval(interval) else { return }
+        guard let windowScene = mainWindow?.windowScene else { return }
+
+        AppStore.requestReview(in: windowScene)
+        defaults.set(Date.now, forKey: referenceDateKey)
+        defaults.set(fourMonths, forKey: intervalKey)
+        defaults.set(0, forKey: actionsKey)
     }
 
     func presentOfferCodeRedeemSheet() async {

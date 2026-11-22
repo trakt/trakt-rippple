@@ -77,9 +77,13 @@ enum TraktAPIProvider {
     static let checkRatingMonitor: ClosureEventMonitor = {
         let monitor = ClosureEventMonitor()
         monitor.requestDidCompleteTaskWithError = { request, _, error in
-            // if it's a post call and the error is nil, check if we ask for a rating
             if request.request?.method == .post, error == nil {
-                AppManager.shared.checkRating()
+                // a rejected POST (4xx/5xx) still completes without error, so only 2xx counts toward a rating ask
+                if let statusCode = request.response?.statusCode, (200..<300).contains(statusCode) {
+                    DispatchQueue.main.async {
+                        AppManager.shared.checkRating()
+                    }
+                }
                 TraktStatusCheckManager.shared.refresh()
             }
         }
