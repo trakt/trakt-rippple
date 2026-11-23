@@ -226,11 +226,16 @@ private final class LivingPosterClock: NSObject {
 /// Stays a few frames ahead of the one last asked for, on its own queue, and keeps only those.
 private final class LivingPosterFrameDecoder: @unchecked Sendable {
     private static let lookAhead = 3
+    /// A screen of posters has dozens of decoders, and ImageIO lets one thread in at a time: with a thread each they
+    /// mostly wait on each other. They take turns on these instead.
+    private static let lanes = (0..<2).map { DispatchQueue(label: "tv.trakt.rippple.LivingPosterFrameDecoder.lane\($0)", qos: .utility) }
+    /// Only used on the main thread.
+    private static var nextLane = 0
 
     /// Only used on the queue.
     private let source: LivingPosterFrameSource
     /// Playing frames wait behind whatever the main thread is doing, scrolling first of all.
-    private let queue = DispatchQueue(label: "tv.trakt.rippple.LivingPosterFrameDecoder", qos: .utility)
+    private let queue: DispatchQueue
     /// Only used on the main thread.
     private var durations: [CFTimeInterval]?
     private var openCompletions = [([CFTimeInterval]) -> Void]()
@@ -256,6 +261,9 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
 
     private init(source: LivingPosterFrameSource) {
         self.source = source
+        let lane = LivingPosterFrameDecoder.lanes[LivingPosterFrameDecoder.nextLane % LivingPosterFrameDecoder.lanes.count]
+        LivingPosterFrameDecoder.nextLane += 1
+        queue = DispatchQueue(label: "tv.trakt.rippple.LivingPosterFrameDecoder", qos: .utility, target: lane)
     }
 
     /// Calls back on the main thread with the duration of each frame, none when the file can't be read.
