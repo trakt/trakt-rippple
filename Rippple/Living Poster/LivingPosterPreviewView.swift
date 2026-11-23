@@ -11,31 +11,19 @@ import Kingfisher
 import Receiver
 import UIKit
 
-/// Plays a title's living poster preview, the living poster at rest as one animated WebP, over a small poster. A poster
-/// view puts it over itself and gives it the title it shows; everything else happens here. It stays hidden until the
-/// preview has loaded, so the still poster underneath is the placeholder and the fallback, and it follows the Animate
-/// Posters setting, Reduce Motion, Low Power Mode and the index on its own.
-final class LivingPosterPreviewView: AnimatedImageView {
+/// Plays a title's living poster over a small poster: the same layered bundle as the detail card, without tilt, in the
+/// size that fits the view. A poster view puts it over itself and gives it the title it shows; everything else happens
+/// here. It stays hidden until the stills have loaded, fills the view the way the plain poster does, and follows the
+/// Animate Posters setting, Reduce Motion, Low Power Mode and the index on its own.
+final class LivingPosterPreviewView: UIView {
     private enum Constant {
         /// Motion doesn't read on a thumbnail narrower than this, so it keeps its still poster.
         static let minimumWidth: CGFloat = 50
-        static let fadeDuration: TimeInterval = 0.2
     }
 
     fileprivate static let visibilityInterval: TimeInterval = 0.5
 
-    private static let options: KingfisherOptionsInfo = [
-        .processor(LivingPosterPreviewProcessor()),
-        .cacheSerializer(LivingPosterPreviewSerializer()),
-        .diskCacheExpiration(.never),
-        .requestModifier(AnyModifier { request in
-            var request = request
-            request.allowsConstrainedNetworkAccess = false
-            return request
-        })
-    ]
-
-    /// The title the poster underneath shows, or nil when it shows something that has no preview.
+    /// The title the poster underneath shows, or nil when it shows something that has no living poster.
     var media: MediaModel? {
         didSet {
             guard media != oldValue else { return }
@@ -43,16 +31,35 @@ final class LivingPosterPreviewView: AnimatedImageView {
         }
     }
 
-    /// A context menu preview: much bigger than the rows that cached its previews, so it starts from the smallest one
-    /// in the cache and replaces it with the one for its size. UIKit keeps the view off screen and mirrors it into the
-    /// menu, so it plays whenever it's in a window.
+    /// A context menu preview: UIKit keeps the view off screen and mirrors it into the menu, so it plays whenever it's
+    /// in a window.
     var isInContextMenuPreview = false
+
+    /// The host poster's own fade, so the living poster appears the way the plain one would: nil never fades.
+    var transitionDuration: TimeInterval?
+    /// When false, it fades in only when something had to be downloaded.
+    var fadesCachedImages = true
+
+    /// Called when the living poster won't show after all, so the host shows its plain poster instead.
+    var onPlainPosterNeeded: (() -> Void)?
+
+    /// Whether the living poster should show, so the host can leave its plain poster out: two pictures of the same
+    /// poster never quite line up, and swapping one for the other shows a shift.
+    var isExpectingLivingPoster: Bool {
+        guard media != nil, LivingPosterManager.shared.isEligible,
+              let entry = LivingPosterManager.shared.entry(for: media),
+              failedPath == nil || [entry.manifest, entry.manifestSmall].contains(failedPath) == false else { return false }
+        return bounds.width == 0 || bounds.width >= Constant.minimumWidth
+    }
 
     private let disposeBag = DisposeBag()
     private var needsLoad = false
-    private var previewURL: URL?
+    private var manifestPath: String?
+    private var failedPath: String?
+    private var livingView: LivingPosterLadderView?
+    private var isPlaying = false
 
-    /// Shows the preview of `media` over `host`, making the view the first time a poster has a title to give it.
+    /// Shows the living poster of `media` over `host`, making the view the first time a poster has a title to give it.
     static func show(_ media: MediaModel?, over host: UIView, in view: inout LivingPosterPreviewView?) {
         if view == nil, media != nil {
             view = LivingPosterPreviewView(over: host)
@@ -64,11 +71,8 @@ final class LivingPosterPreviewView: AnimatedImageView {
         super.init(frame: host.bounds)
         autoresizingMask = [.flexibleWidth, .flexibleHeight]
         isUserInteractionEnabled = false
-        contentMode = .scaleAspectFill
         clipsToBounds = true
         isHidden = true
-        // A few frames ahead are enough at 15 fps, and keep a screen full of previews light.
-        framePreloadCount = 3
         host.addSubview(self)
 
         onAnimatedPostersEnabledChangedReceiver.listen { [weak self] _ in
@@ -90,10 +94,24 @@ final class LivingPosterPreviewView: AnimatedImageView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// The preview's size comes from the view's bounds, so loading waits for a layout.
+    /// Whether to play comes from the view's bounds, so loading waits for a layout.
     override func layoutSubviews() {
         super.layoutSubviews()
+        layoutLivingView()
         loadIfNeeded()
+    }
+
+    /// Fills the view and keeps the poster's shape, cropping what's left over, as the plain poster does.
+    private func layoutLivingView() {
+        guard let livingView = livingView else { return }
+        guard let aspect = livingView.posterAspect, bounds.height > 0, aspect > 0 else {
+            livingView.frame = bounds
+            return
+        }
+        let size = bounds.width / bounds.height > aspect
+            ? CGSize(width: bounds.width, height: bounds.width / aspect)
+            : CGSize(width: bounds.height * aspect, height: bounds.height)
+        livingView.frame = CGRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2, width: size.width, height: size.height)
     }
 
     /// The power state change can come from any thread.
@@ -113,51 +131,68 @@ final class LivingPosterPreviewView: AnimatedImageView {
         guard needsLoad, bounds.width > 0 else { return }
         needsLoad = false
 
-        let url = bounds.width >= Constant.minimumWidth
-            ? LivingPosterManager.shared.previewURL(for: media, width: bounds.width * traitCollection.displayScale)
-            : nil
-        guard url != previewURL else { return }
-        previewURL = url
-        kf.cancelDownloadTask()
-        image = nil
-        isHidden = true
-        guard let url = url else { return }
-
-        guard isInContextMenuPreview, LivingPosterPreviewView.isCached(url) == false,
-              let cachedURL = LivingPosterManager.shared.previewURLs(for: media).first(where: LivingPosterPreviewView.isCached) else {
-            load(url)
+        let pixelWidth = bounds.width * traitCollection.displayScale
+        let entry = isExpectingLivingPoster ? LivingPosterManager.shared.entry(for: media) : nil
+        // A poster given its title before its first layout held its plain poster back without knowing its width, so
+        // one that turns out to stay plain says so every time, not only when it stops showing a living poster.
+        guard let entry = entry else {
+            if manifestPath != nil {
+                manifestPath = nil
+                tearDown()
+            }
+            onPlainPosterNeeded?()
             return
         }
-        kf.setImage(with: cachedURL, options: LivingPosterPreviewView.options) { [weak self] result in
-            guard let self = self, self.previewURL == url else { return }
-            if case .success = result {
-                self.reveal()
+        let path = entry.manifest(forWidth: pixelWidth)
+        guard path != manifestPath else { return }
+        manifestPath = path
+        tearDown()
+
+        let livingView = LivingPosterLadderView(entry: entry, name: "row")
+        livingView.overlayFadeDuration = transitionDuration
+        livingView.fadesCachedOverlays = fadesCachedImages
+        livingView.frame = bounds
+        addSubview(livingView)
+        self.livingView = livingView
+        livingView.load(pixelWidth: pixelWidth, posterSize: nil) { [weak self] didLoad in
+            guard let self = self, self.livingView === livingView else { return }
+            guard didLoad else {
+                self.fail(path)
+                return
             }
-            self.load(url)
+            self.layoutLivingView()
+            self.reveal(didDownload: livingView.didDownloadStills)
         }
     }
 
-    /// Keeps what's showing until `url` replaces it, and keeps it if `url` fails.
-    private func load(_ url: URL) {
-        kf.setImage(with: url, options: LivingPosterPreviewView.options + [.keepCurrentImageWhileLoading]) { [weak self] result in
-            guard let self = self, self.previewURL == url, case .success = result, self.isHidden else { return }
-            self.reveal()
-        }
+    private func fail(_ path: String) {
+        failedPath = path
+        manifestPath = nil
+        tearDown()
+        onPlainPosterNeeded?()
     }
 
-    private func reveal() {
+    private func tearDown() {
+        livingView?.cancel()
+        livingView?.removeFromSuperview()
+        livingView = nil
+        isPlaying = false
+        isHidden = true
+    }
+
+    private func reveal(didDownload: Bool) {
         LivingPosterPreviewVisibility.shared.watch(self)
-        alpha = 0
+        isPlaying = true
         isHidden = false
-        UIView.animate(withDuration: Constant.fadeDuration) { [weak self] in
+        guard let duration = transitionDuration, fadesCachedImages || didDownload else {
+            alpha = 1
+            return
+        }
+        alpha = 0
+        UIView.animate(withDuration: duration) { [weak self] in
             guard let self = self else { return }
             self.alpha = 1
         }
-    }
-
-    private static func isCached(_ url: URL) -> Bool {
-        let processorIdentifier = LivingPosterPreviewProcessor().identifier
-        return KingfisherManager.shared.cache.imageCachedType(forKey: url.cacheKey, processorIdentifier: processorIdentifier).cached
     }
 }
 
@@ -176,11 +211,12 @@ extension LivingPosterPreviewView {
 
     fileprivate func updatePlayback() {
         let isOnScreen = isOnScreen
-        guard isOnScreen != isAnimating else { return }
+        guard let livingView = livingView, isOnScreen != isPlaying else { return }
+        isPlaying = isOnScreen
         if isOnScreen {
-            startAnimating()
+            livingView.resumeAnimations()
         } else {
-            stopAnimating()
+            livingView.pauseAnimations()
         }
     }
 }
@@ -215,9 +251,9 @@ private final class LivingPosterPreviewVisibility: NSObject {
 
 // MARK: - Decoding
 
-/// Decodes a preview with ImageIO, which reads animated WebP. KingfisherWebP's frame source keeps every frame it
-/// decodes, about 200 MB for an 8 s loop, while this one only decodes the frames the view asks for and keeps none.
-private struct LivingPosterPreviewProcessor: ImageProcessor {
+/// Decodes an animated WebP with ImageIO. KingfisherWebP's frame source keeps every frame it decodes, while this one
+/// only decodes the frames the view asks for and keeps none, which a row of living posters needs.
+struct LivingPosterPreviewProcessor: ImageProcessor {
     let identifier = "tv.trakt.rippple.LivingPosterPreviewProcessor"
 
     func process(item: ImageProcessItem, options: KingfisherParsedOptionsInfo) -> KFCrossPlatformImage? {
@@ -235,7 +271,7 @@ private struct LivingPosterPreviewProcessor: ImageProcessor {
 }
 
 /// Stores the downloaded file as it is and decodes it again the same way.
-private struct LivingPosterPreviewSerializer: CacheSerializer {
+struct LivingPosterPreviewSerializer: CacheSerializer {
     func data(with image: KFCrossPlatformImage, original: Data?) -> Data? {
         return original ?? image.kf.frameSource?.data
     }

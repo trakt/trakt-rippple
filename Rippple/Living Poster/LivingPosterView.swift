@@ -8,23 +8,26 @@
 
 import Kingfisher
 import KingfisherWebP
+import os
 import UIKit
 
 /// Renders any v1 bundle: one container per layer, each holding its still and its overlay at their rects. Knows the
 /// `frames` and `reveal` overlay kinds and skips the rest. At rest, with overlays hidden, it looks like the poster.
+/// Every image is cached as it's used: stills decoded in memory, so a poster shown on several screens is decoded once,
+/// and animations as the files they came in.
 final class LivingPosterView: UIView {
     private enum Constant {
         static let overlayFadeDuration: TimeInterval = 0.6
-        static let maximumFrameCount = 300
-        static let framePreloadCount = 3
     }
 
     private final class LayerView: UIView {
         let model: LivingPosterManifest.Layer
         let stillView = UIImageView()
-        /// Set as soon as the overlay starts loading, so a cancel reaches its downloads.
-        var overlayView: UIImageView?
-        var animatedView: AnimatedImageView?
+        /// What shows over the still: the animation of a `frames` overlay, or the lit still of a `reveal` one.
+        var overlayView: UIView?
+        var litView: UIImageView?
+        var animationView: LivingPosterAnimationView?
+        var animationTask: DownloadTask?
 
         init(model: LivingPosterManifest.Layer) {
             self.model = model
@@ -38,14 +41,15 @@ final class LivingPosterView: UIView {
         }
 
         func removeOverlay() {
-            animatedView?.stopAnimating()
-            for view in [overlayView, animatedView] {
-                view?.kf.cancelDownloadTask()
-                view?.image = nil
-            }
+            animationView?.pause()
+            animationTask?.cancel()
+            litView?.kf.cancelDownloadTask()
+            litView?.image = nil
             overlayView?.removeFromSuperview()
             overlayView = nil
-            animatedView = nil
+            litView = nil
+            animationView = nil
+            animationTask = nil
         }
 
         override func layoutSubviews() {
@@ -63,30 +67,85 @@ final class LivingPosterView: UIView {
         }
     }
 
-    private static let animationOptions: KingfisherOptionsInfo = [
+    private static let requestModifier = AnyModifier { request in
+        var request = request
+        request.allowsConstrainedNetworkAccess = false
+        return request
+    }
+
+    private static let stillOptions: KingfisherOptionsInfo = [
         .processor(WebPProcessor.default),
-        .cacheSerializer(WebPSerializer.default),
+        .cacheSerializer(LivingPosterStillSerializer()),
         .diskCacheExpiration(.never),
-        .memoryCacheExpiration(.expired),
-        .requestModifier(AnyModifier { request in
-            var request = request
-            request.allowsConstrainedNetworkAccess = false
-            return request
-        })
+        .requestModifier(requestModifier),
+        .backgroundDecode,
+        .callbackQueue(.mainCurrentOrAsync)
     ]
 
-    private static let stillOptions: KingfisherOptionsInfo = animationOptions + [.backgroundDecode]
+    /// An animation's frames are decoded as they play, so what's cached is its file.
+    private static let animationOptions: KingfisherOptionsInfo = [
+        .processor(LivingPosterPreviewProcessor()),
+        .cacheSerializer(LivingPosterPreviewSerializer()),
+        .diskCacheExpiration(.never),
+        .requestModifier(requestModifier),
+        .callbackQueue(.mainCurrentOrAsync)
+    ]
+
+    /// Notes whether any image had to be downloaded, which decides whether it fades in.
+    private final class LoadTracker {
+        var didDownload = false
+
+        func note(_ result: Result<RetrieveImageResult, KingfisherError>) {
+            if (try? result.get())?.cacheType == CacheType.none {
+                didDownload = true
+            }
+            LivingPosterView.signpostSource(of: result)
+        }
+    }
+
+    private static let signposter = OSSignposter(subsystem: Bundle.main.bundleIdentifier ?? "Rippple", category: "LivingPoster")
+    private static var playingCount = 0
 
     let manifest: LivingPosterManifest
 
     private let folderURL: URL
+    private let name: String
     private let layerViews: [LayerView]
+    private let stillOptions: KingfisherOptionsInfo
+    private let animationOptions: KingfisherOptionsInfo
+    private let timeline: LivingPosterTimeline
+    private let tracker = LoadTracker()
     private var isCancelled = false
+    private var wantsPlayback = true
+    private var isPlaying = false
+
+    /// How long the animations take to fade in over the stills; nil shows them at once.
+    var overlayFadeDuration: TimeInterval? = Constant.overlayFadeDuration
+    /// When false, animations fade in only when one of their images was downloaded, as posters do.
+    var fadesCachedOverlays = true
+    /// Whether any still had to be downloaded, once they've loaded.
+    var didDownloadStills: Bool {
+        return tracker.didDownload
+    }
+
+    /// The animations are on screen. It stays false for a bundle with none, or whose animations all failed.
+    private(set) var isShowingOverlays = false
+    /// How many animations loaded, once `loadOverlays` has called back.
+    var overlayCount: Int {
+        return layerViews.filter { $0.overlayView != nil }.count
+    }
+
     private var tilt = CGPoint.zero
 
-    init(manifest: LivingPosterManifest, folderURL: URL) {
+    /// `name` tells the views apart in Instruments. With `cacheOnly`, nothing is downloaded: an image that isn't on the
+    /// device fails.
+    init(manifest: LivingPosterManifest, folderURL: URL, name: String, cacheOnly: Bool = false) {
         self.manifest = manifest
         self.folderURL = folderURL
+        self.name = name
+        stillOptions = LivingPosterView.stillOptions + (cacheOnly ? [.onlyFromCache] : [])
+        animationOptions = LivingPosterView.animationOptions + (cacheOnly ? [.onlyFromCache] : [])
+        timeline = LivingPosterTimeline.shared(for: folderURL)
         layerViews = manifest.layers.map { LayerView(model: $0) }
         super.init(frame: .zero)
         isUserInteractionEnabled = false
@@ -97,6 +156,13 @@ final class LivingPosterView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        if isPlaying {
+            timeline.pause()
+            LivingPosterView.playingCount -= 1
+        }
     }
 
     override func layoutSubviews() {
@@ -114,14 +180,20 @@ final class LivingPosterView: UIView {
     /// Downloads and decodes every still into its view. Calls back with false when any still fails, which means the
     /// plain poster. Nothing is on screen until then, so the stills appear all at once.
     func loadStills(completion: @escaping (Bool) -> Void) {
+        let tracker = tracker
         let stillLayerViews = layerViews.filter { $0.model.image != nil }
+        let label = signpostLabel
+        let signpost = LivingPosterView.signposter.beginInterval("Stills", id: LivingPosterView.signposter.makeSignpostID(),
+                                                                 "\(label, privacy: .public)")
         // Starts one higher so a still that finishes right away can't call back early.
         var pending = stillLayerViews.count + 1
         var didFail = false
         let finish: (Bool) -> Void = { [weak self] didLoad in
             didFail = didFail || didLoad == false
             pending -= 1
-            guard pending == 0, let self = self, self.isCancelled == false else { return }
+            guard pending == 0 else { return }
+            LivingPosterView.signposter.endInterval("Stills", signpost, "\(didFail ? "failed" : "loaded", privacy: .public)")
+            guard let self = self, self.isCancelled == false else { return }
             completion(didFail == false)
         }
 
@@ -130,21 +202,35 @@ final class LivingPosterView: UIView {
                 finish(false)
                 continue
             }
-            layerView.stillView.kf.setImage(with: url, options: LivingPosterView.stillOptions) { result in
+            layerView.stillView.kf.setImage(with: url, options: stillOptions) { result in
+                tracker.note(result)
                 finish((try? result.get()) != nil)
             }
         }
         finish(true)
     }
 
-    /// Loads every overlay the app knows, drops the ones that fail, then starts them together and fades them in.
-    func loadOverlays() {
+    /// Loads every overlay the app knows and drops the ones that fail. They start together, at the frame the title's
+    /// timeline has reached, and fade in: right away, or when `showOverlays` is called if `showsWhenReady` is false.
+    /// `completion` is called once they're ready.
+    func loadOverlays(showsWhenReady: Bool = true, completion: (() -> Void)? = nil) {
+        let label = signpostLabel
+        let signpost = LivingPosterView.signposter.beginInterval("Overlays", id: LivingPosterView.signposter.makeSignpostID(),
+                                                                 "\(label, privacy: .public)")
         // Starts at 1 so an overlay that finishes right away can't show the others early.
         var pending = 1
         let finish: () -> Void = { [weak self] in
             pending -= 1
-            guard pending == 0, let self = self, self.isCancelled == false else { return }
-            self.showOverlays()
+            guard pending == 0 else { return }
+            LivingPosterView.signposter.endInterval("Overlays", signpost)
+            guard let self = self, self.isCancelled == false else { return }
+            self.catchUpOverlays { [weak self] in
+                guard let self = self, self.isCancelled == false else { return }
+                if showsWhenReady {
+                    self.showOverlays()
+                }
+                completion?()
+            }
         }
 
         for layerView in layerViews {
@@ -165,11 +251,10 @@ final class LivingPosterView: UIView {
     }
 
     private func loadFrames(url: URL, in layerView: LayerView, completion: @escaping () -> Void) {
-        let animatedView = makeAnimatedView()
-        layerView.overlayView = animatedView
-        layerView.animatedView = animatedView
-        animatedView.kf.setImage(with: url, options: LivingPosterView.animationOptions) { result in
-            if LivingPosterView.isPlayable(result) == false {
+        loadAnimation(url: url, in: layerView) { animationView in
+            if let animationView = animationView {
+                layerView.overlayView = animationView
+            } else {
                 layerView.removeOverlay()
             }
             completion()
@@ -178,35 +263,82 @@ final class LivingPosterView: UIView {
 
     /// The lit still, masked by the animated alpha of `maskURL`. Both must load.
     private func loadReveal(url: URL, maskURL: URL, in layerView: LayerView, completion: @escaping () -> Void) {
+        let tracker = tracker
         let litView = UIImageView()
-        let maskView = makeAnimatedView()
         layerView.overlayView = litView
-        layerView.animatedView = maskView
+        layerView.litView = litView
         var pending = 2
         var didFail = false
         let finish: (Bool) -> Void = { didLoad in
             didFail = didFail || didLoad == false
             pending -= 1
             guard pending == 0 else { return }
-            if didFail {
+            if didFail || layerView.litView !== litView {
                 layerView.removeOverlay()
             } else {
-                litView.mask = maskView
+                litView.mask = layerView.animationView
             }
             completion()
         }
 
-        litView.kf.setImage(with: url, options: LivingPosterView.stillOptions) { result in
+        litView.kf.setImage(with: url, options: stillOptions) { result in
+            tracker.note(result)
             finish((try? result.get()) != nil)
         }
-        maskView.kf.setImage(with: maskURL, options: LivingPosterView.animationOptions) { result in
-            finish(LivingPosterView.isPlayable(result))
+        loadAnimation(url: maskURL, in: layerView) { animationView in
+            finish(animationView != nil)
         }
     }
 
-    private func showOverlays() {
+    /// Calls back with the layer's animation, showing the frame the timeline is at, or with nil when it can't play.
+    private func loadAnimation(url: URL, in layerView: LayerView, completion: @escaping (LivingPosterAnimationView?) -> Void) {
+        let tracker = tracker
+        let timeline = timeline
+        layerView.animationTask = KingfisherManager.shared.retrieveImage(with: url, options: animationOptions) { [weak self] result in
+            // Kingfisher calls back on the main thread, as the options ask.
+            MainActor.assumeIsolated {
+                tracker.note(result)
+                guard let self = self, self.isCancelled == false, let data = (try? result.get())?.image.kf.frameSource?.data else {
+                    completion(nil)
+                    return
+                }
+                let animationView = LivingPosterAnimationView(data: data, url: url, timeline: timeline)
+                layerView.animationView = animationView
+                animationView.prepare { didPrepare in
+                    guard didPrepare, layerView.animationView === animationView else {
+                        completion(nil)
+                        return
+                    }
+                    completion(animationView)
+                }
+            }
+        }
+    }
+
+    /// An animation that was ready before the others waited for them. When the timeline played on meanwhile, because
+    /// another view of the title is on screen, each moves to the frame it's at now, so they all show in step.
+    private func catchUpOverlays(completion: @escaping () -> Void) {
+        let animationViews = layerViews.compactMap(\.animationView)
+        guard timeline.isPlaying, animationViews.isEmpty == false else {
+            completion()
+            return
+        }
+        var pending = animationViews.count
+        for animationView in animationViews {
+            animationView.catchUp {
+                pending -= 1
+                guard pending == 0 else { return }
+                completion()
+            }
+        }
+    }
+
+    /// Puts the loaded overlays over their stills and starts them. `animated` fades them in when posters would.
+    func showOverlays(animated: Bool = true) {
+        guard isCancelled == false, isShowingOverlays == false else { return }
         let overlayViews = layerViews.compactMap(\.overlayView)
         guard overlayViews.isEmpty == false else { return }
+        isShowingOverlays = true
         for layerView in layerViews {
             guard let overlayView = layerView.overlayView else { continue }
             overlayView.alpha = 0
@@ -214,26 +346,71 @@ final class LivingPosterView: UIView {
             layerView.setNeedsLayout()
             layerView.layoutIfNeeded()
         }
-        resumeAnimations()
-        UIView.animate(withDuration: Constant.overlayFadeDuration, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) {
+        updatePlayback()
+        guard animated, let duration = overlayFadeDuration, fadesCachedOverlays || tracker.didDownload else {
+            overlayViews.forEach { $0.alpha = 1 }
+            return
+        }
+        UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) {
             overlayViews.forEach { $0.alpha = 1 }
         }
     }
 
     // MARK: - Playback
 
-    /// A mask view is outside the view hierarchy, so its animated image doesn't play by itself: every overlay is
-    /// started and stopped here.
     func resumeAnimations() {
-        layerViews.forEach { $0.animatedView?.startAnimating() }
+        wantsPlayback = true
+        updatePlayback()
     }
 
     func pauseAnimations() {
-        layerViews.forEach { $0.animatedView?.stopAnimating() }
+        wantsPlayback = false
+        updatePlayback()
+    }
+
+    /// Animations play once they're on screen, for as long as the host wants them to. Instruments shows how many
+    /// living posters play at once, and how many animated images that takes.
+    private func updatePlayback() {
+        let animationViews = layerViews.compactMap(\.animationView)
+        let shouldPlay = wantsPlayback && isShowingOverlays && isCancelled == false && animationViews.isEmpty == false
+        guard shouldPlay != isPlaying else { return }
+        isPlaying = shouldPlay
+        if shouldPlay {
+            timeline.play()
+            animationViews.forEach { $0.play() }
+        } else {
+            animationViews.forEach { $0.pause() }
+            timeline.pause()
+        }
+        LivingPosterView.playingCount += shouldPlay ? 1 : -1
+        let label = signpostLabel
+        let animatedCount = animationViews.count
+        let playingCount = LivingPosterView.playingCount
+        let position = timeline.position()
+        LivingPosterView.signposter.emitEvent(shouldPlay ? "Play" : "Pause",
+                                              "\(label, privacy: .public) at \(position, format: .fixed(precision: 2), privacy: .public) s, \(animatedCount, privacy: .public) animated images, \(playingCount, privacy: .public) posters playing")
+    }
+
+    /// Where each image came from: the network, the disk cache or the memory cache.
+    private static func signpostSource(of result: Result<RetrieveImageResult, KingfisherError>) {
+        guard let value = try? result.get() else { return }
+        let source: String
+        switch value.cacheType {
+        case .none: source = "network"
+        case .disk: source = "disk"
+        case .memory: source = "memory"
+        }
+        let name = value.source.url?.lastPathComponent ?? ""
+        signposter.emitEvent("Image", "\(source, privacy: .public) \(name, privacy: .public)")
+    }
+
+    private var signpostLabel: String {
+        return "\(name) \(folderURL.lastPathComponent)"
     }
 
     func cancel() {
         isCancelled = true
+        updatePlayback()
         for layerView in layerViews {
             layerView.stillView.kf.cancelDownloadTask()
             layerView.stillView.image = nil
@@ -262,17 +439,18 @@ final class LivingPosterView: UIView {
     private func assetURL(_ name: String) -> URL? {
         return URL(string: name, relativeTo: folderURL)?.absoluteURL
     }
+}
 
-    private func makeAnimatedView() -> AnimatedImageView {
-        let view = AnimatedImageView()
-        view.autoPlayAnimatedImage = false
-        view.framePreloadCount = Constant.framePreloadCount
-        return view
+/// Keeps a still on disk as the file it came in. KingfisherWebP's serializer does too, but it has Kingfisher process
+/// an image again each time it's found in memory, on another queue: the poster would show a moment late, where this one
+/// shows it right away.
+private struct LivingPosterStillSerializer: CacheSerializer {
+    func data(with image: KFCrossPlatformImage, original: Data?) -> Data? {
+        return original ?? WebPSerializer.default.data(with: image, original: nil)
     }
 
-    private static func isPlayable(_ result: Result<RetrieveImageResult, KingfisherError>) -> Bool {
-        guard let frameCount = (try? result.get())?.image.kf.frameSource?.frameCount else { return false }
-        return frameCount <= Constant.maximumFrameCount
+    func image(with data: Data, options: KingfisherParsedOptionsInfo) -> KFCrossPlatformImage? {
+        return WebPProcessor.default.process(item: .data(data), options: options)
     }
 }
 

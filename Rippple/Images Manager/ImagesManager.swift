@@ -839,6 +839,27 @@ final class PosterImageView: UIImageView {
         let media: MediaModel? = playsPreview ? movie.map { .movie($0) } ?? show.map { .show($0) } : nil
         LivingPosterPreviewView.show(media, over: self, in: &livingPosterPreviewView)
         livingPosterPreviewView?.isInContextMenuPreview = isInContextMenuPreview
+        livingPosterPreviewView?.transitionDuration = transitionDuration
+        livingPosterPreviewView?.fadesCachedImages = fadesCachedImages
+        livingPosterPreviewView?.onPlainPosterNeeded = { [weak self] in
+            guard let self = self, self.isHoldingPlainPoster else { return }
+            self.isHoldingPlainPoster = false
+            self.reload()
+        }
+    }
+
+    /// A title with a living poster shows it alone, without the plain poster first.
+    private var isHoldingPlainPoster = false
+
+    private func holdPlainPosterIfLiving() -> Bool {
+        isHoldingPlainPoster = livingPosterPreviewView?.isExpectingLivingPoster ?? false
+        if isHoldingPlainPoster {
+            // No new load replaces the one still running for the title shown before, which would put its poster here
+            // when it finishes.
+            kf.cancelDownloadTask()
+            kf.setImage(with: nil as Resource?)
+        }
+        return isHoldingPlainPoster
     }
 
     var movie: Movie? {
@@ -977,6 +998,7 @@ final class PosterImageView: UIImageView {
         guard let movie = movie else { return }
 
         image = nil
+        guard holdPlainPosterIfLiving() == false else { return }
 
         let reloadCount = reloadCount
         let isCurrent: () -> Bool = { [weak self] in
@@ -1041,6 +1063,7 @@ final class PosterImageView: UIImageView {
         guard let show = show else { return }
 
         image = nil
+        guard holdPlainPosterIfLiving() == false else { return }
 
         let reloadCount = reloadCount
         let isCurrent: () -> Bool = { [weak self] in
@@ -1423,6 +1446,31 @@ final class PosterButton: UIButton {
     private func updateLivingPosterPreview() {
         let media: MediaModel? = isRounded ? nil : movie.map { .movie($0) } ?? show.map { .show($0) }
         LivingPosterPreviewView.show(media, over: self, in: &livingPosterPreviewView)
+        // Its posters never fade in.
+        livingPosterPreviewView?.transitionDuration = nil
+        livingPosterPreviewView?.onPlainPosterNeeded = { [weak self] in
+            guard let self = self, self.isHoldingPlainPoster else { return }
+            self.isHoldingPlainPoster = false
+            if self.movie != nil {
+                self.loadMoviePoster()
+            } else if self.show != nil {
+                self.loadShowPoster()
+            }
+        }
+    }
+
+    /// A title with a living poster shows it alone, without the plain poster first.
+    private var isHoldingPlainPoster = false
+
+    private func holdPlainPosterIfLiving() -> Bool {
+        isHoldingPlainPoster = livingPosterPreviewView?.isExpectingLivingPoster ?? false
+        if isHoldingPlainPoster {
+            // No new load replaces the one still running for the title shown before, which would put its poster here
+            // when it finishes.
+            kf.cancelImageDownloadTask()
+            kf.setImage(with: nil as Resource?, for: .normal)
+        }
+        return isHoldingPlainPoster
     }
 
     var movie: Movie? {
@@ -1499,6 +1547,7 @@ final class PosterButton: UIButton {
         guard let movie = movie else { return }
 
         setImage(nil, for: .normal)
+        guard holdPlainPosterIfLiving() == false else { return }
         let isCurrent: () -> Bool = { [weak self] in
             guard let self = self else { return false }
             return movie == self.movie
@@ -1567,6 +1616,7 @@ final class PosterButton: UIButton {
         guard let show = show else { return }
 
         setImage(nil, for: .normal)
+        guard holdPlainPosterIfLiving() == false else { return }
         let isCurrent: () -> Bool = { [weak self] in
             guard let self = self else { return false }
             return show == self.show

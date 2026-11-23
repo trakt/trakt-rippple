@@ -12,6 +12,7 @@ import UIKit
 /// Shows a poster's living version over it once the plain poster has loaded and stayed on screen for a moment, and
 /// takes it away when the poster leaves the screen or the user stops being eligible. A title known to have one can
 /// skip the plain poster: the card then waits for the living version, and gets the plain poster only if that fails.
+/// The living version comes up in the small bundle when a row already loaded it, then sharpens.
 /// Any loaded poster tilts, living or not.
 final class LivingPosterController {
     private enum Constant {
@@ -43,10 +44,9 @@ final class LivingPosterController {
     private var media: MediaModel?
     private var isPosterLoaded = false
     private var isDisplayed = true
-    /// A manifest request can't be cancelled, so this outlives a tear down until the request answers.
-    private var isLoading = false
     private var pendingStart: DispatchWorkItem?
-    private var livingView: LivingPosterView?
+    /// Set from the moment it starts loading; it goes on the card once it has something to show.
+    private var livingView: LivingPosterLadderView?
     /// Set from giving way to another living poster until the plain poster that replaces this one has loaded.
     private var isYielding = false
     private var tiltController: LivingPosterTiltController?
@@ -146,7 +146,7 @@ final class LivingPosterController {
             tearDown()
             return
         }
-        guard livingView == nil, pendingStart == nil, isLoading == false else { return }
+        guard livingView == nil, pendingStart == nil else { return }
         // With nothing else on the card, waiting only keeps the loading indicator up longer.
         guard isPlainPosterHeld == false else {
             start()
@@ -195,70 +195,44 @@ final class LivingPosterController {
     }
 
     private func start() {
-        guard canShow, let entry = entry else { return }
-        let requestedMedia = media
-        isLoading = true
+        guard canShow, let entry = entry, let cardView = cardView else { return }
+        // A held-back poster has no image yet, so the card's own shape stands in for it.
+        guard let posterSize = cardView.image?.size ?? (isPlainPosterHeld ? cardView.bounds.size : nil) else {
+            releasePlainPoster()
+            return
+        }
 
-        LivingPosterManager.shared.manifest(at: entry.manifest) { [weak self] manifest in
-            guard let self = self else { return }
-            // The poster may have changed or left the screen since, so it starts over from where it is now.
-            guard self.canShow, self.media == requestedMedia, self.entry == entry else {
-                self.isLoading = false
-                self.update()
-                return
-            }
-            // A held-back poster has no image yet, so the card's own shape stands in for it.
-            guard let manifest = manifest, let cardView = self.cardView,
-                  let posterSize = cardView.image?.size ?? (self.isPlainPosterHeld ? cardView.bounds.size : nil) else {
-                self.isLoading = false
-                self.releasePlainPoster()
-                return
-            }
-            do {
-                try manifest.validate(posterSize: posterSize, posterRef: entry.tmdbPoster)
-            } catch {
-                #if DEBUG
-                print("Living poster \(entry.manifest) shows the plain poster: \(error)")
-                #endif
-                self.isLoading = false
-                self.releasePlainPoster()
-                return
-            }
-
-            let livingView = LivingPosterView(manifest: manifest, folderURL: LivingPosterAPIService.folderURL(forManifest: entry.manifest))
-            self.livingView = livingView
-            livingView.loadStills { [weak self] didLoad in
-                guard let self = self, self.livingView === livingView else { return }
-                self.isLoading = false
-                guard didLoad, self.canShow, let cardView = self.cardView else {
-                    #if DEBUG
-                    print("Living poster \(entry.manifest) shows the plain poster: a still failed")
-                    #endif
-                    self.tearDown()
-                    if didLoad == false {
-                        self.releasePlainPoster()
-                    }
-                    return
+        let livingView = LivingPosterLadderView(entry: entry, name: "card")
+        livingView.overlayFadeDuration = Constant.heldFadeDuration
+        livingView.fadesCachedOverlays = false
+        self.livingView = livingView
+        let pixelWidth = cardView.bounds.width * cardView.traitCollection.displayScale
+        livingView.load(pixelWidth: pixelWidth, posterSize: posterSize) { [weak self] didLoad in
+            guard let self = self, self.livingView === livingView else { return }
+            guard didLoad, self.canShow, let cardView = self.cardView else {
+                self.tearDown()
+                if didLoad == false {
+                    self.releasePlainPoster()
                 }
-                self.show(livingView, in: cardView)
+                return
             }
+            self.show(livingView, in: cardView)
         }
     }
 
-    /// The stills reproduce the poster, so over a plain one the stack goes in with no transition and only the overlays
-    /// fade in. On an empty card the stack fades in the way a plain poster would.
-    private func show(_ livingView: LivingPosterView, in cardView: UIImageView) {
+    /// The stills reproduce the poster, so over a plain one the stack goes in with no transition. On an empty card it
+    /// fades in the way a plain poster would: only when something had to be downloaded, and so do the overlays.
+    private func show(_ livingView: LivingPosterLadderView, in cardView: UIImageView) {
         livingView.frame = cardView.bounds
         livingView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         cardView.addSubview(livingView)
-        if isPlainPosterHeld {
+        if isPlainPosterHeld, livingView.didDownloadStills {
             livingView.alpha = 0
             UIView.animate(withDuration: Constant.heldFadeDuration) {
                 livingView.alpha = 1
             }
         }
         LivingPosterManager.shared.activate(self)
-        livingView.loadOverlays()
         updateTilt()
         if isPlainPosterHeld {
             onLivingPosterShown?()
@@ -269,7 +243,6 @@ final class LivingPosterController {
         pendingStart?.cancel()
         pendingStart = nil
         if let livingView = livingView {
-            isLoading = false
             livingView.cancel()
             livingView.removeFromSuperview()
             self.livingView = nil
@@ -281,7 +254,7 @@ final class LivingPosterController {
     // MARK: - Tilt
 
     /// The living version once it's on the card. While its stills load, the plain poster is still what shows and tilts.
-    private var shownLivingView: LivingPosterView? {
+    private var shownLivingView: LivingPosterLadderView? {
         return livingView?.superview == nil ? nil : livingView
     }
 
@@ -324,8 +297,8 @@ final class LivingPosterController {
         }
         raise(from: cardView)
 
-        let maximumAngle = CGFloat(shownLivingView?.manifest.tilt?.maxDegrees ?? Constant.maximumDegrees) * .pi / 180
-        let liftScale = CGFloat(shownLivingView?.manifest.tilt?.liftScale ?? Constant.liftScale)
+        let maximumAngle = CGFloat(shownLivingView?.tiltSettings?.maxDegrees ?? Constant.maximumDegrees) * .pi / 180
+        let liftScale = CGFloat(shownLivingView?.tiltSettings?.liftScale ?? Constant.liftScale)
         // The edge that leans back shrinks; growing by as much keeps the card over its resting frame, so nothing
         // behind it ever shows.
         let size = cardView.bounds.size

@@ -131,8 +131,8 @@ struct LivingPosterManifest: Decodable {
     }
 
     /// Throws for every case where the spec asks for the plain poster. `posterSize` is the size of the poster the app
-    /// shows, and `posterRef` its file name when known.
-    func validate(posterSize: CGSize, posterRef: String?) throws {
+    /// shows, or nil when the bundle is fitted to its own shape, and `posterRef` its file name when known.
+    func validate(posterSize: CGSize?, posterRef: String?) throws {
         guard schema == "living-poster/1" else { throw ValidationError.unsupportedSchema(schema) }
         if let requirement = requires.first(where: { $0 != "layers" }) {
             throw ValidationError.unsupportedRequirement(requirement)
@@ -160,13 +160,14 @@ struct LivingPosterManifest: Decodable {
             }
         }
 
-        guard poster.width > 0, poster.height > 0, posterSize.width > 0, posterSize.height > 0 else {
-            throw ValidationError.posterMismatch
-        }
-        let bundleAspect = poster.width / poster.height
-        let posterAspect = Double(posterSize.width / posterSize.height)
-        guard abs(bundleAspect - posterAspect) <= Limit.aspectTolerance * posterAspect else {
-            throw ValidationError.posterMismatch
+        guard poster.width > 0, poster.height > 0 else { throw ValidationError.posterMismatch }
+        if let posterSize = posterSize {
+            guard posterSize.width > 0, posterSize.height > 0 else { throw ValidationError.posterMismatch }
+            let bundleAspect = poster.width / poster.height
+            let posterAspect = Double(posterSize.width / posterSize.height)
+            guard abs(bundleAspect - posterAspect) <= Limit.aspectTolerance * posterAspect else {
+                throw ValidationError.posterMismatch
+            }
         }
         if let ref = poster.ref, let posterRef = posterRef,
            (ref as NSString).lastPathComponent != (posterRef as NSString).lastPathComponent {
