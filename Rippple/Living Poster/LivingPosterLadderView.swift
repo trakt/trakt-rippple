@@ -8,11 +8,16 @@
 
 import UIKit
 
-/// Shows a title's living poster in the bundle its size calls for. When that's the full one and the small one is
-/// already on the device, the small one shows first, right away, and the full one takes its place once everything it
-/// needs has loaded. Both are laid out the same and play from the same timeline, so nothing moves and the animations
-/// carry on from the same frame: the poster only gets sharper.
+/// Shows a title's living poster in the bundle its size calls for. When that's the full one and it isn't on the device
+/// yet, the small one fills the wait, at once when a row already has it and a third of the wait when not, and the full
+/// one takes its place once everything it needs has loaded. Both are laid out the same and play from the same
+/// timeline, so nothing moves and the animations carry on from the same frame: the poster only gets sharper.
 final class LivingPosterLadderView: UIView {
+    private enum Constant {
+        /// The full bundle downloads behind the small one, which is what shows first.
+        static let fullBundlePriority: Float = 0.25
+    }
+
     /// How long the animations take to fade in over the stills; nil shows them at once.
     var overlayFadeDuration: TimeInterval? {
         didSet {
@@ -39,6 +44,11 @@ final class LivingPosterLadderView: UIView {
     private var smallView: LivingPosterView?
     private var targetView: LivingPosterView?
     private var completion: ((Bool) -> Void)?
+    private var posterSize: CGSize?
+    /// The small bundle's manifest, until it's asked for.
+    private var smallPath: String?
+    private var isLoadingSmall = false
+    private var didTargetFail = false
     private var isCancelled = false
     private var wantsPlayback = true
     private var tilt = CGPoint.zero
@@ -68,23 +78,43 @@ final class LivingPosterLadderView: UIView {
     /// false when the title gets the plain poster.
     func load(pixelWidth: CGFloat, posterSize: CGSize?, completion: @escaping (Bool) -> Void) {
         self.completion = completion
+        self.posterSize = posterSize
         let path = entry.manifest(forWidth: pixelWidth)
-        loadTarget(at: path, posterSize: posterSize)
+        smallPath = path == entry.manifestSmall ? nil : entry.manifestSmall
+        loadTarget(at: path, downloadPriority: smallPath == nil ? nil : Constant.fullBundlePriority)
         // A bundle whose stills are in memory is on screen by now.
-        guard shownView == nil, isCancelled == false, path != entry.manifestSmall, let smallPath = entry.manifestSmall,
-              let manifest = LivingPosterManager.shared.cachedManifest(at: smallPath),
-              isValid(manifest, at: smallPath, posterSize: posterSize) else { return }
-        loadSmall(manifest, at: smallPath)
+        guard shownView == nil, isCancelled == false, smallPath != nil else { return }
+        // The small bundle fills the wait for the full one. There's no wait to fill when the full one is on the device.
+        let urls = stillURLs(at: path)
+        guard urls.isEmpty == false else {
+            loadSmall()
+            return
+        }
+        Task { [weak self] in
+            let hasStills = await LivingPosterCaching.hasStills(at: urls)
+            guard let self = self, self.isCancelled == false, self.shownView == nil, hasStills == false else { return }
+            self.loadSmall()
+        }
     }
 
-    private func loadTarget(at path: String, posterSize: CGSize?) {
+    /// Where every still of the bundle is, or nothing when the app doesn't have its manifest yet. A bundle shows only
+    /// once they've all loaded, so one that's missing means a wait, or no poster at all without a network.
+    private func stillURLs(at path: String) -> [URL] {
+        guard let manifest = LivingPosterManager.shared.cachedManifest(at: path) else { return [] }
+        let folderURL = LivingPosterAPIService.folderURL(forManifest: path)
+        let images = manifest.layers.compactMap(\.image)
+        let urls = images.compactMap { URL(string: $0.url, relativeTo: folderURL)?.absoluteURL }
+        return urls.count == images.count ? urls : []
+    }
+
+    private func loadTarget(at path: String, downloadPriority: Float?) {
         LivingPosterManager.shared.manifest(at: path) { [weak self] manifest in
             guard let self = self, self.isCancelled == false else { return }
-            guard let manifest = manifest, self.isValid(manifest, at: path, posterSize: posterSize) else {
+            guard let manifest = manifest, self.isValid(manifest, at: path) else {
                 self.targetDidFail()
                 return
             }
-            let view = self.makeView(manifest, at: path, name: self.name, cacheOnly: false)
+            let view = self.makeView(manifest, at: path, name: self.name, downloadPriority: downloadPriority)
             self.targetView = view
             view.loadStills { [weak self] didLoad in
                 guard let self = self, self.targetView === view else { return }
@@ -100,19 +130,30 @@ final class LivingPosterLadderView: UIView {
         }
     }
 
-    /// Only what the device already has: the small bundle is there to fill the wait, not to add to it.
-    private func loadSmall(_ manifest: LivingPosterManifest, at path: String) {
-        let view = makeView(manifest, at: path, name: "\(name) small", cacheOnly: true)
-        smallView = view
-        view.loadStills { [weak self] didLoad in
-            guard let self = self, self.smallView === view else { return }
-            guard didLoad, self.shownView == nil else {
-                view.cancel()
-                self.smallView = nil
+    /// The small bundle is a third of the full one and what the rows play, so it's often on the device already. It
+    /// gives way as soon as the full one has something to show.
+    private func loadSmall() {
+        guard let path = smallPath else { return }
+        smallPath = nil
+        isLoadingSmall = true
+        LivingPosterManager.shared.manifest(at: path) { [weak self] manifest in
+            guard let self = self, self.isCancelled == false, self.isLoadingSmall else { return }
+            guard let manifest = manifest, self.isValid(manifest, at: path) else {
+                self.smallDidFail()
                 return
             }
-            self.show(view)
-            view.loadOverlays()
+            let view = self.makeView(manifest, at: path, name: "\(self.name) small", downloadPriority: nil)
+            self.smallView = view
+            view.loadStills { [weak self] didLoad in
+                guard let self = self, self.smallView === view else { return }
+                guard didLoad else {
+                    self.smallDidFail()
+                    return
+                }
+                self.isLoadingSmall = false
+                self.show(view)
+                view.loadOverlays()
+            }
         }
     }
 
@@ -136,13 +177,27 @@ final class LivingPosterLadderView: UIView {
         }
     }
 
-    /// A small bundle that's already showing is still the living poster, so it stays.
+    /// A small bundle that's already showing is still the living poster, so it stays. One that hasn't shown yet may
+    /// be all the device has, so it gets its turn before the plain poster does.
     private func targetDidFail() {
         targetView?.cancel()
         targetView = nil
         guard shownView == nil else { return }
+        didTargetFail = true
+        guard isLoadingSmall == false else { return }
+        guard smallPath == nil else {
+            loadSmall()
+            return
+        }
+        finish(false)
+    }
+
+    /// Without the small bundle the title waits for the full one, or gets the plain poster when that one failed too.
+    private func smallDidFail() {
         smallView?.cancel()
         smallView = nil
+        isLoadingSmall = false
+        guard didTargetFail, shownView == nil else { return }
         finish(false)
     }
 
@@ -151,7 +206,10 @@ final class LivingPosterLadderView: UIView {
         show(view)
         previousView?.cancel()
         previousView?.removeFromSuperview()
+        // A small bundle that was still loading has nothing left to load for.
+        smallView?.cancel()
         smallView = nil
+        isLoadingSmall = false
     }
 
     private func show(_ view: LivingPosterView) {
@@ -174,9 +232,9 @@ final class LivingPosterLadderView: UIView {
         completion?(didLoad)
     }
 
-    private func makeView(_ manifest: LivingPosterManifest, at path: String, name: String, cacheOnly: Bool) -> LivingPosterView {
+    private func makeView(_ manifest: LivingPosterManifest, at path: String, name: String, downloadPriority: Float?) -> LivingPosterView {
         let view = LivingPosterView(manifest: manifest, folderURL: LivingPosterAPIService.folderURL(forManifest: path),
-                                    name: name, cacheOnly: cacheOnly)
+                                    name: name, downloadPriority: downloadPriority)
         view.overlayFadeDuration = overlayFadeDuration
         view.fadesCachedOverlays = fadesCachedOverlays
         if wantsPlayback == false {
@@ -185,7 +243,7 @@ final class LivingPosterLadderView: UIView {
         return view
     }
 
-    private func isValid(_ manifest: LivingPosterManifest, at path: String, posterSize: CGSize?) -> Bool {
+    private func isValid(_ manifest: LivingPosterManifest, at path: String) -> Bool {
         do {
             try manifest.validate(posterSize: posterSize, posterRef: entry.tmdbPoster)
             return true
@@ -217,6 +275,8 @@ final class LivingPosterLadderView: UIView {
         shownView = nil
         smallView = nil
         targetView = nil
+        smallPath = nil
+        isLoadingSmall = false
     }
 
     /// `tilt` runs from -1 to 1 on each axis.

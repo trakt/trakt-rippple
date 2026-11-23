@@ -118,14 +118,15 @@ final class LivingPosterView: UIView {
 
     private var tilt = CGPoint.zero
 
-    /// `name` tells the views apart in Instruments. With `cacheOnly`, nothing is downloaded: an image that isn't on the
-    /// device fails.
-    init(manifest: LivingPosterManifest, folderURL: URL, name: String, cacheOnly: Bool = false) {
+    /// `name` tells the views apart in Instruments. A `downloadPriority`, from 0 to 1, puts its downloads behind or
+    /// ahead of the others.
+    init(manifest: LivingPosterManifest, folderURL: URL, name: String, downloadPriority: Float? = nil) {
         self.manifest = manifest
         self.folderURL = folderURL
         self.name = name
-        stillOptions = LivingPosterCaching.stillOptions + (cacheOnly ? [.onlyFromCache] : [])
-        animationOptions = LivingPosterCaching.animationOptions + (cacheOnly ? [.onlyFromCache] : [])
+        let priority: KingfisherOptionsInfo = downloadPriority.map { [.downloadPriority($0)] } ?? []
+        stillOptions = LivingPosterCaching.stillOptions + priority
+        animationOptions = LivingPosterCaching.animationOptions + priority
         timeline = LivingPosterTimeline.shared(for: folderURL)
         layerViews = manifest.layers.map { LayerView(model: $0) }
         super.init(frame: .zero)

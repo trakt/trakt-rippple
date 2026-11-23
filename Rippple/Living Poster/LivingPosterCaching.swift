@@ -37,6 +37,17 @@ enum LivingPosterCaching {
         .requestModifier(requestModifier),
         .callbackQueue(.mainCurrentOrAsync)
     ]
+
+    /// Whether every still at `urls` is on the device, in memory or on disk. The disk is read on the cache's own queue,
+    /// away from the thread that scrolls.
+    static func hasStills(at urls: [URL]) async -> Bool {
+        for url in urls {
+            let cacheType = await ImageCache.default.imageCachedTypeAsync(forKey: url.cacheKey,
+                                                                          processorIdentifier: WebPProcessor.default.identifier)
+            guard cacheType.cached else { return false }
+        }
+        return urls.isEmpty == false
+    }
 }
 
 /// Keeps a still on disk as the file it came in. KingfisherWebP's serializer does too, but it has Kingfisher process
