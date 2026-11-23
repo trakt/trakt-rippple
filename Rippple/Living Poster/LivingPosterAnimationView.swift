@@ -228,7 +228,7 @@ private final class LivingPosterClock: NSObject {
     }
 }
 
-/// Stays a few frames ahead of the one last asked for, on its own queue, and keeps only those.
+/// Stays a few frames ahead of the one last asked for, on a lane it shares with other decoders, and keeps only those.
 private final class LivingPosterFrameDecoder: @unchecked Sendable {
     private static let lookAhead = 3
     /// A screen of posters has dozens of decoders, and ImageIO lets one thread in at a time: with a thread each they
@@ -239,7 +239,7 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
 
     /// Only used on the queue.
     private let source: LivingPosterFrameSource
-    /// Playing frames wait behind whatever the main thread is doing, scrolling first of all.
+    /// One of the lanes. Playing frames wait behind whatever the main thread is doing, scrolling first of all.
     private let queue: DispatchQueue
     /// Only used on the main thread.
     private var durations: [CFTimeInterval]?
@@ -266,9 +266,8 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
 
     private init(source: LivingPosterFrameSource) {
         self.source = source
-        let lane = LivingPosterFrameDecoder.lanes[LivingPosterFrameDecoder.nextLane % LivingPosterFrameDecoder.lanes.count]
+        queue = LivingPosterFrameDecoder.lanes[LivingPosterFrameDecoder.nextLane % LivingPosterFrameDecoder.lanes.count]
         LivingPosterFrameDecoder.nextLane += 1
-        queue = DispatchQueue(label: "tv.trakt.rippple.LivingPosterFrameDecoder", qos: .utility, target: lane)
     }
 
     /// Calls back on the main thread with the duration of each frame, none when the file can't be read.
@@ -330,8 +329,10 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
         return frames[index]
     }
 
+    /// Decodes a few of the frames it lacks, then goes to the back of its lane when it lacks more: an animation that
+    /// is slow to decode takes turns with the others instead of keeping them waiting.
     private func decodeAhead() {
-        while true {
+        for _ in 0...LivingPosterFrameDecoder.lookAhead {
             lock.lock()
             let count = max(frameCount, 1)
             let wanted = wantedIndex
@@ -352,6 +353,17 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
             }
             frames[index] = image
             lock.unlock()
+        }
+        lock.lock()
+        guard nextMissingIndex() != nil else {
+            isDecoding = false
+            lock.unlock()
+            return
+        }
+        lock.unlock()
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            self.decodeAhead()
         }
     }
 
