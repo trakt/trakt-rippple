@@ -26,6 +26,23 @@ final class LivingPosterTimeline {
         return timeline
     }
 
+    /// When every timeline stopped, while they're stopped.
+    private static var suspendedAt: CFTimeInterval?
+
+    /// Stops every timeline where it is, or starts them again from there. Time that passes meanwhile isn't played, so
+    /// no poster comes back with frames to catch up on.
+    static func setSuspended(_ isSuspended: Bool) {
+        guard isSuspended == false else {
+            suspendedAt = suspendedAt ?? CACurrentMediaTime()
+            return
+        }
+        guard let suspendedAt = suspendedAt else { return }
+        LivingPosterTimeline.suspendedAt = nil
+        let gap = CACurrentMediaTime() - suspendedAt
+        let playing = (timelines.objectEnumerator()?.allObjects as? [LivingPosterTimeline] ?? []).filter(\.isPlaying)
+        playing.forEach { $0.startTime += gap }
+    }
+
     private var startTime: CFTimeInterval = 0
     private var pausedPosition: CFTimeInterval = 0
     private var playingCount = 0
@@ -36,13 +53,14 @@ final class LivingPosterTimeline {
 
     /// The seconds played so far at `time`.
     func position(at time: CFTimeInterval = CACurrentMediaTime()) -> CFTimeInterval {
+        let time = LivingPosterTimeline.suspendedAt.map { min($0, time) } ?? time
         return playingCount > 0 ? max(0, time - startTime) : pausedPosition
     }
 
     /// Each poster that plays calls this once, and `pause` once when it stops.
     func play() {
         if playingCount == 0 {
-            startTime = CACurrentMediaTime() - pausedPosition
+            startTime = (LivingPosterTimeline.suspendedAt ?? CACurrentMediaTime()) - pausedPosition
         }
         playingCount += 1
     }
@@ -203,7 +221,9 @@ final class LivingPosterAnimationView: UIView {
     }
 }
 
-/// One display link for every playing animation, at the 30 frames a second living posters are made at.
+/// One display link for every playing animation, at the 30 frames a second living posters are made at. It stops,
+/// and time with it, while the app is in the background and while the device is hot: posters keep the frame they
+/// show and carry on from it.
 private final class LivingPosterClock: NSObject {
     static let shared = LivingPosterClock()
 
@@ -211,6 +231,36 @@ private final class LivingPosterClock: NSObject {
 
     private let views = NSHashTable<LivingPosterAnimationView>.weakObjects()
     private var link: CADisplayLink?
+    private var isInBackground = UIApplication.shared.applicationState == .background
+    private var isSuspended = false
+
+    override private init() {
+        super.init()
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            self.isInBackground = true
+            self.updateSuspension()
+        }
+        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            self.isInBackground = false
+            self.updateSuspension()
+        }
+        // The thermal state change can come from any thread.
+        center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            self.updateSuspension()
+        }
+        updateSuspension()
+    }
+
+    private func updateSuspension() {
+        let thermalState = ProcessInfo.processInfo.thermalState
+        isSuspended = isInBackground || thermalState == .serious || thermalState == .critical
+        LivingPosterTimeline.setSuspended(isSuspended)
+        link?.isPaused = isSuspended
+    }
 
     func add(_ view: LivingPosterAnimationView) {
         views.add(view)
@@ -218,6 +268,7 @@ private final class LivingPosterClock: NSObject {
         let link = CADisplayLink(target: self, selector: #selector(tick))
         let rate = LivingPosterClock.framesPerSecond
         link.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
+        link.isPaused = isSuspended
         // The common modes keep posters moving while a list scrolls.
         link.add(to: .main, forMode: .common)
         self.link = link
