@@ -114,6 +114,13 @@ final class LivingPosterPreviewView: UIView {
         livingView.frame = CGRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2, width: size.width, height: size.height)
     }
 
+    /// Back in a window, it plays at once rather than at the next visibility check.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, livingView != nil else { return }
+        updatePlayback()
+    }
+
     /// The power state change can come from any thread.
     @objc private func eligibilityChanged() {
         DispatchQueue.main.async { [weak self] in

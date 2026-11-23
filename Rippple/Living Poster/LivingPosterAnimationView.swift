@@ -166,9 +166,14 @@ final class LivingPosterAnimationView: UIView {
     fileprivate func showFrame(at time: CFTimeInterval) {
         let index = frameIndex(at: timeline.position(at: time))
         // A frame that isn't decoded yet leaves the last one up: the animation skips rather than falls behind.
-        guard let image = decoder.frame(at: index), index != shownIndex else { return }
-        layer.contents = image
-        shownIndex = index
+        if let image = decoder.frame(at: index), index != shownIndex {
+            layer.contents = image
+            shownIndex = index
+        }
+        // A view that only followed the timeline has the frame it stopped on, and nothing left to follow.
+        if timeline.isPlaying == false, shownIndex == index {
+            LivingPosterClock.shared.remove(self)
+        }
     }
 
     private func frameIndex(at position: CFTimeInterval) -> Int {

@@ -469,15 +469,20 @@ final class LivingPosterView: UIView {
             timeline.play()
             animationViews.forEach { $0.play() }
         } else {
-            animationViews.forEach { $0.pause() }
             timeline.pause()
+            // While another view of the title plays, this one goes on following the timeline out of sight, so it's
+            // at the right frame the moment it shows again. Its animations leave the clock when the timeline stops.
+            if isCancelled || timeline.isPlaying == false {
+                animationViews.forEach { $0.pause() }
+            }
         }
         LivingPosterView.playingCount += shouldPlay ? 1 : -1
         let label = signpostLabel
         let animatedCount = animationViews.count
         let playingCount = LivingPosterView.playingCount
         let position = timeline.position()
-        LivingPosterView.signposter.emitEvent(shouldPlay ? "Play" : "Pause",
+        let event: StaticString = shouldPlay ? "Play" : (isCancelled == false && timeline.isPlaying ? "Follow" : "Pause")
+        LivingPosterView.signposter.emitEvent(event,
                                               "\(label, privacy: .public) at \(position, format: .fixed(precision: 2), privacy: .public) s, \(animatedCount, privacy: .public) animated images, \(playingCount, privacy: .public) posters playing")
     }
 
