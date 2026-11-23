@@ -69,8 +69,82 @@ struct LivingPosterManifest: Decodable {
         let rect: Rect
     }
 
+    /// The particles of a `frames` overlay as data: where each one starts and how it drifts, wiggles and flickers.
+    /// The app draws them from it and leaves the frames on the server. A description it doesn't know decodes as
+    /// nil, which means the frames.
+    struct Particles: Decodable {
+        struct System: Decodable {
+            /// Red, green and blue, from 0 to 1.
+            let color: [Double]
+            let opacity: Double
+            let flicker: Double
+            let glow: Double
+            /// Lengths are fractions of the poster's width.
+            let size: Double
+            let wiggle: Double
+            /// 0 for particles that hover in place.
+            let speed: Int
+            let direction: [Double]
+            /// The origin and the size of the area particles travel in, along and across `direction`.
+            let field: [Double]
+            /// One row for each particle: its depth, where it starts in the field, how many times it crosses it in a
+            /// loop, the cycles of its two wiggles, their phases, then the cycles and the phase of its flicker.
+            let particles: [[Double]]
+            /// A still whose alpha says where the particles show. Without one they show everywhere.
+            let maskURL: String?
+
+            private enum CodingKeys: String, CodingKey {
+                case color
+                case opacity
+                case flicker
+                case glow
+                case size
+                case wiggle
+                case speed
+                case direction = "dir"
+                case field
+                case particles = "p"
+                case maskURL = "mask_url"
+            }
+
+            fileprivate var isValid: Bool {
+                return color.count == 3 && direction.count == 2 && field.count == 4 && field[2] > 0
+                    && particles.isEmpty == false && particles.allSatisfy { $0.count == Particles.rowLength }
+            }
+        }
+
+        static let rowLength = 10
+        static let framesPerSecond: Double = 30
+        /// As many frames as an animation may have.
+        static let maximumFrameCount = 300
+        private static let supportedVersion = 1
+        private static let maximumCount = 1200
+
+        let version: Int
+        let loopDuration: Double
+        let systems: [System]
+
+        private enum CodingKeys: String, CodingKey {
+            case version = "v"
+            case loopDuration = "loop_s"
+            case systems
+        }
+
+        /// The frames the app draws for a loop, or nil for a loop it can't draw: the bundle's own frames play then.
+        var frameCount: Int? {
+            let count = (loopDuration * Particles.framesPerSecond).rounded()
+            guard count.isFinite, count >= 1, count <= Double(Particles.maximumFrameCount) else { return nil }
+            return Int(count)
+        }
+
+        fileprivate var isSupported: Bool {
+            return version == Particles.supportedVersion && frameCount != nil && systems.isEmpty == false
+                && systems.allSatisfy(\.isValid) && systems.reduce(0) { $0 + $1.particles.count } <= Particles.maximumCount
+        }
+    }
+
     enum Overlay: Decodable {
-        case frames(url: String, rect: Rect)
+        case frames(url: String, rect: Rect, particles: Particles?)
         case reveal(url: String, maskURL: String, rect: Rect)
         case unsupported(kind: String)
 
@@ -79,6 +153,7 @@ struct LivingPosterManifest: Decodable {
             case url
             case maskURL = "mask_url"
             case rect
+            case particles
         }
 
         init(from decoder: Decoder) throws {
@@ -90,7 +165,8 @@ struct LivingPosterManifest: Decodable {
             switch kind {
             case "frames":
                 guard let url = url, let rect = rect else { self = .unsupported(kind: kind); return }
-                self = .frames(url: url, rect: rect)
+                let particles = (try? container.decode(Particles.self, forKey: .particles)).flatMap { $0.isSupported ? $0 : nil }
+                self = .frames(url: url, rect: rect, particles: particles)
             case "reveal":
                 guard let url = url, let rect = rect, let maskURL = try? container.decode(String.self, forKey: .maskURL) else {
                     self = .unsupported(kind: kind)
@@ -128,6 +204,14 @@ struct LivingPosterManifest: Decodable {
         case tilt
         case bytes
         case layers
+    }
+
+    /// The size the bundle was made at, in pixels: its own when it says, or the poster's.
+    var bundleSize: CGSize {
+        guard let size = size, size.count == 2, size[0] > 0, size[1] > 0 else {
+            return CGSize(width: poster.width, height: poster.height)
+        }
+        return CGSize(width: size[0], height: size[1])
     }
 
     /// Throws for every case where the spec asks for the plain poster. `posterSize` is the size of the poster the app

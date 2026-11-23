@@ -357,6 +357,7 @@
 		04876CD212A5676D4A775872 /* LivingPosterManifest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 975D7CC124EF44C4A61B6DBE /* LivingPosterManifest.swift */; };
 		4440E8A839BC2A445BA92484 /* LivingPosterTiltController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB0E1D6099A18A81926117CA /* LivingPosterTiltController.swift */; };
 		7C1A5E20B94D4F6A8E3D2B71 /* LivingPosterPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E4B7D12A6C34F58B1D0E6A3 /* LivingPosterPreviewView.swift */; };
+		0FC2FD41F98B4E069B31E1FB /* LivingPosterParticleSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0E9901219474DC185A0875C /* LivingPosterParticleSource.swift */; };
 		88F2A87F689D4546AF8D39BB /* LivingPosterAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15E383ECCD5E4D2A8BC2B27C /* LivingPosterAnimationView.swift */; };
 		E72D2AC2317F45EBBE9E10CE /* LivingPosterLadderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD0BBE8659C4F79A65E7232 /* LivingPosterLadderView.swift */; };
 		D0859FF58EF2C8ABD910A383 /* LivingPosterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D8B3DBA5D416F4C784DAD9 /* LivingPosterView.swift */; };
@@ -1027,6 +1028,7 @@
 		975D7CC124EF44C4A61B6DBE /* LivingPosterManifest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterManifest.swift; sourceTree = "<group>"; };
 		DB0E1D6099A18A81926117CA /* LivingPosterTiltController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterTiltController.swift; sourceTree = "<group>"; };
 		9E4B7D12A6C34F58B1D0E6A3 /* LivingPosterPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterPreviewView.swift; sourceTree = "<group>"; };
+		A0E9901219474DC185A0875C /* LivingPosterParticleSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterParticleSource.swift; sourceTree = "<group>"; };
 		15E383ECCD5E4D2A8BC2B27C /* LivingPosterAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterAnimationView.swift; sourceTree = "<group>"; };
 		CAD0BBE8659C4F79A65E7232 /* LivingPosterLadderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterLadderView.swift; sourceTree = "<group>"; };
 		82D8B3DBA5D416F4C784DAD9 /* LivingPosterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivingPosterView.swift; sourceTree = "<group>"; };
@@ -1928,6 +1930,7 @@
 				975D7CC124EF44C4A61B6DBE /* LivingPosterManifest.swift */,
 				DB0E1D6099A18A81926117CA /* LivingPosterTiltController.swift */,
 				9E4B7D12A6C34F58B1D0E6A3 /* LivingPosterPreviewView.swift */,
+				A0E9901219474DC185A0875C /* LivingPosterParticleSource.swift */,
 				15E383ECCD5E4D2A8BC2B27C /* LivingPosterAnimationView.swift */,
 				CAD0BBE8659C4F79A65E7232 /* LivingPosterLadderView.swift */,
 				82D8B3DBA5D416F4C784DAD9 /* LivingPosterView.swift */,
@@ -3929,6 +3932,7 @@
 				04876CD212A5676D4A775872 /* LivingPosterManifest.swift in Sources */,
 				4440E8A839BC2A445BA92484 /* LivingPosterTiltController.swift in Sources */,
 				7C1A5E20B94D4F6A8E3D2B71 /* LivingPosterPreviewView.swift in Sources */,
+				0FC2FD41F98B4E069B31E1FB /* LivingPosterParticleSource.swift in Sources */,
 				88F2A87F689D4546AF8D39BB /* LivingPosterAnimationView.swift in Sources */,
 				E72D2AC2317F45EBBE9E10CE /* LivingPosterLadderView.swift in Sources */,
 				D0859FF58EF2C8ABD910A383 /* LivingPosterView.swift in Sources */,

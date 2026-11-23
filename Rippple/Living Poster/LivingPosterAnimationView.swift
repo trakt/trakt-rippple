@@ -68,7 +68,6 @@ protocol LivingPosterFrameSource: AnyObject {
 /// kept, whatever the size of the animation. It plays the same as a mask, outside the view hierarchy.
 final class LivingPosterAnimationView: UIView {
     private enum Constant {
-        static let maximumFrameCount = 300
         /// WebP stores whole milliseconds, so a 30 fps frame says 33 ms. Durations go back to the display's grid, where
         /// a frame change always lands on a refresh.
         static let durationGrid: CFTimeInterval = 1.0 / 60
@@ -109,7 +108,7 @@ final class LivingPosterAnimationView: UIView {
     func prepare(completion: @escaping (Bool) -> Void) {
         decoder.open { [weak self] durations in
             guard let self = self else { return }
-            guard durations.isEmpty == false, durations.count <= Constant.maximumFrameCount else {
+            guard durations.isEmpty == false, durations.count <= LivingPosterManifest.Particles.maximumFrameCount else {
                 completion(false)
                 return
             }

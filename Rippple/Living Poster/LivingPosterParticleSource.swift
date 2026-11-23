@@ -1,0 +1,274 @@
+//
+//  LivingPosterParticleSource.swift
+//  Rippple
+//
+//  Created by Kevin Cador on 23/11/2026.
+//  Copyright © Trakt. All rights reserved.
+//
+
+import CoreGraphics
+import Foundation
+
+/// Draws a bundle's particles from their description, with the sums the bundle's own frames were made with, so the
+/// app shows the same animation without downloading it. A frame is a transparent bitmap with a soft dot for each
+/// particle, and any frame can be drawn without the ones before it.
+final class LivingPosterParticleSource: LivingPosterFrameSource {
+    private enum Constant {
+        /// Dots this soft gain nothing from more pixels, and a frame stays light to hand to the screen.
+        static let maximumPosterWidth: CGFloat = 384
+        /// The bundle's frames were drawn large and scaled down, which spreads a dot by this much, in squared pixels.
+        static let scalingSpread: Float = 1.0 / 12
+        /// A glow is a second, wider dot this strong.
+        static let glowStrength: Float = 0.22
+        /// A dot is drawn this many times its spread from its centre.
+        static let reach: Float = 3
+        static let faintestAlpha: Float = 1.0 / 255
+        static let maximumDotSize = 96
+        /// No poster is this tall for its width; a bundle that says so doesn't get a frame that size.
+        static let maximumHeightRatio: CGFloat = 4
+        static let bytesPerPixel = 4
+    }
+
+    /// A row of `LivingPosterManifest.Particles.System.particles`.
+    private enum Column {
+        static let depth = 0
+        static let along = 1
+        static let across = 2
+        static let crossings = 3
+        static let wiggleCycles = 4
+        static let secondWiggleCycles = 5
+        static let wigglePhase = 6
+        static let secondWigglePhase = 7
+        static let flickerCycles = 8
+        static let flickerPhase = 9
+    }
+
+    /// The pixels a frame covers: the part of an overlay that's on the poster, out to whole pixels. The frames are
+    /// drawn for it and the view that shows them is placed on it, so a dot lands where the description says.
+    struct Frame {
+        let posterWidth: Int
+        let posterHeight: Int
+        let x: Int
+        let y: Int
+        let width: Int
+        let height: Int
+
+        /// The frame's place in the poster, as fractions of it.
+        var rect: CGRect {
+            return CGRect(x: CGFloat(x) / CGFloat(posterWidth), y: CGFloat(y) / CGFloat(posterHeight),
+                          width: CGFloat(width) / CGFloat(posterWidth), height: CGFloat(height) / CGFloat(posterHeight))
+        }
+
+        /// `rect` is the overlay's place in the poster, as fractions of it, and `bundleSize` the size the bundle was
+        /// made at. Nil for an overlay with no part on the poster, which has nothing to draw.
+        init?(rect: CGRect, bundleSize: CGSize) {
+            let rect = rect.intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+            guard rect.isNull == false, rect.width > 0, rect.height > 0 else { return nil }
+            let posterWidth = max(1, min(bundleSize.width, Constant.maximumPosterWidth).rounded())
+            let ratio = min(max(bundleSize.height / max(bundleSize.width, 1), 0), Constant.maximumHeightRatio)
+            let posterHeight = max(1, (posterWidth * ratio).rounded())
+            self.posterWidth = Int(posterWidth)
+            self.posterHeight = Int(posterHeight)
+            x = min(Int((rect.minX * posterWidth).rounded(.down)), self.posterWidth - 1)
+            y = min(Int((rect.minY * posterHeight).rounded(.down)), self.posterHeight - 1)
+            width = max(1, min(Int((rect.maxX * posterWidth).rounded(.up)), self.posterWidth) - x)
+            height = max(1, min(Int((rect.maxY * posterHeight).rounded(.up)), self.posterHeight) - y)
+        }
+    }
+
+    private struct System {
+        let model: LivingPosterManifest.Particles.System
+        /// Every row of `model.particles`, one after the other.
+        let rows: [Float]
+        /// Blue, green and red, from 0 to 255: the order of a pixel's bytes.
+        let color: (Float, Float, Float)
+        /// How much shows at each pixel of the frame, from 0 to 255; nil when the particles show everywhere.
+        let mask: [UInt8]?
+    }
+
+    private let loopDuration: Double
+    private let frameCount: Int
+    /// The poster's width in the frame's pixels. Every length of the description is a fraction of it.
+    private let posterWidth: Float
+    /// The frame's place in the poster, in pixels.
+    private let originX: Int
+    private let originY: Int
+    private let width: Int
+    private let height: Int
+    private let systems: [System]
+    /// The four curves of the dot being drawn: across and down, for the dot and for its glow.
+    private let curves = UnsafeMutablePointer<Float>.allocate(capacity: 4 * Constant.maximumDotSize)
+
+    /// `masks` holds the still of each system that has one.
+    init(particles: LivingPosterManifest.Particles, frame: Frame, masks: [CGImage?]) {
+        loopDuration = particles.loopDuration
+        frameCount = particles.frameCount ?? 0
+        posterWidth = Float(frame.posterWidth)
+        originX = frame.x
+        originY = frame.y
+        width = frame.width
+        height = frame.height
+
+        let posterSize = CGSize(width: frame.posterWidth, height: frame.posterHeight)
+        let pixels = CGRect(x: frame.x, y: frame.y, width: frame.width, height: frame.height)
+        systems = particles.systems.enumerated().map { index, model in
+            let color = model.color.map { Float(min(max($0, 0), 1)) * 255 }
+            return System(model: model,
+                          rows: model.particles.flatMap { $0.map { Float($0) } },
+                          color: (color[2], color[1], color[0]),
+                          mask: index < masks.count ? masks[index].flatMap { LivingPosterParticleSource.alpha(of: $0, posterSize: posterSize, frame: pixels) } : nil)
+        }
+    }
+
+    deinit {
+        curves.deallocate()
+    }
+
+    func open() -> [CFTimeInterval] {
+        return Array(repeating: 1 / LivingPosterManifest.Particles.framesPerSecond, count: frameCount)
+    }
+
+    func frame(at index: Int) -> CGImage? {
+        let bytesPerRow = width * Constant.bytesPerPixel
+        guard let memory = calloc(height, bytesPerRow) else { return nil }
+        let pixels = memory.assumingMemoryBound(to: UInt8.self)
+        let time = Float(Double(index) / LivingPosterManifest.Particles.framesPerSecond)
+        for system in systems {
+            system.rows.withUnsafeBufferPointer { rows in
+                if let mask = system.mask {
+                    mask.withUnsafeBufferPointer { draw(system, rows: rows, mask: $0.baseAddress, at: time, into: pixels) }
+                } else {
+                    draw(system, rows: rows, mask: nil, at: time, into: pixels)
+                }
+            }
+        }
+
+        let release: CGDataProviderReleaseDataCallback = { _, data, _ in
+            free(UnsafeMutableRawPointer(mutating: data))
+        }
+        guard let provider = CGDataProvider(dataInfo: nil, data: memory, size: height * bytesPerRow, releaseData: release) else {
+            free(memory)
+            return nil
+        }
+        return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 8 * Constant.bytesPerPixel, bytesPerRow: bytesPerRow,
+                       space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue),
+                       provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
+    /// Where each particle is at `time`, how bright, and its dot over what's already drawn.
+    private func draw(_ system: System, rows: UnsafeBufferPointer<Float>, mask: UnsafePointer<UInt8>?, at time: Float,
+                      into pixels: UnsafeMutablePointer<UInt8>) {
+        let model = system.model
+        let turn = 2 * Float.pi / Float(loopDuration)
+        let progress = time / Float(loopDuration)
+        let alongX = Float(model.direction[0])
+        let alongY = Float(model.direction[1])
+        let fieldAlong = Float(model.field[0]) * posterWidth
+        let fieldAcross = Float(model.field[1]) * posterWidth
+        let fieldLength = Float(model.field[2]) * posterWidth
+        let wiggle = Float(model.wiggle) * posterWidth
+        let size = Float(model.size) * posterWidth
+        let opacity = Float(model.opacity)
+        let flicker = Float(model.flicker)
+        let glow = Float(model.glow)
+        let (blue, green, red) = system.color
+        let bytesPerRow = width * Constant.bytesPerPixel
+        let dotCurve = curves
+        let dotRowCurve = curves + Constant.maximumDotSize
+        let glowCurve = curves + 2 * Constant.maximumDotSize
+        let glowRowCurve = curves + 3 * Constant.maximumDotSize
+
+        var row = 0
+        while row + LivingPosterManifest.Particles.rowLength <= rows.count {
+            defer { row += LivingPosterManifest.Particles.rowLength }
+            let depth = rows[row + Column.depth]
+            var along = rows[row + Column.along] * posterWidth
+            var across = rows[row + Column.across] * posterWidth
+            let wave = sin(rows[row + Column.wiggleCycles] * turn * time + rows[row + Column.wigglePhase])
+            if model.speed > 0 {
+                along = (along + rows[row + Column.crossings] * fieldLength * progress).truncatingRemainder(dividingBy: fieldLength)
+                across += wiggle * depth * wave
+            } else {
+                along += wiggle * wave
+                across += wiggle * 0.8 * sin(rows[row + Column.secondWiggleCycles] * turn * time + rows[row + Column.secondWigglePhase])
+            }
+            // A pixel's centre is half a pixel into it.
+            let x = alongX * (fieldAlong + along) - alongY * (fieldAcross + across) - 0.5 - Float(originX)
+            let y = alongY * (fieldAlong + along) + alongX * (fieldAcross + across) - 0.5 - Float(originY)
+
+            var alpha = opacity * (0.45 + 0.55 * depth)
+            if flicker > 0 {
+                alpha *= 1 - flicker * 0.5 * (1 - cos(rows[row + Column.flickerCycles] * turn * time + rows[row + Column.flickerPhase]))
+            }
+
+            // Scaling down spreads a dot and dims it by as much, so its light adds up to the same.
+            let spread = size * depth * 0.6
+            let dotSpread = spread * spread + Constant.scalingSpread
+            let dotAlpha = alpha * spread * spread / dotSpread
+            let glowSpread = spread * glow * spread * glow + Constant.scalingSpread
+            let glowAlpha = glow > 0 ? alpha * Constant.glowStrength * (glowSpread - Constant.scalingSpread) / glowSpread : 0
+            let reach = (Constant.reach * max(dotSpread, glow > 0 ? glowSpread : 0).squareRoot()).rounded(.up)
+            guard x.isFinite, y.isFinite, abs(x) < 1e6, abs(y) < 1e6, reach.isFinite, reach < Float(Constant.maximumDotSize) else { continue }
+            let radius = Int(reach)
+            let left = max(0, Int(x) - radius)
+            let right = min(width - 1, Int(x) + radius)
+            let top = max(0, Int(y) - radius)
+            let bottom = min(height - 1, Int(y) + radius)
+            guard left <= right, top <= bottom, right - left < Constant.maximumDotSize, bottom - top < Constant.maximumDotSize else { continue }
+
+            for column in left...right {
+                let distance = Float(column) - x
+                dotCurve[column - left] = exp(-distance * distance / (2 * dotSpread))
+                glowCurve[column - left] = glowAlpha > 0 ? exp(-distance * distance / (2 * glowSpread)) : 0
+            }
+            for line in top...bottom {
+                let distance = Float(line) - y
+                dotRowCurve[line - top] = dotAlpha * exp(-distance * distance / (2 * dotSpread))
+                glowRowCurve[line - top] = glowAlpha > 0 ? glowAlpha * exp(-distance * distance / (2 * glowSpread)) : 0
+            }
+
+            for line in top...bottom {
+                let dotRow = dotRowCurve[line - top]
+                let glowRow = glowRowCurve[line - top]
+                var offset = line * bytesPerRow + left * Constant.bytesPerPixel
+                var maskOffset = line * width + left
+                for column in left...right {
+                    var coverage = min(1, dotRow * dotCurve[column - left] + glowRow * glowCurve[column - left])
+                    if let mask = mask {
+                        coverage *= Float(mask[maskOffset]) / 255
+                    }
+                    if coverage > Constant.faintestAlpha {
+                        if pixels[offset + 3] == 0 {
+                            pixels[offset] = UInt8(blue * coverage)
+                            pixels[offset + 1] = UInt8(green * coverage)
+                            pixels[offset + 2] = UInt8(red * coverage)
+                            pixels[offset + 3] = UInt8(255 * coverage)
+                        } else {
+                            let rest = 1 - coverage
+                            pixels[offset] = UInt8(min(255, Float(pixels[offset]) * rest + blue * coverage))
+                            pixels[offset + 1] = UInt8(min(255, Float(pixels[offset + 1]) * rest + green * coverage))
+                            pixels[offset + 2] = UInt8(min(255, Float(pixels[offset + 2]) * rest + red * coverage))
+                            pixels[offset + 3] = UInt8(min(255, Float(pixels[offset + 3]) * rest + 255 * coverage))
+                        }
+                    }
+                    offset += Constant.bytesPerPixel
+                    maskOffset += 1
+                }
+            }
+        }
+    }
+
+    /// The alpha of `image`, which covers the whole poster, at each pixel of the frame.
+    private static func alpha(of image: CGImage, posterSize: CGSize, frame: CGRect) -> [UInt8]? {
+        let width = Int(frame.width)
+        let height = Int(frame.height)
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * Constant.bytesPerPixel,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        // Core Graphics counts rows from the bottom, the frame from the top.
+        context.draw(image, in: CGRect(x: -frame.minX, y: frame.maxY - posterSize.height, width: posterSize.width, height: posterSize.height))
+        guard let data = context.data else { return nil }
+        let bytes = data.assumingMemoryBound(to: UInt8.self)
+        return (0..<width * height).map { bytes[$0 * Constant.bytesPerPixel + 3] }
+    }
+}

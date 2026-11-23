@@ -28,6 +28,9 @@ final class LivingPosterView: UIView {
         var litView: UIImageView?
         var animationView: LivingPosterAnimationView?
         var animationTask: DownloadTask?
+        var maskTasks = [DownloadTask]()
+        /// Where particles the app draws go: the part of the overlay's rect their frames cover.
+        var particleRect: CGRect?
 
         init(model: LivingPosterManifest.Layer) {
             self.model = model
@@ -43,6 +46,9 @@ final class LivingPosterView: UIView {
         func removeOverlay() {
             animationView?.pause()
             animationTask?.cancel()
+            maskTasks.forEach { $0.cancel() }
+            maskTasks = []
+            particleRect = nil
             litView?.kf.cancelDownloadTask()
             litView?.image = nil
             overlayView?.removeFromSuperview()
@@ -58,8 +64,8 @@ final class LivingPosterView: UIView {
                 stillView.frame = image.rect.value.resolved(in: bounds)
             }
             switch model.overlay {
-            case .frames(_, let rect), .reveal(_, _, let rect):
-                overlayView?.frame = rect.value.resolved(in: bounds)
+            case .frames(_, let rect, _), .reveal(_, _, let rect):
+                overlayView?.frame = (particleRect ?? rect.value).resolved(in: bounds)
                 overlayView?.mask?.frame = overlayView?.bounds ?? .zero
             case .unsupported, .none:
                 break
@@ -235,10 +241,14 @@ final class LivingPosterView: UIView {
 
         for layerView in layerViews {
             switch layerView.model.overlay {
-            case .frames(let url, _):
+            case .frames(let url, let rect, let particles):
                 guard let url = assetURL(url) else { continue }
                 pending += 1
-                loadFrames(url: url, in: layerView, completion: finish)
+                if let particles = particles, LivingPosterView.drawsParticles {
+                    loadParticles(particles, rect: rect.value, framesURL: url, in: layerView, completion: finish)
+                } else {
+                    loadFrames(url: url, in: layerView, completion: finish)
+                }
             case .reveal(let url, let maskURL, _):
                 guard let url = assetURL(url), let maskURL = assetURL(maskURL) else { continue }
                 pending += 1
@@ -259,6 +269,86 @@ final class LivingPosterView: UIView {
             }
             completion()
         }
+    }
+
+    /// The stills that say where each group of particles shows, as they load.
+    private final class ParticleMasks {
+        var images: [CGImage?]
+        var pending = 1
+        var didFail = false
+
+        init(count: Int) {
+            images = Array(repeating: nil, count: count)
+        }
+    }
+
+    /// A debug build can play the frames of particles instead of drawing them, to compare the two.
+    private static var drawsParticles: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "LivingPoster.playsParticleFrames") == false
+        #else
+        return true
+        #endif
+    }
+
+    /// Particles the bundle describes are drawn from that description, and their frames stay on the server. A mask
+    /// that won't load means the frames after all.
+    private func loadParticles(_ particles: LivingPosterManifest.Particles, rect: CGRect, framesURL: URL, in layerView: LayerView,
+                               completion: @escaping () -> Void) {
+        // Particles that are all off the poster never show, so there's nothing to load.
+        guard let frame = LivingPosterParticleSource.Frame(rect: rect, bundleSize: manifest.bundleSize) else {
+            completion()
+            return
+        }
+        let tracker = tracker
+        let masks = ParticleMasks(count: particles.systems.count)
+        let finish: () -> Void = { [weak self] in
+            masks.pending -= 1
+            guard masks.pending == 0, let self = self, self.isCancelled == false else { return }
+            guard masks.didFail == false else {
+                self.loadFrames(url: framesURL, in: layerView, completion: completion)
+                return
+            }
+            // The frames file names this layer of this bundle, so views drawing the same particles share them.
+            let animationView = LivingPosterAnimationView(key: "particles:\(framesURL.absoluteString)", timeline: self.timeline) {
+                LivingPosterParticleSource(particles: particles, frame: frame, masks: masks.images)
+            }
+            layerView.animationView = animationView
+            animationView.prepare { didPrepare in
+                if didPrepare, layerView.animationView === animationView {
+                    layerView.particleRect = frame.rect
+                    layerView.overlayView = animationView
+                } else {
+                    layerView.removeOverlay()
+                }
+                completion()
+            }
+        }
+
+        for (index, system) in particles.systems.enumerated() {
+            guard let name = system.maskURL else { continue }
+            guard let url = assetURL(name) else {
+                masks.didFail = true
+                continue
+            }
+            masks.pending += 1
+            let task = KingfisherManager.shared.retrieveImage(with: url, options: stillOptions) { result in
+                // Kingfisher calls back on the main thread, as the options ask.
+                MainActor.assumeIsolated {
+                    tracker.note(result)
+                    if let image = (try? result.get())?.image.cgImage {
+                        masks.images[index] = image
+                    } else {
+                        masks.didFail = true
+                    }
+                    finish()
+                }
+            }
+            if let task = task {
+                layerView.maskTasks.append(task)
+            }
+        }
+        finish()
     }
 
     /// The lit still, masked by the animated alpha of `maskURL`. Both must load.
