@@ -6,8 +6,6 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
-import ImageIO
-import Kingfisher
 import Receiver
 import UIKit
 
@@ -253,81 +251,5 @@ private final class LivingPosterPreviewVisibility: NSObject {
             return
         }
         views.forEach { $0.updatePlayback() }
-    }
-}
-
-// MARK: - Decoding
-
-/// Decodes an animated WebP with ImageIO. KingfisherWebP's frame source keeps every frame it decodes, while this one
-/// only decodes the frames the view asks for and keeps none, which a row of living posters needs.
-struct LivingPosterPreviewProcessor: ImageProcessor {
-    let identifier = "tv.trakt.rippple.LivingPosterPreviewProcessor"
-
-    func process(item: ImageProcessItem, options: KingfisherParsedOptionsInfo) -> KFCrossPlatformImage? {
-        switch item {
-        case .image(let image):
-            return image
-        case .data(let data):
-            guard let source = LivingPosterPreviewFrameSource(data: data) else { return nil }
-            let creatingOptions = ImageCreatingOptions(scale: options.scaleFactor,
-                                                       preloadAll: options.preloadAllAnimationData,
-                                                       onlyFirstFrame: options.onlyLoadFirstFrame)
-            return KingfisherWrapper.animatedImage(source: source, options: creatingOptions)
-        }
-    }
-}
-
-/// Stores the downloaded file as it is and decodes it again the same way.
-struct LivingPosterPreviewSerializer: CacheSerializer {
-    func data(with image: KFCrossPlatformImage, original: Data?) -> Data? {
-        return original ?? image.kf.frameSource?.data
-    }
-
-    func image(with data: Data, options: KingfisherParsedOptionsInfo) -> KFCrossPlatformImage? {
-        return LivingPosterPreviewProcessor().process(item: .data(data), options: options)
-    }
-}
-
-private final class LivingPosterPreviewFrameSource: ImageFrameSource {
-    let data: Data?
-    private let imageSource: CGImageSource
-
-    init?(data: Data) {
-        let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let imageSource = CGImageSourceCreateWithData(data as CFData, options),
-              CGImageSourceGetCount(imageSource) > 0 else { return nil }
-        self.data = data
-        self.imageSource = imageSource
-    }
-
-    var frameCount: Int {
-        return CGImageSourceGetCount(imageSource)
-    }
-
-    func frame(at index: Int, maxSize: CGSize?) -> CGImage? {
-        guard let maxSize = maxSize, maxSize.width >= 1, maxSize.height >= 1 else {
-            return CGImageSourceCreateImageAtIndex(imageSource, index, [kCGImageSourceShouldCache: false] as CFDictionary)
-        }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: Int(max(maxSize.width, maxSize.height))
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(imageSource, index, options as CFDictionary)
-    }
-
-    func duration(at index: Int) -> TimeInterval {
-        let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, index, nil) as? [CFString: Any]
-        let webP = properties?[kCGImagePropertyWebPDictionary] as? [CFString: Any]
-        let delay = (webP?[kCGImagePropertyWebPUnclampedDelayTime] as? Double)
-            ?? (webP?[kCGImagePropertyWebPDelayTime] as? Double)
-            ?? 0
-        return delay > 0.011 ? delay : 0.1
-    }
-
-    /// Each view decodes from its own source, as Kingfisher's own frame source does.
-    func copy() -> LivingPosterPreviewFrameSource {
-        guard let data = data else { return self }
-        return LivingPosterPreviewFrameSource(data: data) ?? self
     }
 }

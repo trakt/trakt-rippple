@@ -7,7 +7,6 @@
 //
 
 import Kingfisher
-import KingfisherWebP
 import os
 import UIKit
 
@@ -73,30 +72,6 @@ final class LivingPosterView: UIView {
         }
     }
 
-    private static let requestModifier = AnyModifier { request in
-        var request = request
-        request.allowsConstrainedNetworkAccess = false
-        return request
-    }
-
-    private static let stillOptions: KingfisherOptionsInfo = [
-        .processor(WebPProcessor.default),
-        .cacheSerializer(LivingPosterStillSerializer()),
-        .diskCacheExpiration(.never),
-        .requestModifier(requestModifier),
-        .backgroundDecode,
-        .callbackQueue(.mainCurrentOrAsync)
-    ]
-
-    /// An animation's frames are decoded as they play, so what's cached is its file.
-    private static let animationOptions: KingfisherOptionsInfo = [
-        .processor(LivingPosterPreviewProcessor()),
-        .cacheSerializer(LivingPosterPreviewSerializer()),
-        .diskCacheExpiration(.never),
-        .requestModifier(requestModifier),
-        .callbackQueue(.mainCurrentOrAsync)
-    ]
-
     /// Notes whether any image had to be downloaded, which decides whether it fades in.
     private final class LoadTracker {
         var didDownload = false
@@ -149,8 +124,8 @@ final class LivingPosterView: UIView {
         self.manifest = manifest
         self.folderURL = folderURL
         self.name = name
-        stillOptions = LivingPosterView.stillOptions + (cacheOnly ? [.onlyFromCache] : [])
-        animationOptions = LivingPosterView.animationOptions + (cacheOnly ? [.onlyFromCache] : [])
+        stillOptions = LivingPosterCaching.stillOptions + (cacheOnly ? [.onlyFromCache] : [])
+        animationOptions = LivingPosterCaching.animationOptions + (cacheOnly ? [.onlyFromCache] : [])
         timeline = LivingPosterTimeline.shared(for: folderURL)
         layerViews = manifest.layers.map { LayerView(model: $0) }
         super.init(frame: .zero)
@@ -533,19 +508,6 @@ final class LivingPosterView: UIView {
 
     private func assetURL(_ name: String) -> URL? {
         return URL(string: name, relativeTo: folderURL)?.absoluteURL
-    }
-}
-
-/// Keeps a still on disk as the file it came in. KingfisherWebP's serializer does too, but it has Kingfisher process
-/// an image again each time it's found in memory, on another queue: the poster would show a moment late, where this one
-/// shows it right away.
-private struct LivingPosterStillSerializer: CacheSerializer {
-    func data(with image: KFCrossPlatformImage, original: Data?) -> Data? {
-        return original ?? WebPSerializer.default.data(with: image, original: nil)
-    }
-
-    func image(with data: Data, options: KingfisherParsedOptionsInfo) -> KFCrossPlatformImage? {
-        return WebPProcessor.default.process(item: .data(data), options: options)
     }
 }
 
