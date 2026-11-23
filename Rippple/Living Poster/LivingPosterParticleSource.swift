@@ -95,7 +95,13 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
     private let originY: Int
     private let width: Int
     private let height: Int
-    private let systems: [System]
+    private let posterHeight: Int
+    private let particles: LivingPosterManifest.Particles
+    /// The still of each system that has one, until `open` has read them.
+    private var masks: [CGImage?]
+    /// Made by `open`: reading the masks pixel by pixel is work for the decoder's queue, not for the thread that
+    /// asks for the animation.
+    private var systems = [System]()
     /// The four curves of the dot being drawn: across and down, for the dot and for its glow.
     private let curves = UnsafeMutablePointer<Float>.allocate(capacity: 4 * Constant.maximumDotSize)
 
@@ -108,16 +114,9 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
         originY = frame.y
         width = frame.width
         height = frame.height
-
-        let posterSize = CGSize(width: frame.posterWidth, height: frame.posterHeight)
-        let pixels = CGRect(x: frame.x, y: frame.y, width: frame.width, height: frame.height)
-        systems = particles.systems.enumerated().map { index, model in
-            let color = model.color.map { Float(min(max($0, 0), 1)) * 255 }
-            return System(model: model,
-                          rows: model.particles.flatMap { $0.map { Float($0) } },
-                          color: (color[2], color[1], color[0]),
-                          mask: index < masks.count ? masks[index].flatMap { LivingPosterParticleSource.alpha(of: $0, posterSize: posterSize, frame: pixels) } : nil)
-        }
+        posterHeight = frame.posterHeight
+        self.particles = particles
+        self.masks = masks
     }
 
     deinit {
@@ -125,6 +124,20 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
     }
 
     func open() -> [CFTimeInterval] {
+        if systems.isEmpty {
+            let masks = masks
+            let posterSize = CGSize(width: CGFloat(posterWidth), height: CGFloat(posterHeight))
+            let pixels = CGRect(x: originX, y: originY, width: width, height: height)
+            systems = particles.systems.enumerated().map { index, model in
+                let color = model.color.map { Float(min(max($0, 0), 1)) * 255 }
+                return System(model: model,
+                              rows: model.particles.flatMap { $0.map { Float($0) } },
+                              color: (color[2], color[1], color[0]),
+                              mask: index < masks.count ? masks[index].flatMap { LivingPosterParticleSource.alpha(of: $0, posterSize: posterSize, frame: pixels) } : nil)
+            }
+            // Drawing only reads the alpha kept from each mask: the images go back to the cache that holds them.
+            self.masks = []
+        }
         return Array(repeating: 1 / LivingPosterManifest.Particles.framesPerSecond, count: frameCount)
     }
 
