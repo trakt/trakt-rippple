@@ -193,12 +193,29 @@ struct LivingPosterIndex: Codable {
         /// Animated WebP renditions of the living poster at rest, by TMDb poster size name (`w185`, `w342`, `w500`), as
         /// paths from the base URL. Missing from entries published before previews existed.
         let preview: [String: String]?
+        /// The same living poster at half size, for small places, and its width in pixels. Missing from entries
+        /// published before it existed.
+        let manifestSmall: String?
+        let smallWidth: Int?
 
         enum CodingKeys: String, CodingKey {
             case manifest
             case tmdbId = "tmdb_id"
             case tmdbPoster = "tmdb_poster"
             case preview
+            case manifestSmall = "manifest_small"
+            case smallWidth = "small_width"
+        }
+
+        /// How far past its width the small bundle still passes for sharp. A third of the download is worth more than
+        /// the last few pixels: a poster 100 points wide on a 3x screen is just over it.
+        private static let smallBundleStretch: CGFloat = 1.2
+
+        /// The bundle a poster `width` pixels wide shows: the small one when it's sharp enough there, or the full one.
+        func manifest(forWidth width: CGFloat) -> String {
+            guard let manifestSmall = manifestSmall, let smallWidth = smallWidth,
+                  width <= CGFloat(smallWidth) * Entry.smallBundleStretch else { return manifest }
+            return manifestSmall
         }
     }
 
