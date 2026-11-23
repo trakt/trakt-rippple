@@ -73,6 +73,8 @@ final class LivingPosterAnimationView: UIView {
         static let durationGrid: CFTimeInterval = 1.0 / 60
         static let gridTolerance: CFTimeInterval = 0.0011
         static let prepareAttempts = 3
+        /// How many ticks a view that only follows waits for its last frame before it gives up on it.
+        static let followAttempts = 30
     }
 
     private let decoder: LivingPosterFrameDecoder
@@ -80,6 +82,7 @@ final class LivingPosterAnimationView: UIView {
     /// When each frame ends, from the start of the loop. Empty until `prepare` has read the file.
     private var frameEndTimes = [CFTimeInterval]()
     private var shownIndex: Int?
+    private var ticksSinceStopped = 0
 
     /// An animated WebP. `url` is where `data` came from: views showing the same file share its decoded frames.
     convenience init(data: Data, url: URL, timeline: LivingPosterTimeline) {
@@ -170,8 +173,15 @@ final class LivingPosterAnimationView: UIView {
             layer.contents = image
             shownIndex = index
         }
-        // A view that only followed the timeline has the frame it stopped on, and nothing left to follow.
-        if timeline.isPlaying == false, shownIndex == index {
+        guard timeline.isPlaying == false else {
+            ticksSinceStopped = 0
+            return
+        }
+        // A view that only followed the timeline has the frame it stopped on, and nothing left to follow. A frame
+        // that won't decode isn't asked for forever.
+        ticksSinceStopped += 1
+        if shownIndex == index || ticksSinceStopped >= Constant.followAttempts {
+            ticksSinceStopped = 0
             LivingPosterClock.shared.remove(self)
         }
     }
