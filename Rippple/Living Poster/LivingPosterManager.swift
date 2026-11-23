@@ -23,11 +23,18 @@ final class LivingPosterManager {
     private static let indexLifetime: TimeInterval = 15 * 60
     private static let enabledKey = "AnimatedPosters.enabled"
     private static let indexStorageKey = "LivingPosterManager.index"
+    private static let manifestsStorageKey = "LivingPosterManager.manifests"
+    /// A screen of posters asks for its manifests one after the other; they're saved together once it has them.
+    private static let manifestsStoreDelay: TimeInterval = 2
 
     private var entries = [String: LivingPosterIndex.Entry]()
     private var indexLoadedAt: Date?
     private var isLoadingIndex = false
     private var manifests = [String: LivingPosterManifest]()
+    /// Each manifest as it was downloaded, kept on disk so a launch shows living posters without fetching them again.
+    private var manifestData = [String: Data]()
+    private var manifestCompletions = [String: [(LivingPosterManifest?) -> Void]]()
+    private var pendingManifestsStore: DispatchWorkItem?
     private var foregroundObserver: NSObjectProtocol?
     private weak var activeController: LivingPosterController?
 
@@ -41,6 +48,7 @@ final class LivingPosterManager {
         if let index = TinyStorage.cache.retrieve(type: LivingPosterIndex.self, forKey: LivingPosterManager.indexStorageKey) {
             apply(index)
         }
+        restoreManifests()
         refreshIndex()
         foregroundObserver = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification,
                                                                     object: nil,
@@ -153,24 +161,64 @@ final class LivingPosterManager {
 
     // MARK: - Manifests
 
+    /// The manifest at `path` when the app already has it.
+    func cachedManifest(at path: String) -> LivingPosterManifest? {
+        return manifests[path]
+    }
+
     /// Calls back on the main thread with the manifest at `path`, or nil when the request failed. A manifest never
-    /// changes at its path, so each is fetched once.
+    /// changes at its path, so each is fetched once, whoever asks for it meanwhile.
     func manifest(at path: String, completion: @escaping (LivingPosterManifest?) -> Void) {
         if let manifest = manifests[path] {
             completion(manifest)
             return
         }
+        manifestCompletions[path, default: []].append(completion)
+        guard manifestCompletions[path]?.count == 1 else { return }
 
         LivingPosterAPIProvider.provider.request(.manifest(path), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            let manifest = try? result.get().map(LivingPosterManifest.self, using: LivingPosterAPIProvider.decoder)
+            let response = try? result.get()
+            let manifest = try? response?.map(LivingPosterManifest.self, using: LivingPosterAPIProvider.decoder)
             DispatchQueue.main.async { [weak self] in
                 guard let self = self else { return }
-                if let manifest = manifest {
+                if let manifest = manifest, let data = response?.data {
                     self.manifests[path] = manifest
+                    self.manifestData[path] = data
+                    self.setNeedsManifestsStore()
                 }
-                completion(manifest)
+                let completions = self.manifestCompletions.removeValue(forKey: path) ?? []
+                completions.forEach { $0(manifest) }
             }
         }
+    }
+
+    private func restoreManifests() {
+        guard let stored = TinyStorage.cache.retrieve(type: [String: Data].self, forKey: LivingPosterManager.manifestsStorageKey) else { return }
+        for (path, data) in stored {
+            guard let manifest = try? LivingPosterAPIProvider.decoder.decode(LivingPosterManifest.self, from: data) else { continue }
+            manifests[path] = manifest
+            manifestData[path] = data
+        }
+    }
+
+    private func setNeedsManifestsStore() {
+        guard pendingManifestsStore == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            self.pendingManifestsStore = nil
+            self.storeManifests()
+        }
+        pendingManifestsStore = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + LivingPosterManager.manifestsStoreDelay, execute: work)
+    }
+
+    /// Keeps only the manifests the index still names, so titles that got a new version don't pile up.
+    private func storeManifests() {
+        if entries.isEmpty == false {
+            let current = Set(entries.values.flatMap { [$0.manifest, $0.manifestSmall].compactMap { $0 } })
+            manifestData = manifestData.filter { current.contains($0.key) }
+        }
+        TinyStorage.cache.store(manifestData, forKey: LivingPosterManager.manifestsStorageKey)
     }
 
     // MARK: - One at a time
