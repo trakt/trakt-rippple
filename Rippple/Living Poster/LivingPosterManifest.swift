@@ -161,47 +161,153 @@ struct LivingPosterManifest: Decodable {
     }
 
     /// A light as data: the mask its lit still shows through, at each moment of the loop, is the sum of its sources,
-    /// each a curve times a gain, kept between none and all. An app that makes the mask doesn't download the bundle's.
-    /// Version 1 holds a few lights that only brighten; version 2 holds more sources, whose curves may dip below 0,
-    /// which is how the patches of a flicker come and go.
+    /// kept between none and all. An app that makes the mask doesn't download the bundle's. A source is a curve times
+    /// a gain: version 1 holds a few that only brighten, version 2 more, whose curves may dip below 0, which is how the
+    /// patches of a flicker come and go. Version 3 adds kinds that aren't a curve: points that twinkle, light falling
+    /// down columns, and a band sweeping across.
     struct Light: Decodable {
         struct Source: Decodable {
-            /// How bright the source is at each frame of the loop: from 0 to 1, or from -1 in version 2.
-            let curve: [Double]
+            /// Nil for a curve times a gain, or what else the source is.
+            let kind: String?
+            /// How bright the source is at each frame of the loop: from 0 to 1, or from -1 from version 2 on.
+            let curve: [Double]?
             /// The lowest and the highest gain a pixel has.
-            let gain: [Double]
+            let gain: [Double]?
             /// A still whose alpha is the gain of each pixel. Without one they all have the highest.
             let gainURL: String?
+            /// Points: how far each one reaches, as a fraction of the mask's width, and how sharply it comes and goes.
+            let radius: Double?
+            let sharpness: Double?
+            /// One row for each point: where it is in the mask, as fractions of it, the cycles of its rhythm in a
+            /// loop, and where in a cycle it starts.
+            let points: [[Double]]?
+            /// Columns, in fractions of the mask's height: where the fall starts, how far a head travels before it
+            /// starts again, how long the light lasts behind it, the jumps it falls by (0 for none), how much
+            /// brighter the head is than its tail, and how tall.
+            let top: Double?
+            let length: Double?
+            let tail: Double?
+            let step: Double?
+            let head: Double?
+            let headWidth: Double?
+            /// One row for each column: its centre and half its width, as fractions of the mask's width, where in
+            /// its fall it starts, how many times it falls in a loop, and how bright it is.
+            let columns: [[Double]]?
+            /// A sweep: how far along the band's way a place in the mask is, `axis` times its place as fractions of
+            /// the mask plus `offset`; the band is `width` across and goes from `sweepStart` to `sweepEnd`, `cycles`
+            /// times a loop, starting `start` of the way into each and moving for `travel` of it.
+            let axis: [Double]?
+            let offset: Double?
+            let width: Double?
+            let sweepStart: Double?
+            let sweepEnd: Double?
+            let cycles: Double?
+            let start: Double?
+            let travel: Double?
 
             private enum CodingKeys: String, CodingKey {
+                case kind
                 case curve
                 case gain
                 case gainURL = "gain_url"
+                case radius
+                case sharpness
+                case points
+                case top
+                case length
+                case tail
+                case step
+                case head
+                case headWidth = "head_width"
+                case columns
+                case axis
+                case offset
+                case width
+                case sweepStart = "from"
+                case sweepEnd = "to"
+                case cycles
+                case start
+                case travel
             }
 
-            fileprivate func isValid(lowestLevel: Double) -> Bool {
-                return curve.allSatisfy { $0 >= lowestLevel && $0 <= 1 } && gain.count == 2 && gain[0] > 0 && gain[0] <= gain[1]
-                    && gain[1] <= Light.maximumGain
+            fileprivate func isValid(in light: Light, limit: Limit) -> Bool {
+                switch kind {
+                case nil:
+                    guard let curve = curve else { return false }
+                    return curve.count == light.frameCount && curve.allSatisfy { $0 >= limit.lowestLevel && $0 <= 1 } && hasValidGain
+                case Light.pointsKind where limit.holdsShapes:
+                    guard let radius = radius, let sharpness = sharpness, let points = points else { return false }
+                    return radius > 0 && radius <= 1 && sharpness >= Light.sharpnessRange.lowerBound && sharpness <= Light.sharpnessRange.upperBound
+                        && points.isEmpty == false && points.count <= Light.maximumPointCount
+                        && points.allSatisfy { $0.count == Light.pointRowLength && $0.allSatisfy(Light.isSmall) }
+                case Light.columnsKind where limit.holdsShapes:
+                    guard let top = top, let length = length, let tail = tail, let step = step, let head = head, let headWidth = headWidth,
+                          let columns = columns else { return false }
+                    return hasValidGain && [top, length, tail, step, head, headWidth].allSatisfy(Light.isSmall)
+                        && length > 0 && tail > 0 && step >= 0 && head >= 0 && headWidth > 0
+                        && columns.isEmpty == false && columns.count <= Light.maximumColumnCount
+                        && columns.allSatisfy { $0.count == Light.columnRowLength && $0.allSatisfy(Light.isSmall) }
+                case Light.sweepKind where limit.holdsShapes:
+                    guard let axis = axis, let offset = offset, let width = width, let sweepStart = sweepStart, let sweepEnd = sweepEnd,
+                          let cycles = cycles, let start = start, let travel = travel else { return false }
+                    return hasValidGain && axis.count == 2 && (axis + [offset, width, sweepStart, sweepEnd, cycles, start, travel]).allSatisfy(Light.isSmall)
+                        && width > 0 && cycles >= 0 && travel > 0 && travel <= 1
+                default:
+                    return false
+                }
+            }
+
+            /// The still the source is drawn from. Points have none: a still one of them names isn't fetched.
+            var stillURL: String? {
+                return kind == Light.pointsKind ? nil : gainURL
+            }
+
+            private var hasValidGain: Bool {
+                guard let gain = gain else { return false }
+                return gain.count == 2 && gain[0] > 0 && gain[0] <= gain[1] && gain[1] <= Light.maximumGain
             }
         }
 
+        fileprivate struct Limit {
+            let sourceCount: Int
+            let lowestLevel: Double
+            let holdsShapes: Bool
+        }
+
+        static let pointsKind = "points"
+        static let columnsKind = "columns"
+        static let sweepKind = "sweep"
+        static let pointRowLength = 4
+        static let columnRowLength = 5
         /// What each version the app knows may hold.
-        private static let limits: [Int: (sourceCount: Int, lowestLevel: Double)] = [1: (4, 0), 2: (24, -1)]
+        private static let limits = [1: Limit(sourceCount: 4, lowestLevel: 0, holdsShapes: false),
+                                     2: Limit(sourceCount: 24, lowestLevel: -1, holdsShapes: false),
+                                     3: Limit(sourceCount: 24, lowestLevel: -1, holdsShapes: true)]
         private static let maximumGain: Double = 1000
+        private static let maximumPointCount = 64
+        private static let maximumColumnCount = 256
+        private static let maximumMaskSide = 1024
+        private static let sharpnessRange = 0.1...16.0
 
         let version: Int
         let loopDuration: Double
+        /// How many frames a loop has, when no curve says it.
+        let frames: Int?
+        /// The mask's size in pixels, when no still says it.
+        let size: [Int]?
         let sources: [Source]
 
         private enum CodingKeys: String, CodingKey {
             case version = "v"
             case loopDuration = "loop_s"
+            case frames
+            case size
             case sources
         }
 
         /// The frames of a loop: every curve has one value for each.
         var frameCount: Int {
-            return sources.first?.curve.count ?? 0
+            return frames ?? sources.first { $0.curve != nil }?.curve?.count ?? 0
         }
 
         fileprivate var isSupported: Bool {
@@ -209,7 +315,13 @@ struct LivingPosterManifest: Decodable {
             return loopDuration.isFinite && loopDuration > 0
                 && sources.isEmpty == false && sources.count <= limit.sourceCount
                 && frameCount >= 2 && frameCount <= Particles.maximumFrameCount
-                && sources.allSatisfy { $0.isValid(lowestLevel: limit.lowestLevel) && $0.curve.count == frameCount }
+                && (size.map { $0.count == 2 && $0.allSatisfy { $0 >= 1 && $0 <= Light.maximumMaskSide } } ?? true)
+                && sources.allSatisfy { $0.isValid(in: self, limit: limit) }
+        }
+
+        /// A number a mask can be made from: not one a hostile bundle picked to overflow the sums.
+        private static func isSmall(_ value: Double) -> Bool {
+            return value.isFinite && abs(value) <= 1000
         }
     }
 

@@ -411,7 +411,7 @@ final class LivingPosterView: UIView {
         }
 
         for (index, source) in light.sources.enumerated() {
-            guard let name = source.gainURL else { continue }
+            guard let name = source.stillURL else { continue }
             guard let url = assetURL(name) else {
                 stills.didFail = true
                 continue

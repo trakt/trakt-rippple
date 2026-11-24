@@ -9,27 +9,75 @@
 import CoreGraphics
 import Foundation
 
-/// Makes the mask of a bundle's light from its description: how bright each of its lights is at each moment of the
-/// loop, and a still that says how strongly each pixel takes it. A frame is what the bundle's own mask animation holds
-/// at that moment, so the app shows the same light without downloading it. Any frame can be made without the ones
-/// before it.
+/// Makes the mask of a bundle's light from its description, so the app shows the same light as the bundle's own mask
+/// animation without downloading it. A frame is that mask at one moment: the sum of the light's sources, each a curve
+/// times a still that says how strongly each pixel takes it, points that twinkle, light falling down columns, or a
+/// band sweeping across. Any frame can be made without the ones before it.
 final class LivingPosterLightSource: LivingPosterFrameSource {
     private enum Constant {
-        /// The bundle's masks are a fraction of this; a still with more pixels isn't one of them.
+        /// The bundle's masks are a fraction of this; a mask with more pixels isn't one of them.
         static let maximumPixelCount = 1 << 18
         static let bytesPerPixel = 4
         /// A still's alpha from 1 to 255 runs from the lowest gain to the highest in even ratios; 0 is no light.
         static let gainSteps: Double = 254
+        /// A point that barely shows isn't drawn, as in the frames the bundle was made from.
+        static let faintestPoint: Float = 0.003
+        /// A column's light falls to this share of itself along its tail, and its sides are this steep.
+        static let tailDecay: Float = 3
+        static let faintestLevel: Float = 1.0 / 512
+        /// A band's light is next to nothing this many widths from its middle.
+        static let bandReach: Float = 4
     }
 
-    private struct Source {
-        let curve: [Float]
-        /// How strongly each pixel takes the light, or one value when they all take it the same.
-        let gains: [Float]
+    /// A row of `LivingPosterManifest.Light.Source.points`.
+    private enum PointColumn {
+        static let x = 0
+        static let y = 1
+        static let cycles = 2
+        static let phase = 3
+    }
+
+    /// A row of `LivingPosterManifest.Light.Source.columns`.
+    private enum FallColumn {
+        static let x = 0
+        static let halfWidth = 1
+        static let phase = 2
+        static let passes = 3
+        static let strength = 4
+    }
+
+    private struct Falls {
+        let top: Float
+        let length: Float
+        let tail: Float
+        let step: Float
+        let head: Float
+        let headWidth: Float
+        let rows: [Float]
+    }
+
+    private struct Sweep {
+        let alongX: Float
+        let alongY: Float
+        let offset: Float
+        let width: Float
+        let start: Float
+        let end: Float
+        let cycles: Float
+        let delay: Float
+        let travel: Float
+    }
+
+    private enum Source {
+        /// `gains` says how strongly each pixel takes the light, or holds one value when they all take it the same.
+        case curve(levels: [Float], gains: [Float])
+        case points(radius: Float, sharpness: Float, rows: [Float])
+        case columns(Falls, gains: [Float])
+        case sweep(Sweep, gains: [Float])
     }
 
     private let light: LivingPosterManifest.Light
-    /// The still of each light that has one, until `open` has read them.
+    /// The still of each source that has one, until `open` has read them.
     private var stills: [CGImage?]
     /// Made by `open`: reading the stills pixel by pixel is work for the decoder's queue, not for the thread that
     /// asks for the animation.
@@ -37,7 +85,7 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
     private var width = 1
     private var height = 1
 
-    /// `stills` holds the still of each light that has one.
+    /// `stills` holds the still of each source that has one.
     init(light: LivingPosterManifest.Light, stills: [CGImage?]) {
         self.light = light
         self.stills = stills
@@ -56,19 +104,25 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
     func frame(at index: Int) -> CGImage? {
         let count = width * height
         var levels = [Float](repeating: 0, count: count)
-        for source in sources where index < source.curve.count {
-            let level = source.curve[index]
-            guard level != 0 else { continue }
-            if source.gains.count == count {
-                source.gains.withUnsafeBufferPointer { gains in
-                    for pixel in 0..<count {
-                        levels[pixel] += level * gains[pixel]
-                    }
-                }
-            } else if let gain = source.gains.first {
-                for pixel in 0..<count {
-                    levels[pixel] += level * gain
-                }
+        // How much of the loop has gone by.
+        let progress = Float(index) / Float(max(light.frameCount, 1))
+        for source in sources {
+            switch source {
+            case .curve(let curve, let gains):
+                guard index < curve.count, curve[index] != 0 else { continue }
+                add(gains, times: curve[index], to: &levels)
+            case .points(let radius, let sharpness, let rows):
+                var shape = [Float](repeating: 0, count: count)
+                drawPoints(rows, radius: radius, sharpness: sharpness, progress: progress, into: &shape)
+                add(shape, times: 1, to: &levels)
+            case .columns(let falls, let gains):
+                var shape = [Float](repeating: 0, count: count)
+                drawColumns(falls, progress: progress, into: &shape)
+                add(shape, under: gains, to: &levels)
+            case .sweep(let sweep, let gains):
+                var shape = [Float](repeating: 0, count: count)
+                guard drawSweep(sweep, progress: progress, into: &shape) else { continue }
+                add(shape, under: gains, to: &levels)
             }
         }
 
@@ -77,7 +131,8 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
         // White at the mask's alpha, premultiplied: the four bytes of a pixel are the same.
         let pixels = memory.assumingMemoryBound(to: UInt32.self)
         for pixel in 0..<count {
-            let alpha = UInt32((min(max(levels[pixel], 0), 1) * 255).rounded())
+            let level = levels[pixel]
+            let alpha = UInt32((level.isFinite ? min(max(level, 0), 1) * 255 : 0).rounded())
             pixels[pixel] = alpha &* 0x01010101
         }
 
@@ -94,32 +149,196 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
                        provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
-    /// The gains of every light, at the size of the stills, which must all be the same. Nil when a still is missing,
-    /// or isn't the size of the others: the light can't be made then.
+    /// `values`, one for each pixel or one for all of them, times `factor`, added to `levels`.
+    private func add(_ values: [Float], times factor: Float, to levels: inout [Float]) {
+        if values.count == levels.count {
+            for pixel in 0..<levels.count {
+                levels[pixel] += factor * values[pixel]
+            }
+        } else if let value = values.first {
+            for pixel in 0..<levels.count {
+                levels[pixel] += factor * value
+            }
+        }
+    }
+
+    /// `shape` times each pixel's gain, or times the one gain they all have, added to `levels`.
+    private func add(_ shape: [Float], under gains: [Float], to levels: inout [Float]) {
+        if gains.count == levels.count {
+            for pixel in 0..<levels.count {
+                levels[pixel] += shape[pixel] * gains[pixel]
+            }
+        } else if let gain = gains.first {
+            add(shape, times: gain, to: &levels)
+        }
+    }
+
+    /// A band across the mask, soft on both sides, where its sweep has it now: it eases from its start to its end
+    /// while it moves, and is nowhere while it rests, which false says.
+    private func drawSweep(_ sweep: Sweep, progress: Float, into shape: inout [Float]) -> Bool {
+        let turn = sweep.cycles * progress - sweep.delay
+        let moved = turn - turn.rounded(.down)
+        guard moved < sweep.travel else { return false }
+        let eased = (moved / sweep.travel) * (moved / sweep.travel) * (3 - 2 * moved / sweep.travel)
+        let middle = sweep.start + eased * (sweep.end - sweep.start)
+        for line in 0..<height {
+            let down = sweep.alongY * (Float(line) + 0.5) / Float(height) + sweep.offset - middle
+            for column in 0..<width {
+                let away = (sweep.alongX * (Float(column) + 0.5) / Float(width) + down) / sweep.width
+                if abs(away) < Constant.bandReach {
+                    shape[line * width + column] = exp(-away * away)
+                }
+            }
+        }
+        return true
+    }
+
+    /// Each point as a disc, as bright as its rhythm has it now: it rises from where it starts in its cycle to full
+    /// and falls back, the more sharply the higher `sharpness`. Where discs overlap a pixel goes by its nearest point,
+    /// lit or not: the lit still holds every point's glint, and a bright point mustn't show its neighbour's.
+    private func drawPoints(_ rows: [Float], radius: Float, sharpness: Float, progress: Float, into shape: inout [Float]) {
+        let reach = radius * Float(width)
+        var nearest = [Float](repeating: .infinity, count: shape.count)
+        var row = 0
+        while row + LivingPosterManifest.Light.pointRowLength <= rows.count {
+            defer { row += LivingPosterManifest.Light.pointRowLength }
+            let phase = rows[row + PointColumn.phase]
+            let rest = pow(0.5 * (1 - cos(phase)), sharpness)
+            let lit = pow(0.5 * (1 - cos(rows[row + PointColumn.cycles] * 2 * Float.pi * progress + phase)), sharpness)
+            var level = rest < 1 ? (lit - rest) / (1 - rest) : 0
+            if level.isFinite == false || level <= Constant.faintestPoint {
+                level = 0
+            }
+            // A pixel's centre is half a pixel into it.
+            let x = rows[row + PointColumn.x] * Float(width) - 0.5
+            let y = rows[row + PointColumn.y] * Float(height) - 0.5
+            guard x.isFinite, y.isFinite, reach.isFinite, abs(x) < 1e6, abs(y) < 1e6, reach < 1e6 else { continue }
+            let left = max(0, Int((x - reach).rounded(.down)))
+            let right = min(width - 1, Int((x + reach).rounded(.up)))
+            let top = max(0, Int((y - reach).rounded(.down)))
+            let bottom = min(height - 1, Int((y + reach).rounded(.up)))
+            guard left <= right, top <= bottom else { continue }
+            for line in top...bottom {
+                for column in left...right {
+                    let away = ((Float(column) - x) * (Float(column) - x) + (Float(line) - y) * (Float(line) - y)).squareRoot()
+                    let pixel = line * width + column
+                    if away < nearest[pixel] {
+                        nearest[pixel] = away
+                        shape[pixel] = level * min(max(reach + 0.5 - away, 0), 1)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Each column with the light its head has left behind it: the head falls from the top to past the bottom, in
+    /// jumps when the bundle says so, as many times a loop as the column has passes, and the light dies away along
+    /// the tail. Where columns overlap the brightest shows.
+    private func drawColumns(_ falls: Falls, progress: Float, into shape: inout [Float]) {
+        let reach = falls.length - falls.tail
+        var profile = [Float]()
+        var row = 0
+        while row + LivingPosterManifest.Light.columnRowLength <= falls.rows.count {
+            defer { row += LivingPosterManifest.Light.columnRowLength }
+            let centre = falls.rows[row + FallColumn.x] * Float(width) - 0.5
+            let halfWidth = falls.rows[row + FallColumn.halfWidth] * Float(width)
+            let strength = falls.rows[row + FallColumn.strength]
+            guard centre.isFinite, halfWidth.isFinite, halfWidth > 0, abs(centre) < 1e6, halfWidth < 1e6 else { continue }
+            let left = max(0, Int((centre - halfWidth).rounded(.up)))
+            let right = min(width - 1, Int((centre + halfWidth).rounded(.down)))
+            guard left <= right else { continue }
+            profile.removeAll(keepingCapacity: true)
+            for column in left...right {
+                let across = (Float(column) - centre) / (halfWidth / 2)
+                profile.append(exp(-across * across * across * across))
+            }
+
+            let turn = falls.rows[row + FallColumn.phase] + falls.rows[row + FallColumn.passes] * progress
+            var head = (turn - turn.rounded(.down)) * falls.length
+            if falls.step > 0 {
+                head = (head / falls.step).rounded(.down) * falls.step
+            }
+            for line in 0..<height {
+                let down = (Float(line) + 0.5) / Float(height) - falls.top
+                guard down >= 0, down < reach else { continue }
+                var behind = (head - down).truncatingRemainder(dividingBy: falls.length)
+                if behind < 0 {
+                    behind += falls.length
+                }
+                let tail = behind < falls.tail ? exp(-Constant.tailDecay * behind / falls.tail) : 0
+                let level = strength * (tail + falls.head * exp(-(behind / falls.headWidth) * (behind / falls.headWidth)))
+                guard level > Constant.faintestLevel else { continue }
+                for column in left...right {
+                    let value = level * profile[column - left]
+                    let pixel = line * width + column
+                    if value > shape[pixel] {
+                        shape[pixel] = value
+                    }
+                }
+            }
+        }
+    }
+
+    /// Every source ready to draw, at the size of the mask: the size of the stills, which must all be the same, or
+    /// the size the bundle gives when it has none. Nil when a still is missing or isn't the size of the others, or
+    /// when a source with a shape has no mask of a size to draw it on: the light can't be made then.
     private func makeSources() -> [Source]? {
         var size: (width: Int, height: Int)?
+        var hasShape = false
         var made = [Source]()
         for (index, model) in light.sources.enumerated() {
-            let curve = model.curve.map { Float($0) }
-            guard model.gainURL != nil else {
-                made.append(Source(curve: curve, gains: [Float(model.gain[1])]))
-                continue
+            switch model.kind {
+            case LivingPosterManifest.Light.pointsKind:
+                hasShape = true
+                made.append(.points(radius: Float(model.radius ?? 0), sharpness: Float(model.sharpness ?? 1),
+                                    rows: (model.points ?? []).flatMap { $0.map { Float($0) } }))
+            case LivingPosterManifest.Light.columnsKind:
+                guard let gains = gains(of: model, at: index, size: &size) else { return nil }
+                hasShape = true
+                let falls = Falls(top: Float(model.top ?? 0), length: Float(model.length ?? 1), tail: Float(model.tail ?? 1), step: Float(model.step ?? 0),
+                                  head: Float(model.head ?? 0), headWidth: Float(model.headWidth ?? 1),
+                                  rows: (model.columns ?? []).flatMap { $0.map { Float($0) } })
+                made.append(.columns(falls, gains: gains))
+            case LivingPosterManifest.Light.sweepKind:
+                guard let gains = gains(of: model, at: index, size: &size) else { return nil }
+                hasShape = true
+                let sweep = Sweep(alongX: Float(model.axis?.first ?? 0), alongY: Float(model.axis?.last ?? 0), offset: Float(model.offset ?? 0),
+                                  width: Float(model.width ?? 1), start: Float(model.sweepStart ?? 0), end: Float(model.sweepEnd ?? 0),
+                                  cycles: Float(model.cycles ?? 0), delay: Float(model.start ?? 0), travel: Float(model.travel ?? 1))
+                made.append(.sweep(sweep, gains: gains))
+            default:
+                guard let gains = gains(of: model, at: index, size: &size) else { return nil }
+                made.append(.curve(levels: (model.curve ?? []).map { Float($0) }, gains: gains))
             }
-            guard index < stills.count, let still = stills[index], still.width * still.height <= Constant.maximumPixelCount,
-                  size == nil || size?.width == still.width && size?.height == still.height,
-                  let alpha = LivingPosterLightSource.alpha(of: still) else { return nil }
-            size = (still.width, still.height)
-            // Between logarithms, where the smallest gain a manifest may hold still has a place.
-            let lowest = log(model.gain[0])
-            let highest = log(model.gain[1])
-            let table = (0...255).map { step -> Float in
-                step == 0 ? 0 : Float(exp(lowest + (highest - lowest) * Double(step - 1) / Constant.gainSteps))
-            }
-            made.append(Source(curve: curve, gains: alpha.map { table[Int($0)] }))
         }
+        if size == nil, let given = light.size, given.count == 2, given[0] >= 1, given[1] >= 1,
+           given[0] <= Constant.maximumPixelCount, given[1] <= Constant.maximumPixelCount, given[0] * given[1] <= Constant.maximumPixelCount {
+            size = (given[0], given[1])
+        }
+        // A curve with one gain for every pixel is the same on a mask of one: a shape on it would be a smear.
+        guard hasShape == false || size != nil else { return nil }
         width = size?.width ?? 1
         height = size?.height ?? 1
         return made
+    }
+
+    /// How strongly each pixel takes a source's light: read from its still, whose size becomes the mask's, or the one
+    /// gain they all have when it has none. Nil when the source says no gain, or when its still is missing or isn't
+    /// the size of the others.
+    private func gains(of model: LivingPosterManifest.Light.Source, at index: Int, size: inout (width: Int, height: Int)?) -> [Float]? {
+        guard let gain = model.gain, gain.count == 2 else { return nil }
+        guard model.gainURL != nil else { return [Float(gain[1])] }
+        guard index < stills.count, let still = stills[index], still.width * still.height <= Constant.maximumPixelCount,
+              size == nil || size?.width == still.width && size?.height == still.height,
+              let alpha = LivingPosterLightSource.alpha(of: still) else { return nil }
+        size = (still.width, still.height)
+        // Between logarithms, where the smallest gain a manifest may hold still has a place.
+        let lowest = log(gain[0])
+        let highest = log(gain[1])
+        let table = (0...255).map { step -> Float in
+            step == 0 ? 0 : Float(exp(lowest + (highest - lowest) * Double(step - 1) / Constant.gainSteps))
+        }
+        return alpha.map { table[Int($0)] }
     }
 
     private static func alpha(of image: CGImage) -> [UInt8]? {
