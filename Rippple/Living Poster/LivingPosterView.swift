@@ -63,7 +63,7 @@ final class LivingPosterView: UIView {
                 stillView.frame = image.rect.value.resolved(in: bounds)
             }
             switch model.overlay {
-            case .frames(_, let rect, _), .reveal(_, _, let rect):
+            case .frames(_, let rect, _), .reveal(_, _, let rect, _):
                 overlayView?.frame = (particleRect ?? rect.value).resolved(in: bounds)
                 overlayView?.mask?.frame = overlayView?.bounds ?? .zero
             case .unsupported, .none:
@@ -225,10 +225,10 @@ final class LivingPosterView: UIView {
                 } else {
                     loadFrames(url: url, in: layerView, completion: finish)
                 }
-            case .reveal(let url, let maskURL, _):
+            case .reveal(let url, let maskURL, _, let light):
                 guard let url = assetURL(url), let maskURL = assetURL(maskURL) else { continue }
                 pending += 1
-                loadReveal(url: url, maskURL: maskURL, in: layerView, completion: finish)
+                loadReveal(url: url, maskURL: maskURL, light: LivingPosterView.makesLight ? light : nil, in: layerView, completion: finish)
             case .unsupported, .none:
                 continue
             }
@@ -247,8 +247,9 @@ final class LivingPosterView: UIView {
         }
     }
 
-    /// The stills that say where each group of particles shows, as they load.
-    private final class ParticleMasks {
+    /// The stills an overlay the app draws goes by, as they load: where each group of particles shows, or how strongly
+    /// each pixel takes a light.
+    private final class OverlayStills {
         var images: [CGImage?]
         var pending = 1
         var didFail = false
@@ -267,6 +268,15 @@ final class LivingPosterView: UIView {
         #endif
     }
 
+    /// A debug build can play the mask of a light instead of making it, to compare the two.
+    private static var makesLight: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "LivingPoster.playsLightMasks") == false
+        #else
+        return true
+        #endif
+    }
+
     /// Particles the bundle describes are drawn from that description, and their frames stay on the server. A mask
     /// that won't load means the frames after all.
     private func loadParticles(_ particles: LivingPosterManifest.Particles, rect: CGRect, framesURL: URL, in layerView: LayerView,
@@ -277,7 +287,7 @@ final class LivingPosterView: UIView {
             return
         }
         let tracker = tracker
-        let masks = ParticleMasks(count: particles.systems.count)
+        let masks = OverlayStills(count: particles.systems.count)
         let finish: () -> Void = { [weak self] in
             masks.pending -= 1
             guard masks.pending == 0, let self = self, self.isCancelled == false else { return }
@@ -327,8 +337,10 @@ final class LivingPosterView: UIView {
         finish()
     }
 
-    /// The lit still, masked by the animated alpha of `maskURL`. Both must load.
-    private func loadReveal(url: URL, maskURL: URL, in layerView: LayerView, completion: @escaping () -> Void) {
+    /// The lit still, masked by the animated alpha of `maskURL`, or by the mask the app makes from `light`. Both must
+    /// load.
+    private func loadReveal(url: URL, maskURL: URL, light: LivingPosterManifest.Light?, in layerView: LayerView,
+                            completion: @escaping () -> Void) {
         let tracker = tracker
         let litView = UIImageView()
         layerView.overlayView = litView
@@ -351,9 +363,77 @@ final class LivingPosterView: UIView {
             tracker.note(result)
             finish((try? result.get()) != nil)
         }
-        loadAnimation(url: maskURL, in: layerView) { animationView in
-            finish(animationView != nil)
+        if let light = light {
+            loadLight(light, maskURL: maskURL, in: layerView) { animationView in
+                finish(animationView != nil)
+            }
+        } else {
+            loadAnimation(url: maskURL, in: layerView) { animationView in
+                finish(animationView != nil)
+            }
         }
+    }
+
+    /// A light the bundle describes has its mask made from that description, and the mask's file stays on the server.
+    /// A still that won't load, or that no mask can be made from, means the file after all. Calls back with the mask, or with nil when it can't play.
+    private func loadLight(_ light: LivingPosterManifest.Light, maskURL: URL, in layerView: LayerView,
+                           completion: @escaping (LivingPosterAnimationView?) -> Void) {
+        let tracker = tracker
+        let stills = OverlayStills(count: light.sources.count)
+        let finish: () -> Void = { [weak self] in
+            stills.pending -= 1
+            guard stills.pending == 0, let self = self, self.isCancelled == false else { return }
+            guard stills.didFail == false else {
+                self.loadAnimation(url: maskURL, in: layerView, completion: completion)
+                return
+            }
+            // The mask's file names this layer of this bundle, so views showing the same light share its frames.
+            let animationView = LivingPosterAnimationView(key: "light:\(maskURL.absoluteString)", timeline: self.timeline) {
+                LivingPosterLightSource(light: light, stills: stills.images)
+            }
+            layerView.animationView = animationView
+            animationView.prepare { [weak self] didPrepare in
+                guard layerView.animationView === animationView else {
+                    completion(nil)
+                    return
+                }
+                guard didPrepare else {
+                    // Stills that loaded can still be ones no mask can be made from: the file is the mask then too.
+                    guard let self = self, self.isCancelled == false else {
+                        completion(nil)
+                        return
+                    }
+                    self.loadAnimation(url: maskURL, in: layerView, completion: completion)
+                    return
+                }
+                completion(animationView)
+            }
+        }
+
+        for (index, source) in light.sources.enumerated() {
+            guard let name = source.gainURL else { continue }
+            guard let url = assetURL(name) else {
+                stills.didFail = true
+                continue
+            }
+            stills.pending += 1
+            let task = KingfisherManager.shared.retrieveImage(with: url, options: stillOptions) { result in
+                // Kingfisher calls back on the main thread, as the options ask.
+                MainActor.assumeIsolated {
+                    tracker.note(result)
+                    if let image = (try? result.get())?.image.cgImage {
+                        stills.images[index] = image
+                    } else {
+                        stills.didFail = true
+                    }
+                    finish()
+                }
+            }
+            if let task = task {
+                layerView.maskTasks.append(task)
+            }
+        }
+        finish()
     }
 
     /// Calls back with the layer's animation, showing the frame the timeline is at, or with nil when it can't play.

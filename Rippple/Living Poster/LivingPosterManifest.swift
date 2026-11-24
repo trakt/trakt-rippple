@@ -143,9 +143,59 @@ struct LivingPosterManifest: Decodable {
         }
     }
 
+    /// A light as data: the mask its lit still shows through, at each moment of the loop, is the sum of its sources,
+    /// each a curve times a gain, kept between none and all. An app that makes the mask doesn't download the bundle's.
+    struct Light: Decodable {
+        struct Source: Decodable {
+            /// How bright the source is at each frame of the loop, from 0 to 1.
+            let curve: [Double]
+            /// The lowest and the highest gain a pixel has.
+            let gain: [Double]
+            /// A still whose alpha is the gain of each pixel. Without one they all have the highest.
+            let gainURL: String?
+
+            private enum CodingKeys: String, CodingKey {
+                case curve
+                case gain
+                case gainURL = "gain_url"
+            }
+
+            fileprivate var isValid: Bool {
+                return curve.allSatisfy { $0 >= 0 && $0 <= 1 } && gain.count == 2 && gain[0] > 0 && gain[0] <= gain[1]
+                    && gain[1] <= Light.maximumGain
+            }
+        }
+
+        private static let supportedVersion = 1
+        private static let maximumSourceCount = 4
+        private static let maximumGain: Double = 1000
+
+        let version: Int
+        let loopDuration: Double
+        let sources: [Source]
+
+        private enum CodingKeys: String, CodingKey {
+            case version = "v"
+            case loopDuration = "loop_s"
+            case sources
+        }
+
+        /// The frames of a loop: every curve has one value for each.
+        var frameCount: Int {
+            return sources.first?.curve.count ?? 0
+        }
+
+        fileprivate var isSupported: Bool {
+            return version == Light.supportedVersion && loopDuration.isFinite && loopDuration > 0
+                && sources.isEmpty == false && sources.count <= Light.maximumSourceCount
+                && frameCount >= 2 && frameCount <= Particles.maximumFrameCount
+                && sources.allSatisfy { $0.isValid && $0.curve.count == frameCount }
+        }
+    }
+
     enum Overlay: Decodable {
         case frames(url: String, rect: Rect, particles: Particles?)
-        case reveal(url: String, maskURL: String, rect: Rect)
+        case reveal(url: String, maskURL: String, rect: Rect, light: Light?)
         case unsupported(kind: String)
 
         private enum CodingKeys: String, CodingKey {
@@ -154,6 +204,7 @@ struct LivingPosterManifest: Decodable {
             case maskURL = "mask_url"
             case rect
             case particles
+            case light
         }
 
         init(from decoder: Decoder) throws {
@@ -172,7 +223,8 @@ struct LivingPosterManifest: Decodable {
                     self = .unsupported(kind: kind)
                     return
                 }
-                self = .reveal(url: url, maskURL: maskURL, rect: rect)
+                let light = (try? container.decode(Light.self, forKey: .light)).flatMap { $0.isSupported ? $0 : nil }
+                self = .reveal(url: url, maskURL: maskURL, rect: rect, light: light)
             default:
                 self = .unsupported(kind: kind)
             }
