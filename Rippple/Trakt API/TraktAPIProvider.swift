@@ -18,38 +18,52 @@ enum TraktAPIProvider {
     private static let listsCacheBuster = ListsCacheBuster()
     private static let mediaReactionsCacheBuster = MediaReactionsCacheBuster()
 
+    #if DEBUG
+    /// The session tests answer for Trakt themselves. It has to be set before the first request.
+    static var stubProtocolClass: AnyClass?
+    #endif
+
+    private static func makeSession(eventMonitors: [EventMonitor] = [AlamofireNotifications()]) -> Session {
+        let configuration = URLSessionConfiguration.af.default
+        #if DEBUG
+        if let stubProtocolClass = stubProtocolClass {
+            configuration.protocolClasses = [stubProtocolClass]
+        } else {
+            precondition(!KeychainStore.usesTestStore, "A Trakt provider was made before the session tests could answer for Trakt.")
+        }
+        #endif
+        return Session(configuration: configuration, interceptor: RipppleRetryPolicy(), eventMonitors: eventMonitors)
+    }
+
     static let networkLogger = NetworkLoggerPlugin(configuration: NetworkLoggerPlugin.Configuration(logOptions: .verbose))
 
-    static let debug_provider = MoyaProvider<TraktAPIService>(session: Session(interceptor: RipppleRetryPolicy()),
+    static let debug_provider = MoyaProvider<TraktAPIService>(session: makeSession(),
                                                               plugins: [networkLogger,
                                                                         AuthPlugin { source.token },
                                                                         commentsCacheBuster,
                                                                         listsCacheBuster,
                                                                         mediaReactionsCacheBuster])
 
-    static let provider = MoyaProvider<TraktAPIService>(session: Session(interceptor: RipppleRetryPolicy(),
-                                                                         eventMonitors: [checkRatingMonitor]),
+    static let provider = MoyaProvider<TraktAPIService>(session: makeSession(eventMonitors: [checkRatingMonitor]),
                                                         plugins: [AuthPlugin { source.token },
                                                                   commentsCacheBuster,
                                                                   listsCacheBuster,
                                                                   mediaReactionsCacheBuster])
 
-    static let noRatingProvider = MoyaProvider<TraktAPIService>(session: Session(interceptor: RipppleRetryPolicy()),
+    static let noRatingProvider = MoyaProvider<TraktAPIService>(session: makeSession(),
                                                                 plugins: [AuthPlugin { source.token },
                                                                           commentsCacheBuster,
                                                                           listsCacheBuster,
                                                                           mediaReactionsCacheBuster])
 
     static let noChacheProvider = MoyaProvider<TraktAPIService>(requestClosure: requestClosure,
-                                                                session: Session(interceptor: RipppleRetryPolicy(),
-                                                                                 eventMonitors: [checkRatingMonitor]),
+                                                                session: makeSession(eventMonitors: [checkRatingMonitor]),
                                                                 plugins: [AuthPlugin { source.token },
                                                                           commentsCacheBuster,
                                                                           listsCacheBuster,
                                                                           mediaReactionsCacheBuster])
     static let noChacheDebugProvider = MoyaProvider<TraktAPIService>(requestClosure: requestClosure,
-                                                                     session: Session(interceptor: RipppleRetryPolicy(),
-                                                                                      eventMonitors: [checkRatingMonitor]),
+                                                                     session: makeSession(eventMonitors: [checkRatingMonitor]),
                                                                      plugins: [networkLogger,
                                                                                AuthPlugin { source.token },
                                                                                commentsCacheBuster,

@@ -30,6 +30,11 @@ final class InitialViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
 
+        #if DEBUG
+        // The session tests start from this screen: the login page would talk to Trakt before they are ready.
+        if KeychainStore.usesTestStore { return }
+        #endif
+
         if SessionManager.shared.isLoggedIn {
             guard UserManager.shared.currentUser == nil else {
                 UIApplication.shared.switchToMainApp()

@@ -209,6 +209,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                                                   "EmojiReactionsSettings.enabled": true,
                                                   "EmojiReactionsSettings.shower": true])
 
+        #if DEBUG
+        // The session tests drive the session themselves, with no manager reacting on the side. A run that was stopped
+        // midway may have left its token behind.
+        if KeychainStore.usesTestStore {
+            KeychainStore.removeToken()
+            return true
+        }
+        #endif
+
         SessionManager.shared.wakeUp { _ in }
 
         let existingVersion = UserDefaults.standard.object(forKey: "CurrentVersionNumber") as? String

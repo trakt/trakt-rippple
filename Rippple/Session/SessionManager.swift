@@ -209,35 +209,40 @@ class SessionManager: NSObject {
                 return
             }
 
-            TraktAPIProvider.noRatingProvider.request(.token(code: code, codeVerifier: codeVerifier),
-                                                      callbackQueue: .global(qos: .userInitiated)) { [weak self] result in
-                var newToken: Token?
-                switch result {
-                case .success(let moyaResponse):
-                    print("Token request status code \(moyaResponse.statusCode)")
-                    do {
-                        let response = try moyaResponse.filterSuccessfulStatusCodes()
-                        newToken = try response.map(Token.self)
-                    } catch {
-                        print("Token request JSON mapping failed! \(error)")
-                    }
-                case .failure(let error):
-                    print("Token request failure \(error)")
-                }
-                DispatchQueue.main.async { [weak self] in
-                    guard let self = self else { return }
-                    guard let newToken = newToken else {
-                        completion(self.isLoggedIn)
-                        return
-                    }
-                    self.completeLogin(with: newToken, completion: completion)
-                }
-            }
+            self.exchangeCode(code, codeVerifier: codeVerifier, completion: completion)
         }
         authSession.presentationContextProvider = AppManager.shared
         authSession.prefersEphemeralWebBrowserSession = true
         if !authSession.start() {
             completion(isLoggedIn)
+        }
+    }
+
+    /// The part of a login that follows the web sheet.
+    func exchangeCode(_ code: String, codeVerifier: String?, completion: @escaping (_ isLoggedIn: Bool) -> Void) {
+        TraktAPIProvider.noRatingProvider.request(.token(code: code, codeVerifier: codeVerifier),
+                                                  callbackQueue: .global(qos: .userInitiated)) { [weak self] result in
+            var newToken: Token?
+            switch result {
+            case .success(let moyaResponse):
+                print("Token request status code \(moyaResponse.statusCode)")
+                do {
+                    let response = try moyaResponse.filterSuccessfulStatusCodes()
+                    newToken = try response.map(Token.self)
+                } catch {
+                    print("Token request JSON mapping failed! \(error)")
+                }
+            case .failure(let error):
+                print("Token request failure \(error)")
+            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                guard let newToken = newToken else {
+                    completion(self.isLoggedIn)
+                    return
+                }
+                self.completeLogin(with: newToken, completion: completion)
+            }
         }
     }
 

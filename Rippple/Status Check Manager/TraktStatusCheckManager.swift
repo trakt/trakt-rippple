@@ -27,8 +27,8 @@ final class TraktStatusCheckManager {
         }
     }
 
-    private var refreshTimer: Timer?
-    private var lastSessionCheck: Date?
+    private(set) var refreshTimer: Timer?
+    var lastSessionCheck: Date?
 
     func setup() {
         onUserLoggedOutReceiver.listen { [weak self] _ in

@@ -39,6 +39,9 @@ final class UserManager {
 
     private weak var settingsErrorAlert: UIAlertController?
 
+    /// Trakt can refuse a token it has just issued for a moment, so a 401 is tried again before it counts.
+    static var unauthorizedRetryDelays: [TimeInterval] = [1, 2, 3]
+
     fileprivate var slurm: String? {
         return settings?.account.slurm
     }
@@ -180,7 +183,6 @@ final class UserManager {
         onUserLoggedOutTransmitter.broadcast(true)
     }
 
-    /// Trakt can refuse a token it has just issued for a moment, so a 401 is tried again before it counts.
     /// `accessToken` is the one the answer belongs to.
     private func fetchSettings(_ service: TraktAPIService = .settings,
                                retryAttempt: Int = 0,
@@ -209,7 +211,7 @@ final class UserManager {
                         }
                         return
                     }
-                    let retryDelays: [TimeInterval] = [1, 2, 3]
+                    let retryDelays = UserManager.unauthorizedRetryDelays
                     if retryAttempt < retryDelays.count {
                         DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + retryDelays[retryAttempt]) { [weak self] in
                             guard let self = self else { return }
