@@ -28,10 +28,12 @@ final class TraktStatusCheckManager {
     }
 
     private var refreshTimer: Timer?
+    private var lastSessionCheck: Date?
 
     func setup() {
         onUserLoggedOutReceiver.listen { [weak self] _ in
             guard let self = self else { return }
+            SwiftMessages.hideOutage()
             self.lastActivities = nil
             UserDefaults.standard.removeObject(forKey: "TraktStatusCheckManager.lastActivities")
             UserDefaults.standard.synchronize()
@@ -75,6 +77,15 @@ final class TraktStatusCheckManager {
         }
     }
 
+    /// This poll is always about the signed-in user, so a 401 means Trakt refuses the token while the app is in
+    /// use. The settings refresh decides what to do about it. Once a minute is enough while it can't.
+    private func checkSessionAfterUnauthorized() {
+        guard SessionManager.shared.isLoggedIn else { return }
+        if let lastSessionCheck = lastSessionCheck, Date().timeIntervalSince(lastSessionCheck) < 60 { return }
+        lastSessionCheck = Date()
+        UserManager.shared.refreshSettings()
+    }
+
     func refresh() {
         refreshTimer?.invalidate()
         if SessionManager.shared.isLoggedOut {
@@ -93,6 +104,7 @@ final class TraktStatusCheckManager {
                     let lastActivities = try response.map(LastActivities.self, using: TraktAPIProvider.decoder)
 
                     DispatchQueue.main.async {
+                        SwiftMessages.hideOutage()
                         self.lastActivities = lastActivities
                         self.refreshTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: false) { _ in
                             TraktStatusCheckManager.shared.refresh()
@@ -101,6 +113,10 @@ final class TraktStatusCheckManager {
                 } catch {
                     print("LastActivities request JSON mapping failed! \(error)")
                     DispatchQueue.main.async {
+                        SwiftMessages.hideOutage()
+                        if moyaResponse.statusCode == 401 {
+                            self.checkSessionAfterUnauthorized()
+                        }
                         self.refreshTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: false) { _ in
                             TraktStatusCheckManager.shared.refresh()
                         }
@@ -108,8 +124,15 @@ final class TraktStatusCheckManager {
                 }
             case .failure(let error):
                 print("LastActivities request failure \(error)")
+                // A 50x that outlasted the automatic retries. The poll slows down so it doesn't add to the load.
+                let isTraktDown = (500..<600).contains(error.response?.statusCode ?? 0)
                 DispatchQueue.main.async {
-                    self.refreshTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: false) { _ in
+                    if isTraktDown {
+                        SwiftMessages.show(message: "Trakt may be down", style: .outage)
+                    } else {
+                        SwiftMessages.hideOutage()
+                    }
+                    self.refreshTimer = Timer.scheduledTimer(withTimeInterval: isTraktDown ? 30.0 : 5.0, repeats: false) { _ in
                         TraktStatusCheckManager.shared.refresh()
                     }
                 }

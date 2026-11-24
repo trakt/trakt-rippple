@@ -670,11 +670,21 @@ enum SwiftMessages {
         case standout
         case loading
         case retry(Int)
+        /// Stays up until `hideOutage()`.
+        case outage
     }
 
     static func hideLoading() {
         toasts.removeAll { toast, style in
             guard case .loading = style else { return false }
+            toast.close()
+            return true
+        }
+    }
+
+    static func hideOutage() {
+        toasts.removeAll { toast, style in
+            guard case .outage = style else { return false }
             toast.close()
             return true
         }
@@ -697,6 +707,14 @@ enum SwiftMessages {
         let hostViews = AppManager.shared.toastWindows.map { hostView(in: $0) }
         if hostViews.isEmpty {
             return // no window is a bad sign, abort
+        }
+
+        if case .outage = style {
+            let isShowing = toasts.contains { toast, style in
+                guard case .outage = style else { return false }
+                return toast.view.superview != nil
+            }
+            if isShowing { return }
         }
 
         for toast in toasts {
@@ -731,6 +749,10 @@ enum SwiftMessages {
             subtext = "Waiting for auto-retry..."
             retryDate = Date.now.addingTimeInterval(TimeInterval(retryAfter))
             duration = TimeInterval(retryAfter)
+            haptic = .warning
+        case .outage:
+            tintColor = .systemOrange
+            duration = 3000
             haptic = .warning
         }
 

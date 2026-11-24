@@ -66,12 +66,6 @@ final class AboutViewController: UITableViewController {
             }
         }.disposed(by: disposeBag)
 
-        onSettingsRefreshedReceiver.listen { _ in
-            DispatchQueue.main.async {
-                SwiftMessages.show(message: "✅ Settings refreshed")
-            }
-        }.disposed(by: disposeBag)
-
         if navigationController!.viewControllers.first! == self {
             navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close,
                                                                target: self,
@@ -117,7 +111,7 @@ final class AboutViewController: UITableViewController {
         }
 
         let refreshTraktSettings = UIAction(title: "Refresh Trakt Settings", image: UIImage(systemName: "arrow.trianglehead.2.clockwise.rotate.90")) { _ in
-            UserManager.shared.reloadSettings(transmitRefreshed: true)
+            AboutViewController.refreshTraktSettings()
         }
 
         barButtonItem.primaryAction = nil
@@ -130,6 +124,16 @@ final class AboutViewController: UITableViewController {
 
     @objc private func done() {
         dismiss(animated: true, completion: nil)
+    }
+
+    private static func refreshTraktSettings() {
+        UserManager.shared.refreshSettings { error in
+            if let error = error {
+                SwiftMessages.show(message: "😓 Settings not refreshed", style: .error(error))
+            } else {
+                SwiftMessages.show(message: "✅ Settings refreshed")
+            }
+        }
     }
 
     private func reloadData() {
@@ -464,7 +468,7 @@ final class AboutViewController: UITableViewController {
                     if UserManager.shared.isCurrentVIP == false {
                         if PurchaseManager.shared.traktVIPIAP {
                             Button("Refresh Trakt VIP Status") {
-                                UserManager.shared.reloadSettings(transmitRefreshed: true)
+                                AboutViewController.refreshTraktSettings()
                             }.bold()
                         } else {
                             Button("Upgrade to VIP →") { [weak self] in

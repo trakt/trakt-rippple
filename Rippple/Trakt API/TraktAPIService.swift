@@ -270,6 +270,8 @@ enum TraktAPIService {
     case revoke(token: String)
     case watching(slug: String = "me")
     case settings
+    /// The settings fetched with a token that isn't the session's yet, to check a login before it is kept.
+    case loginSettings(accessToken: String)
     case comments(type: TraktObjectType, pageInfo: PageInfo, sortBy: CommentsSort?, replies: IncludeReplies?, mediaType: CommentMediaType = .all)
     case commentCount(type: TraktObjectType)
     case userCount(slug: String, type: UserCountType, startDate: Date? = nil, endDate: Date? = nil)
@@ -616,7 +618,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/oauth/revoke"
         case .watching(let slug):
             return "/users/\(slug)/watching"
-        case .settings:
+        case .settings, .loginSettings:
             return "/users/settings"
         case .comments(let type, _, let sort, _, let mediaType):
             switch type {
@@ -1172,7 +1174,7 @@ extension TraktAPIService: AuthorizedTargetType {
         switch self {
         case .token, .revoke, .refresh:
             return .post
-        case .watching, .settings, .comments, .history:
+        case .watching, .settings, .loginSettings, .comments, .history:
             return .get
         case .isWatched:
             return .head
@@ -1445,12 +1447,18 @@ extension TraktAPIService: AuthorizedTargetType {
             #endif
             return .requestParameters(parameters: parameters, encoding: JSONEncoding.default)
         case .revoke(let accessToken):
-            return .requestParameters(parameters: ["token": accessToken],
-                                      encoding: URLEncoding.default)
+            var parameters: [String: Any] = ["token": accessToken,
+                                             "client_id": TraktAPIConfiguration.clientId]
+            #if DEBUG
+            if !TraktAPIConfiguration.secretId.isEmpty {
+                parameters["client_secret"] = TraktAPIConfiguration.secretId
+            }
+            #endif
+            return .requestParameters(parameters: parameters, encoding: URLEncoding.default)
         case .watching:
             return .requestParameters(parameters: ["extended": "full"],
                                       encoding: URLEncoding.default)
-        case .settings:
+        case .settings, .loginSettings:
             return .requestParameters(parameters: ["extended": "browsing"],
                                       encoding: URLEncoding.default)
         case .comments(_, let pageInfo, _, let replies, _):
@@ -2247,6 +2255,11 @@ extension TraktAPIService: AuthorizedTargetType {
             return ["Content-type": "application/x-www-form-urlencoded",
                     "trakt-api-version": "2",
                     "trakt-api-key": TraktAPIConfiguration.clientId]
+        case .loginSettings(let accessToken):
+            return ["Content-type": "application/json",
+                    "trakt-api-version": "2",
+                    "trakt-api-key": TraktAPIConfiguration.clientId,
+                    "Authorization": "Bearer " + accessToken]
         default:
             return ["Content-type": "application/json",
                     "trakt-api-version": "2",
@@ -2278,7 +2291,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return false
         case .savedFilter(_, let path, let query, _):
             return !StreamingServicesManager.shared.usesUSCatalogue(path: path, query: query)
-        case .token, .refresh, .revoke, .commentLikesCount, .show, .movie, .comment, .episode, .commentMediaItem, .search, .searchExact, .searchTrending, .trendingLists, .popularLists, .seasons, .episodes, .ratings, .peopleMovie, .peopleShow, .peopleEpisode, .peopleSeason, .people, .peopleSlug, .peopleShows, .peopleMovies, .showsCalendar, .moviesCalendar, .dvdMoviesCalendar, .streamingMoviesCalendar, .tvGenres, .movieGenres, .movieLanguages, .tvLanguages, .movieCountries, .tvCountries, .movieCertifications, .tvCertifications, .networks, .watchNowSources, .movieLists, .showLists, .premiereCalendar, .certifications, .movieReleases, .lastEpisode, .nextEpisode, .showSentiments, .movieSentiments, .seasonSentiments, .episodeSentiments, .videos, .showTranslations, .movieTranslations, .seasonTranslations, .episodeTranslations, .knownFor, .reactions, .commentReactionsSummary, .mediaReactionTypes, .mediaReactionsSummary:
+        case .token, .refresh, .revoke, .loginSettings, .commentLikesCount, .show, .movie, .comment, .episode, .commentMediaItem, .search, .searchExact, .searchTrending, .trendingLists, .popularLists, .seasons, .episodes, .ratings, .peopleMovie, .peopleShow, .peopleEpisode, .peopleSeason, .people, .peopleSlug, .peopleShows, .peopleMovies, .showsCalendar, .moviesCalendar, .dvdMoviesCalendar, .streamingMoviesCalendar, .tvGenres, .movieGenres, .movieLanguages, .tvLanguages, .movieCountries, .tvCountries, .movieCertifications, .tvCertifications, .networks, .watchNowSources, .movieLists, .showLists, .premiereCalendar, .certifications, .movieReleases, .lastEpisode, .nextEpisode, .showSentiments, .movieSentiments, .seasonSentiments, .episodeSentiments, .videos, .showTranslations, .movieTranslations, .seasonTranslations, .episodeTranslations, .knownFor, .reactions, .commentReactionsSummary, .mediaReactionTypes, .mediaReactionsSummary:
             return false
         case .stats(let type):
             switch type {

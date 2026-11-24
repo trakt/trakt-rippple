@@ -12,7 +12,6 @@ import Receiver
 import UIKit
 
 let (onSettingsChangedTransmitter, onSettingsChangedReceiver) = Receiver<Settings?>.make(with: .warm(upTo: 1))
-let (onSettingsRefreshedTransmitter, onSettingsRefreshedReceiver) = Receiver<Bool>.make(with: .hot)
 let (onVIPChangedTransmitter, onVIPChangedReceiver) = Receiver<Bool>.make(with: .hot)
 let (onUserLoggedOutTransmitter, onUserLoggedOutReceiver) = Receiver<Bool>.make(with: .hot)
 
@@ -26,10 +25,19 @@ extension URL {
     }
 }
 
+enum SettingsError: Error {
+    /// Trakt refused the token.
+    case unauthorized
+    /// No answer from Trakt, or one that isn't the settings.
+    case failed(Error)
+}
+
 final class UserManager {
     static let shared = UserManager()
 
     var currentUser: User?
+
+    private weak var settingsErrorAlert: UIAlertController?
 
     fileprivate var slurm: String? {
         return settings?.account.slurm
@@ -98,8 +106,73 @@ final class UserManager {
 
     func startManaging() {}
 
-    func reloadSettings(transmitRefreshed: Bool = false) {
-        fetchSettings(transmitRefreshed: transmitRefreshed)
+    /// After a login. The request carries the new token itself, which no other request sees yet. The settings come
+    /// back unpublished, so the login can be kept before `apply(_:)` opens the app with them.
+    func loadSettingsAfterLogin(accessToken: String, completion: @escaping (_ settings: Settings?) -> Void) {
+        fetchSettings(.loginSettings(accessToken: accessToken)) { result, _ in
+            completion(try? result.get())
+        }
+    }
+
+    func apply(_ settings: Settings) {
+        self.settings = settings
+    }
+
+    /// After a token refresh. The new token is already saved, so only its refusal ends the session: any other
+    /// failure waits for the next time the app comes forward. `completion` is left out of the endings that show
+    /// their own alert.
+    func loadSettingsAfterTokenRefresh(completion: ((_ error: Error?) -> Void)? = nil) {
+        fetchSettings { [weak self] result, accessToken in
+            guard let self = self, self.isFromCurrentSession(accessToken) else { return }
+            switch result {
+            case .success(let settings):
+                self.settings = settings
+                completion?(nil)
+            case .failure(.unauthorized):
+                UIApplication.shared.switchToLogin401()
+            case .failure(.failed(let error)):
+                self.settingsNotLoaded(error, completion: completion)
+            }
+        }
+    }
+
+    /// Keeps the user's info current. Nothing is shown here: a caller acting for the user reports the outcome.
+    func refreshSettings(completion: ((_ error: Error?) -> Void)? = nil) {
+        fetchSettings { [weak self] result, accessToken in
+            guard let self = self, self.isFromCurrentSession(accessToken) else { return }
+            switch result {
+            case .success(let settings):
+                self.settings = settings
+                completion?(nil)
+            case .failure(.unauthorized):
+                SessionManager.shared.refreshTokenAfterUnauthorized { [weak self] error in
+                    guard let self = self else { return }
+                    if let error = error {
+                        self.settingsNotLoaded(error, completion: completion)
+                    } else {
+                        self.loadSettingsAfterTokenRefresh(completion: completion)
+                    }
+                }
+            case .failure(.failed(let error)):
+                self.settingsNotLoaded(error, completion: completion)
+            }
+        }
+    }
+
+    /// An answer only counts while the token that got it is still the session's. The user may have signed out, or
+    /// the token been replaced, while it was on its way; a replaced token always comes with its own settings load.
+    private func isFromCurrentSession(_ accessToken: String?) -> Bool {
+        guard let accessToken = accessToken else { return false }
+        return accessToken == SessionManager.shared.token?.accessToken
+    }
+
+    /// The app waits for a current user before it opens, so a failure has to offer a way out until there is one.
+    private func settingsNotLoaded(_ error: Error, completion: ((_ error: Error?) -> Void)?) {
+        guard currentUser == nil else {
+            completion?(error)
+            return
+        }
+        promptShowSettingsError(error: error)
     }
 
     func logout() {
@@ -107,54 +180,66 @@ final class UserManager {
         onUserLoggedOutTransmitter.broadcast(true)
     }
 
-    private func fetchSettings(retryAttempt: Int = 0, transmitRefreshed: Bool = false) {
-        TraktAPIProvider.provider.request(.settings,
-                                          callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
+    /// Trakt can refuse a token it has just issued for a moment, so a 401 is tried again before it counts.
+    /// `accessToken` is the one the answer belongs to.
+    private func fetchSettings(_ service: TraktAPIService = .settings,
+                               retryAttempt: Int = 0,
+                               retriedAccessToken: String? = nil,
+                               completion: @escaping (_ result: Result<Settings, SettingsError>, _ accessToken: String?) -> Void) {
+        let currentAccessToken = TraktAPIProvider.source.token
+        TraktAPIProvider.provider.request(service,
+                                          callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
+            let fetched: Result<Settings, SettingsError>
+            // A request held during a token refresh leaves with the new token, so the one it carried is read back.
+            var sentRequest = (try? result.get())?.request
+            if case .failure(let error) = result {
+                sentRequest = error.response?.request
+            }
+            let accessToken = sentRequest?.value(forHTTPHeaderField: "Authorization")?.replacingOccurrences(of: "Bearer ", with: "")
+                ?? currentAccessToken
             switch result {
             case .success(let moyaResponse):
-                do {
-                    print("Fetch Settings status code (retry attempt: \(retryAttempt)): \(moyaResponse.statusCode)")
-                    if moyaResponse.statusCode == 401 {
-                        let retryDelays: [TimeInterval] = [1, 2, 3]
-                        if retryAttempt < retryDelays.count {
-                            let delay = retryDelays[retryAttempt]
-                            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + delay) {
-                                self.fetchSettings(retryAttempt: retryAttempt + 1)
-                            }
-                        } else {
-                            DispatchQueue.main.async {
-                                UIApplication.shared.switchToLogin401()
-                            }
-                        }
-                    } else {
-                        let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                        let settings = try response.map(Settings.self, using: TraktAPIProvider.decoder)
-
-                        print("Set Settings to \(settings)")
+                print("Fetch Settings status code (retry attempt: \(retryAttempt)): \(moyaResponse.statusCode)")
+                if moyaResponse.statusCode == 401 {
+                    // The tries are for one token. Once another one answers, it has its own settings load with its
+                    // own tries, so this sequence ends as the old token's.
+                    if let retriedAccessToken = retriedAccessToken, retriedAccessToken != accessToken {
                         DispatchQueue.main.async {
-                            self.settings = settings
-                            if transmitRefreshed == true {
-                                onSettingsRefreshedTransmitter.broadcast(true)
-                            }
+                            completion(.failure(.unauthorized), retriedAccessToken)
                         }
+                        return
                     }
-                } catch {
-                    print("Settings request JSON mapping failed! \(error)")
-                    DispatchQueue.main.async {
-                        self.promptShowSettingsError(error: error)
+                    let retryDelays: [TimeInterval] = [1, 2, 3]
+                    if retryAttempt < retryDelays.count {
+                        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + retryDelays[retryAttempt]) { [weak self] in
+                            guard let self = self else { return }
+                            self.fetchSettings(service, retryAttempt: retryAttempt + 1, retriedAccessToken: accessToken, completion: completion)
+                        }
+                        return
+                    }
+                    fetched = .failure(.unauthorized)
+                } else {
+                    do {
+                        let response = try moyaResponse.filterSuccessfulStatusCodes()
+                        fetched = try .success(response.map(Settings.self, using: TraktAPIProvider.decoder))
+                    } catch {
+                        print("Settings request JSON mapping failed! \(error)")
+                        fetched = .failure(.failed(error))
                     }
                 }
             case .failure(let error):
                 print("Settings request failed! \(error)")
-                DispatchQueue.main.async {
-                    self.promptShowSettingsError(error: error)
-                }
+                fetched = .failure(.failed(error))
+            }
+            DispatchQueue.main.async {
+                completion(fetched, accessToken)
             }
         }
     }
 
     private func promptShowSettingsError(error: Error) {
+        // Launch asks for the settings twice, and both requests can fail.
+        if let alert = settingsErrorAlert, alert.presentingViewController != nil, !alert.isBeingDismissed { return }
         let alert = UIAlertController(title: "Unable to Restore Session",
                                       message: "An error occurred when restoring your session with Trakt.\nYou can ‘Retry‘ now, ‘Sign Out‘ or get more information on Trakt's Status page or from Trakt Support.\n\n\(error.localizedDescription)",
                                       preferredStyle: .alert)
@@ -175,8 +260,9 @@ final class UserManager {
 
         let retry = UIAlertAction(title: "Retry Now", style: .default) { [weak self] _ in
             guard let self = self else { return }
-            DispatchQueue.main.async {
-                self.fetchSettings()
+            self.refreshSettings { [weak self] error in
+                guard let self = self, let error = error else { return }
+                self.promptShowSettingsError(error: error)
             }
         }
         alert.addAction(retry)
@@ -189,6 +275,7 @@ final class UserManager {
         alert.addAction(signOut)
 
         UIApplication.shared.present(alert)
+        settingsErrorAlert = alert
     }
 
     func isCurrent(user: User) -> Bool {
