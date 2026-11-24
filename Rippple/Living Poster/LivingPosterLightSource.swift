@@ -58,7 +58,7 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
         var levels = [Float](repeating: 0, count: count)
         for source in sources where index < source.curve.count {
             let level = source.curve[index]
-            guard level > 0 else { continue }
+            guard level != 0 else { continue }
             if source.gains.count == count {
                 source.gains.withUnsafeBufferPointer { gains in
                     for pixel in 0..<count {

@@ -145,9 +145,11 @@ struct LivingPosterManifest: Decodable {
 
     /// A light as data: the mask its lit still shows through, at each moment of the loop, is the sum of its sources,
     /// each a curve times a gain, kept between none and all. An app that makes the mask doesn't download the bundle's.
+    /// Version 1 holds a few lights that only brighten; version 2 holds more sources, whose curves may dip below 0,
+    /// which is how the patches of a flicker come and go.
     struct Light: Decodable {
         struct Source: Decodable {
-            /// How bright the source is at each frame of the loop, from 0 to 1.
+            /// How bright the source is at each frame of the loop: from 0 to 1, or from -1 in version 2.
             let curve: [Double]
             /// The lowest and the highest gain a pixel has.
             let gain: [Double]
@@ -160,14 +162,14 @@ struct LivingPosterManifest: Decodable {
                 case gainURL = "gain_url"
             }
 
-            fileprivate var isValid: Bool {
-                return curve.allSatisfy { $0 >= 0 && $0 <= 1 } && gain.count == 2 && gain[0] > 0 && gain[0] <= gain[1]
+            fileprivate func isValid(lowestLevel: Double) -> Bool {
+                return curve.allSatisfy { $0 >= lowestLevel && $0 <= 1 } && gain.count == 2 && gain[0] > 0 && gain[0] <= gain[1]
                     && gain[1] <= Light.maximumGain
             }
         }
 
-        private static let supportedVersion = 1
-        private static let maximumSourceCount = 4
+        /// What each version the app knows may hold.
+        private static let limits: [Int: (sourceCount: Int, lowestLevel: Double)] = [1: (4, 0), 2: (24, -1)]
         private static let maximumGain: Double = 1000
 
         let version: Int
@@ -186,10 +188,11 @@ struct LivingPosterManifest: Decodable {
         }
 
         fileprivate var isSupported: Bool {
-            return version == Light.supportedVersion && loopDuration.isFinite && loopDuration > 0
-                && sources.isEmpty == false && sources.count <= Light.maximumSourceCount
+            guard let limit = Light.limits[version] else { return false }
+            return loopDuration.isFinite && loopDuration > 0
+                && sources.isEmpty == false && sources.count <= limit.sourceCount
                 && frameCount >= 2 && frameCount <= Particles.maximumFrameCount
-                && sources.allSatisfy { $0.isValid && $0.curve.count == frameCount }
+                && sources.allSatisfy { $0.isValid(lowestLevel: limit.lowestLevel) && $0.curve.count == frameCount }
         }
     }
 
