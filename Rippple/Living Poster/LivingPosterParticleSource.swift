@@ -11,7 +11,7 @@ import Foundation
 
 /// Draws a bundle's particles from their description, with the sums the bundle's own frames were made with, so the
 /// app shows the same animation without downloading it. A frame is a transparent bitmap with a soft dot for each
-/// particle, and any frame can be drawn without the ones before it.
+/// particle, or a streak for rain, and any frame can be drawn without the ones before it.
 final class LivingPosterParticleSource: LivingPosterFrameSource {
     private enum Constant {
         /// Dots this soft gain nothing from more pixels, and a frame stays light to hand to the screen.
@@ -24,6 +24,13 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
         static let reach: Float = 3
         static let faintestAlpha: Float = 1.0 / 255
         static let maximumDotSize = 96
+        /// Scaling a thin line down softens it by this much across, in squared pixels.
+        static let streakSpread: Float = 0.15
+        /// A line more than one line wide comes out this much wider than it says.
+        static let wideLineGain: Float = 0.7
+        /// A streak is drawn a stretch of this many pixels at a time, so a long one costs its length, not the frame.
+        static let streakSection: Float = 64
+        static let maximumStreakSections = 64
         /// No poster is this tall for its width; a bundle that says so doesn't get a frame that size.
         static let maximumHeightRatio: CGFloat = 4
         static let bytesPerPixel = 4
@@ -185,6 +192,18 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
         let opacity = Float(model.opacity)
         let flicker = Float(model.flicker)
         let glow = Float(model.glow)
+        let streak = Float(model.streak ?? 0) * posterWidth
+        let line = max(Float(model.line ?? 0) * posterWidth, 1e-3)
+        // Where the streaks of a system cross, the strongest shows, as in the frames the bundle was made from: they're
+        // gathered here, then put over what's already drawn.
+        let streaks: UnsafeMutablePointer<Float>? = streak > 0 ? .allocate(capacity: width * height) : nil
+        streaks?.initialize(repeating: 0, count: width * height)
+        defer {
+            if let streaks = streaks {
+                blend(streaks, color: system.color, into: pixels)
+                streaks.deallocate()
+            }
+        }
         let (blue, green, red) = system.color
         let bytesPerRow = width * Constant.bytesPerPixel
         let dotCurve = curves
@@ -213,6 +232,13 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
             var alpha = opacity * (0.45 + 0.55 * depth)
             if flicker > 0 {
                 alpha *= 1 - flicker * 0.5 * (1 - cos(rows[row + Column.flickerCycles] * turn * time + rows[row + Column.flickerPhase]))
+            }
+
+            if let streaks = streaks {
+                let lines = max(1, (size * depth * 0.6 / line).rounded())
+                drawStreak(headX: x, headY: y, alongX: alongX, alongY: alongY, length: streak * depth,
+                           wide: (lines == 1 ? lines : lines + Constant.wideLineGain) * line, alpha: alpha, mask: mask, into: streaks)
+                continue
             }
 
             // Scaling down spreads a dot and dims it by as much, so its light adds up to the same.
@@ -268,6 +294,89 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
                     offset += Constant.bytesPerPixel
                     maskOffset += 1
                 }
+            }
+        }
+    }
+
+    /// A streak, rain's: a line from the particle back along its way, `length` long and `wide` across before the
+    /// scaling softens it. It's kept in `streaks` wherever it's the strongest there so far.
+    private func drawStreak(headX: Float, headY: Float, alongX: Float, alongY: Float, length: Float, wide: Float, alpha: Float,
+                            mask: UnsafePointer<UInt8>?, into streaks: UnsafeMutablePointer<Float>) {
+        let spread = wide * wide / 12 + Constant.streakSpread
+        // As much light as the line holds, across: a line thinner than a pixel is that much fainter.
+        let peak = min(alpha, alpha * wide / (2 * Float.pi * spread).squareRoot(), 1)
+        let reach = (Constant.reach * spread.squareRoot()).rounded(.up)
+        guard headX.isFinite, headY.isFinite, alongX.isFinite, alongY.isFinite, length.isFinite, length >= 0, peak.isFinite, peak > 0,
+              abs(headX) < 1e6, abs(headY) < 1e6, reach.isFinite, reach < Float(Constant.maximumDotSize) else { return }
+
+        // The stretch of the line that comes within reach of the frame: the rest of a long streak isn't gone over.
+        var near: Float = 0
+        var far = min(length, 1e6)
+        for (head, along, limit) in [(headX, alongX, Float(width - 1)), (headY, alongY, Float(height - 1))] {
+            if along == 0 {
+                guard head >= -reach, head <= limit + reach else { return }
+            } else {
+                let first = (head + reach) / along
+                let second = (head - limit - reach) / along
+                near = max(near, min(first, second))
+                far = min(far, max(first, second))
+            }
+        }
+        let visible = (far - near) * (alongX * alongX + alongY * alongY).squareRoot()
+        guard near <= far, visible.isFinite else { return }
+        let sections = min(max(1, Int((visible / Constant.streakSection).rounded(.up))), Constant.maximumStreakSections)
+
+        for section in 0..<sections {
+            let start = near + (far - near) * Float(section) / Float(sections)
+            let end = near + (far - near) * Float(section + 1) / Float(sections)
+            let startX = headX - alongX * start
+            let startY = headY - alongY * start
+            let endX = headX - alongX * end
+            let endY = headY - alongY * end
+            let left = max(0, Int((min(startX, endX) - reach).rounded(.down)))
+            let right = min(width - 1, Int((max(startX, endX) + reach).rounded(.up)))
+            let top = max(0, Int((min(startY, endY) - reach).rounded(.down)))
+            let bottom = min(height - 1, Int((max(startY, endY) + reach).rounded(.up)))
+            guard left <= right, top <= bottom else { continue }
+            for row in top...bottom {
+                let fromHeadY = Float(row) - headY
+                for column in left...right {
+                    let fromHeadX = Float(column) - headX
+                    // The nearest point of the whole line, and how far the pixel is from it.
+                    let back = min(max(-(fromHeadX * alongX + fromHeadY * alongY), 0), length)
+                    let offX = fromHeadX + alongX * back
+                    let offY = fromHeadY + alongY * back
+                    var coverage = peak * exp(-(offX * offX + offY * offY) / (2 * spread))
+                    let pixel = row * width + column
+                    if let mask = mask {
+                        coverage *= Float(mask[pixel]) / 255
+                    }
+                    if coverage > streaks[pixel] {
+                        streaks[pixel] = coverage
+                    }
+                }
+            }
+        }
+    }
+
+    /// A system's streaks, in its colour, over what's already drawn.
+    private func blend(_ streaks: UnsafeMutablePointer<Float>, color: (Float, Float, Float), into pixels: UnsafeMutablePointer<UInt8>) {
+        let (blue, green, red) = color
+        for pixel in 0..<width * height {
+            let coverage = min(streaks[pixel], 1)
+            guard coverage > Constant.faintestAlpha else { continue }
+            let offset = pixel * Constant.bytesPerPixel
+            if pixels[offset + 3] == 0 {
+                pixels[offset] = UInt8(blue * coverage)
+                pixels[offset + 1] = UInt8(green * coverage)
+                pixels[offset + 2] = UInt8(red * coverage)
+                pixels[offset + 3] = UInt8(255 * coverage)
+            } else {
+                let rest = 1 - coverage
+                pixels[offset] = UInt8(min(255, Float(pixels[offset]) * rest + blue * coverage))
+                pixels[offset + 1] = UInt8(min(255, Float(pixels[offset + 1]) * rest + green * coverage))
+                pixels[offset + 2] = UInt8(min(255, Float(pixels[offset + 2]) * rest + red * coverage))
+                pixels[offset + 3] = UInt8(min(255, Float(pixels[offset + 3]) * rest + 255 * coverage))
             }
         }
     }

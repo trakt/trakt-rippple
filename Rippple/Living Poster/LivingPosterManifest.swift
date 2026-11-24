@@ -92,6 +92,10 @@ struct LivingPosterManifest: Decodable {
             let particles: [[Double]]
             /// A still whose alpha says where the particles show. Without one they show everywhere.
             let maskURL: String?
+            /// Rain: each particle is a line this long behind it, times its depth, and `line` is the finest line
+            /// there is, which a thin streak is as wide as. Dots have neither.
+            let streak: Double?
+            let line: Double?
 
             private enum CodingKeys: String, CodingKey {
                 case color
@@ -105,11 +109,20 @@ struct LivingPosterManifest: Decodable {
                 case field
                 case particles = "p"
                 case maskURL = "mask_url"
+                case streak
+                case line
             }
 
             fileprivate var isValid: Bool {
                 return color.count == 3 && direction.count == 2 && field.count == 4 && field[2] > 0
                     && particles.isEmpty == false && particles.allSatisfy { $0.count == Particles.rowLength }
+                    && hasValidStreak
+            }
+
+            private var hasValidStreak: Bool {
+                guard let streak = streak else { return true }
+                guard let line = line else { return false }
+                return streak >= 0 && streak <= Particles.maximumStreak && line > 0 && line <= 1
             }
         }
 
@@ -117,8 +130,10 @@ struct LivingPosterManifest: Decodable {
         static let framesPerSecond: Double = 30
         /// As many frames as an animation may have.
         static let maximumFrameCount = 300
-        private static let supportedVersion = 1
+        /// 1 is dots; 2 may hold systems with streaks.
+        private static let supportedVersions = 1...2
         private static let maximumCount = 1200
+        private static let maximumStreak: Double = 2
 
         let version: Int
         let loopDuration: Double
@@ -138,7 +153,9 @@ struct LivingPosterManifest: Decodable {
         }
 
         fileprivate var isSupported: Bool {
-            return version == Particles.supportedVersion && frameCount != nil && systems.isEmpty == false
+            // Version 1 is dots: one that asks for streaks isn't a description the app knows, and its frames play.
+            return Particles.supportedVersions.contains(version) && (version > 1 || systems.allSatisfy { $0.streak == nil })
+                && frameCount != nil && systems.isEmpty == false
                 && systems.allSatisfy(\.isValid) && systems.reduce(0) { $0 + $1.particles.count } <= Particles.maximumCount
         }
     }
