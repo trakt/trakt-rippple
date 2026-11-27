@@ -580,8 +580,9 @@ final class LivingPosterView: UIView {
     private func applyTilt() {
         let width = bounds.width
         for layerView in layerViews {
-            let offset = CGFloat(layerView.model.shift) * width
-            layerView.transform = CGAffineTransform(translationX: offset * tilt.x, y: offset * tilt.y)
+            let shift = CGFloat(layerView.model.shift) * width
+            let shiftY = CGFloat(layerView.model.shiftY ?? layerView.model.shift) * width
+            layerView.transform = CGAffineTransform(translationX: shift * tilt.x, y: shiftY * tilt.y)
         }
     }
 

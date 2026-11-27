@@ -364,10 +364,19 @@ struct LivingPosterManifest: Decodable {
     }
 
     struct Layer: Decodable {
-        /// Movement at full tilt, as a fraction of the poster view's width, on both axes.
+        /// Movement at full tilt, as a fraction of the poster view's width: sideways, and up and down unless `shiftY` says.
         let shift: Double
+        /// Up and down movement at full tilt, when it differs from `shift`: a figure standing on the ground moves with it.
+        let shiftY: Double?
         let image: Image?
         let overlay: Overlay?
+
+        private enum CodingKeys: String, CodingKey {
+            case shift
+            case shiftY = "shift_y"
+            case image
+            case overlay
+        }
     }
 
     let schema: String
