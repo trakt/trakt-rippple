@@ -88,17 +88,11 @@ final class LoginViewController: UIViewController {
     @IBAction func loginToTrakt(_ sender: UIButton) {
         sender.isEnabled = false
         SessionManager.shared.initiateTraktLogin { [weak self] isLoggedIn in
-            guard let self = self else { return }
+            DispatchQueue.main.async { [weak self] in
+                sender.isEnabled = true
 
-            defer {
-                DispatchQueue.main.async {
-                    sender.isEnabled = true
-                }
-            }
+                guard let self = self, !isLoggedIn else { return }
 
-            if isLoggedIn {
-                // do nothing (onSettingsChangedReceiver will kick things off)
-            } else {
                 #if targetEnvironment(macCatalyst)
                 let alertController = UIAlertController(title: "Login Failed",
                                                         message: "Something went wrong so we couldn't log you in. Please try again. If nothing happened, restarting Safari can help.",
@@ -110,10 +104,7 @@ final class LoginViewController: UIViewController {
                 #endif
                 let cancelAction = UIAlertAction(title: "Ok", style: .cancel)
                 alertController.addAction(cancelAction)
-
-                DispatchQueue.main.async {
-                    self.present(alertController, animated: true, completion: nil)
-                }
+                self.present(alertController, animated: true, completion: nil)
             }
         }
     }
