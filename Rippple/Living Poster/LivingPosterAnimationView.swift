@@ -181,9 +181,9 @@ final class LivingPosterAnimationView: UIView {
     fileprivate func showFrame(at time: CFTimeInterval) {
         let index = frameIndex(at: timeline.position(at: time))
         // A frame that isn't decoded yet leaves the last one up: the animation skips rather than falls behind.
-        if let image = decoder.frame(at: index), index != shownIndex {
-            layer.contents = image
-            shownIndex = index
+        if let frame = decoder.frame(at: index), frame.index != shownIndex {
+            layer.contents = frame.image
+            shownIndex = frame.index
         }
         guard timeline.isPlaying == false else {
             ticksSinceStopped = 0
@@ -302,6 +302,8 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
 
     private let lock = NSLock()
     private var frames = [Int: CGImage]()
+    /// The frame made last, kept wherever the animation has got to since.
+    private var latestFrame: (index: Int, image: CGImage)?
     private var frameCount = 0
     private var wantedIndex = 0
     private var isDecoding = false
@@ -369,8 +371,10 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
         }
     }
 
-    /// The frame at `index` when it's decoded, and the frames after it start decoding.
-    func frame(at index: Int) -> CGImage? {
+    /// The frame at `index` when it's decoded, and the frames after it start decoding. When frames take longer to
+    /// make than to play, none is ever ready on time: the one made last, a little behind, stands in, and the animation
+    /// plays at the rate the device manages instead of standing still.
+    func frame(at index: Int) -> (index: Int, image: CGImage)? {
         lock.lock()
         defer { lock.unlock() }
         wantedIndex = index
@@ -381,7 +385,12 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
                 self.decodeAhead()
             }
         }
-        return frames[index]
+        if let image = frames[index] {
+            return (index, image)
+        }
+        guard let latestFrame = latestFrame, frameCount > 0,
+              (index - latestFrame.index + frameCount) % frameCount <= frameCount / 2 else { return nil }
+        return latestFrame
     }
 
     /// Decodes a few of the frames it lacks, then goes to the back of its lane when it lacks more: an animation that
@@ -407,6 +416,7 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
                 return
             }
             frames[index] = image
+            latestFrame = (index, image)
             lock.unlock()
         }
         lock.lock()
