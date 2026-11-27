@@ -160,11 +160,73 @@ struct LivingPosterManifest: Decodable {
         }
     }
 
+    /// A glitch as data: two pictures of the same size, and which of them shows at each frame of the loop. Outside a
+    /// tear a frame is picture A or picture B as it is; in one, the bands of the pictures `states[state]` names are
+    /// moved sideways and the frame's red and blue are pulled apart. The app draws it and the pictures are the only
+    /// download. A description it doesn't know decodes as nil, which means the frames.
+    struct Swap: Decodable {
+        struct State: Decodable {
+            /// For each band, 1 to take its rows from picture B, or 0 from picture A.
+            let b: [Int]
+            /// For each band, how far its rows move, as a fraction of the picture's width: positive is to the right.
+            let shift: [Double]
+        }
+
+        private static let supportedVersion = 1
+        private static let maximumBandCount = 64
+        private static let maximumStateCount = 64
+        private static let maximumTearCount = 64
+        private static let maximumPictureStretchCount = 128
+        private static let maximumSplit = 0.1
+
+        let version: Int
+        let loopDuration: Double
+        let frameCount: Int
+        let pictureAURL: String
+        let pictureBURL: String
+        /// How far the red and the blue move apart, as a fraction of the picture's width.
+        let split: Double
+        /// Where each band starts and ends, as fractions of the picture's height.
+        let bands: [[Double]]
+        let states: [State]
+        /// Rows of the first frame, the one after the last, and the state of the tear they hold.
+        let tears: [[Int]]
+        /// Pairs of the first frame and the one after the last of each stretch that shows picture B, outside the tears.
+        let pictureBFrames: [Int]
+
+        private enum CodingKeys: String, CodingKey {
+            case version = "v"
+            case loopDuration = "loop_s"
+            case frameCount = "frames"
+            case pictureAURL = "a_url"
+            case pictureBURL = "b_url"
+            case split
+            case bands
+            case states
+            case tears
+            case pictureBFrames = "b"
+        }
+
+        fileprivate var isSupported: Bool {
+            return version == Swap.supportedVersion && loopDuration.isFinite && loopDuration > 0
+                && frameCount >= 2 && frameCount <= Particles.maximumFrameCount
+                && bands.isEmpty == false && bands.count <= Swap.maximumBandCount
+                && bands.allSatisfy { $0.count == 2 && $0[0] >= 0 && $0[0] < $0[1] && $0[1] <= 1 }
+                && states.isEmpty == false && states.count <= Swap.maximumStateCount
+                && states.allSatisfy { $0.b.count == bands.count && $0.shift.count == bands.count && $0.shift.allSatisfy { $0.isFinite && abs($0) <= 1 } }
+                && split.isFinite && split >= 0 && split <= Swap.maximumSplit
+                && tears.count <= Swap.maximumTearCount
+                && tears.allSatisfy { $0.count == 3 && $0[0] >= 0 && $0[0] < $0[1] && $0[1] <= frameCount && $0[2] >= 0 && $0[2] < states.count }
+                && pictureBFrames.count % 2 == 0 && pictureBFrames.count <= Swap.maximumPictureStretchCount
+                && pictureBFrames.allSatisfy { $0 >= 0 && $0 <= frameCount }
+        }
+    }
+
     /// A light as data: the mask its lit still shows through, at each moment of the loop, is the sum of its sources,
-    /// kept between none and all. An app that makes the mask doesn't download the bundle's. A source is a curve times
-    /// a gain: version 1 holds a few that only brighten, version 2 more, whose curves may dip below 0, which is how the
-    /// patches of a flicker come and go. Version 3 adds kinds that aren't a curve: points that twinkle, light falling
-    /// down columns, and a band sweeping across.
+    /// kept between none and all. A source is a curve times a gain: version 1 holds a few that only brighten, version 2
+    /// more, whose curves may dip below 0, which is how the patches of a flicker come and go. Version 3 adds kinds that
+    /// aren't a curve: points that twinkle, light falling down columns, and a band sweeping across. Version 4 adds bands
+    /// that switch on and off, as a glitch does.
     struct Light: Decodable {
         struct Source: Decodable {
             /// Nil for a curve times a gain, or what else the source is.
@@ -204,6 +266,10 @@ struct LivingPosterManifest: Decodable {
             let cycles: Double?
             let start: Double?
             let travel: Double?
+            /// Bands across the mask: where each starts and ends, as fractions of the mask's height.
+            let bands: [[Double]]?
+            /// For each band, the frames it is on for: pairs of the first frame and the one after the last.
+            let on: [[Int]]?
 
             private enum CodingKeys: String, CodingKey {
                 case kind
@@ -228,6 +294,8 @@ struct LivingPosterManifest: Decodable {
                 case cycles
                 case start
                 case travel
+                case bands
+                case on
             }
 
             fileprivate func isValid(in light: Light, limit: Limit) -> Bool {
@@ -252,6 +320,14 @@ struct LivingPosterManifest: Decodable {
                           let cycles = cycles, let start = start, let travel = travel else { return false }
                     return hasValidGain && axis.count == 2 && (axis + [offset, width, sweepStart, sweepEnd, cycles, start, travel]).allSatisfy(Light.isSmall)
                         && width > 0 && cycles >= 0 && travel > 0 && travel <= 1
+                case Light.bandsKind where limit.holdsBands:
+                    guard let bands = bands, let on = on else { return false }
+                    return hasValidGain && bands.isEmpty == false && bands.count <= Light.maximumBandCount && on.count == bands.count
+                        && bands.allSatisfy { $0.count == 2 && $0[0] >= 0 && $0[0] < $0[1] && $0[1] <= 1 }
+                        && on.allSatisfy { stretches in
+                            stretches.count % 2 == 0 && stretches.count <= Light.maximumBandStretchCount
+                                && stretches.allSatisfy { $0 >= 0 && $0 <= light.frameCount }
+                        }
                 default:
                     return false
                 }
@@ -272,20 +348,25 @@ struct LivingPosterManifest: Decodable {
             let sourceCount: Int
             let lowestLevel: Double
             let holdsShapes: Bool
+            let holdsBands: Bool
         }
 
         static let pointsKind = "points"
         static let columnsKind = "columns"
         static let sweepKind = "sweep"
+        static let bandsKind = "bands"
         static let pointRowLength = 4
         static let columnRowLength = 5
         /// What each version the app knows may hold.
-        private static let limits = [1: Limit(sourceCount: 4, lowestLevel: 0, holdsShapes: false),
-                                     2: Limit(sourceCount: 24, lowestLevel: -1, holdsShapes: false),
-                                     3: Limit(sourceCount: 24, lowestLevel: -1, holdsShapes: true)]
+        private static let limits = [1: Limit(sourceCount: 4, lowestLevel: 0, holdsShapes: false, holdsBands: false),
+                                     2: Limit(sourceCount: 24, lowestLevel: -1, holdsShapes: false, holdsBands: false),
+                                     3: Limit(sourceCount: 24, lowestLevel: -1, holdsShapes: true, holdsBands: false),
+                                     4: Limit(sourceCount: 24, lowestLevel: -1, holdsShapes: true, holdsBands: true)]
         private static let maximumGain: Double = 1000
         private static let maximumPointCount = 64
         private static let maximumColumnCount = 256
+        private static let maximumBandCount = 64
+        private static let maximumBandStretchCount = 128
         private static let maximumMaskSide = 1024
         private static let sharpnessRange = 0.1...16.0
 
@@ -325,17 +406,33 @@ struct LivingPosterManifest: Decodable {
         }
     }
 
+    /// What plays over a layer's still. A bundle describes each animation and the app draws it. One it can't draw
+    /// decodes as `.unsupported`.
     enum Overlay: Decodable {
-        case frames(url: String, rect: Rect, particles: Particles?)
-        case reveal(url: String, maskURL: String, rect: Rect, light: Light?)
+        /// Particles the app draws.
+        case particles(Particles, rect: Rect)
+        /// A glitch the app draws between two stills.
+        case swap(Swap, rect: Rect)
+        /// The still at `url`, the layer fully lit, shown through a mask the app makes from `light`.
+        case light(url: String, light: Light, rect: Rect)
         case unsupported(kind: String)
+
+        /// Where the overlay goes, as fractions of the poster view.
+        var rect: Rect? {
+            switch self {
+            case .particles(_, let rect), .swap(_, let rect), .light(_, _, let rect):
+                return rect
+            case .unsupported:
+                return nil
+            }
+        }
 
         private enum CodingKeys: String, CodingKey {
             case kind
             case url
-            case maskURL = "mask_url"
             case rect
             case particles
+            case swap
             case light
         }
 
@@ -343,20 +440,30 @@ struct LivingPosterManifest: Decodable {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             let kind = (try? container.decode(String.self, forKey: .kind)) ?? ""
             let url = try? container.decode(String.self, forKey: .url)
-            let rect = try? container.decode(Rect.self, forKey: .rect)
+            guard let rect = try? container.decode(Rect.self, forKey: .rect) else {
+                self = .unsupported(kind: kind)
+                return
+            }
 
             switch kind {
             case "frames":
-                guard let url = url, let rect = rect else { self = .unsupported(kind: kind); return }
-                let particles = (try? container.decode(Particles.self, forKey: .particles)).flatMap { $0.isSupported ? $0 : nil }
-                self = .frames(url: url, rect: rect, particles: particles)
+                if let particles = try? container.decode(Particles.self, forKey: .particles), particles.isSupported {
+                    self = .particles(particles, rect: rect)
+                } else if let swap = try? container.decode(Swap.self, forKey: .swap), swap.isSupported {
+                    self = .swap(swap, rect: rect)
+                } else {
+                    self = .unsupported(kind: kind)
+                }
             case "reveal":
-                guard let url = url, let rect = rect, let maskURL = try? container.decode(String.self, forKey: .maskURL) else {
+                guard let url = url else {
                     self = .unsupported(kind: kind)
                     return
                 }
-                let light = (try? container.decode(Light.self, forKey: .light)).flatMap { $0.isSupported ? $0 : nil }
-                self = .reveal(url: url, maskURL: maskURL, rect: rect, light: light)
+                if let light = try? container.decode(Light.self, forKey: .light), light.isSupported {
+                    self = .light(url: url, light: light, rect: rect)
+                } else {
+                    self = .unsupported(kind: kind)
+                }
             default:
                 self = .unsupported(kind: kind)
             }
@@ -468,9 +575,6 @@ struct LivingPosterIndex: Codable {
         let tmdbId: Int64
         /// The TMDb poster the bundle was built from, shown as the title's plain poster everywhere.
         let tmdbPoster: String
-        /// Animated WebP renditions of the living poster at rest, by TMDb poster size name (`w185`, `w342`, `w500`), as
-        /// paths from the base URL. Missing from entries published before previews existed.
-        let preview: [String: String]?
         /// The same living poster at half size, for small places, and its width in pixels. Missing from entries
         /// published before it existed.
         let manifestSmall: String?
@@ -480,7 +584,6 @@ struct LivingPosterIndex: Codable {
             case manifest
             case tmdbId = "tmdb_id"
             case tmdbPoster = "tmdb_poster"
-            case preview
             case manifestSmall = "manifest_small"
             case smallWidth = "small_width"
         }

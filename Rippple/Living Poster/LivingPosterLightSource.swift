@@ -9,10 +9,10 @@
 import CoreGraphics
 import Foundation
 
-/// Makes the mask of a bundle's light from its description, so the app shows the same light as the bundle's own mask
-/// animation without downloading it. A frame is that mask at one moment: the sum of the light's sources, each a curve
-/// times a still that says how strongly each pixel takes it, points that twinkle, light falling down columns, or a
-/// band sweeping across. Any frame can be made without the ones before it.
+/// Makes the mask of a bundle's light from its description: what the layer's lit still shows through. A frame is that
+/// mask at one moment: the sum of the light's sources, each a curve times a still that says how strongly each pixel
+/// takes it, points that twinkle, light falling down columns, a band sweeping across, or bands that switch on and off.
+/// Any frame can be made without the ones before it.
 final class LivingPosterLightSource: LivingPosterFrameSource {
     private enum Constant {
         /// The bundle's masks are a fraction of this; a mask with more pixels isn't one of them.
@@ -74,6 +74,9 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
         case points(radius: Float, sharpness: Float, rows: [Float])
         case columns(Falls, gains: [Float])
         case sweep(Sweep, gains: [Float])
+        /// `rows` holds each band's first row and the one after its last, and `on` the frames it's on for, as pairs
+        /// of the first frame and the one after the last.
+        case bands(rows: [Range<Int>], on: [[Int]], gains: [Float])
     }
 
     private let light: LivingPosterManifest.Light
@@ -123,6 +126,10 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
                 var shape = [Float](repeating: 0, count: count)
                 guard drawSweep(sweep, progress: progress, into: &shape) else { continue }
                 add(shape, under: gains, to: &levels)
+            case .bands(let rows, let on, let gains):
+                var shape = [Float](repeating: 0, count: count)
+                guard drawBands(rows, on: on, frame: index, into: &shape) else { continue }
+                add(shape, under: gains, to: &levels)
             }
         }
 
@@ -171,6 +178,21 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
         } else if let gain = gains.first {
             add(shape, times: gain, to: &levels)
         }
+    }
+
+    /// The bands that are on at `frame`, each over its rows, from side to side. False when none is.
+    private func drawBands(_ rows: [Range<Int>], on: [[Int]], frame: Int, into shape: inout [Float]) -> Bool {
+        var isOn = false
+        for (band, stretches) in zip(rows, on) {
+            guard stride(from: 0, to: stretches.count - 1, by: 2).contains(where: { stretches[$0] <= frame && frame < stretches[$0 + 1] }) else {
+                continue
+            }
+            isOn = true
+            for pixel in (band.lowerBound * width)..<(band.upperBound * width) {
+                shape[pixel] = 1
+            }
+        }
+        return isOn
     }
 
     /// A band across the mask, soft on both sides, where its sweep has it now: it eases from its start to its end
@@ -286,6 +308,8 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
         var size: (width: Int, height: Int)?
         var hasShape = false
         var made = [Source]()
+        // A band's rows wait for the mask's size, which a later source's still may say.
+        var bandModels = [(index: Int, model: LivingPosterManifest.Light.Source)]()
         for (index, model) in light.sources.enumerated() {
             switch model.kind {
             case LivingPosterManifest.Light.pointsKind:
@@ -306,6 +330,11 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
                                   width: Float(model.width ?? 1), start: Float(model.sweepStart ?? 0), end: Float(model.sweepEnd ?? 0),
                                   cycles: Float(model.cycles ?? 0), delay: Float(model.start ?? 0), travel: Float(model.travel ?? 1))
                 made.append(.sweep(sweep, gains: gains))
+            case LivingPosterManifest.Light.bandsKind:
+                guard let gains = gains(of: model, at: index, size: &size) else { return nil }
+                hasShape = true
+                bandModels.append((made.count, model))
+                made.append(.bands(rows: [], on: model.on ?? [], gains: gains))
             default:
                 guard let gains = gains(of: model, at: index, size: &size) else { return nil }
                 made.append(.curve(levels: (model.curve ?? []).map { Float($0) }, gains: gains))
@@ -319,6 +348,16 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
         guard hasShape == false || size != nil else { return nil }
         width = size?.width ?? 1
         height = size?.height ?? 1
+        for (index, model) in bandModels {
+            guard case .bands(_, let on, let gains) = made[index] else { continue }
+            // A row is in a band when its middle is.
+            let rows = (model.bands ?? []).map { band -> Range<Int> in
+                let first = min(max(Int((band[0] * Double(height) - 0.5).rounded(.up)), 0), height)
+                let end = min(max(Int((band[1] * Double(height) - 0.5).rounded(.up)), first), height)
+                return first..<end
+            }
+            made[index] = .bands(rows: rows, on: on, gains: gains)
+        }
         return made
     }
 

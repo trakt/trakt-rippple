@@ -6,7 +6,6 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
-import ImageIO
 import UIKit
 
 /// The time every view of one title plays from, so two sizes of its living poster, or the same poster on two screens,
@@ -101,11 +100,6 @@ final class LivingPosterAnimationView: UIView {
     private var frameEndTimes = [CFTimeInterval]()
     private var shownIndex: Int?
     private var ticksSinceStopped = 0
-
-    /// An animated WebP. `url` is where `data` came from: views showing the same file share its decoded frames.
-    convenience init(data: Data, url: URL, timeline: LivingPosterTimeline) {
-        self.init(key: url.absoluteString, timeline: timeline) { LivingPosterWebPSource(data: data) }
-    }
 
     /// Views given the same `key` share the frames `source` makes.
     init(key: String, timeline: LivingPosterTimeline, source: () -> LivingPosterFrameSource) {
@@ -435,47 +429,5 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
             return (wantedIndex + offset) % frameCount
         }
         return nil
-    }
-}
-
-/// The frames of an animated WebP, decoded with ImageIO, which goes through them in order: the next frame is quick, a
-/// frame far ahead costs every frame up to it. Each frame is drawn into a bitmap in the screen's own pixel format:
-/// handed ImageIO's own image, Core Animation decodes the frame a second time, on the main thread, when it shows it.
-private final class LivingPosterWebPSource: LivingPosterFrameSource {
-    private static let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
-    private static let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
-    private static let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
-
-    private let data: Data
-    private var source: CGImageSource?
-
-    init(data: Data) {
-        self.data = data
-    }
-
-    func open() -> [CFTimeInterval] {
-        guard let source = CGImageSourceCreateWithData(data as CFData, LivingPosterWebPSource.sourceOptions) else { return [] }
-        self.source = source
-        return (0..<CGImageSourceGetCount(source)).map { LivingPosterWebPSource.duration(of: source, at: $0) }
-    }
-
-    func frame(at index: Int) -> CGImage? {
-        guard let source = source,
-              let image = CGImageSourceCreateImageAtIndex(source, index, LivingPosterWebPSource.sourceOptions),
-              let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: LivingPosterWebPSource.colorSpace, bitmapInfo: LivingPosterWebPSource.bitmapInfo) else { return nil }
-        context.setBlendMode(.copy)
-        context.interpolationQuality = .none
-        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return context.makeImage()
-    }
-
-    private static func duration(of source: CGImageSource, at index: Int) -> CFTimeInterval {
-        let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
-        let webP = properties?[kCGImagePropertyWebPDictionary] as? [CFString: Any]
-        let delay = (webP?[kCGImagePropertyWebPUnclampedDelayTime] as? Double)
-            ?? (webP?[kCGImagePropertyWebPDelayTime] as? Double)
-            ?? 0
-        return delay > 0.011 ? delay : 0.1
     }
 }
