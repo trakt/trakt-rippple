@@ -73,6 +73,13 @@ final class ListActionViewController: UITableViewController {
             }
         }.disposed(by: disposeBag)
 
+        onEpisodeCollectionChangedReceiver.listen { [weak self] _ in
+            guard let self = self else { return }
+            if self.media.season != nil {
+                self.tableView.reloadSections(IndexSet(integer: 1), with: .none)
+            }
+        }.disposed(by: disposeBag)
+
         onCollaborationsChangedReceiver.listen { [weak self] _ in
             guard let self = self else { return }
             self.tableView.reloadSections(IndexSet(integer: 3), with: .none)
@@ -159,6 +166,8 @@ extension ListActionViewController {
                 return 2
             case .show:
                 return 2
+            case .season:
+                return 2
             case .episode:
                 return 2
             default:
@@ -194,6 +203,8 @@ extension ListActionViewController {
                 case .movie:
                     cell.card.cardType = .top
                 case .show:
+                    cell.card.cardType = .top
+                case .season:
                     cell.card.cardType = .top
                 case .episode:
                     cell.card.cardType = .top

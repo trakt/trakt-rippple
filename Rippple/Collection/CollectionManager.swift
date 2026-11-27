@@ -80,6 +80,7 @@ final class CollectionManager: @unchecked Sendable {
             self.loadedCollectionTypes.removeAll()
             self.movieCollection.removeAll()
             self.showCollection.removeAll()
+            self.seasonCollection.removeAll()
             self.episodeCollection.removeAll()
             self.invalidateLibraryItems()
             self.lastRefreshedUser = nil
@@ -248,6 +249,9 @@ final class CollectionManager: @unchecked Sendable {
         }
     }
 
+    /// Seasons use their latest collected episode. Changes are announced by the episode collection broadcast.
+    fileprivate var seasonCollection = [Int64: Date]()
+
     fileprivate var episodeCollection = [Int64: Date]() {
         didSet {
             if episodeCollection != oldValue {
@@ -413,19 +417,25 @@ private extension CollectionManager {
             switch result {
             case .success(let shows):
                 var showCollection = [Int64: Date]()
+                var seasonCollection = [Int64: Date]()
                 var episodeCollection = [Int64: Date]()
                 for (showKey, seasons) in shows {
                     guard let showId = Int64(showKey) else { continue }
-                    for episodes in seasons.values {
+                    for (seasonKey, episodes) in seasons {
+                        let seasonId = Int64(seasonKey)
                         for (episodeKey, collectedAt) in episodes {
                             guard let episodeId = Int64(episodeKey) else { continue }
                             episodeCollection[episodeId] = collectedAt
                             showCollection[showId] = max(showCollection[showId] ?? collectedAt, collectedAt)
+                            if let seasonId = seasonId {
+                                seasonCollection[seasonId] = max(seasonCollection[seasonId] ?? collectedAt, collectedAt)
+                            }
                         }
                     }
                 }
 
                 DispatchQueue.main.async {
+                    self.seasonCollection = seasonCollection
                     self.setCollection(showCollection, for: .shows)
                     self.setCollection(episodeCollection, for: .episodes)
                 }
@@ -443,6 +453,8 @@ extension MediaModel {
             return movie.isInCollection
         case .show(let show):
             return show.isInCollection
+        case .season(let season, _):
+            return season.isInCollection
         case .episode(let episode, _):
             return episode.isInCollection
         default:
@@ -475,6 +487,13 @@ extension Show {
     var isInCollection: Bool {
         guard let traktId = identifiers.trakt else { return false }
         return CollectionManager.shared.showCollection[traktId] != nil
+    }
+}
+
+extension Season {
+    var isInCollection: Bool {
+        guard let traktId = identifiers.trakt else { return false }
+        return CollectionManager.shared.seasonCollection[traktId] != nil
     }
 }
 
