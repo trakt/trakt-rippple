@@ -49,7 +49,19 @@ struct MediaSegueObject {
 }
 
 final class GridViewController: UICollectionViewController {
+    private enum Constant {
+        /// A screen full of living posters is more than a device plays smoothly, a Mac window above all. Past this
+        /// many in sight, the grid shows them all as plain posters. A phone's grid of four across has up to 32 in
+        /// sight as it scrolls, and keeps playing.
+        static let maximumLivingPosterCount = 36
+        /// How long the cells in sight stay the same before the grid counts as settled.
+        static let settleDelay: TimeInterval = 0.3
+    }
+
     var savedFilter: SavedFilter!
+    private var playsLivingPosters = true
+    /// The collection view's own list isn't up to date while it puts a batch of cells on screen.
+    private var cellsInSight = Set<UICollectionViewCell>()
 
     private let contextMenu = ContextMenuHelper()
 
@@ -203,6 +215,49 @@ final class GridViewController: UICollectionViewController {
             }
             self.reloadData()
         }.disposed(by: disposeBag)
+    }
+
+    // MARK: - Living posters
+
+    /// The posters in sight change a cell at a time, as the grid loads, scrolls and resizes.
+    override func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+        (cell as? L1BrowseCollectionViewCell)?.poster.playsLivingPosterPreview = playsLivingPosters
+        cellsInSight.insert(cell)
+        livingPostersInSightChanged()
+    }
+
+    override func collectionView(_ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+        cellsInSight.remove(cell)
+        livingPostersInSightChanged()
+    }
+
+    /// Too many living posters stop right away. They play again only once the grid has settled with few enough of
+    /// them, so rows scrolling in and out don't turn them on and off.
+    private func livingPostersInSightChanged() {
+        if hasTooManyLivingPosters {
+            setPlaysLivingPosters(false)
+        }
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(gridDidSettle), object: nil)
+        perform(#selector(gridDidSettle), with: nil, afterDelay: Constant.settleDelay)
+    }
+
+    @objc private func gridDidSettle() {
+        cellsInSight = Set(collectionView.visibleCells)
+        setPlaysLivingPosters(hasTooManyLivingPosters == false)
+    }
+
+    private var postersInSight: [PosterImageView] {
+        return cellsInSight.compactMap { ($0 as? L1BrowseCollectionViewCell)?.poster }
+    }
+
+    private var hasTooManyLivingPosters: Bool {
+        return postersInSight.filter(\.hasLivingPoster).count > Constant.maximumLivingPosterCount
+    }
+
+    private func setPlaysLivingPosters(_ playsLivingPosters: Bool) {
+        guard playsLivingPosters != self.playsLivingPosters else { return }
+        self.playsLivingPosters = playsLivingPosters
+        postersInSight.forEach { $0.playsLivingPosterPreview = playsLivingPosters }
     }
 
     func reloadData() {
@@ -426,6 +481,7 @@ final class GridViewController: UICollectionViewController {
         switch wrapper {
         case .content(let media):
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath) as! L1BrowseCollectionViewCell
+            cell.poster.playsLivingPosterPreview = self.playsLivingPosters
             cell.media = media
             cell.edgeToEdgeLayout = self.edgeToEdgeLayout
             return cell
