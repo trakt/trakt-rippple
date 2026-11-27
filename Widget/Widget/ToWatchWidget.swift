@@ -197,7 +197,6 @@ struct ToWatchWidget: Widget {
 private struct ToWatchWidgetEntryView: View {
     @Environment(\.showsWidgetContainerBackground) private var showsWidgetContainerBackground
     @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetRenderingMode) private var widgetRenderingMode
 
     let entry: ToWatchWidgetEntry
 
@@ -238,7 +237,7 @@ private struct ToWatchWidgetEntryView: View {
         HStack(spacing: 10) {
             Image(systemName: entry.emptyState.systemImage)
                 .font(.title3)
-                .foregroundStyle(usesSystemRendering ? Color.primary : WidgetTint.color)
+                .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.emptyState.title)
@@ -253,10 +252,6 @@ private struct ToWatchWidgetEntryView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Open Rippple")
-    }
-
-    private var usesSystemRendering: Bool {
-        widgetRenderingMode != .fullColor
     }
 }
 

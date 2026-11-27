@@ -113,7 +113,6 @@ struct UpcomingWidget: Widget {
 
 private struct UpcomingWidgetEntryView: View {
     @Environment(\.showsWidgetContainerBackground) private var showsWidgetContainerBackground
-    @Environment(\.widgetRenderingMode) private var widgetRenderingMode
 
     let entry: UpcomingWidgetEntry
 
@@ -154,7 +153,7 @@ private struct UpcomingWidgetEntryView: View {
         HStack(spacing: 10) {
             Image(systemName: "calendar.badge.checkmark")
                 .font(.title3)
-                .foregroundStyle(widgetRenderingMode == .fullColor ? Color.purple : Color.primary)
+                .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Nothing upcoming")
