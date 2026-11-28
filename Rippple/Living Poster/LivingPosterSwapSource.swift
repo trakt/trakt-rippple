@@ -88,20 +88,26 @@ final class LivingPosterSwapSource: LivingPosterFrameSource {
     /// The bands of the pictures `state` takes them from, each moved sideways, then the frame's red and blue pulled
     /// apart. A band moved sideways leaves what it moved in from outside the picture transparent.
     private func drawTear(_ state: LivingPosterManifest.Swap.State) -> CGImage? {
-        let bytesPerRow = width * Constant.bytesPerPixel
-        var moved = [UInt8](repeating: 0, count: height * bytesPerRow)
+        let bytesPerPixel = Constant.bytesPerPixel
+        let bytesPerRow = width * bytesPerPixel
+        // Counted with `while`, row by row and through pointers: a tear goes over every pixel of the picture, and
+        // ranges and arrays cost several times more each time round in a build that isn't optimized.
+        let moved = UnsafeMutablePointer<UInt8>.allocate(capacity: height * bytesPerRow)
+        moved.initialize(repeating: 0, count: height * bytesPerRow)
+        defer { moved.deallocate() }
         for (band, range) in rows.enumerated() {
-            let source = made[state.b[band] == 1 ? 1 : 0].pixels
             let offset = Int((state.shift[band] * Double(width) + 0.5).rounded(.down))
-            let columns = max(0, offset)..<min(width, width + offset)
-            for row in range where columns.isEmpty == false {
-                let start = row * bytesPerRow
-                for column in columns {
-                    let target = start + column * Constant.bytesPerPixel
-                    let origin = start + (column - offset) * Constant.bytesPerPixel
-                    for byte in 0..<Constant.bytesPerPixel {
-                        moved[target + byte] = source[origin + byte]
-                    }
+            let first = max(0, offset)
+            let end = min(width, width + offset)
+            guard first < end else { continue }
+            made[state.b[band] == 1 ? 1 : 0].pixels.withUnsafeBufferPointer { source in
+                guard let source = source.baseAddress else { return }
+                var row = range.lowerBound
+                while row < range.upperBound {
+                    let start = row * bytesPerRow
+                    (moved + start + first * bytesPerPixel).update(from: source + start + (first - offset) * bytesPerPixel,
+                                                                   count: (end - first) * bytesPerPixel)
+                    row += 1
                 }
             }
         }
@@ -109,22 +115,26 @@ final class LivingPosterSwapSource: LivingPosterFrameSource {
         guard let memory = malloc(height * bytesPerRow) else { return nil }
         let pixels = memory.assumingMemoryBound(to: UInt8.self)
         let split = Int((swap.split * Double(width) + 0.5).rounded(.down))
-        for row in 0..<height {
+        let redOffset = Channel.red - split * bytesPerPixel
+        let blueOffset = Channel.blue + split * bytesPerPixel
+        var row = 0
+        while row < height {
             let start = row * bytesPerRow
-            for column in 0..<width {
-                let alpha = Int(moved[start + column * Constant.bytesPerPixel + Channel.alpha])
-                let red = column - split >= 0 && column - split < width
-                    ? Int(moved[start + (column - split) * Constant.bytesPerPixel + Channel.red]) : 0
-                let blue = column + split >= 0 && column + split < width
-                    ? Int(moved[start + (column + split) * Constant.bytesPerPixel + Channel.blue]) : 0
-                let green = Int(moved[start + column * Constant.bytesPerPixel + Channel.green])
+            var column = 0
+            while column < width {
+                let target = start + column * bytesPerPixel
+                let alpha = Int(moved[target + Channel.alpha])
+                let red = column - split >= 0 && column - split < width ? Int(moved[target + redOffset]) : 0
+                let blue = column + split >= 0 && column + split < width ? Int(moved[target + blueOffset]) : 0
+                let green = Int(moved[target + Channel.green])
                 // Blue, green, red and alpha: the order of a pixel's bytes, with the colour multiplied by the alpha.
-                let target = start + column * Constant.bytesPerPixel
                 pixels[target] = UInt8((blue * alpha + 127) / 255)
                 pixels[target + 1] = UInt8((green * alpha + 127) / 255)
                 pixels[target + 2] = UInt8((red * alpha + 127) / 255)
                 pixels[target + 3] = UInt8(alpha)
+                column += 1
             }
+            row += 1
         }
 
         let release: CGDataProviderReleaseDataCallback = { _, data, _ in

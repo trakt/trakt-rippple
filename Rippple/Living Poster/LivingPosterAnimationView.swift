@@ -74,6 +74,8 @@ final class LivingPosterTimeline {
 }
 
 /// Makes the frames of an animation, each as a bitmap the screen takes as it is. Only used on its decoder's queue.
+/// A source that takes `subdivisions` makes that many frames for each one the bundle counts, with the ones in between
+/// worked out from the description as the others are: at 2 the animation plays at 60 frames a second.
 protocol LivingPosterFrameSource: AnyObject {
     /// The duration of each frame, none when the animation can't play.
     func open() -> [CFTimeInterval]
@@ -92,7 +94,16 @@ final class LivingPosterAnimationView: UIView {
         static let prepareAttempts = 3
         /// How many ticks a view that only follows waits for its last frame before it gives up on it.
         static let followAttempts = 30
+        /// A view that only follows shows one frame in this many: nobody sees it, so it keeps near the frame the
+        /// timeline is at without having every frame made.
+        static let followStep = 3
     }
+
+    /// How many frames a smooth animation shows for each one the bundle counts.
+    static let smoothSubdivisions = 2
+
+    /// It plays at 60 frames a second, on a clock that ticks as often while it does.
+    let isSmooth: Bool
 
     private let decoder: LivingPosterFrameDecoder
     private let timeline: LivingPosterTimeline
@@ -101,10 +112,15 @@ final class LivingPosterAnimationView: UIView {
     private var shownIndex: Int?
     private var ticksSinceStopped = 0
 
-    /// Views given the same `key` share the frames `source` makes.
-    init(key: String, timeline: LivingPosterTimeline, source: () -> LivingPosterFrameSource) {
-        decoder = LivingPosterFrameDecoder.shared(for: key, source: source)
+    /// It's out of sight, following the timeline another view of its title plays.
+    var isFollowing = false
+
+    /// Views given the same `key` share the frames `source` makes. A smooth view's source makes
+    /// `smoothSubdivisions` frames for each one the bundle counts, which it shares with smooth views only.
+    init(key: String, timeline: LivingPosterTimeline, isSmooth: Bool = false, source: () -> LivingPosterFrameSource) {
+        decoder = LivingPosterFrameDecoder.shared(for: isSmooth ? "\(key)@smooth" : key, source: source)
         self.timeline = timeline
+        self.isSmooth = isSmooth
         super.init(frame: .zero)
         isUserInteractionEnabled = false
     }
@@ -123,7 +139,8 @@ final class LivingPosterAnimationView: UIView {
     func prepare(completion: @escaping (Bool) -> Void) {
         decoder.open { [weak self] durations in
             guard let self = self else { return }
-            guard durations.isEmpty == false, durations.count <= LivingPosterManifest.Particles.maximumFrameCount else {
+            let subdivisions = self.isSmooth ? LivingPosterAnimationView.smoothSubdivisions : 1
+            guard durations.isEmpty == false, durations.count <= LivingPosterManifest.Particles.maximumFrameCount * subdivisions else {
                 completion(false)
                 return
             }
@@ -180,8 +197,9 @@ final class LivingPosterAnimationView: UIView {
 
     fileprivate func showFrame(at time: CFTimeInterval) {
         let index = frameIndex(at: timeline.position(at: time))
+        let step = isFollowing ? Constant.followStep : 1
         // A frame that isn't decoded yet leaves the last one up: the animation skips rather than falls behind.
-        if let frame = decoder.frame(at: index), frame.index != shownIndex {
+        if let frame = decoder.frame(at: index, step: step), frame.index != shownIndex {
             layer.contents = frame.image
             shownIndex = frame.index
         }
@@ -192,7 +210,7 @@ final class LivingPosterAnimationView: UIView {
         // A view that only followed the timeline has the frame it stopped on, and nothing left to follow. A frame
         // that won't decode isn't asked for forever.
         ticksSinceStopped += 1
-        if shownIndex == index || ticksSinceStopped >= Constant.followAttempts {
+        if shownIndex == index || shownIndex == index - index % step || ticksSinceStopped >= Constant.followAttempts {
             ticksSinceStopped = 0
             LivingPosterClock.shared.remove(self)
         }
@@ -215,16 +233,18 @@ final class LivingPosterAnimationView: UIView {
     }
 }
 
-/// One display link for every playing animation, at the 30 frames a second living posters are made at. It stops,
-/// and time with it, while the app is in the background and while the device is hot: posters keep the frame they
-/// show and carry on from it.
+/// One display link for every playing animation, at the 30 frames a second living posters are made at, or at 60 while
+/// a smooth animation plays. It stops, and time with it, while the app is in the background and while the device is
+/// hot: posters keep the frame they show and carry on from it.
 private final class LivingPosterClock: NSObject {
     static let shared = LivingPosterClock()
 
     private static let framesPerSecond: Float = 30
+    private static let smoothFramesPerSecond: Float = 60
 
     private let views = NSHashTable<LivingPosterAnimationView>.weakObjects()
     private var link: CADisplayLink?
+    private var rate = LivingPosterClock.framesPerSecond
     private var isInBackground = UIApplication.shared.applicationState == .background
     private var isSuspended = false
 
@@ -260,7 +280,7 @@ private final class LivingPosterClock: NSObject {
         views.add(view)
         guard link == nil else { return }
         let link = CADisplayLink(target: self, selector: #selector(tick))
-        let rate = LivingPosterClock.framesPerSecond
+        rate = view.isSmooth ? LivingPosterClock.smoothFramesPerSecond : LivingPosterClock.framesPerSecond
         link.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
         link.isPaused = isSuspended
         // The common modes keep posters moving while a list scrolls.
@@ -280,12 +300,20 @@ private final class LivingPosterClock: NSObject {
             return
         }
         views.forEach { $0.showFrame(at: link.targetTimestamp) }
+        // The views come and go a few at a time, so the rate follows them here, where they're all at hand.
+        let isSmooth = views.contains { $0.isSmooth && $0.isFollowing == false }
+        let rate = isSmooth ? LivingPosterClock.smoothFramesPerSecond : LivingPosterClock.framesPerSecond
+        guard rate != self.rate else { return }
+        self.rate = rate
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: rate, maximum: rate, preferred: rate)
     }
 }
 
 /// Stays a few frames ahead of the one last asked for, on a lane it shares with other decoders, and keeps only those.
 private final class LivingPosterFrameDecoder: @unchecked Sendable {
     private static let lookAhead = 3
+    /// How long the step a view asked for stands after it last asked.
+    private static let stepLifetime: CFTimeInterval = 0.25
     /// A screen of posters has dozens of decoders, and ImageIO lets one thread in at a time: with a thread each they
     /// mostly wait on each other. They take turns on these instead.
     private static let lanes = (0..<2).map { DispatchQueue(label: "tv.trakt.rippple.LivingPosterFrameDecoder.lane\($0)", qos: .utility) }
@@ -307,6 +335,10 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
     private var frameCount = 0
     private var wantedIndex = 0
     private var isDecoding = false
+    /// Every frame is made at 1, one in three at 3. A view on screen and one that only follows can share the decoder:
+    /// the smallest step any of them asks for stands, so the one on screen gets every frame it shows.
+    private var step = 1
+    private var stepAskedAt: CFTimeInterval = 0
 
     private static let decoders = NSMapTable<NSString, LivingPosterFrameDecoder>.strongToWeakObjects()
 
@@ -371,12 +403,19 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
         }
     }
 
-    /// The frame at `index` when it's decoded, and the frames after it start decoding. When frames take longer to
-    /// make than to play, none is ever ready on time: the one made last, a little behind, stands in, and the animation
-    /// plays at the rate the device manages instead of standing still.
-    func frame(at index: Int) -> (index: Int, image: CGImage)? {
+    /// The frame at `index` when it's decoded, and the frames after it start decoding. With a `step` above 1 it's the
+    /// last frame the step lands on, and only those are made. When frames take longer to make than to play, none is
+    /// ever ready on time: the one made last, a little behind, stands in, and the animation plays at the rate the
+    /// device manages instead of standing still.
+    func frame(at index: Int, step: Int) -> (index: Int, image: CGImage)? {
         lock.lock()
         defer { lock.unlock() }
+        let now = CACurrentMediaTime()
+        if step <= self.step || now - stepAskedAt > LivingPosterFrameDecoder.stepLifetime {
+            self.step = max(step, 1)
+            stepAskedAt = now
+        }
+        let index = index - index % self.step
         wantedIndex = index
         if isDecoding == false, nextMissingIndex() != nil {
             isDecoding = true
@@ -398,9 +437,8 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
     private func decodeAhead() {
         for _ in 0...LivingPosterFrameDecoder.lookAhead {
             lock.lock()
-            let count = max(frameCount, 1)
-            let wanted = wantedIndex
-            frames = frames.filter { ($0.key - wanted + count) % count <= LivingPosterFrameDecoder.lookAhead }
+            let ahead = Set((0...LivingPosterFrameDecoder.lookAhead).map { index(ahead: $0) })
+            frames = frames.filter { ahead.contains($0.key) }
             guard let index = nextMissingIndex() else {
                 isDecoding = false
                 lock.unlock()
@@ -435,9 +473,16 @@ private final class LivingPosterFrameDecoder: @unchecked Sendable {
     /// Called with the lock held.
     private func nextMissingIndex() -> Int? {
         guard frameCount > 0 else { return nil }
-        for offset in 0...LivingPosterFrameDecoder.lookAhead where frames[(wantedIndex + offset) % frameCount] == nil {
-            return (wantedIndex + offset) % frameCount
+        for offset in 0...LivingPosterFrameDecoder.lookAhead where frames[index(ahead: offset)] == nil {
+            return index(ahead: offset)
         }
         return nil
+    }
+
+    /// The frame shown `offset` frames after the wanted one, going by the step and back to the first frame at the end
+    /// of the loop. Called with the lock held.
+    private func index(ahead offset: Int) -> Int {
+        let shownCount = max((frameCount + step - 1) / step, 1)
+        return (wantedIndex / step + offset) % shownCount * step
     }
 }

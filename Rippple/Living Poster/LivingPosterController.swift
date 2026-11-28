@@ -202,7 +202,8 @@ final class LivingPosterController {
             return
         }
 
-        let livingView = LivingPosterLadderView(entry: entry, name: "card")
+        // The card is the one poster on its screen, and large: it plays at 60 frames a second.
+        let livingView = LivingPosterLadderView(entry: entry, name: "card", isSmooth: true)
         livingView.overlayFadeDuration = Constant.heldFadeDuration
         livingView.fadesCachedOverlays = false
         self.livingView = livingView

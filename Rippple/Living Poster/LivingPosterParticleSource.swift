@@ -11,7 +11,9 @@ import Foundation
 
 /// Draws a bundle's particles from their description, with the sums the bundle's own frames were made with, so the
 /// app shows the same animation without downloading it. A frame is a transparent bitmap with a soft dot for each
-/// particle, or a streak for rain, and any frame can be drawn without the ones before it.
+/// particle, or a streak for rain, and any frame can be drawn without the ones before it. The loops that go over
+/// pixels count with `while` and compare by hand: in a build that isn't optimized, a range and `min` cost several times
+/// more each time round, and a screen of posters goes round them millions of times a second.
 final class LivingPosterParticleSource: LivingPosterFrameSource {
     private enum Constant {
         /// Dots this soft gain nothing from more pixels, and a frame stays light to hand to the screen.
@@ -95,6 +97,7 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
 
     private let loopDuration: Double
     private let frameCount: Int
+    private let framesPerSecond: Double
     /// The poster's width in the frame's pixels. Every length of the description is a fraction of it.
     private let posterWidth: Float
     /// The frame's place in the poster, in pixels.
@@ -113,9 +116,10 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
     private let curves = UnsafeMutablePointer<Float>.allocate(capacity: 4 * Constant.maximumDotSize)
 
     /// `masks` holds the still of each system that has one.
-    init(particles: LivingPosterManifest.Particles, frame: Frame, masks: [CGImage?]) {
+    init(particles: LivingPosterManifest.Particles, frame: Frame, masks: [CGImage?], subdivisions: Int = 1) {
         loopDuration = particles.loopDuration
-        frameCount = particles.frameCount ?? 0
+        frameCount = (particles.frameCount ?? 0) * max(subdivisions, 1)
+        framesPerSecond = LivingPosterManifest.Particles.framesPerSecond * Double(max(subdivisions, 1))
         posterWidth = Float(frame.posterWidth)
         originX = frame.x
         originY = frame.y
@@ -145,14 +149,14 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
             // Drawing only reads the alpha kept from each mask: the images go back to the cache that holds them.
             self.masks = []
         }
-        return Array(repeating: 1 / LivingPosterManifest.Particles.framesPerSecond, count: frameCount)
+        return Array(repeating: 1 / framesPerSecond, count: frameCount)
     }
 
     func frame(at index: Int) -> CGImage? {
         let bytesPerRow = width * Constant.bytesPerPixel
         guard let memory = calloc(height, bytesPerRow) else { return nil }
         let pixels = memory.assumingMemoryBound(to: UInt8.self)
-        let time = Float(Double(index) / LivingPosterManifest.Particles.framesPerSecond)
+        let time = Float(Double(index) / framesPerSecond)
         for system in systems {
             system.rows.withUnsafeBufferPointer { rows in
                 if let mask = system.mask {
@@ -205,7 +209,9 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
             }
         }
         let (blue, green, red) = system.color
-        let bytesPerRow = width * Constant.bytesPerPixel
+        let bytesPerPixel = Constant.bytesPerPixel
+        let bytesPerRow = width * bytesPerPixel
+        let faintestAlpha = Constant.faintestAlpha
         let dotCurve = curves
         let dotRowCurve = curves + Constant.maximumDotSize
         let glowCurve = curves + 2 * Constant.maximumDotSize
@@ -256,28 +262,35 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
             let bottom = min(height - 1, Int(y) + radius)
             guard left <= right, top <= bottom, right - left < Constant.maximumDotSize, bottom - top < Constant.maximumDotSize else { continue }
 
-            for column in left...right {
+            var column = left
+            while column <= right {
                 let distance = Float(column) - x
                 dotCurve[column - left] = exp(-distance * distance / (2 * dotSpread))
                 glowCurve[column - left] = glowAlpha > 0 ? exp(-distance * distance / (2 * glowSpread)) : 0
+                column += 1
             }
-            for line in top...bottom {
+            var line = top
+            while line <= bottom {
                 let distance = Float(line) - y
                 dotRowCurve[line - top] = dotAlpha * exp(-distance * distance / (2 * dotSpread))
                 glowRowCurve[line - top] = glowAlpha > 0 ? glowAlpha * exp(-distance * distance / (2 * glowSpread)) : 0
+                line += 1
             }
 
-            for line in top...bottom {
+            line = top
+            while line <= bottom {
                 let dotRow = dotRowCurve[line - top]
                 let glowRow = glowRowCurve[line - top]
-                var offset = line * bytesPerRow + left * Constant.bytesPerPixel
+                var offset = line * bytesPerRow + left * bytesPerPixel
                 var maskOffset = line * width + left
-                for column in left...right {
-                    var coverage = min(1, dotRow * dotCurve[column - left] + glowRow * glowCurve[column - left])
+                column = left
+                while column <= right {
+                    let sum = dotRow * dotCurve[column - left] + glowRow * glowCurve[column - left]
+                    var coverage = sum < 1 ? sum : 1
                     if let mask = mask {
                         coverage *= Float(mask[maskOffset]) / 255
                     }
-                    if coverage > Constant.faintestAlpha {
+                    if coverage > faintestAlpha {
                         if pixels[offset + 3] == 0 {
                             pixels[offset] = UInt8(blue * coverage)
                             pixels[offset + 1] = UInt8(green * coverage)
@@ -285,15 +298,21 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
                             pixels[offset + 3] = UInt8(255 * coverage)
                         } else {
                             let rest = 1 - coverage
-                            pixels[offset] = UInt8(min(255, Float(pixels[offset]) * rest + blue * coverage))
-                            pixels[offset + 1] = UInt8(min(255, Float(pixels[offset + 1]) * rest + green * coverage))
-                            pixels[offset + 2] = UInt8(min(255, Float(pixels[offset + 2]) * rest + red * coverage))
-                            pixels[offset + 3] = UInt8(min(255, Float(pixels[offset + 3]) * rest + 255 * coverage))
+                            let newBlue = Float(pixels[offset]) * rest + blue * coverage
+                            let newGreen = Float(pixels[offset + 1]) * rest + green * coverage
+                            let newRed = Float(pixels[offset + 2]) * rest + red * coverage
+                            let newAlpha = Float(pixels[offset + 3]) * rest + 255 * coverage
+                            pixels[offset] = UInt8(newBlue < 255 ? newBlue : 255)
+                            pixels[offset + 1] = UInt8(newGreen < 255 ? newGreen : 255)
+                            pixels[offset + 2] = UInt8(newRed < 255 ? newRed : 255)
+                            pixels[offset + 3] = UInt8(newAlpha < 255 ? newAlpha : 255)
                         }
                     }
-                    offset += Constant.bytesPerPixel
+                    offset += bytesPerPixel
                     maskOffset += 1
+                    column += 1
                 }
+                line += 1
             }
         }
     }
@@ -338,23 +357,30 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
             let top = max(0, Int((min(startY, endY) - reach).rounded(.down)))
             let bottom = min(height - 1, Int((max(startY, endY) + reach).rounded(.up)))
             guard left <= right, top <= bottom else { continue }
-            for row in top...bottom {
+            var row = top
+            while row <= bottom {
                 let fromHeadY = Float(row) - headY
-                for column in left...right {
+                var pixel = row * width + left
+                var column = left
+                while column <= right {
                     let fromHeadX = Float(column) - headX
                     // The nearest point of the whole line, and how far the pixel is from it.
-                    let back = min(max(-(fromHeadX * alongX + fromHeadY * alongY), 0), length)
+                    let along = -(fromHeadX * alongX + fromHeadY * alongY)
+                    let ahead: Float = along <= 0 ? 0 : along
+                    let back = length < ahead ? length : ahead
                     let offX = fromHeadX + alongX * back
                     let offY = fromHeadY + alongY * back
                     var coverage = peak * exp(-(offX * offX + offY * offY) / (2 * spread))
-                    let pixel = row * width + column
                     if let mask = mask {
                         coverage *= Float(mask[pixel]) / 255
                     }
                     if coverage > streaks[pixel] {
                         streaks[pixel] = coverage
                     }
+                    pixel += 1
+                    column += 1
                 }
+                row += 1
             }
         }
     }
@@ -362,22 +388,34 @@ final class LivingPosterParticleSource: LivingPosterFrameSource {
     /// A system's streaks, in its colour, over what's already drawn.
     private func blend(_ streaks: UnsafeMutablePointer<Float>, color: (Float, Float, Float), into pixels: UnsafeMutablePointer<UInt8>) {
         let (blue, green, red) = color
-        for pixel in 0..<width * height {
-            let coverage = min(streaks[pixel], 1)
-            guard coverage > Constant.faintestAlpha else { continue }
-            let offset = pixel * Constant.bytesPerPixel
-            if pixels[offset + 3] == 0 {
-                pixels[offset] = UInt8(blue * coverage)
-                pixels[offset + 1] = UInt8(green * coverage)
-                pixels[offset + 2] = UInt8(red * coverage)
-                pixels[offset + 3] = UInt8(255 * coverage)
-            } else {
-                let rest = 1 - coverage
-                pixels[offset] = UInt8(min(255, Float(pixels[offset]) * rest + blue * coverage))
-                pixels[offset + 1] = UInt8(min(255, Float(pixels[offset + 1]) * rest + green * coverage))
-                pixels[offset + 2] = UInt8(min(255, Float(pixels[offset + 2]) * rest + red * coverage))
-                pixels[offset + 3] = UInt8(min(255, Float(pixels[offset + 3]) * rest + 255 * coverage))
+        let faintestAlpha = Constant.faintestAlpha
+        let bytesPerPixel = Constant.bytesPerPixel
+        let count = width * height
+        var pixel = 0
+        var offset = 0
+        while pixel < count {
+            let strength = streaks[pixel]
+            let coverage: Float = strength > 1 ? 1 : strength
+            if coverage > faintestAlpha {
+                if pixels[offset + 3] == 0 {
+                    pixels[offset] = UInt8(blue * coverage)
+                    pixels[offset + 1] = UInt8(green * coverage)
+                    pixels[offset + 2] = UInt8(red * coverage)
+                    pixels[offset + 3] = UInt8(255 * coverage)
+                } else {
+                    let rest = 1 - coverage
+                    let newBlue = Float(pixels[offset]) * rest + blue * coverage
+                    let newGreen = Float(pixels[offset + 1]) * rest + green * coverage
+                    let newRed = Float(pixels[offset + 2]) * rest + red * coverage
+                    let newAlpha = Float(pixels[offset + 3]) * rest + 255 * coverage
+                    pixels[offset] = UInt8(newBlue < 255 ? newBlue : 255)
+                    pixels[offset + 1] = UInt8(newGreen < 255 ? newGreen : 255)
+                    pixels[offset + 2] = UInt8(newRed < 255 ? newRed : 255)
+                    pixels[offset + 3] = UInt8(newAlpha < 255 ? newAlpha : 255)
+                }
             }
+            pixel += 1
+            offset += bytesPerPixel
         }
     }
 

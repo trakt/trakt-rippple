@@ -85,6 +85,7 @@ final class LivingPosterView: UIView {
 
     private let folderURL: URL
     private let name: String
+    private let isSmooth: Bool
     private let layerViews: [LayerView]
     private let stillOptions: KingfisherOptionsInfo
     private let timeline: LivingPosterTimeline
@@ -113,11 +114,13 @@ final class LivingPosterView: UIView {
     private var tilt = CGPoint.zero
 
     /// `name` tells the views apart in Instruments. A `downloadPriority`, from 0 to 1, puts its downloads behind or
-    /// ahead of the others.
-    init(manifest: LivingPosterManifest, folderURL: URL, name: String, downloadPriority: Float? = nil) {
+    /// ahead of the others. A smooth poster plays its particles and its lights at 60 frames a second: twice the
+    /// frames to make, for a poster large enough to show the difference.
+    init(manifest: LivingPosterManifest, folderURL: URL, name: String, downloadPriority: Float? = nil, isSmooth: Bool = false) {
         self.manifest = manifest
         self.folderURL = folderURL
         self.name = name
+        self.isSmooth = isSmooth
         let priority: KingfisherOptionsInfo = downloadPriority.map { [.downloadPriority($0)] } ?? []
         stillOptions = LivingPosterCaching.stillOptions + priority
         timeline = LivingPosterTimeline.shared(for: folderURL)
@@ -305,14 +308,16 @@ final class LivingPosterView: UIView {
         // Names this layer of this bundle at this size, so views drawing the same particles share their frames.
         let key = "particles:\(folderURL.absoluteString)#\(layerIndex)@\(Int(manifest.bundleSize.width))"
         let timeline = timeline
+        let isSmooth = isSmooth
         loadOverlayStills(particles.systems.map(\.maskURL), in: layerView) { masks in
             guard let masks = masks else {
                 layerView.removeOverlay()
                 completion()
                 return
             }
-            let animationView = LivingPosterAnimationView(key: key, timeline: timeline) {
-                LivingPosterParticleSource(particles: particles, frame: frame, masks: masks)
+            let animationView = LivingPosterAnimationView(key: key, timeline: timeline, isSmooth: isSmooth) {
+                LivingPosterParticleSource(particles: particles, frame: frame, masks: masks,
+                                           subdivisions: isSmooth ? LivingPosterAnimationView.smoothSubdivisions : 1)
             }
             layerView.animationView = animationView
             animationView.prepare { didPrepare in
@@ -363,6 +368,7 @@ final class LivingPosterView: UIView {
                            completion: @escaping () -> Void) {
         let tracker = tracker
         let timeline = timeline
+        let isSmooth = isSmooth
         // The lit still names this layer of this bundle, so views showing the same light share its frames.
         let key = "light:\(litURL.absoluteString)"
         let litView = UIImageView()
@@ -391,8 +397,9 @@ final class LivingPosterView: UIView {
                 finish(false)
                 return
             }
-            let animationView = LivingPosterAnimationView(key: key, timeline: timeline) {
-                LivingPosterLightSource(light: light, stills: stills)
+            let animationView = LivingPosterAnimationView(key: key, timeline: timeline, isSmooth: isSmooth) {
+                LivingPosterLightSource(light: light, stills: stills,
+                                        subdivisions: isSmooth ? LivingPosterAnimationView.smoothSubdivisions : 1)
             }
             layerView.animationView = animationView
             animationView.prepare { didPrepare in
@@ -461,6 +468,7 @@ final class LivingPosterView: UIView {
         let shouldPlay = wantsPlayback && isShowingOverlays && isCancelled == false && animationViews.isEmpty == false
         guard shouldPlay != isPlaying else { return }
         isPlaying = shouldPlay
+        animationViews.forEach { $0.isFollowing = shouldPlay == false }
         if shouldPlay {
             timeline.play()
             animationViews.forEach { $0.play() }

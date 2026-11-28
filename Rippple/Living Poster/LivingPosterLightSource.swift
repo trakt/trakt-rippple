@@ -6,13 +6,17 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
+import Accelerate
 import CoreGraphics
 import Foundation
 
 /// Makes the mask of a bundle's light from its description: what the layer's lit still shows through. A frame is that
 /// mask at one moment: the sum of the light's sources, each a curve times a still that says how strongly each pixel
 /// takes it, points that twinkle, light falling down columns, a band sweeping across, or bands that switch on and off.
-/// Any frame can be made without the ones before it.
+/// Any frame can be made without the ones before it. The sums that go over every pixel are Accelerate's: a screen of
+/// posters makes thousands of masks a second, and a loop in Swift is many times slower in a build that isn't optimized.
+/// The shapes that can't be summed that way are drawn through pointers, counting with `while` and comparing by hand,
+/// which costs several times less there than a range, an array and `min`.
 final class LivingPosterLightSource: LivingPosterFrameSource {
     private enum Constant {
         /// The bundle's masks are a fraction of this; a mask with more pixels isn't one of them.
@@ -80,6 +84,7 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
     }
 
     private let light: LivingPosterManifest.Light
+    private let subdivisions: Int
     /// The still of each source that has one, until `open` has read them.
     private var stills: [CGImage?]
     /// Made by `open`: reading the stills pixel by pixel is work for the decoder's queue, not for the thread that
@@ -87,11 +92,14 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
     private var sources = [Source]()
     private var width = 1
     private var height = 1
+    /// The mask with no light at all, which is what most lights are for most of their loop: made once.
+    private var darkFrame: CGImage?
 
     /// `stills` holds the still of each source that has one.
-    init(light: LivingPosterManifest.Light, stills: [CGImage?]) {
+    init(light: LivingPosterManifest.Light, stills: [CGImage?], subdivisions: Int = 1) {
         self.light = light
         self.stills = stills
+        self.subdivisions = max(subdivisions, 1)
     }
 
     func open() -> [CFTimeInterval] {
@@ -101,19 +109,28 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
             // Frames only read the gains kept from each still: the images go back to the cache that holds them.
             stills = []
         }
-        return Array(repeating: light.loopDuration / Double(light.frameCount), count: light.frameCount)
+        let frameCount = light.frameCount * subdivisions
+        return Array(repeating: light.loopDuration / Double(frameCount), count: frameCount)
     }
 
     func frame(at index: Int) -> CGImage? {
         let count = width * height
         var levels = [Float](repeating: 0, count: count)
         // How much of the loop has gone by.
-        let progress = Float(index) / Float(max(light.frameCount, 1))
+        let progress = Float(index) / Float(max(light.frameCount * subdivisions, 1))
+        // The frame the bundle counts, and how far the one being made is towards the next.
+        let frame = index / subdivisions
+        let part = Float(index % subdivisions) / Float(subdivisions)
+        var isLit = false
         for source in sources {
             switch source {
             case .curve(let curve, let gains):
-                guard index < curve.count, curve[index] != 0 else { continue }
-                add(gains, times: curve[index], to: &levels)
+                guard frame < curve.count else { continue }
+                // The loop's last frame is followed by its first.
+                let next = curve[(frame + 1) % curve.count]
+                let level = curve[frame] + (next - curve[frame]) * part
+                guard level != 0 else { continue }
+                add(gains, times: level, to: &levels)
             case .points(let radius, let sharpness, let rows):
                 var shape = [Float](repeating: 0, count: count)
                 drawPoints(rows, radius: radius, sharpness: sharpness, progress: progress, into: &shape)
@@ -128,19 +145,45 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
                 add(shape, under: gains, to: &levels)
             case .bands(let rows, let on, let gains):
                 var shape = [Float](repeating: 0, count: count)
-                guard drawBands(rows, on: on, frame: index, into: &shape) else { continue }
+                guard drawBands(rows, on: on, frame: frame, into: &shape) else { continue }
                 add(shape, under: gains, to: &levels)
             }
+            isLit = true
         }
+
+        guard isLit else {
+            darkFrame = darkFrame ?? image(of: levels)
+            return darkFrame
+        }
+        return image(of: levels)
+    }
+
+    /// The mask that shows `levels`, each kept between none and all: white at the mask's alpha, premultiplied, so the
+    /// four bytes of a pixel are the same.
+    private func image(of levels: [Float]) -> CGImage? {
+        let count = vDSP_Length(levels.count)
+        var scale: Float = 255
+        var none: Float = 0
+        var all: Float = 255
+        var scaled = [Float](repeating: 0, count: levels.count)
+        var alpha = [UInt8](repeating: 0, count: levels.count)
+        vDSP_vsmul(levels, 1, &scale, &scaled, 1, count)
+        scaled.withUnsafeMutableBufferPointer { scaled in
+            guard let scaled = scaled.baseAddress else { return }
+            vDSP_vclip(scaled, 1, &none, &all, scaled, 1, count)
+        }
+        vDSP_vfixru8(scaled, 1, &alpha, 1, count)
 
         let bytesPerRow = width * Constant.bytesPerPixel
         guard let memory = malloc(height * bytesPerRow) else { return nil }
-        // White at the mask's alpha, premultiplied: the four bytes of a pixel are the same.
-        let pixels = memory.assumingMemoryBound(to: UInt32.self)
-        for pixel in 0..<count {
-            let level = levels[pixel]
-            let alpha = UInt32((level.isFinite ? min(max(level, 0), 1) * 255 : 0).rounded())
-            pixels[pixel] = alpha &* 0x01010101
+        let error = alpha.withUnsafeMutableBytes { bytes -> vImage_Error in
+            let plane = vImage_Buffer(data: bytes.baseAddress, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: width)
+            var pixels = vImage_Buffer(data: memory, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: bytesPerRow)
+            return withUnsafePointer(to: plane) { vImageConvert_Planar8toARGB8888($0, $0, $0, $0, &pixels, vImage_Flags(kvImageNoFlags)) }
+        }
+        guard error == kvImageNoError else {
+            free(memory)
+            return nil
         }
 
         let release: CGDataProviderReleaseDataCallback = { _, data, _ in
@@ -158,22 +201,26 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
 
     /// `values`, one for each pixel or one for all of them, times `factor`, added to `levels`.
     private func add(_ values: [Float], times factor: Float, to levels: inout [Float]) {
-        if values.count == levels.count {
-            for pixel in 0..<levels.count {
-                levels[pixel] += factor * values[pixel]
-            }
-        } else if let value = values.first {
-            for pixel in 0..<levels.count {
-                levels[pixel] += factor * value
+        let count = vDSP_Length(levels.count)
+        levels.withUnsafeMutableBufferPointer { levels in
+            guard let levels = levels.baseAddress else { return }
+            if values.count == Int(count) {
+                var factor = factor
+                vDSP_vsma(values, 1, &factor, levels, 1, levels, 1, count)
+            } else if let value = values.first {
+                var sum = factor * value
+                vDSP_vsadd(levels, 1, &sum, levels, 1, count)
             }
         }
     }
 
     /// `shape` times each pixel's gain, or times the one gain they all have, added to `levels`.
     private func add(_ shape: [Float], under gains: [Float], to levels: inout [Float]) {
-        if gains.count == levels.count {
-            for pixel in 0..<levels.count {
-                levels[pixel] += shape[pixel] * gains[pixel]
+        if gains.count == levels.count, shape.count == levels.count {
+            let count = vDSP_Length(levels.count)
+            levels.withUnsafeMutableBufferPointer { levels in
+                guard let levels = levels.baseAddress else { return }
+                vDSP_vma(shape, 1, gains, 1, levels, 1, levels, 1, count)
             }
         } else if let gain = gains.first {
             add(shape, times: gain, to: &levels)
@@ -188,8 +235,12 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
                 continue
             }
             isOn = true
-            for pixel in (band.lowerBound * width)..<(band.upperBound * width) {
-                shape[pixel] = 1
+            let pixels = (band.lowerBound * width)..<min(band.upperBound * width, shape.count)
+            guard pixels.isEmpty == false else { continue }
+            var lit: Float = 1
+            shape.withUnsafeMutableBufferPointer { shape in
+                guard let shape = shape.baseAddress else { return }
+                vDSP_vfill(&lit, shape + pixels.lowerBound, 1, vDSP_Length(pixels.count))
             }
         }
         return isOn
@@ -203,13 +254,24 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
         guard moved < sweep.travel else { return false }
         let eased = (moved / sweep.travel) * (moved / sweep.travel) * (3 - 2 * moved / sweep.travel)
         let middle = sweep.start + eased * (sweep.end - sweep.start)
-        for line in 0..<height {
-            let down = sweep.alongY * (Float(line) + 0.5) / Float(height) + sweep.offset - middle
-            for column in 0..<width {
-                let away = (sweep.alongX * (Float(column) + 0.5) / Float(width) + down) / sweep.width
-                if abs(away) < Constant.bandReach {
-                    shape[line * width + column] = exp(-away * away)
+        let reach = Constant.bandReach
+        let width = width
+        let height = height
+        shape.withUnsafeMutableBufferPointer { shape in
+            guard var pixel = shape.baseAddress else { return }
+            var line = 0
+            while line < height {
+                let down = sweep.alongY * (Float(line) + 0.5) / Float(height) + sweep.offset - middle
+                var column = 0
+                while column < width {
+                    let away = (sweep.alongX * (Float(column) + 0.5) / Float(width) + down) / sweep.width
+                    if away < reach, away > -reach {
+                        pixel.pointee = exp(-away * away)
+                    }
+                    pixel += 1
+                    column += 1
                 }
+                line += 1
             }
         }
         return true
@@ -240,13 +302,26 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
             let top = max(0, Int((y - reach).rounded(.down)))
             let bottom = min(height - 1, Int((y + reach).rounded(.up)))
             guard left <= right, top <= bottom else { continue }
-            for line in top...bottom {
-                for column in left...right {
-                    let away = ((Float(column) - x) * (Float(column) - x) + (Float(line) - y) * (Float(line) - y)).squareRoot()
-                    let pixel = line * width + column
-                    if away < nearest[pixel] {
-                        nearest[pixel] = away
-                        shape[pixel] = level * min(max(reach + 0.5 - away, 0), 1)
+            let width = width
+            nearest.withUnsafeMutableBufferPointer { nearest in
+                shape.withUnsafeMutableBufferPointer { shape in
+                    guard let nearest = nearest.baseAddress, let shape = shape.baseAddress else { return }
+                    var line = top
+                    while line <= bottom {
+                        var pixel = line * width + left
+                        var column = left
+                        while column <= right {
+                            let away = ((Float(column) - x) * (Float(column) - x) + (Float(line) - y) * (Float(line) - y)).squareRoot()
+                            if away < nearest[pixel] {
+                                nearest[pixel] = away
+                                let inside = reach + 0.5 - away
+                                let cover: Float = inside <= 0 ? 0 : inside
+                                shape[pixel] = level * (cover > 1 ? 1 : cover)
+                            }
+                            pixel += 1
+                            column += 1
+                        }
+                        line += 1
                     }
                 }
             }
@@ -270,9 +345,11 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
             let right = min(width - 1, Int((centre + halfWidth).rounded(.down)))
             guard left <= right else { continue }
             profile.removeAll(keepingCapacity: true)
-            for column in left...right {
+            var column = left
+            while column <= right {
                 let across = (Float(column) - centre) / (halfWidth / 2)
                 profile.append(exp(-across * across * across * across))
+                column += 1
             }
 
             let turn = falls.rows[row + FallColumn.phase] + falls.rows[row + FallColumn.passes] * progress
@@ -280,21 +357,35 @@ final class LivingPosterLightSource: LivingPosterFrameSource {
             if falls.step > 0 {
                 head = (head / falls.step).rounded(.down) * falls.step
             }
-            for line in 0..<height {
-                let down = (Float(line) + 0.5) / Float(height) - falls.top
-                guard down >= 0, down < reach else { continue }
-                var behind = (head - down).truncatingRemainder(dividingBy: falls.length)
-                if behind < 0 {
-                    behind += falls.length
-                }
-                let tail = behind < falls.tail ? exp(-Constant.tailDecay * behind / falls.tail) : 0
-                let level = strength * (tail + falls.head * exp(-(behind / falls.headWidth) * (behind / falls.headWidth)))
-                guard level > Constant.faintestLevel else { continue }
-                for column in left...right {
-                    let value = level * profile[column - left]
-                    let pixel = line * width + column
-                    if value > shape[pixel] {
-                        shape[pixel] = value
+            let width = width
+            let height = height
+            let faintestLevel = Constant.faintestLevel
+            let tailDecay = Constant.tailDecay
+            profile.withUnsafeBufferPointer { profile in
+                shape.withUnsafeMutableBufferPointer { shape in
+                    guard let profile = profile.baseAddress, let shape = shape.baseAddress else { return }
+                    var line = 0
+                    while line < height {
+                        defer { line += 1 }
+                        let down = (Float(line) + 0.5) / Float(height) - falls.top
+                        guard down >= 0, down < reach else { continue }
+                        var behind = (head - down).truncatingRemainder(dividingBy: falls.length)
+                        if behind < 0 {
+                            behind += falls.length
+                        }
+                        let tail = behind < falls.tail ? exp(-tailDecay * behind / falls.tail) : 0
+                        let level = strength * (tail + falls.head * exp(-(behind / falls.headWidth) * (behind / falls.headWidth)))
+                        guard level > faintestLevel else { continue }
+                        var pixel = line * width + left
+                        var column = left
+                        while column <= right {
+                            let value = level * profile[column - left]
+                            if value > shape[pixel] {
+                                shape[pixel] = value
+                            }
+                            pixel += 1
+                            column += 1
+                        }
                     }
                 }
             }

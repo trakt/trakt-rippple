@@ -40,6 +40,7 @@ final class LivingPosterLadderView: UIView {
 
     private let entry: LivingPosterIndex.Entry
     private let name: String
+    private let isSmooth: Bool
     private var shownView: LivingPosterView?
     private var smallView: LivingPosterView?
     private var targetView: LivingPosterView?
@@ -57,10 +58,11 @@ final class LivingPosterLadderView: UIView {
         return [shownView, smallView, targetView].compactMap { $0 }
     }
 
-    /// `name` tells the posters apart in Instruments.
-    init(entry: LivingPosterIndex.Entry, name: String) {
+    /// `name` tells the posters apart in Instruments. See `LivingPosterView` for `isSmooth`.
+    init(entry: LivingPosterIndex.Entry, name: String, isSmooth: Bool = false) {
         self.entry = entry
         self.name = name
+        self.isSmooth = isSmooth
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         clipsToBounds = true
@@ -234,7 +236,7 @@ final class LivingPosterLadderView: UIView {
 
     private func makeView(_ manifest: LivingPosterManifest, at path: String, name: String, downloadPriority: Float?) -> LivingPosterView {
         let view = LivingPosterView(manifest: manifest, folderURL: LivingPosterAPIService.folderURL(forManifest: path),
-                                    name: name, downloadPriority: downloadPriority)
+                                    name: name, downloadPriority: downloadPriority, isSmooth: isSmooth)
         view.overlayFadeDuration = overlayFadeDuration
         view.fadesCachedOverlays = fadesCachedOverlays
         if wantsPlayback == false {

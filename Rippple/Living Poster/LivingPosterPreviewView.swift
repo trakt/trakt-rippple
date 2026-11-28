@@ -17,6 +17,10 @@ final class LivingPosterPreviewView: UIView {
     private enum Constant {
         /// Motion doesn't read on a thumbnail narrower than this, so it keeps its still poster.
         static let minimumWidth: CGFloat = 50
+        /// A poster this wide plays at 60 frames a second, twice what bundles are made at: motion that large shows
+        /// the difference, and there are only so many posters that size on a screen. The bigger posters of a rail
+        /// are 166 points wide, the smaller ones 100.
+        static let smoothWidth: CGFloat = 150
     }
 
     fileprivate static let visibilityInterval: TimeInterval = 0.5
@@ -55,6 +59,7 @@ final class LivingPosterPreviewView: UIView {
     private var manifestPath: String?
     private var failedPath: String?
     private var livingView: LivingPosterLadderView?
+    private var isSmooth = false
     private var isPlaying = false
 
     /// Shows the living poster of `media` over `host`, making the view the first time a poster has a title to give it.
@@ -92,11 +97,19 @@ final class LivingPosterPreviewView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// Whether to play comes from the view's bounds, so loading waits for a layout.
+    /// Whether to play, and how many frames a second, comes from the view's bounds, so loading waits for a layout.
     override func layoutSubviews() {
         super.layoutSubviews()
         layoutLivingView()
+        // A poster resized past the width that plays smoothly is made again at its new rate.
+        if livingView != nil, isSmooth != isWideEnoughForSmooth {
+            needsLoad = true
+        }
         loadIfNeeded()
+    }
+
+    private var isWideEnoughForSmooth: Bool {
+        return bounds.width >= Constant.smoothWidth
     }
 
     /// Fills the view and keeps the poster's shape, cropping what's left over, as the plain poster does.
@@ -149,11 +162,13 @@ final class LivingPosterPreviewView: UIView {
             return
         }
         let path = entry.manifest(forWidth: pixelWidth)
-        guard path != manifestPath else { return }
+        let isSmooth = isWideEnoughForSmooth
+        guard path != manifestPath || isSmooth != self.isSmooth else { return }
         manifestPath = path
+        self.isSmooth = isSmooth
         tearDown()
 
-        let livingView = LivingPosterLadderView(entry: entry, name: "row")
+        let livingView = LivingPosterLadderView(entry: entry, name: "row", isSmooth: isSmooth)
         livingView.overlayFadeDuration = transitionDuration
         livingView.fadesCachedOverlays = fadesCachedImages
         livingView.frame = bounds
