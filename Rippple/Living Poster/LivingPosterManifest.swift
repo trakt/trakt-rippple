@@ -484,6 +484,13 @@ struct LivingPosterManifest: Decodable {
             case image
             case overlay
         }
+
+        /// The pictures of a layer that has no still and shows a swap instead. They are part of the poster, where
+        /// particles and lights only add to it: the poster has a hole in it until they show.
+        var picturesWithoutStill: [String] {
+            guard image == nil, case .swap(let swap, _)? = overlay else { return [] }
+            return [swap.pictureAURL, swap.pictureBURL]
+        }
     }
 
     let schema: String

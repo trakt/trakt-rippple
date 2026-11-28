@@ -102,9 +102,9 @@ final class LivingPosterLadderView: UIView {
     private func stillURLs(at path: String) -> [URL] {
         guard let manifest = LivingPosterManager.shared.cachedManifest(at: path) else { return [] }
         let folderURL = LivingPosterAPIService.folderURL(forManifest: path)
-        let images = manifest.layers.compactMap(\.image)
-        let urls = images.compactMap { URL(string: $0.url, relativeTo: folderURL)?.absoluteURL }
-        return urls.count == images.count ? urls : []
+        let names = manifest.layers.flatMap { ($0.image.map { [$0.url] } ?? []) + $0.picturesWithoutStill }
+        let urls = names.compactMap { URL(string: $0, relativeTo: folderURL)?.absoluteURL }
+        return urls.count == names.count ? urls : []
     }
 
     private func loadTarget(at path: String, downloadPriority: Float?) {

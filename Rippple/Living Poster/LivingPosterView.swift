@@ -92,6 +92,7 @@ final class LivingPosterView: UIView {
     private var isCancelled = false
     private var wantsPlayback = true
     private var isPlaying = false
+    private var didLoadOverlays = false
 
     /// How long the animations take to fade in over the stills; nil shows them at once.
     var overlayFadeDuration: TimeInterval? = Constant.overlayFadeDuration
@@ -152,7 +153,8 @@ final class LivingPosterView: UIView {
     // MARK: - Loading
 
     /// Downloads and decodes every still into its view. Calls back with false when any still fails, which means the
-    /// plain poster. Nothing is on screen until then, so the stills appear all at once.
+    /// plain poster. Nothing is on screen until then, so the stills appear all at once. A layer that is only a swap
+    /// has no still, so a bundle with one loads its animations too before it calls back, and shows whole.
     func loadStills(completion: @escaping (Bool) -> Void) {
         let tracker = tracker
         let stillLayerViews = layerViews.filter { $0.model.image != nil }
@@ -168,7 +170,14 @@ final class LivingPosterView: UIView {
             guard pending == 0 else { return }
             LivingPosterView.signposter.endInterval("Stills", signpost, "\(didFail ? "failed" : "loaded", privacy: .public)")
             guard let self = self, self.isCancelled == false else { return }
-            completion(didFail == false)
+            let swapLayerViews = self.layerViews.filter { $0.model.picturesWithoutStill.isEmpty == false }
+            guard didFail == false, swapLayerViews.isEmpty == false else {
+                completion(didFail == false)
+                return
+            }
+            self.loadOverlays(showsWhenReady: false) {
+                completion(swapLayerViews.allSatisfy { $0.overlayView != nil })
+            }
         }
 
         for layerView in stillLayerViews {
@@ -188,6 +197,14 @@ final class LivingPosterView: UIView {
     /// timeline has reached, and fade in: right away, or when `showOverlays` is called if `showsWhenReady` is false.
     /// `completion` is called once they're ready.
     func loadOverlays(showsWhenReady: Bool = true, completion: (() -> Void)? = nil) {
+        // A bundle that loaded them with its stills shows them with its stills.
+        guard didLoadOverlays == false else {
+            if showsWhenReady {
+                showOverlays(animated: false)
+            }
+            completion?()
+            return
+        }
         let label = signpostLabel
         let signpost = LivingPosterView.signposter.beginInterval("Overlays", id: LivingPosterView.signposter.makeSignpostID(),
                                                                  "\(label, privacy: .public)")
@@ -198,6 +215,7 @@ final class LivingPosterView: UIView {
             guard pending == 0 else { return }
             LivingPosterView.signposter.endInterval("Overlays", signpost)
             guard let self = self, self.isCancelled == false else { return }
+            self.didLoadOverlays = true
             self.catchUpOverlays { [weak self] in
                 guard let self = self, self.isCancelled == false else { return }
                 if showsWhenReady {
