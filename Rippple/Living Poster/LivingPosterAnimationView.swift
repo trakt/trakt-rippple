@@ -110,6 +110,7 @@ final class LivingPosterAnimationView: UIView {
     /// When each frame ends, from the start of the loop. Empty until `prepare` has read the file.
     private var frameEndTimes = [CFTimeInterval]()
     private var shownIndex: Int?
+    private var shownImage: CGImage?
     private var ticksSinceStopped = 0
 
     /// It's out of sight, following the timeline another view of its title plays.
@@ -181,6 +182,7 @@ final class LivingPosterAnimationView: UIView {
                 return
             }
             self.layer.contents = image
+            self.shownImage = image
             self.shownIndex = index
             completion(true)
         }
@@ -200,7 +202,11 @@ final class LivingPosterAnimationView: UIView {
         let step = isFollowing ? Constant.followStep : 1
         // A frame that isn't decoded yet leaves the last one up: the animation skips rather than falls behind.
         if let frame = decoder.frame(at: index, step: step), frame.index != shownIndex {
-            layer.contents = frame.image
+            // A swap between its tears and a light while it's dark hand over the same image frame after frame.
+            if frame.image !== shownImage {
+                layer.contents = frame.image
+                shownImage = frame.image
+            }
             shownIndex = frame.index
         }
         guard timeline.isPlaying == false else {

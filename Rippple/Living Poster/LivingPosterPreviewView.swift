@@ -15,7 +15,7 @@ import UIKit
 /// Animate Posters setting, Reduce Motion, Low Power Mode and the index on its own.
 final class LivingPosterPreviewView: UIView {
     private enum Constant {
-        /// Motion doesn't read on a thumbnail narrower than this, so it keeps its still poster.
+        /// Motion doesn't read on a thumbnail narrower than this, so it shows its layers without their animations.
         static let minimumWidth: CGFloat = 50
         /// A poster this wide plays at 60 frames a second, twice what bundles are made at: motion that large shows
         /// the difference, and there are only so many posters that size on a screen. The bigger posters of a rail
@@ -29,6 +29,8 @@ final class LivingPosterPreviewView: UIView {
     var media: MediaModel? {
         didSet {
             guard media != oldValue else { return }
+            // A bundle that failed for one title gets another go the next time the view shows it.
+            failedPath = nil
             setNeedsLoad()
         }
     }
@@ -48,10 +50,8 @@ final class LivingPosterPreviewView: UIView {
     /// Whether the living poster should show, so the host can leave its plain poster out: two pictures of the same
     /// poster never quite line up, and swapping one for the other shows a shift.
     var isExpectingLivingPoster: Bool {
-        guard media != nil, LivingPosterManager.shared.isEligible,
-              let entry = LivingPosterManager.shared.entry(for: media),
-              failedPath == nil || [entry.manifest, entry.manifestSmall].contains(failedPath) == false else { return false }
-        return bounds.width == 0 || bounds.width >= Constant.minimumWidth
+        guard media != nil, let entry = LivingPosterManager.shared.entry(for: media) else { return false }
+        return failedPath == nil || [entry.manifest, entry.manifestSmall].contains(failedPath) == false
     }
 
     private let disposeBag = DisposeBag()
@@ -80,7 +80,7 @@ final class LivingPosterPreviewView: UIView {
 
         onAnimatedPostersEnabledChangedReceiver.listen { [weak self] _ in
             guard let self = self else { return }
-            self.setNeedsLoad()
+            self.updateAnimates()
         }.disposed(by: disposeBag)
         onLivingPosterIndexChangedReceiver.listen { [weak self] _ in
             guard let self = self else { return }
@@ -88,8 +88,8 @@ final class LivingPosterPreviewView: UIView {
         }.disposed(by: disposeBag)
 
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(eligibilityChanged), name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
-        center.addObserver(self, selector: #selector(eligibilityChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
+        center.addObserver(self, selector: #selector(animatesChanged), name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+        center.addObserver(self, selector: #selector(animatesChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
     }
 
     @available(*, unavailable)
@@ -106,6 +106,7 @@ final class LivingPosterPreviewView: UIView {
             needsLoad = true
         }
         loadIfNeeded()
+        updateAnimates()
     }
 
     private var isWideEnoughForSmooth: Bool {
@@ -133,11 +134,21 @@ final class LivingPosterPreviewView: UIView {
     }
 
     /// The power state change can come from any thread.
-    @objc private func eligibilityChanged() {
+    @objc private func animatesChanged() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            self.setNeedsLoad()
+            self.updateAnimates()
         }
+    }
+
+    private func updateAnimates() {
+        guard let livingView = livingView, livingView.animates != animates else { return }
+        livingView.animates = animates
+        updatePlayback()
+    }
+
+    private var animates: Bool {
+        return LivingPosterManager.shared.animates && bounds.width >= Constant.minimumWidth
     }
 
     private func setNeedsLoad() {
@@ -151,8 +162,8 @@ final class LivingPosterPreviewView: UIView {
 
         let pixelWidth = bounds.width * traitCollection.displayScale
         let entry = isExpectingLivingPoster ? LivingPosterManager.shared.entry(for: media) : nil
-        // A poster given its title before its first layout held its plain poster back without knowing its width, so
-        // one that turns out to stay plain says so every time, not only when it stops showing a living poster.
+        // A host may have held its plain poster back for a living poster that won't show after all, so it's told
+        // every time, not only when a living poster stops showing.
         guard let entry = entry else {
             if manifestPath != nil {
                 manifestPath = nil
@@ -171,6 +182,7 @@ final class LivingPosterPreviewView: UIView {
         let livingView = LivingPosterLadderView(entry: entry, name: "row", isSmooth: isSmooth)
         livingView.overlayFadeDuration = transitionDuration
         livingView.fadesCachedOverlays = fadesCachedImages
+        livingView.animates = animates
         livingView.frame = bounds
         addSubview(livingView)
         self.livingView = livingView
@@ -229,9 +241,11 @@ extension LivingPosterPreviewView {
         return isInContextMenuPreview || convert(bounds, to: nil).intersects(window.bounds)
     }
 
+    /// A poster whose animations are off has nothing to pause, so it isn't looked for on screen.
     fileprivate func updatePlayback() {
+        guard let livingView = livingView, livingView.animates else { return }
         let isOnScreen = isOnScreen
-        guard let livingView = livingView, isOnScreen != isPlaying else { return }
+        guard isOnScreen != isPlaying else { return }
         isPlaying = isOnScreen
         if isOnScreen {
             livingView.resumeAnimations()

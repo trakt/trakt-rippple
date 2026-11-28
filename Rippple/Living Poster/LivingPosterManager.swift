@@ -14,7 +14,7 @@ import UIKit
 let (onAnimatedPostersEnabledChangedTransmitter, onAnimatedPostersEnabledChangedReceiver) = Receiver<Bool>.make(with: .hot)
 let (onLivingPosterIndexChangedTransmitter, onLivingPosterIndexChangedReceiver) = Receiver<Void>.make(with: .hot)
 
-/// Keeps the index of published living posters, fetches their manifests, and keeps a single living poster on screen.
+/// Keeps the index of published living posters, fetches their manifests, and lets a single detail card animate at a time.
 /// Main-thread confined, except the plain-poster lookups that ImagesManager makes.
 final class LivingPosterManager {
     static let shared = LivingPosterManager()
@@ -36,7 +36,13 @@ final class LivingPosterManager {
     private var manifestCompletions = [String: [(LivingPosterManifest?) -> Void]]()
     private var pendingManifestsStore: DispatchWorkItem?
     private var foregroundObserver: NSObjectProtocol?
+    private struct YieldedController {
+        weak var controller: LivingPosterController?
+    }
+
     private weak var activeController: LivingPosterController?
+    /// The ones that gave way to the active one, the latest last: it takes over again when the active one leaves.
+    private var yieldedControllers = [YieldedController]()
 
     private let posterLock = NSLock()
     private var posterPaths = [LivingPosterIndex.MediaType: [Int64: String]]()
@@ -69,9 +75,9 @@ final class LivingPosterManager {
         }
     }
 
-    /// Unless turned off, and never with Reduce Motion or Low Power Mode. Low Data Mode is handled by the requests
-    /// themselves.
-    var isEligible: Bool {
+    /// Whether living posters animate: unless turned off, and never with Reduce Motion or Low Power Mode. They show
+    /// their layers either way. Low Data Mode is handled by the requests themselves.
+    var animates: Bool {
         return isEnabled
             && UIAccessibility.isReduceMotionEnabled == false
             && ProcessInfo.processInfo.isLowPowerModeEnabled == false
@@ -139,15 +145,25 @@ final class LivingPosterManager {
 
     // MARK: - Manifests
 
-    /// The manifest at `path` when the app already has it.
+    /// The manifest at `path` when the app already has it. One kept from an earlier launch is read the first time
+    /// it's asked for: reading them all at launch holds it up for posters that mostly never show.
     func cachedManifest(at path: String) -> LivingPosterManifest? {
-        return manifests[path]
+        if let manifest = manifests[path] {
+            return manifest
+        }
+        guard let data = manifestData[path] else { return nil }
+        guard let manifest = try? LivingPosterAPIProvider.decoder.decode(LivingPosterManifest.self, from: data) else {
+            manifestData[path] = nil
+            return nil
+        }
+        manifests[path] = manifest
+        return manifest
     }
 
     /// Calls back on the main thread with the manifest at `path`, or nil when the request failed. A manifest never
     /// changes at its path, so each is fetched once, whoever asks for it meanwhile.
     func manifest(at path: String, completion: @escaping (LivingPosterManifest?) -> Void) {
-        if let manifest = manifests[path] {
+        if let manifest = cachedManifest(at: path) {
             completion(manifest)
             return
         }
@@ -171,12 +187,7 @@ final class LivingPosterManager {
     }
 
     private func restoreManifests() {
-        guard let stored = TinyStorage.cache.retrieve(type: [String: Data].self, forKey: LivingPosterManager.manifestsStorageKey) else { return }
-        for (path, data) in stored {
-            guard let manifest = try? LivingPosterAPIProvider.decoder.decode(LivingPosterManifest.self, from: data) else { continue }
-            manifests[path] = manifest
-            manifestData[path] = data
-        }
+        manifestData = TinyStorage.cache.retrieve(type: [String: Data].self, forKey: LivingPosterManager.manifestsStorageKey) ?? [:]
     }
 
     private func setNeedsManifestsStore() {
@@ -202,14 +213,23 @@ final class LivingPosterManager {
     // MARK: - One at a time
 
     func activate(_ controller: LivingPosterController) {
-        if let activeController = activeController, activeController !== controller {
-            activeController.deactivate()
-        }
+        let previousController = activeController
         activeController = controller
+        forget(controller)
+        guard let previousController = previousController, previousController !== controller else { return }
+        yieldedControllers.append(YieldedController(controller: previousController))
+        previousController.deactivate()
     }
 
+    /// An active controller that is being released reads as none here, and the next one takes over all the same.
     func resign(_ controller: LivingPosterController) {
-        guard activeController === controller else { return }
-        activeController = nil
+        forget(controller)
+        guard activeController == nil || activeController === controller else { return }
+        activeController = yieldedControllers.popLast()?.controller
+        activeController?.reactivate()
+    }
+
+    private func forget(_ controller: LivingPosterController) {
+        yieldedControllers.removeAll { $0.controller == nil || $0.controller === controller }
     }
 }

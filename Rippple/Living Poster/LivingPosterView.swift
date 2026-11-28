@@ -12,11 +12,12 @@ import UIKit
 
 /// Renders any v1 bundle: one container per layer, each holding its still and its overlay at their rects. Knows the
 /// `frames` and `reveal` overlay kinds, and draws each from its description: particles, a swap or a light. It skips the
-/// rest. At rest, with overlays hidden, it looks like the poster. Every image is cached as it's used: stills decoded in
-/// memory, so a poster shown on several screens is decoded once.
+/// rest. At rest, with overlays hidden, it looks like the poster, which is what it shows while animations are off.
+/// Every image is cached as it's used: stills decoded in memory, so a poster shown on several screens is decoded once.
 final class LivingPosterView: UIView {
     private enum Constant {
         static let overlayFadeDuration: TimeInterval = 0.6
+        static let swapStillFadeDuration: TimeInterval = 0.15
     }
 
     private final class LayerView: UIView {
@@ -42,6 +43,7 @@ final class LivingPosterView: UIView {
         }
 
         func removeOverlay() {
+            stillView.alpha = 1
             animationView?.pause()
             maskTasks.forEach { $0.cancel() }
             maskTasks = []
@@ -56,8 +58,8 @@ final class LivingPosterView: UIView {
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            if let image = model.image {
-                stillView.frame = image.rect.value.resolved(in: bounds)
+            if let still = model.still {
+                stillView.frame = still.rect.value.resolved(in: bounds)
             }
             if let rect = model.overlay?.rect {
                 overlayView?.frame = (particleRect ?? rect.value).resolved(in: bounds)
@@ -83,6 +85,8 @@ final class LivingPosterView: UIView {
 
     let manifest: LivingPosterManifest
 
+    /// Names this version of the bundle at this size.
+    private let path: String
     private let folderURL: URL
     private let name: String
     private let isSmooth: Bool
@@ -94,6 +98,22 @@ final class LivingPosterView: UIView {
     private var wantsPlayback = true
     private var isPlaying = false
     private var didLoadOverlays = false
+    /// The animations were asked for or were showing while they're off: they show when they're back on.
+    private var wantsOverlays = false
+
+    /// Whether the animations play. Low Power Mode, Reduce Motion and the Animate Posters setting stop the animations,
+    /// not the poster: without them it's its stills, which tilt the same, and the animations fade out and back in
+    /// over them where they are.
+    var animates = true {
+        didSet {
+            guard animates != oldValue, isCancelled == false else { return }
+            if animates {
+                showWantedOverlays()
+            } else {
+                hideOverlays()
+            }
+        }
+    }
 
     /// How long the animations take to fade in over the stills; nil shows them at once.
     var overlayFadeDuration: TimeInterval? = Constant.overlayFadeDuration
@@ -116,8 +136,10 @@ final class LivingPosterView: UIView {
     /// `name` tells the views apart in Instruments. A `downloadPriority`, from 0 to 1, puts its downloads behind or
     /// ahead of the others. A smooth poster plays its particles and its lights at 60 frames a second: twice the
     /// frames to make, for a poster large enough to show the difference.
-    init(manifest: LivingPosterManifest, folderURL: URL, name: String, downloadPriority: Float? = nil, isSmooth: Bool = false) {
+    init(manifest: LivingPosterManifest, path: String, name: String, downloadPriority: Float? = nil, isSmooth: Bool = false) {
+        let folderURL = LivingPosterAPIService.folderURL(forManifest: path)
         self.manifest = manifest
+        self.path = path
         self.folderURL = folderURL
         self.name = name
         self.isSmooth = isSmooth
@@ -156,11 +178,10 @@ final class LivingPosterView: UIView {
     // MARK: - Loading
 
     /// Downloads and decodes every still into its view. Calls back with false when any still fails, which means the
-    /// plain poster. Nothing is on screen until then, so the stills appear all at once. A layer that is only a swap
-    /// has no still, so a bundle with one loads its animations too before it calls back, and shows whole.
+    /// plain poster. Nothing is on screen until then, so the stills appear all at once.
     func loadStills(completion: @escaping (Bool) -> Void) {
         let tracker = tracker
-        let stillLayerViews = layerViews.filter { $0.model.image != nil }
+        let stillLayerViews = layerViews.filter { $0.model.still != nil }
         let label = signpostLabel
         let signpost = LivingPosterView.signposter.beginInterval("Stills", id: LivingPosterView.signposter.makeSignpostID(),
                                                                  "\(label, privacy: .public)")
@@ -173,18 +194,11 @@ final class LivingPosterView: UIView {
             guard pending == 0 else { return }
             LivingPosterView.signposter.endInterval("Stills", signpost, "\(didFail ? "failed" : "loaded", privacy: .public)")
             guard let self = self, self.isCancelled == false else { return }
-            let swapLayerViews = self.layerViews.filter { $0.model.picturesWithoutStill.isEmpty == false }
-            guard didFail == false, swapLayerViews.isEmpty == false else {
-                completion(didFail == false)
-                return
-            }
-            self.loadOverlays(showsWhenReady: false) {
-                completion(swapLayerViews.allSatisfy { $0.overlayView != nil })
-            }
+            completion(didFail == false)
         }
 
         for layerView in stillLayerViews {
-            guard let image = layerView.model.image, let url = assetURL(image.url) else {
+            guard let still = layerView.model.still, let url = assetURL(still.url) else {
                 finish(false)
                 continue
             }
@@ -198,14 +212,22 @@ final class LivingPosterView: UIView {
 
     /// Loads every overlay the app knows and drops the ones that fail. They start together, at the frame the title's
     /// timeline has reached, and fade in: right away, or when `showOverlays` is called if `showsWhenReady` is false.
-    /// `completion` is called once they're ready.
+    /// `completion` is called once they're ready. While animations are off nothing loads: they do when they're back on.
     func loadOverlays(showsWhenReady: Bool = true, completion: (() -> Void)? = nil) {
-        // A bundle that loaded them with its stills shows them with its stills.
-        guard didLoadOverlays == false else {
-            if showsWhenReady {
-                showOverlays(animated: false)
-            }
+        guard animates else {
+            wantsOverlays = wantsOverlays || showsWhenReady
             completion?()
+            return
+        }
+        // Loaded before the animations went off, they carry on from the frame the timeline is at.
+        guard didLoadOverlays == false else {
+            catchUpOverlays { [weak self] in
+                guard let self = self, self.isCancelled == false else { return }
+                if showsWhenReady {
+                    self.showOverlays()
+                }
+                completion?()
+            }
             return
         }
         let label = signpostLabel
@@ -235,11 +257,11 @@ final class LivingPosterView: UIView {
                 loadParticles(particles, rect: rect.value, layerIndex: index, in: layerView, completion: finish)
             case .swap(let swap, _):
                 pending += 1
-                loadSwap(swap, in: layerView, completion: finish)
+                loadSwap(swap, layerIndex: index, in: layerView, completion: finish)
             case .light(let url, let light, _):
                 guard let url = assetURL(url) else { continue }
                 pending += 1
-                loadLight(light, litURL: url, in: layerView, completion: finish)
+                loadLight(light, litURL: url, layerIndex: index, in: layerView, completion: finish)
             case .unsupported, .none:
                 continue
             }
@@ -297,6 +319,12 @@ final class LivingPosterView: UIView {
         finish()
     }
 
+    /// Names a layer's animation in this version of the bundle at this size: views drawing the same one share its
+    /// frames, and a version published since never gets the frames of the one before.
+    private func animationKey(forLayer index: Int) -> String {
+        return "\(path)#\(index)"
+    }
+
     /// Particles are drawn from the bundle's description of them. A mask that won't load means no particles.
     private func loadParticles(_ particles: LivingPosterManifest.Particles, rect: CGRect, layerIndex: Int, in layerView: LayerView,
                                completion: @escaping () -> Void) {
@@ -305,8 +333,7 @@ final class LivingPosterView: UIView {
             completion()
             return
         }
-        // Names this layer of this bundle at this size, so views drawing the same particles share their frames.
-        let key = "particles:\(folderURL.absoluteString)#\(layerIndex)@\(Int(manifest.bundleSize.width))"
+        let key = animationKey(forLayer: layerIndex)
         let timeline = timeline
         let isSmooth = isSmooth
         loadOverlayStills(particles.systems.map(\.maskURL), in: layerView) { masks in
@@ -333,13 +360,8 @@ final class LivingPosterView: UIView {
     }
 
     /// A swap is drawn from the bundle's description of it. A picture that won't load means no swap.
-    private func loadSwap(_ swap: LivingPosterManifest.Swap, in layerView: LayerView, completion: @escaping () -> Void) {
-        guard let pictureAURL = assetURL(swap.pictureAURL) else {
-            completion()
-            return
-        }
-        // Names this swap's first picture, so views drawing the same swap share its frames.
-        let key = "swap:\(pictureAURL.absoluteString)"
+    private func loadSwap(_ swap: LivingPosterManifest.Swap, layerIndex: Int, in layerView: LayerView, completion: @escaping () -> Void) {
+        let key = animationKey(forLayer: layerIndex)
         let timeline = timeline
         loadOverlayStills([swap.pictureAURL, swap.pictureBURL], in: layerView) { pictures in
             guard let pictures = pictures else {
@@ -364,13 +386,12 @@ final class LivingPosterView: UIView {
 
     /// A light is the lit still, shown through a mask made from the bundle's description of the light. A still that won't
     /// load, or that no mask can be made from, means no light.
-    private func loadLight(_ light: LivingPosterManifest.Light, litURL: URL, in layerView: LayerView,
+    private func loadLight(_ light: LivingPosterManifest.Light, litURL: URL, layerIndex: Int, in layerView: LayerView,
                            completion: @escaping () -> Void) {
         let tracker = tracker
         let timeline = timeline
         let isSmooth = isSmooth
-        // The lit still names this layer of this bundle, so views showing the same light share its frames.
-        let key = "light:\(litURL.absoluteString)"
+        let key = animationKey(forLayer: layerIndex)
         let litView = UIImageView()
         layerView.overlayView = litView
         layerView.litView = litView
@@ -428,24 +449,78 @@ final class LivingPosterView: UIView {
 
     /// Puts the loaded overlays over their stills and starts them. `animated` fades them in when posters would.
     func showOverlays(animated: Bool = true) {
+        showOverlays(fadeDuration: animated && (fadesCachedOverlays || tracker.didDownload) ? overlayFadeDuration : nil)
+    }
+
+    private func showOverlays(fadeDuration: TimeInterval?) {
         guard isCancelled == false, isShowingOverlays == false else { return }
+        guard animates else {
+            wantsOverlays = true
+            return
+        }
         let overlayViews = layerViews.compactMap(\.overlayView)
         guard overlayViews.isEmpty == false else { return }
         isShowingOverlays = true
         for layerView in layerViews {
             guard let overlayView = layerView.overlayView else { continue }
-            overlayView.alpha = 0
-            layerView.addSubview(overlayView)
+            // One that is still fading out comes back from where it is.
+            if overlayView.superview !== layerView {
+                overlayView.alpha = 0
+                layerView.addSubview(overlayView)
+            }
             layerView.setNeedsLayout()
             layerView.layoutIfNeeded()
         }
         updatePlayback()
-        guard animated, let duration = overlayFadeDuration, fadesCachedOverlays || tracker.didDownload else {
+        guard let duration = fadeDuration else {
             overlayViews.forEach { $0.alpha = 1 }
+            stillViewsUnderSwaps.forEach { $0.alpha = 0 }
             return
         }
-        UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) {
+        UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {
             overlayViews.forEach { $0.alpha = 1 }
+        } completion: { [weak self] _ in
+            guard let self = self, self.isShowingOverlays else { return }
+            let stillViews = self.stillViewsUnderSwaps
+            UIView.animate(withDuration: Constant.swapStillFadeDuration, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+                stillViews.forEach { $0.alpha = 0 }
+            }
+        }
+    }
+
+    /// A swap's two pictures don't cover the same pixels, so the first one, left under the swap, would show around
+    /// the second. It fades out once the swap is in and back in before the swap is out: fading the two together
+    /// would let what's behind the layer show through both.
+    private var stillViewsUnderSwaps: [UIView] {
+        return layerViews.filter { $0.model.image == nil && $0.overlayView != nil }.map(\.stillView)
+    }
+
+    /// Stops the animations where they are and fades them out over the stills. They stay loaded, for when they're
+    /// back on.
+    private func hideOverlays() {
+        guard isShowingOverlays else { return }
+        isShowingOverlays = false
+        wantsOverlays = true
+        updatePlayback()
+        // A view scrolled out of sight follows the timeline another view of its title plays, ready for when it's
+        // back. These are off until further notice, and catch up when they show again.
+        layerViews.forEach { $0.animationView?.pause() }
+        let overlayViews = layerViews.compactMap(\.overlayView)
+        let stillViews = stillViewsUnderSwaps
+        UIView.animate(withDuration: Constant.swapStillFadeDuration, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+            stillViews.forEach { $0.alpha = 1 }
+        }
+        UIView.animate(withDuration: Constant.overlayFadeDuration, delay: 0, options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState]) {
+            overlayViews.forEach { $0.alpha = 0 }
+        }
+    }
+
+    private func showWantedOverlays() {
+        guard wantsOverlays else { return }
+        wantsOverlays = false
+        loadOverlays(showsWhenReady: false) { [weak self] in
+            guard let self = self else { return }
+            self.showOverlays(fadeDuration: Constant.overlayFadeDuration)
         }
     }
 

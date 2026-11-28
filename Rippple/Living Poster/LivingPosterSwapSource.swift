@@ -44,6 +44,9 @@ final class LivingPosterSwapSource: LivingPosterFrameSource {
     private var rows = [Range<Int>]()
     private var width = 1
     private var height = 1
+    /// The tear drawn last, which the frames after it show too while they're in the same state. Kept only while a
+    /// tear lasts.
+    private var drawnTear: (state: Int, image: CGImage)?
 
     /// `pictures` holds picture A, then picture B.
     init(swap: LivingPosterManifest.Swap, pictures: [CGImage?]) {
@@ -77,8 +80,14 @@ final class LivingPosterSwapSource: LivingPosterFrameSource {
     func frame(at index: Int) -> CGImage? {
         guard made.count == 2 else { return nil }
         if let tear = swap.tears.first(where: { $0[0] <= index && index < $0[1] }) {
-            return drawTear(swap.states[tear[2]])
+            if let drawnTear = drawnTear, drawnTear.state == tear[2] {
+                return drawnTear.image
+            }
+            let image = drawTear(swap.states[tear[2]])
+            drawnTear = image.map { (tear[2], $0) }
+            return image
         }
+        drawnTear = nil
         let isB = stride(from: 0, to: swap.pictureBFrames.count - 1, by: 2).contains {
             swap.pictureBFrames[$0] <= index && index < swap.pictureBFrames[$0 + 1]
         }

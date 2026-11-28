@@ -32,6 +32,14 @@ final class LivingPosterLadderView: UIView {
         }
     }
 
+    /// See `LivingPosterView.animates`.
+    var animates = true {
+        didSet {
+            guard animates != oldValue else { return }
+            views.forEach { $0.animates = animates }
+        }
+    }
+
     /// Whether what showed first had to be downloaded.
     private(set) var didDownloadStills = false
     /// The poster's width over its height, and how it tilts, once something shows.
@@ -104,7 +112,7 @@ final class LivingPosterLadderView: UIView {
     private func stillURLs(at path: String) -> [URL] {
         guard let manifest = LivingPosterManager.shared.cachedManifest(at: path) else { return [] }
         let folderURL = LivingPosterAPIService.folderURL(forManifest: path)
-        let names = manifest.layers.flatMap { ($0.image.map { [$0.url] } ?? []) + $0.picturesWithoutStill }
+        let names = manifest.layers.compactMap { $0.still?.url }
         let urls = names.compactMap { URL(string: $0, relativeTo: folderURL)?.absoluteURL }
         return urls.count == names.count ? urls : []
     }
@@ -235,10 +243,10 @@ final class LivingPosterLadderView: UIView {
     }
 
     private func makeView(_ manifest: LivingPosterManifest, at path: String, name: String, downloadPriority: Float?) -> LivingPosterView {
-        let view = LivingPosterView(manifest: manifest, folderURL: LivingPosterAPIService.folderURL(forManifest: path),
-                                    name: name, downloadPriority: downloadPriority, isSmooth: isSmooth)
+        let view = LivingPosterView(manifest: manifest, path: path, name: name, downloadPriority: downloadPriority, isSmooth: isSmooth)
         view.overlayFadeDuration = overlayFadeDuration
         view.fadesCachedOverlays = fadesCachedOverlays
+        view.animates = animates
         if wantsPlayback == false {
             view.pauseAnimations()
         }

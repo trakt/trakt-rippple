@@ -1806,10 +1806,14 @@ extension UIDragItem {
     }
 
     func setDragPreview(from view: UIView?) {
-        guard let view = view as? UIImageView, let sourceImage = view.image,
-              sourceImage.size.width > 0, sourceImage.size.height > 0 else { return }
-        let scale = UIDragItem.dragPreviewMaximumDimension / max(sourceImage.size.width, sourceImage.size.height)
-        let size = CGSize(width: sourceImage.size.width * scale, height: sourceImage.size.height * scale)
+        guard let view = view as? UIImageView else { return }
+        // A living poster shows over an image view that has no image, or over the button whose image view this is:
+        // the preview is what it shows.
+        let hostedViews = view.subviews + (view.superview?.subviews ?? [])
+        let livingPosterView = view.image == nil ? hostedViews.first { $0 is LivingPosterPreviewView && $0.isHidden == false } : nil
+        guard let sourceSize = view.image?.size ?? livingPosterView?.bounds.size, sourceSize.width > 0, sourceSize.height > 0 else { return }
+        let scale = UIDragItem.dragPreviewMaximumDimension / max(sourceSize.width, sourceSize.height)
+        let size = CGSize(width: sourceSize.width * scale, height: sourceSize.height * scale)
         let bounds = CGRect(origin: .zero, size: size)
         let path = UIBezierPath(roundedRect: bounds, cornerRadius: UIDragItem.dragPreviewCornerRadius)
         let format = UIGraphicsImageRendererFormat()
@@ -1817,7 +1821,8 @@ extension UIDragItem {
         format.scale = view.traitCollection.displayScale
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             path.addClip()
-            sourceImage.draw(in: bounds)
+            view.image?.draw(in: bounds)
+            livingPosterView?.drawHierarchy(in: bounds, afterScreenUpdates: false)
         }
         let parameters = UIDragPreviewParameters()
         parameters.backgroundColor = .clear

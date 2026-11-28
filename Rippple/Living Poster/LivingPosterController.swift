@@ -10,7 +10,8 @@ import Receiver
 import UIKit
 
 /// Shows a poster's living version over it once the plain poster has loaded and stayed on screen for a moment, and
-/// takes it away when the poster leaves the screen or the user stops being eligible. A title known to have one can
+/// takes it away when the poster leaves the screen. Its layers stay while animations are off, which only stops the
+/// animations: see `LivingPosterView.animates`. A title known to have one can
 /// skip the plain poster: the card then waits for the living version, and gets the plain poster only if that fails.
 /// The living version comes up in the small bundle when a row already loaded it, then sharpens.
 /// Any loaded poster tilts, living or not.
@@ -47,7 +48,7 @@ final class LivingPosterController {
     private var pendingStart: DispatchWorkItem?
     /// Set from the moment it starts loading; it goes on the card once it has something to show.
     private var livingView: LivingPosterLadderView?
-    /// Set from giving way to another living poster until the plain poster that replaces this one has loaded.
+    /// It gave way to another living poster: its layers stay, and its animations wait for that one to leave.
     private var isYielding = false
     private var tiltController: LivingPosterTiltController?
     private let liftView = UIView()
@@ -126,13 +127,6 @@ final class LivingPosterController {
 
     func posterDidLoad(_ didLoad: Bool) {
         isPosterLoaded = didLoad
-        // This poster stays plain for now: coming alive again would take over from the poster it just gave way to,
-        // and the two would go on replacing each other.
-        guard isYielding == false else {
-            isYielding = false
-            updateTilt()
-            return
-        }
         update()
     }
 
@@ -146,6 +140,7 @@ final class LivingPosterController {
             tearDown()
             return
         }
+        livingView?.animates = animates
         guard livingView == nil, pendingStart == nil else { return }
         // With nothing else on the card, waiting only keeps the loading indicator up longer.
         guard isPlainPosterHeld == false else {
@@ -161,13 +156,17 @@ final class LivingPosterController {
         DispatchQueue.main.asyncAfter(deadline: .now() + Constant.appearanceDelay, execute: work)
     }
 
-    /// Another living poster took over. A card that skipped its plain poster is empty without the living one, so it
-    /// gets the plain poster now.
+    /// Another living poster took over: this one keeps its layers and stops its animations.
     func deactivate() {
-        tearDown()
-        guard isPlainPosterHeld else { return }
+        guard livingView != nil else { return }
         isYielding = true
-        releasePlainPoster()
+        update()
+    }
+
+    /// The living poster this one gave way to left.
+    func reactivate() {
+        isYielding = false
+        update()
     }
 
     // MARK: - Loading
@@ -177,7 +176,11 @@ final class LivingPosterController {
     }
 
     private var isExpectingLivingPoster: Bool {
-        return LivingPosterManager.shared.isEligible && entry != nil
+        return entry != nil
+    }
+
+    private var animates: Bool {
+        return LivingPosterManager.shared.animates && isYielding == false
     }
 
     private var canShow: Bool {
@@ -206,6 +209,7 @@ final class LivingPosterController {
         let livingView = LivingPosterLadderView(entry: entry, name: "card", isSmooth: true)
         livingView.overlayFadeDuration = Constant.heldFadeDuration
         livingView.fadesCachedOverlays = false
+        livingView.animates = animates
         self.livingView = livingView
         let pixelWidth = cardView.bounds.width * cardView.traitCollection.displayScale
         livingView.load(pixelWidth: pixelWidth, posterSize: posterSize) { [weak self] didLoad in
@@ -247,6 +251,7 @@ final class LivingPosterController {
             livingView.cancel()
             livingView.removeFromSuperview()
             self.livingView = nil
+            isYielding = false
             lower()
             LivingPosterManager.shared.resign(self)
         }
