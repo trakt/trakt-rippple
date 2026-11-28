@@ -2732,6 +2732,11 @@ struct SavedFilter: Codable, Equatable, Hashable {
         ["/media/trending", "/all/trending"].contains(path)
     }
 
+    /// The list of the titles that have an animated poster.
+    var isAnimatedPosters: Bool {
+        return path == "/users/kcador/lists/animated-posters/items"
+    }
+
     var canFilterWatched: Bool {
         if isCombinedTrending {
             return true
