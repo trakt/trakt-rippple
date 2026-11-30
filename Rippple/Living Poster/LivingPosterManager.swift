@@ -19,8 +19,9 @@ let (onLivingPosterIndexChangedTransmitter, onLivingPosterIndexChangedReceiver) 
 final class LivingPosterManager {
     static let shared = LivingPosterManager()
 
-    /// How long the index is trusted before coming back to the foreground asks for it again.
-    private static let indexLifetime: TimeInterval = 15 * 60
+    /// How often an active app asks for the index again. The CDN keeps it for as long, and an unchanged one comes back
+    /// as a 304 from `URLCache`, so a new upload shows within about a minute without a relaunch.
+    private static let indexRefreshInterval: TimeInterval = 60
     private static let enabledKey = "AnimatedPosters.enabled"
     private static let indexStorageKey = "LivingPosterManager.index"
     private static let manifestsStorageKey = "LivingPosterManager.manifests"
@@ -28,14 +29,14 @@ final class LivingPosterManager {
     private static let manifestsStoreDelay: TimeInterval = 2
 
     private var entries = [String: LivingPosterIndex.Entry]()
-    private var indexLoadedAt: Date?
     private var isLoadingIndex = false
     private var manifests = [String: LivingPosterManifest]()
     /// Each manifest as it was downloaded, kept on disk so a launch shows living posters without fetching them again.
     private var manifestData = [String: Data]()
     private var manifestCompletions = [String: [(LivingPosterManifest?) -> Void]]()
     private var pendingManifestsStore: DispatchWorkItem?
-    private var foregroundObserver: NSObjectProtocol?
+    private var indexRefreshTimer: Timer?
+    private let disposeBag = DisposeBag()
     private struct YieldedController {
         weak var controller: LivingPosterController?
     }
@@ -56,12 +57,19 @@ final class LivingPosterManager {
         }
         restoreManifests()
         refreshIndex()
-        foregroundObserver = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification,
-                                                                    object: nil,
-                                                                    queue: .main) { [weak self] _ in
+        applicationLifecycleReceiver.listen { [weak self] applicationLifecycle in
             guard let self = self else { return }
-            self.refreshIndex()
-        }
+            switch applicationLifecycle {
+            case .didFinishLaunching:
+                break
+            case .didBecomeActive:
+                self.refreshIndex()
+                self.startIndexRefreshTimer()
+            case .didEnterBackground:
+                self.indexRefreshTimer?.invalidate()
+                self.indexRefreshTimer = nil
+            }
+        }.disposed(by: disposeBag)
     }
 
     /// The opt-out in Appearance settings. On by default.
@@ -109,11 +117,19 @@ final class LivingPosterManager {
         return posterPaths[type]?[tmdbId]
     }
 
+    private func startIndexRefreshTimer() {
+        indexRefreshTimer?.invalidate()
+        let timer = Timer(timeInterval: LivingPosterManager.indexRefreshInterval, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            self.refreshIndex()
+        }
+        timer.tolerance = 10
+        RunLoop.main.add(timer, forMode: .common)
+        indexRefreshTimer = timer
+    }
+
     private func refreshIndex() {
         guard isLoadingIndex == false else { return }
-        if let indexLoadedAt = indexLoadedAt, Date().timeIntervalSince(indexLoadedAt) < LivingPosterManager.indexLifetime {
-            return
-        }
         isLoadingIndex = true
 
         LivingPosterAPIProvider.provider.request(.index, callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
@@ -122,7 +138,6 @@ final class LivingPosterManager {
                 guard let self = self else { return }
                 self.isLoadingIndex = false
                 guard let index = index, index.schema == "living-poster-index/1" else { return }
-                self.indexLoadedAt = Date()
                 guard index.items != self.entries else { return }
                 self.apply(index)
                 TinyStorage.cache.store(index, forKey: LivingPosterManager.indexStorageKey)
