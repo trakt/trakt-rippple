@@ -21,6 +21,10 @@ enum TmdbAPIProvider {
     static var provider = MoyaProvider<TmdbAPIService>(session: Session(interceptor: RipppleRetryPolicy()),
                                                        plugins: [ /* networkLogger */ ])
 
+    /// Skips the URL cache, for requests whose answer must come from TMDb itself.
+    static let noCacheProvider = MoyaProvider<TmdbAPIService>(requestClosure: TraktAPIProvider.requestClosure,
+                                                              session: Session(interceptor: RipppleRetryPolicy()))
+
     static var decoder: JSONDecoder {
         let decoder = JSONDecoder()
         let formatter = DateFormatter()

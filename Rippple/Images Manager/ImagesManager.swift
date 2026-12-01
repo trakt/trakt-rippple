@@ -166,7 +166,7 @@ final class ImagesManager {
 
     private let peopleCache = NSCache<NSString, NSString>()
 
-    enum CacheMode: CaseIterable, Hashable {
+    enum CacheMode: String, CaseIterable, Hashable {
         case balanced
         case offlineFirst
         case alwaysFresh
@@ -250,25 +250,88 @@ final class ImagesManager {
         return formatter
     }()
 
-    private(set) var cacheMode: CacheMode = .balanced {
-        didSet {
-            if oldValue != cacheMode {
-                applyCacheMode(bustCache: true, previousMode: oldValue)
-            }
-        }
-    }
+    private static let cacheModeKey = "GeneralSettings.imageCacheMode"
+    private let diskExpirationQueue = DispatchQueue(label: "tv.trakt.rippple.images.disk-expiration", qos: .utility)
+
+    private(set) var cacheMode: CacheMode = UserDefaults.standard.string(forKey: ImagesManager.cacheModeKey)
+        .flatMap(CacheMode.init(rawValue:)) ?? .balanced
 
     private init() {
-        applyCacheMode(bustCache: false, previousMode: nil)
+        applyCacheMode()
     }
 
     static let shared = ImagesManager()
 
-    func updateCacheMode(_ mode: CacheMode) {
+    /// Switches to `mode` and keeps the images on disk that are still fresh enough for it. `completion` runs once
+    /// the ones that aren't are removed.
+    func updateCacheMode(_ mode: CacheMode, completion: @escaping () -> Void) {
+        guard mode != cacheMode else {
+            completion()
+            return
+        }
         cacheMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: ImagesManager.cacheModeKey)
+        applyCacheMode()
+        ImageCache.default.clearMemoryCache()
+        applyDiskExpirationToStoredImages(completion: completion)
     }
 
-    private func applyCacheMode(bustCache: Bool, previousMode: CacheMode?) {
+    /// Removes every cached image, in memory and on disk.
+    func clearCache(completion: @escaping () -> Void) {
+        ImageCache.default.clearMemoryCache()
+        ImageCache.default.clearDiskCache {
+            DispatchQueue.main.async {
+                completion()
+            }
+        }
+    }
+
+    /// Kingfisher stamps an image's expiration on its file when it's written, so a new expiration only reaches new
+    /// images. This dates each stored image again from when it was last shown, then lets Kingfisher remove the ones
+    /// past it and the oldest ones over the size limit.
+    private func applyDiskExpirationToStoredImages(completion: @escaping () -> Void) {
+        let cache = ImageCache.default
+        let directoryURL = cache.diskStorage.directoryURL
+
+        // One pass at a time, each with the mode current when it runs, so quick switches end on the last mode.
+        diskExpirationQueue.async {
+            let expiration = cache.diskStorage.config.expiration
+            // Living poster stills never expire: their expiration is far past what any mode keeps.
+            let neverExpiringAfter = Date().addingTimeInterval(365 * 24 * 60 * 60)
+            let fileManager = FileManager.default
+            let keys: Set<URLResourceKey> = [.creationDateKey, .contentModificationDateKey]
+            let files = (try? fileManager.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: Array(keys))) ?? []
+            for file in files {
+                // Kingfisher keeps the last access in the creation date and the expiration in the modification date.
+                guard let values = try? file.resourceValues(forKeys: keys),
+                      let lastAccessDate = values.creationDate,
+                      let currentExpirationDate = values.contentModificationDate,
+                      currentExpirationDate < neverExpiringAfter else { continue }
+                let expirationDate: Date
+                switch expiration {
+                case .never:
+                    expirationDate = .distantFuture
+                case .seconds(let seconds):
+                    expirationDate = lastAccessDate.addingTimeInterval(seconds)
+                case .days(let days):
+                    expirationDate = lastAccessDate.addingTimeInterval(TimeInterval(days) * 24 * 60 * 60)
+                case .date(let date):
+                    expirationDate = date
+                case .expired:
+                    expirationDate = .distantPast
+                }
+                try? fileManager.setAttributes([.modificationDate: expirationDate], ofItemAtPath: file.path)
+            }
+            // Called directly: `cleanExpiredDiskCache` never calls back when a file can't be removed.
+            _ = try? cache.diskStorage.removeExpiredValues()
+            _ = try? cache.diskStorage.removeSizeExceededValues()
+            DispatchQueue.main.async {
+                completion()
+            }
+        }
+    }
+
+    private func applyCacheMode() {
         let cache = ImageCache.default
 
         switch cacheMode {
@@ -287,13 +350,6 @@ final class ImagesManager {
             cache.diskStorage.config.expiration = .days(2)
             cache.diskStorage.config.sizeLimit = 256 * 1024 * 1024 // 256 MB
         }
-
-        guard bustCache else {
-            return
-        }
-
-        cache.clearMemoryCache()
-        cache.clearDiskCache()
     }
 
     private func expirationDescription(_ expiration: StorageExpiration) -> String {
@@ -340,7 +396,9 @@ final class ImagesManager {
     }
 
     func options(adding extra: KingfisherOptionsInfo = []) -> KingfisherOptionsInfo {
-        var base: KingfisherOptionsInfo = []
+        // TMDb images are cached under their id, not their file, so an image kept alive by every view would never pick
+        // up new artwork: each one expires a fixed time after it's downloaded.
+        var base: KingfisherOptionsInfo = [.diskCacheAccessExtendingExpiration(.none)]
 
         switch cacheMode {
         case .balanced:
@@ -361,8 +419,14 @@ final class ImagesManager {
     }
 
     func imageURL(with filePath: String, with size: CGSize, for type: ImageType) -> URL? {
-        let (baseURL, posterSizes, backdropSizes, profileSizes) = withConfigurationLock {
-            (self.baseURL, self.posterSizes, self.backdropSizes, self.profileSizes)
+        let baseURL = withConfigurationLock { self.baseURL }
+        return URL(string: "\(baseURL)\(sizeName(for: size, type: type))/\(filePath)")
+    }
+
+    /// The TMDb size folder, such as `w342`, that fits `size`.
+    private func sizeName(for size: CGSize, type: ImageType) -> String {
+        let (posterSizes, backdropSizes, profileSizes) = withConfigurationLock {
+            (self.posterSizes, self.backdropSizes, self.profileSizes)
         }
 
         switch type {
@@ -370,47 +434,47 @@ final class ImagesManager {
             for posterSize in posterSizes where posterSize.hasPrefix("w") {
                 if let posterWidth = Float(posterSize.dropFirst()) {
                     if posterWidth > Float(size.width) {
-                        return URL(string: "\(baseURL)\(posterSize)/\(filePath)")
+                        return posterSize
                     }
                 }
             }
-            return URL(string: "\(baseURL)original/\(filePath)")
+            return "original"
         case .backdrop:
             for posterSize in backdropSizes where posterSize.hasPrefix("w") {
                 if let posterWidth = Float(posterSize.dropFirst()) {
                     if posterWidth > Float(size.width) {
-                        return URL(string: "\(baseURL)\(posterSize)/\(filePath)")
+                        return posterSize
                     }
                 }
             }
-            return URL(string: "\(baseURL)original/\(filePath)")
+            return "original"
         case .profile:
             for posterSize in profileSizes {
                 if posterSize.hasPrefix("w") {
                     if let posterWidth = Float(posterSize.dropFirst()) {
                         if posterWidth > Float(size.width) {
-                            return URL(string: "\(baseURL)\(posterSize)/\(filePath)")
+                            return posterSize
                         }
                     }
                 }
                 if posterSize.hasPrefix("h") {
                     if let posterHeight = Float(posterSize.dropFirst()) {
                         if posterHeight > Float(size.height) {
-                            return URL(string: "\(baseURL)\(posterSize)/\(filePath)")
+                            return posterSize
                         }
                     }
                 }
             }
-            return URL(string: "\(baseURL)original/\(filePath)")
+            return "original"
         case .logo:
             for logoSize in logoSizes where logoSize.hasPrefix("w") {
                 if let logoWidth = Float(logoSize.dropFirst()) {
                     if logoWidth > Float(size.width) {
-                        return URL(string: "\(baseURL)\(logoSize)/\(filePath)")
+                        return logoSize
                     }
                 }
             }
-            return URL(string: "\(baseURL)w500/\(filePath)")
+            return "w500"
         }
     }
 
@@ -427,6 +491,94 @@ final class ImagesManager {
         guard let path = target.path else { return nil }
         let variant = size.width > kind.mediumWidth ? "full" : "medium"
         return URL(string: "https://media.trakt.tv/\(path)/\(variant)/\(kind.rawValue).webp")
+    }
+
+    // MARK: - TMDb reachability
+
+    /// Calls `completion` on the main thread with the TMDb hosts that sent no answer at all, which on some networks
+    /// means they are blocked. Any HTTP answer, even an error, counts as reachable.
+    func checkTmdbReachability(completion: @escaping ([String]) -> Void) {
+        let group = DispatchGroup()
+        let lock = NSLock()
+        var unreachableHosts = [String]()
+        let addUnreachable: (URL?) -> Void = { url in
+            guard let host = url?.host else { return }
+            lock.lock()
+            unreachableHosts.append(host)
+            lock.unlock()
+        }
+
+        let apiURL = URL(string: TmdbAPIConfiguration.baseURL)
+        group.enter()
+        TmdbAPIProvider.noCacheProvider.request(TmdbAPIService.configuration, callbackQueue: DispatchQueue.global(qos: .utility)) { result in
+            if case .failure(let error) = result, error.response == nil {
+                addUnreachable(apiURL)
+            }
+            group.leave()
+        }
+
+        // Any path does: a 404 still shows the host answers.
+        if let imageURL = imageURL(with: "8cdWjvZQUExUUTzyp4t6EDMubfO.jpg", with: .zero, for: .poster) {
+            group.enter()
+            ImageDownloader.default.downloadImage(with: imageURL, options: [.forceRefresh]) { result in
+                if case .failure(let error) = result,
+                   case .responseError(reason: .URLSessionError) = error {
+                    addUnreachable(imageURL)
+                }
+                group.leave()
+            }
+        }
+
+        group.notify(queue: .main) {
+            completion(unreachableHosts.sorted())
+        }
+    }
+
+    // MARK: - TMDb image cache keys
+
+    /// A TMDb image a view shows for a title, person, season or episode.
+    enum TmdbImage {
+        case moviePoster(Int64)
+        case showPoster(Int64)
+        case seasonPoster(Int64, season: Int)
+        case movieBackdrop(Int64)
+        case showBackdrop(Int64)
+        case episodeStill(Int64?)
+        case movieLogo(Int64)
+        case showLogo(Int64)
+        case personProfile(Int64)
+    }
+
+    /// The key `image` is cached under: its TMDb id, not its URL, so an image seen before shows without asking TMDb
+    /// for its path, on a network that can't reach TMDb's API. Nil for a living poster's plain poster, which comes
+    /// from the living poster index and keeps its URL key.
+    func cacheKey(for image: TmdbImage, size: CGSize) -> String? {
+        let name: String
+        let type: ImageType
+        switch image {
+        case .moviePoster(let tmdbId):
+            guard LivingPosterManager.shared.posterPath(for: .movie, tmdbId: tmdbId) == nil else { return nil }
+            (name, type) = ("movie-poster-\(tmdbId)", .poster)
+        case .showPoster(let tmdbId):
+            guard LivingPosterManager.shared.posterPath(for: .show, tmdbId: tmdbId) == nil else { return nil }
+            (name, type) = ("show-poster-\(tmdbId)", .poster)
+        case .seasonPoster(let tmdbId, let season):
+            (name, type) = ("season-poster-\(tmdbId)-\(season)", .poster)
+        case .movieBackdrop(let tmdbId):
+            (name, type) = ("movie-backdrop-\(tmdbId)", .backdrop)
+        case .showBackdrop(let tmdbId):
+            (name, type) = ("show-backdrop-\(tmdbId)", .backdrop)
+        case .episodeStill(let tmdbId):
+            guard let tmdbId = tmdbId else { return nil }
+            (name, type) = ("episode-still-\(tmdbId)", .backdrop)
+        case .movieLogo(let tmdbId):
+            (name, type) = ("movie-logo-\(tmdbId)", .logo)
+        case .showLogo(let tmdbId):
+            (name, type) = ("show-logo-\(tmdbId)", .logo)
+        case .personProfile(let tmdbId):
+            (name, type) = ("person-profile-\(tmdbId)", .profile)
+        }
+        return "tmdb-\(name)-\(sizeName(for: size, type: type))"
     }
 
     // MARK: - TMDb caches
@@ -605,6 +757,58 @@ final class ImagesManager {
                 print("TmdbAPIService.configuration Failure: \(error)")
             }
         }
+    }
+}
+
+// MARK: - TMDb images cached by id
+
+/// Stands for an image cached under a TMDb id key. It has no data of its own, so Kingfisher finds it in the cache or
+/// fails.
+private struct CachedTmdbImageProvider: ImageDataProvider {
+    let cacheKey: String
+
+    func data() async throws -> Data {
+        throw KingfisherError.cacheError(reason: .imageNotExisting(key: cacheKey))
+    }
+}
+
+@MainActor private extension KingfisherWrapper where Base: UIImageView {
+    /// Shows the image cached under `cacheKey`. `completion` gets false when it isn't cached, and isn't called when
+    /// another load replaced this one.
+    func setCachedImage(forKey cacheKey: String?, options: KingfisherOptionsInfo, completion: @escaping (Bool) -> Void) {
+        guard let cacheKey = cacheKey else {
+            completion(false)
+            return
+        }
+        setImage(with: .provider(CachedTmdbImageProvider(cacheKey: cacheKey)), placeholder: nil, options: options) { result in
+            switch result {
+            case .success:
+                completion(true)
+            case .failure(let error):
+                if error.isTaskCancelled || error.isNotCurrentTask { return }
+                completion(false)
+            }
+        }
+    }
+}
+
+@MainActor private extension KingfisherWrapper where Base: UIButton {
+    /// Shows the image cached under `cacheKey`. `completion` gets false when it isn't cached, and isn't called when
+    /// another load replaced this one.
+    func setCachedImage(forKey cacheKey: String?, options: KingfisherOptionsInfo, completion: @escaping (Bool) -> Void) {
+        guard let cacheKey = cacheKey else {
+            completion(false)
+            return
+        }
+        setImage(with: .provider(CachedTmdbImageProvider(cacheKey: cacheKey)), for: .normal, placeholder: nil, options: options, completionHandler: { result in
+            switch result {
+            case .success:
+                completion(true)
+            case .failure(let error):
+                if error.isTaskCancelled || error.isNotCurrentTask { return }
+                completion(false)
+            }
+        })
     }
 }
 
@@ -963,8 +1167,8 @@ final class PosterImageView: UIImageView {
         return ImagesManager.shared.options(adding: options)
     }
 
-    private func setPosterImage(with imageURL: URL, ifCurrent isCurrent: @escaping () -> Bool) {
-        kf.setImage(with: imageURL,
+    private func setPosterImage(with imageURL: URL, cacheKey: String? = nil, ifCurrent isCurrent: @escaping () -> Bool) {
+        kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                     placeholder: nil,
                     options: imageOptions) { [weak self] result in
             guard let self = self, isCurrent() else { return }
@@ -1011,12 +1215,24 @@ final class PosterImageView: UIImageView {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .moviePoster(tmdbId), size: size)
         if let imageURL = ImagesManager.shared.cachedMoviePoster(with: movie.identifiers,
                                                                  for: size) {
-            setPosterImage(with: imageURL, ifCurrent: isCurrent)
+            setPosterImage(with: imageURL, cacheKey: cacheKey, ifCurrent: isCurrent)
             return
         }
 
+        kf.setCachedImage(forKey: cacheKey, options: imageOptions) { [weak self] isCached in
+            guard let self = self, isCurrent() else { return }
+            if isCached {
+                if let completion = self.completion { completion(true) }
+            } else {
+                self.requestMoviePoster(for: movie, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+            }
+        }
+    }
+
+    private func requestMoviePoster(for movie: Movie, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.movieImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -1043,7 +1259,7 @@ final class PosterImageView: UIImageView {
 
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self, isCurrent() else { return }
-                        self.setPosterImage(with: imageURL, ifCurrent: isCurrent)
+                        self.setPosterImage(with: imageURL, cacheKey: cacheKey, ifCurrent: isCurrent)
                     }
 
                 } catch {
@@ -1076,12 +1292,24 @@ final class PosterImageView: UIImageView {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .showPoster(tmdbId), size: size)
         if let imageURL = ImagesManager.shared.cachedShowPoster(with: show.identifiers,
                                                                 for: size) {
-            setPosterImage(with: imageURL, ifCurrent: isCurrent)
+            setPosterImage(with: imageURL, cacheKey: cacheKey, ifCurrent: isCurrent)
             return
         }
 
+        kf.setCachedImage(forKey: cacheKey, options: imageOptions) { [weak self] isCached in
+            guard let self = self, isCurrent() else { return }
+            if isCached {
+                if let completion = self.completion { completion(true) }
+            } else {
+                self.requestShowPoster(for: show, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+            }
+        }
+    }
+
+    private func requestShowPoster(for show: Show, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.tvImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -1108,7 +1336,7 @@ final class PosterImageView: UIImageView {
 
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self, isCurrent() else { return }
-                        self.setPosterImage(with: imageURL, ifCurrent: isCurrent)
+                        self.setPosterImage(with: imageURL, cacheKey: cacheKey, ifCurrent: isCurrent)
                     }
 
                 } catch {
@@ -1139,16 +1367,28 @@ final class PosterImageView: UIImageView {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .seasonPoster(tmdbId, season: season.1.number), size: size)
         if let imageURL = ImagesManager.shared.cachedSeasonPoster(with: season.0.identifiers,
                                                                   season: season.1.number,
                                                                   for: size) {
-            setPosterImage(with: imageURL) { [weak self] in
+            setPosterImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
                 guard let self = self else { return false }
                 return season.0 == self.season?.0 && season.1 == self.season?.1
             }
             return
         }
 
+        kf.setCachedImage(forKey: cacheKey, options: imageOptions) { [weak self] isCached in
+            guard let self = self, isCurrent() else { return }
+            if isCached {
+                if let completion = self.completion { completion(true) }
+            } else {
+                self.requestSeasonPoster(for: season, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+            }
+        }
+    }
+
+    private func requestSeasonPoster(for season: (Show, Season), tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.season(tmdbId, season.1.number), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -1176,7 +1416,7 @@ final class PosterImageView: UIImageView {
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self else { return }
                         if season.0 != self.season?.0 || season.1 != self.season?.1 { return }
-                        self.setPosterImage(with: imageURL) { [weak self] in
+                        self.setPosterImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
                             guard let self = self else { return false }
                             return season.0 == self.season?.0 && season.1 == self.season?.1
                         }
@@ -1251,13 +1491,21 @@ final class PeopleProfileImageView: UIImageView {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .personProfile(tmdbId), size: size)
         if let imageURL = ImagesManager.shared.cachedPeopleImage(with: person.ids, for: size) {
-            kf.setImage(with: imageURL,
+            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                         placeholder: nil,
                         options: ImagesManager.shared.options(adding: [.processor(filter)]))
             return
         }
 
+        kf.setCachedImage(forKey: cacheKey, options: ImagesManager.shared.options(adding: [.processor(filter)])) { [weak self] isCached in
+            guard let self = self, isCurrent(), isCached == false else { return }
+            self.requestProfileImage(for: person, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+        }
+    }
+
+    private func requestProfileImage(for person: Person, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.people(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -1283,7 +1531,7 @@ final class PeopleProfileImageView: UIImageView {
 
                     DispatchQueue.main.async {
                         if person.ids != self.person?.ids { return }
-                        self.kf.setImage(with: imageURL,
+                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                                          placeholder: nil,
                                          options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
                     }
@@ -1340,8 +1588,8 @@ final class BigPeopleProfileImageView: UIImageView {
         return ImagesManager.shared.options(adding: options)
     }
 
-    private func setProfileImage(with imageURL: URL, ifCurrent isCurrent: @escaping () -> Bool) {
-        kf.setImage(with: imageURL,
+    private func setProfileImage(with imageURL: URL, cacheKey: String? = nil, ifCurrent isCurrent: @escaping () -> Bool) {
+        kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                     placeholder: nil,
                     options: imageOptions) { [weak self] result in
             guard let self = self, isCurrent() else { return }
@@ -1382,14 +1630,22 @@ final class BigPeopleProfileImageView: UIImageView {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .personProfile(tmdbId), size: size)
         if let imageURL = ImagesManager.shared.cachedPeopleImage(with: person.ids, for: size) {
-            setProfileImage(with: imageURL) { [weak self] in
+            setProfileImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
                 guard let self = self else { return false }
                 return person.ids == self.person?.ids
             }
             return
         }
 
+        kf.setCachedImage(forKey: cacheKey, options: imageOptions) { [weak self] isCached in
+            guard let self = self, isCurrent(), isCached == false else { return }
+            self.requestProfileImage(for: person, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+        }
+    }
+
+    private func requestProfileImage(for person: Person, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.people(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -1416,7 +1672,7 @@ final class BigPeopleProfileImageView: UIImageView {
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self else { return }
                         if person.ids != self.person?.ids { return }
-                        self.setProfileImage(with: imageURL) { [weak self] in
+                        self.setProfileImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
                             guard let self = self else { return false }
                             return person.ids == self.person?.ids
                         }
@@ -1558,15 +1814,23 @@ final class PosterButton: UIButton {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .moviePoster(tmdbId), size: size)
         if let imageURL = ImagesManager.shared.cachedMoviePoster(with: movie.identifiers,
                                                                  for: size) {
-            kf.setImage(with: imageURL,
+            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                         for: .normal,
                         placeholder: nil,
                         options: ImagesManager.shared.options(adding: [.processor(filter)]))
             return
         }
 
+        kf.setCachedImage(forKey: cacheKey, options: ImagesManager.shared.options(adding: [.processor(filter)])) { [weak self] isCached in
+            guard let self = self, isCurrent(), isCached == false else { return }
+            self.requestMoviePoster(for: movie, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+        }
+    }
+
+    private func requestMoviePoster(for movie: Movie, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.movieImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -1593,7 +1857,7 @@ final class PosterButton: UIButton {
 
                     DispatchQueue.main.async {
                         if movie != self.movie { return }
-                        self.kf.setImage(with: imageURL,
+                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                                          for: .normal,
                                          placeholder: nil,
                                          options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
@@ -1627,15 +1891,23 @@ final class PosterButton: UIButton {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .showPoster(tmdbId), size: size)
         if let imageURL = ImagesManager.shared.cachedShowPoster(with: show.identifiers,
                                                                 for: size) {
-            kf.setImage(with: imageURL,
+            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                         for: .normal,
                         placeholder: nil,
                         options: ImagesManager.shared.options(adding: [.processor(filter)]))
             return
         }
 
+        kf.setCachedImage(forKey: cacheKey, options: ImagesManager.shared.options(adding: [.processor(filter)])) { [weak self] isCached in
+            guard let self = self, isCurrent(), isCached == false else { return }
+            self.requestShowPoster(for: show, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+        }
+    }
+
+    private func requestShowPoster(for show: Show, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.tvImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -1662,7 +1934,7 @@ final class PosterButton: UIButton {
 
                     DispatchQueue.main.async {
                         if show != self.show { return }
-                        self.kf.setImage(with: imageURL,
+                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                                          for: .normal,
                                          placeholder: nil,
                                          options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
@@ -1695,16 +1967,24 @@ final class PosterButton: UIButton {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .seasonPoster(tmdbId, season: season.1.number), size: size)
         if let imageURL = ImagesManager.shared.cachedSeasonPoster(with: season.0.identifiers,
                                                                   season: season.1.number,
                                                                   for: size) {
-            kf.setImage(with: imageURL,
+            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                         for: .normal,
                         placeholder: nil,
                         options: ImagesManager.shared.options(adding: [.processor(filter)]))
             return
         }
 
+        kf.setCachedImage(forKey: cacheKey, options: ImagesManager.shared.options(adding: [.processor(filter)])) { [weak self] isCached in
+            guard let self = self, isCurrent(), isCached == false else { return }
+            self.requestSeasonPoster(for: season, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+        }
+    }
+
+    private func requestSeasonPoster(for season: (Show, Season), tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.season(tmdbId, season.1.number), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -1731,7 +2011,7 @@ final class PosterButton: UIButton {
 
                     DispatchQueue.main.async {
                         if season.0 != self.season?.0 || season.1 != self.season?.1 { return }
-                        self.kf.setImage(with: imageURL,
+                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                                          for: .normal,
                                          placeholder: nil,
                                          options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
@@ -1916,10 +2196,28 @@ final class BackdropImageView: UIImageView {
         }
     }
 
+    /// Shows the backdrop cached under `cacheKey`, or calls `onMiss` to ask TMDb for it.
+    private func setCachedBackdropImage(forKey cacheKey: String?,
+                                        defaultTransitionDuration: TimeInterval? = nil,
+                                        ifCurrent isCurrent: @escaping () -> Bool,
+                                        onMiss: @escaping () -> Void) {
+        kf.setCachedImage(forKey: cacheKey,
+                          options: imageOptions(defaultTransitionDuration: defaultTransitionDuration)) { [weak self] isCached in
+            guard let self = self, isCurrent() else { return }
+            guard isCached else {
+                onMiss()
+                return
+            }
+            self.keepsImageWhileLoading = false
+            if let completion = self.completion { completion(true) }
+        }
+    }
+
     private func setBackdropImage(with imageURL: URL,
+                                  cacheKey: String? = nil,
                                   defaultTransitionDuration: TimeInterval? = nil,
                                   ifCurrent isCurrent: @escaping () -> Bool) {
-        kf.setImage(with: imageURL,
+        kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                     placeholder: nil,
                     options: imageOptions(defaultTransitionDuration: defaultTransitionDuration)) { [weak self] result in
             guard let self = self, isCurrent() else { return }
@@ -1970,15 +2268,23 @@ final class BackdropImageView: UIImageView {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .movieBackdrop(tmdbId), size: size)
         if let imageURL = ImagesManager.shared.cachedMovieBackdrop(with: movie.identifiers,
                                                                    for: size) {
-            setBackdropImage(with: imageURL) { [weak self] in
+            setBackdropImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
                 guard let self = self else { return false }
                 return movie == self.media?.movie
             }
             return
         }
 
+        setCachedBackdropImage(forKey: cacheKey, ifCurrent: isCurrent) { [weak self] in
+            guard let self = self else { return }
+            self.requestMovieBackdrop(for: movie, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+        }
+    }
+
+    private func requestMovieBackdrop(for movie: Movie, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.movieImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -2006,7 +2312,7 @@ final class BackdropImageView: UIImageView {
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self else { return }
                         if movie != self.media?.movie { return }
-                        self.setBackdropImage(with: imageURL) { [weak self] in
+                        self.setBackdropImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
                             guard let self = self else { return false }
                             return movie == self.media?.movie
                         }
@@ -2040,15 +2346,23 @@ final class BackdropImageView: UIImageView {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .showBackdrop(tmdbId), size: size)
         if let imageURL = ImagesManager.shared.cachedShowBackdrop(with: show.identifiers,
                                                                   for: size) {
-            setBackdropImage(with: imageURL) { [weak self] in
+            setBackdropImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
                 guard let self = self else { return false }
                 return self.isCurrentShowBackdrop(for: show)
             }
             return
         }
 
+        setCachedBackdropImage(forKey: cacheKey, ifCurrent: isCurrent) { [weak self] in
+            guard let self = self else { return }
+            self.requestShowBackdrop(for: show, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+        }
+    }
+
+    private func requestShowBackdrop(for show: Show, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.tvImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -2076,7 +2390,7 @@ final class BackdropImageView: UIImageView {
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self else { return }
                         guard self.isCurrentShowBackdrop(for: show) else { return }
-                        self.setBackdropImage(with: imageURL) { [weak self] in
+                        self.setBackdropImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
                             guard let self = self else { return false }
                             return self.isCurrentShowBackdrop(for: show)
                         }
@@ -2115,9 +2429,11 @@ final class BackdropImageView: UIImageView {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .episodeStill(episode.identifiers.tmdb), size: size)
         if let imageURL = ImagesManager.shared.cachedEpisodeImage(with: episode.identifiers,
                                                                   for: size) {
             setBackdropImage(with: imageURL,
+                             cacheKey: cacheKey,
                              defaultTransitionDuration: 0.6) { [weak self] in
                 guard let self = self else { return false }
                 return self.isCurrentEpisodeBackdrop(for: episode)
@@ -2125,6 +2441,13 @@ final class BackdropImageView: UIImageView {
             return
         }
 
+        setCachedBackdropImage(forKey: cacheKey, defaultTransitionDuration: 0.6, ifCurrent: isCurrent) { [weak self] in
+            guard let self = self else { return }
+            self.requestEpisodeBackdrop(for: episode, showTmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+        }
+    }
+
+    private func requestEpisodeBackdrop(for episode: Episode, showTmdbId tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.episode(tmdbId, episode.season, episode.number), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -2149,6 +2472,7 @@ final class BackdropImageView: UIImageView {
                         guard let self = self else { return }
                         guard self.isCurrentEpisodeBackdrop(for: episode) else { return }
                         self.setBackdropImage(with: imageURL,
+                                              cacheKey: cacheKey,
                                               defaultTransitionDuration: 0.6) { [weak self] in
                             guard let self = self else { return false }
                             return self.isCurrentEpisodeBackdrop(for: episode)
@@ -2242,6 +2566,18 @@ final class LogoImageView: UIImageView {
         }
     }
 
+    /// Shows the logo cached under `cacheKey`, or calls `onMiss` to ask TMDb for it.
+    private func setCachedLogoImage(forKey cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool, onMiss: @escaping () -> Void) {
+        kf.setCachedImage(forKey: cacheKey, options: ImagesManager.shared.options(adding: [.processor(filter)])) { [weak self] isCached in
+            guard let self = self, isCurrent() else { return }
+            guard isCached else {
+                onMiss()
+                return
+            }
+            if let completion = self.completion { completion(true) }
+        }
+    }
+
     private func loadMovieLogo() {
         setup()
 
@@ -2259,15 +2595,23 @@ final class LogoImageView: UIImageView {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .movieLogo(tmdbId), size: size)
         if let imageURL = ImagesManager.shared.cachedMovieLogo(with: movie.identifiers,
                                                                for: size) {
-            kf.setImage(with: imageURL,
+            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                         placeholder: nil,
                         options: ImagesManager.shared.options(adding: [.processor(filter)]))
             if let completion = completion { completion(true) }
             return
         }
 
+        setCachedLogoImage(forKey: cacheKey, ifCurrent: isCurrent) { [weak self] in
+            guard let self = self else { return }
+            self.requestMovieLogo(for: movie, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+        }
+    }
+
+    private func requestMovieLogo(for movie: Movie, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.movieImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -2303,7 +2647,7 @@ final class LogoImageView: UIImageView {
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self else { return }
                         if movie != self.media?.movie { return }
-                        self.kf.setImage(with: imageURL,
+                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                                          placeholder: nil,
                                          options: ImagesManager.shared.options(adding: [.processor(self.filter)])) { [weak self] _ in
                             guard let self = self else { return }
@@ -2339,15 +2683,23 @@ final class LogoImageView: UIImageView {
             return
         }
 
+        let cacheKey = ImagesManager.shared.cacheKey(for: .showLogo(tmdbId), size: size)
         if let imageURL = ImagesManager.shared.cachedShowLogo(with: show.identifiers,
                                                               for: size) {
-            kf.setImage(with: imageURL,
+            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                         placeholder: nil,
                         options: ImagesManager.shared.options(adding: [.processor(filter)]))
             if let completion = completion { completion(true) }
             return
         }
 
+        setCachedLogoImage(forKey: cacheKey, ifCurrent: isCurrent) { [weak self] in
+            guard let self = self else { return }
+            self.requestShowLogo(for: show, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
+        }
+    }
+
+    private func requestShowLogo(for show: Show, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
         TmdbAPIProvider.provider.request(TmdbAPIService.tvImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
 
@@ -2383,7 +2735,7 @@ final class LogoImageView: UIImageView {
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self else { return }
                         if show != self.media?.show { return }
-                        self.kf.setImage(with: imageURL,
+                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
                                          placeholder: nil,
                                          options: ImagesManager.shared.options(adding: [.processor(self.filter)])) { [weak self] _ in
                             guard let self = self else { return }
