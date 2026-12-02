@@ -13,8 +13,17 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
     @IBOutlet var emoji: UILabel!
     @IBOutlet var title: UILabel!
     @IBOutlet var label: UILabel!
+    @IBOutlet var card: UIView!
 
     private let disposeBag = DisposeBag()
+
+    /// Covers the card, so a single tap anywhere on it opens the menu.
+    private let linksButton = UIButton(type: .custom)
+
+    var linksMenu: UIMenu? {
+        get { linksButton.menu }
+        set { linksButton.menu = newValue }
+    }
 
     enum Mode {
         case episodes
@@ -242,6 +251,7 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
         UIView.performWithoutAnimation {
             title.text = content.title
             label.attributedText = content.text
+            linksButton.accessibilityLabel = "\(content.title). \(content.text.string)"
             invalidateIntrinsicContentSize()
             // The table animates self-sizing changes; laying out here applies the new height without that animation.
             enclosingTableView?.layoutIfNeeded()
@@ -289,5 +299,18 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
         label.text = nil
         title.text = nil
         emoji.text = nil
+
+        title.isAccessibilityElement = false
+        label.isAccessibilityElement = false
+        linksButton.showsMenuAsPrimaryAction = true
+        linksButton.accessibilityHint = "Shows links to the lists behind To Watch"
+        linksButton.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(linksButton)
+        NSLayoutConstraint.activate([
+            linksButton.topAnchor.constraint(equalTo: card.topAnchor),
+            linksButton.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            linksButton.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            linksButton.bottomAnchor.constraint(equalTo: card.bottomAnchor)
+        ])
     }
 }

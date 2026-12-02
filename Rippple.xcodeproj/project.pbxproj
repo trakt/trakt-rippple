@@ -314,6 +314,7 @@
 		3A70632C1FF29A3B00D3B2BB /* ProductManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A70632B1FF29A3B00D3B2BB /* ProductManager.swift */; };
 		3A7074192CA00BEB0003F306 /* Color+Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A24D5D91FC82AC20066314C /* Color+Extension.swift */; };
 		3A72F3BB2B020C6F00AB9383 /* PinnedShowsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A72F3BA2B020C6F00AB9383 /* PinnedShowsViewController.swift */; };
+		3AD0F1E62EA2B10000C0FFEE /* PinnedMoviesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD0F1E52EA2B10000C0FFEE /* PinnedMoviesViewController.swift */; };
 		3A72F3BE2B023B5B00AB9383 /* PinnedShowsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A72F3BD2B023B5B00AB9383 /* PinnedShowsManager.swift */; };
 		3A740922239FAEA600508F99 /* StandardListTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3A6232EC239FAB1700D9D24B /* StandardListTableViewCell.xib */; };
 		3A74181D24EC252700D4DD0E /* OwnCommentsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A74181C24EC252700D4DD0E /* OwnCommentsManager.swift */; };
@@ -427,6 +428,7 @@
 		3AA735491FD82809004E0844 /* ReactButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA735481FD82809004E0844 /* ReactButton.swift */; };
 		3AA752292464823500723A87 /* EpisodeToWatchManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA752282464823500723A87 /* EpisodeToWatchManager.swift */; };
 		3AD0F1E22EA2B10000C0FFEE /* ToWatchOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD0F1E12EA2B10000C0FFEE /* ToWatchOperation.swift */; };
+		3AD0F1E42EA2B10000C0FFEE /* ToWatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD0F1E32EA2B10000C0FFEE /* ToWatchLink.swift */; };
 		3AA7522B2473011900723A87 /* MovieToWatchManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA7522A2473011900723A87 /* MovieToWatchManager.swift */; };
 		3AA8CDA824633B5700BC4FF4 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA8CDA724633B5700BC4FF4 /* SceneDelegate.swift */; };
 		3AAA3EC12549EFFC006AEED1 /* RipppleRetryPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AAA3EC02549EFFC006AEED1 /* RipppleRetryPolicy.swift */; };
@@ -1001,6 +1003,7 @@
 		3A7063291FF2645500D3B2BB /* PurchaseViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseViewController.swift; sourceTree = "<group>"; };
 		3A70632B1FF29A3B00D3B2BB /* ProductManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductManager.swift; sourceTree = "<group>"; };
 		3A72F3BA2B020C6F00AB9383 /* PinnedShowsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinnedShowsViewController.swift; sourceTree = "<group>"; };
+		3AD0F1E52EA2B10000C0FFEE /* PinnedMoviesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinnedMoviesViewController.swift; sourceTree = "<group>"; };
 		3A72F3BD2B023B5B00AB9383 /* PinnedShowsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinnedShowsManager.swift; sourceTree = "<group>"; };
 		3A74181C24EC252700D4DD0E /* OwnCommentsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OwnCommentsManager.swift; sourceTree = "<group>"; };
 		3A775F272887EAD200F9A95D /* LastWatchedLockWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LastWatchedLockWidget.swift; sourceTree = "<group>"; };
@@ -1110,6 +1113,7 @@
 		3AA735481FD82809004E0844 /* ReactButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactButton.swift; sourceTree = "<group>"; };
 		3AA752282464823500723A87 /* EpisodeToWatchManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodeToWatchManager.swift; sourceTree = "<group>"; };
 		3AD0F1E12EA2B10000C0FFEE /* ToWatchOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchOperation.swift; sourceTree = "<group>"; };
+		3AD0F1E32EA2B10000C0FFEE /* ToWatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchLink.swift; sourceTree = "<group>"; };
 		3AA7522A2473011900723A87 /* MovieToWatchManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovieToWatchManager.swift; sourceTree = "<group>"; };
 		3AA8CDA724633B5700BC4FF4 /* SceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		3AAA3EC02549EFFC006AEED1 /* RipppleRetryPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RipppleRetryPolicy.swift; sourceTree = "<group>"; };
@@ -2100,10 +2104,12 @@
 				3A94F13923BA0D69007325A1 /* EpisodeToWatchSettingsViewController.swift */,
 				3AE7684123EC6CDE00511BE1 /* MovieToWatchSettingsViewController.swift */,
 				09A94A942F1BF69200642C38 /* ToWatchInfoView.swift */,
+				3AD0F1E32EA2B10000C0FFEE /* ToWatchLink.swift */,
 				3AA7522A2473011900723A87 /* MovieToWatchManager.swift */,
 				3AA752282464823500723A87 /* EpisodeToWatchManager.swift */,
 				3AD0F1E12EA2B10000C0FFEE /* ToWatchOperation.swift */,
 				3A72F3BA2B020C6F00AB9383 /* PinnedShowsViewController.swift */,
+				3AD0F1E52EA2B10000C0FFEE /* PinnedMoviesViewController.swift */,
 				3A1D48BC2B7F501300A32C64 /* CompletedShowsViewController.swift */,
 				3A609CDE2B8DF60500163A23 /* DroppedShowsViewController.swift */,
 			);
@@ -3975,6 +3981,7 @@
 				3A416EC924C88B19004B2122 /* SideBarViewController.swift in Sources */,
 				3AA55F9E1FAF219F0036F58B /* WatchingManager.swift in Sources */,
 				3A72F3BB2B020C6F00AB9383 /* PinnedShowsViewController.swift in Sources */,
+				3AD0F1E62EA2B10000C0FFEE /* PinnedMoviesViewController.swift in Sources */,
 				3AA3B7D1273C52750063C3EB /* DispatchQueue+Dedupe.swift in Sources */,
 				3A9DC0EF28D4965F009C2C27 /* LiveActivityManager.swift in Sources */,
 				3A6232E8239FA9CA00D9D24B /* CustomListsViewController.swift in Sources */,
@@ -4020,6 +4027,7 @@
 				3AD15D09287D99E300FD0B2F /* TraktAPIModel.swift in Sources */,
 				3AA752292464823500723A87 /* EpisodeToWatchManager.swift in Sources */,
 				3AD0F1E22EA2B10000C0FFEE /* ToWatchOperation.swift in Sources */,
+				3AD0F1E42EA2B10000C0FFEE /* ToWatchLink.swift in Sources */,
 				3AD62F55253ED27300F541EB /* SeasonShowTableViewCell.swift in Sources */,
 				3ADED0FC28576604008C7AB1 /* ShowProgressBar.swift in Sources */,
 				092A51482E0A7FC000DD0C15 /* CircularProgressView.swift in Sources */,

@@ -4170,6 +4170,7 @@ Keeping things private for private users...</string>
                         <segue destination="BlZ-s1-aAG" kind="show" identifier="dropped" id="cUW-O6-uFX"/>
                         <segue destination="opT-Si-keZ" kind="show" identifier="completed" id="xsW-2Z-SNo"/>
                         <segue destination="bqP-Eo-mEi" kind="show" identifier="pinned" id="OXn-RF-oWm"/>
+                        <segue destination="PMv-VC-n01" kind="show" identifier="pinned movies" id="PMv-Sg-n03"/>
                     </connections>
                 </tableViewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="Yoh-fP-sL7" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -4445,6 +4446,39 @@ Keeping things private for private users...</string>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="spw-Vr-Qc3" userLabel="First Responder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="-294" y="-1961"/>
+        </scene>
+        <!--Pinned Movies-->
+        <scene sceneID="PMv-Sc-n01">
+            <objects>
+                <tableViewController storyboardIdentifier="PinnedMoviesViewController" id="PMv-VC-n01" customClass="PinnedMoviesViewController" customModule="Rippple" customModuleProvider="target" sceneMemberID="viewController">
+                    <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="plain" separatorStyle="none" rowHeight="122" estimatedRowHeight="122" sectionHeaderHeight="28" sectionFooterHeight="28" id="PMv-Tb-n01" customClass="CustomTableView" customModule="Rippple" customModuleProvider="target">
+                        <rect key="frame" x="0.0" y="0.0" width="414" height="808"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <view key="tableHeaderView" contentMode="scaleToFill" id="PMv-Hd-n01" customClass="TintedView" customModule="Rippple" customModuleProvider="target">
+                            <rect key="frame" x="0.0" y="0.0" width="414" height="5"/>
+                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                            <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        </view>
+                        <view key="tableFooterView" contentMode="scaleToFill" id="PMv-Ft-n01" customClass="TintedView" customModule="Rippple" customModuleProvider="target">
+                            <rect key="frame" x="0.0" y="5" width="414" height="5"/>
+                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+                            <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        </view>
+                        <connections>
+                            <outlet property="dataSource" destination="PMv-VC-n01" id="PMv-Ds-n01"/>
+                            <outlet property="delegate" destination="PMv-VC-n01" id="PMv-Dg-n01"/>
+                        </connections>
+                    </tableView>
+                    <navigationItem key="navigationItem" title="Pinned Movies" id="PMv-Nv-n01"/>
+                    <connections>
+                        <segue destination="mAh-qv-wHt" kind="show" identifier="details" id="PMv-Sg-n01"/>
+                        <segue destination="7Zr-Dx-f0I" kind="show" identifier="comments" id="PMv-Sg-n02"/>
+                    </connections>
+                </tableViewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="PMv-Fr-n01" userLabel="First Responder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="-294" y="-2861"/>
         </scene>
         <!--Certifications View Controller-->
         <scene sceneID="cse-bK-mi4">

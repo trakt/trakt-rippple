@@ -16,7 +16,6 @@ final class EpisodesToWatchViewController: UITableViewController {
         case details
         case seasons
         case hidden
-        case pinned
         case settings
         case completed
         case dropped
@@ -42,8 +41,8 @@ final class EpisodesToWatchViewController: UITableViewController {
     }
 
     enum Wrapper: Hashable {
-        case content(MediaModel, String?)
-        case subheader(String, String)
+        case content(MediaModel, String?) // media, group
+        case subheader(String, String, String?, String?) // title, subtitle, source, group
         case anticipatedHeader(String, String)
         case header
         case footer
@@ -78,6 +77,7 @@ final class EpisodesToWatchViewController: UITableViewController {
         case .footer:
             let cell = tableView.dequeueReusableCell(withIdentifier: "footer") as! ToWatchFooterTableViewCell
             cell.mode = .episodes
+            cell.linksMenu = self.linksMenu()
             return cell
         case .caughtUp:
             let cell = tableView.dequeueReusableCell(withIdentifier: "caughtUp") as! ToWatchCaughtUpTableViewCell
@@ -88,16 +88,12 @@ final class EpisodesToWatchViewController: UITableViewController {
             cell.mediaModels = mediaModels
             cell.presentingController = self
             return cell
-        case .subheader(let title, let subtitle):
+        case .subheader(let title, let subtitle, let source, _):
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! ActivityHeaderTableViewCell
             cell.title.text = title.emojiUnescapedString
             cell.subtitle?.text = subtitle
 
-            if title == "Pinned" {
-                cell.chevron?.isHidden = false
-            } else {
-                cell.chevron?.isHidden = true
-            }
+            cell.chevron?.isHidden = self.link(forSource: source) == nil
             return cell
         case .anticipatedHeader(let title, let action):
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! ActivityHeaderTableViewCell
@@ -157,8 +153,8 @@ final class EpisodesToWatchViewController: UITableViewController {
                 }
                 if items.isEmpty { continue }
                 snapshot.insertSections([section], beforeSection: Section.footer)
-                snapshot.appendItems([Wrapper.subheader(showsInList.name, "\(episodeCount(in: items)) behind")], toSection: section)
-                snapshot.appendItems(items.removingDuplicates().map { .content($0, showsInList.name) }.removingDuplicates(),
+                snapshot.appendItems([Wrapper.subheader(showsInList.name, "\(episodeCount(in: items)) behind", showsInList.sourceIdentifier, showsInList.rowIdentifier)], toSection: section)
+                snapshot.appendItems(items.removingDuplicates().map { .content($0, showsInList.rowIdentifier) }.removingDuplicates(),
                                      toSection: section)
             }
             if statsEnabled {
@@ -172,14 +168,14 @@ final class EpisodesToWatchViewController: UITableViewController {
                 let items = models.filter { pinned.shows.contains($0.show!) }
                 if items.isEmpty == false {
                     snapshot.insertSections([section], afterSection: Section.header)
-                    snapshot.appendItems([Wrapper.subheader(pinned.name, "\(episodeCount(in: items)) behind")], toSection: section)
-                    snapshot.appendItems(items.removingDuplicates().map { .content($0, pinned.name) }.removingDuplicates(),
+                    snapshot.appendItems([Wrapper.subheader(pinned.name, "\(episodeCount(in: items)) behind", pinned.sourceIdentifier, pinned.rowIdentifier)], toSection: section)
+                    snapshot.appendItems(items.removingDuplicates().map { .content($0, pinned.rowIdentifier) }.removingDuplicates(),
                                          toSection: section)
                     if EpisodeToWatchSettings.shared.hideDuplicates {
                         remainingModels = models.filter { pinned.shows.contains($0.show!) == false }
                     }
                     if remainingModels.isEmpty == false {
-                        snapshot.appendItems([Wrapper.subheader("Up Next", "\(episodeCount(in: remainingModels)) behind")], toSection: section)
+                        snapshot.appendItems([Wrapper.subheader("Up Next", "\(episodeCount(in: remainingModels)) behind", nil, nil)], toSection: section)
                     }
                 }
             }
@@ -437,10 +433,8 @@ extension EpisodesToWatchViewController {
             } else {
                 performSegue(withIdentifier: ViewControllerSegue.details.rawValue, sender: media)
             }
-        case .subheader(let title, _):
-            if title == "Pinned" {
-                performSegue(withIdentifier: ViewControllerSegue.pinned.rawValue, sender: nil)
-            }
+        case .subheader(_, _, let source, _):
+            link(forSource: source)?.open(from: self)
         case .anticipatedHeader(let title, _):
             if UpcomingLabelManager.shared.isToggleableLabel(title.emojiUnescapedString) {
                 UpcomingLabelManager.shared.toggleLabel()
@@ -575,6 +569,75 @@ extension EpisodesToWatchViewController {
             return UISwipeActionsConfiguration(actions: [episodes, pin, hide, drop])
         default:
             return nil
+        }
+    }
+}
+
+// MARK: - Links to the To Watch sources
+
+extension EpisodesToWatchViewController {
+    private func link(forSource source: String?) -> ToWatchLink? {
+        switch source {
+        case "pinned":
+            return .pinnedShows
+        case "watched":
+            return .watchedShows
+        case "watchlist":
+            return .watchlist(.shows)
+        case "favorites":
+            return .favorites(.shows)
+        case "collection":
+            return .library(.shows)
+        case nil:
+            return nil
+        default:
+            guard let otherList = EpisodeToWatchSettings.shared.otherLists.first(where: { $0.id == source }) else { return nil }
+            return ToWatchLink(list: otherList.list, smartSearch: otherList.smartSearch)
+        }
+    }
+
+    /// Built when the menu opens, so it follows the To Watch configuration without reloading the card.
+    private func linksMenu() -> UIMenu {
+        UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
+            guard let self = self else {
+                completion([])
+                return
+            }
+            completion(self.linksMenuElements())
+        }])
+    }
+
+    private func linksMenuElements() -> [UIMenuElement] {
+        let settings = EpisodeToWatchSettings.shared
+        var links = [ToWatchLink.pinnedShows]
+        if settings.watched {
+            links.append(.watchedShows)
+        }
+        if settings.watchlist {
+            links.append(.watchlist(.shows))
+        }
+        if settings.recommended {
+            links.append(.favorites(.shows))
+        }
+        if settings.collected {
+            links.append(.library(.shows))
+        }
+        links += settings.otherLists.sorted { $0.rank < $1.rank }
+            .filter { $0.enabled }
+            .compactMap { ToWatchLink(list: $0.list, smartSearch: $0.smartSearch) }
+        let excludedShows = [segueAction(title: "Hidden from Progress", imageName: "eye.slash", segue: .hidden),
+                             segueAction(title: "Completed Shows", imageName: "checkmark.circle", segue: .completed),
+                             segueAction(title: "Dropped Shows", imageName: "minus.circle", segue: .dropped)]
+        let configuration = segueAction(title: "Configuration", imageName: "slider.horizontal.3", segue: .settings)
+        return [UIMenu(options: .displayInline, children: links.map { $0.action(from: self) }),
+                UIMenu(options: .displayInline, children: excludedShows),
+                UIMenu(options: .displayInline, children: [configuration])]
+    }
+
+    private func segueAction(title: String, imageName: String, segue: ViewControllerSegue) -> UIAction {
+        UIAction(title: title, image: UIImage(systemName: imageName)) { [weak self] _ in
+            guard let self = self else { return }
+            self.performSegue(withIdentifier: segue.rawValue, sender: nil)
         }
     }
 }

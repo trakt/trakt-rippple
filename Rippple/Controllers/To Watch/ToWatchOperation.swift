@@ -15,6 +15,16 @@ struct ToWatchGroup<Media: Codable & Hashable>: Codable {
     let order: Int
     let shows: Set<Media>
     let source: String?
+
+    /// Groups cached before sources were stored carry none: the built-in Pinned group is then told apart by its name and order.
+    var sourceIdentifier: String? {
+        source ?? (name == "Pinned" && order == 0 ? "pinned" : nil)
+    }
+
+    /// Keeps the rows of two groups with the same name apart; name and order stand in for groups cached without a source.
+    var rowIdentifier: String {
+        source ?? "\(name)-\(order)"
+    }
 }
 
 // MARK: - Background time

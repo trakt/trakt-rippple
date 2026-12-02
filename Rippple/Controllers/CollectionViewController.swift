@@ -181,7 +181,7 @@ final class CollectionViewController: UITableViewController {
         case details
     }
 
-    private enum Filter: Int {
+    enum Filter: Int {
         case movies
         case shows
         case episodes
@@ -200,6 +200,9 @@ final class CollectionViewController: UITableViewController {
             }
         }
     }
+
+    /// Set before the view loads to open on this filter and leave the saved one alone.
+    var openingFilter: Filter?
 
     /// Latest items per type; a filter with several types shows once all of them have arrived.
     private var itemsByType = [ListMediaType: [CollectionItem]]()
@@ -238,7 +241,7 @@ final class CollectionViewController: UITableViewController {
     @IBOutlet var filterButtonItem: UIBarButtonItem!
     private var currentFilter = Filter.all {
         didSet {
-            if user.isCurrentUser {
+            if user.isCurrentUser, openingFilter == nil {
                 UserDefaults.standard.set(currentFilter.rawValue, forKey: "CollectionViewController.currentFilter")
                 UserDefaults.standard.synchronize()
             }
@@ -471,7 +474,7 @@ final class CollectionViewController: UITableViewController {
 
         if user.isCurrentUser {
             let storedFilter = UserDefaults.standard.object(forKey: "CollectionViewController.currentFilter") as? Int
-            currentFilter = storedFilter.flatMap { Filter(rawValue: $0) } ?? .all
+            currentFilter = openingFilter ?? storedFilter.flatMap { Filter(rawValue: $0) } ?? .all
 
             if let sort = Sort(rawValue: UserDefaults.standard.integer(forKey: "CollectionViewController.currentSorting")) {
                 currentSorting = sort

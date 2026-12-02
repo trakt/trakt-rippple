@@ -33,13 +33,16 @@ final class WatchlistViewController: UITableViewController {
         case details
     }
 
-    private enum Filter: Int {
+    enum Filter: Int {
         case none
         case movies
         case shows
         case seasons
         case episodes
     }
+
+    /// Set before the view loads to open on this filter and leave the saved one alone.
+    var openingFilter: Filter?
 
     private var service: TraktAPIService = .watchlist(type: nil, extended: .full, sort: nil, pageInfo: .firstPage(with: 1000)) {
         didSet {
@@ -84,7 +87,7 @@ final class WatchlistViewController: UITableViewController {
     @IBOutlet var filterButtonItem: UIBarButtonItem!
     private var currentFilter = Filter.none {
         didSet {
-            if user.isCurrentUser {
+            if user.isCurrentUser, openingFilter == nil {
                 UserDefaults.standard.set(currentFilter.rawValue, forKey: "WatchlistViewController.currentFilter")
                 UserDefaults.standard.synchronize()
             }
@@ -394,7 +397,7 @@ final class WatchlistViewController: UITableViewController {
         navigationItem.style = .browser
 
         if user.isCurrentUser {
-            if let filter = Filter(rawValue: UserDefaults.standard.integer(forKey: "WatchlistViewController.currentFilter")) {
+            if let filter = openingFilter ?? Filter(rawValue: UserDefaults.standard.integer(forKey: "WatchlistViewController.currentFilter")) {
                 currentFilter = filter
             }
 

@@ -37,8 +37,8 @@ final class MoviesToWatchViewController: UITableViewController {
     }
 
     enum Wrapper: Hashable {
-        case content(MediaModel, String?)
-        case subheader(String, String)
+        case content(MediaModel, String?) // media, group
+        case subheader(String, String, String?, String?) // title, subtitle, source, group
         case anticipatedHeader(String, String)
         case header
         case footer
@@ -81,6 +81,7 @@ final class MoviesToWatchViewController: UITableViewController {
         case .footer:
             let cell = tableView.dequeueReusableCell(withIdentifier: "footer") as! ToWatchFooterTableViewCell
             cell.mode = .movies
+            cell.linksMenu = self.linksMenu()
             return cell
         case .caughtUp:
             let cell = tableView.dequeueReusableCell(withIdentifier: "caughtUp") as! ToWatchCaughtUpTableViewCell
@@ -91,10 +92,11 @@ final class MoviesToWatchViewController: UITableViewController {
             cell.mediaModels = mediaModels
             cell.presentingController = self
             return cell
-        case .subheader(let title, let subtitle):
+        case .subheader(let title, let subtitle, let source, _):
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! ActivityHeaderTableViewCell
             cell.title.text = title.emojiUnescapedString
             cell.subtitle?.text = subtitle
+            cell.chevron?.isHidden = self.link(forSource: source) == nil
             return cell
         case .anticipatedHeader(let title, let action):
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! ActivityHeaderTableViewCell
@@ -154,8 +156,8 @@ final class MoviesToWatchViewController: UITableViewController {
                 }
                 if items.isEmpty { continue }
                 snapshot.insertSections([section], beforeSection: Section.footer)
-                snapshot.appendItems([Wrapper.subheader(moviesInList.name, items.count > 1 ? "\(items.count) movies" : "\(items.count) movie")], toSection: section)
-                snapshot.appendItems(items.removingDuplicates().map { .content($0, moviesInList.name) }.removingDuplicates(),
+                snapshot.appendItems([Wrapper.subheader(moviesInList.name, items.count > 1 ? "\(items.count) movies" : "\(items.count) movie", moviesInList.sourceIdentifier, moviesInList.rowIdentifier)], toSection: section)
+                snapshot.appendItems(items.removingDuplicates().map { .content($0, moviesInList.rowIdentifier) }.removingDuplicates(),
                                      toSection: section)
             }
             if statsEnabled {
@@ -169,14 +171,14 @@ final class MoviesToWatchViewController: UITableViewController {
                 let items = models.filter { pinned.shows.contains($0.movie!) }
                 if items.isEmpty == false {
                     snapshot.insertSections([section], afterSection: Section.header)
-                    snapshot.appendItems([Wrapper.subheader(pinned.name, items.count > 1 ? "\(items.count) movies" : "\(items.count) movie")], toSection: section)
-                    snapshot.appendItems(items.removingDuplicates().map { .content($0, pinned.name) }.removingDuplicates(),
+                    snapshot.appendItems([Wrapper.subheader(pinned.name, items.count > 1 ? "\(items.count) movies" : "\(items.count) movie", pinned.sourceIdentifier, pinned.rowIdentifier)], toSection: section)
+                    snapshot.appendItems(items.removingDuplicates().map { .content($0, pinned.rowIdentifier) }.removingDuplicates(),
                                          toSection: section)
                     if MovieToWatchSettings.shared.hideDuplicates {
                         remainingModels = models.filter { pinned.shows.contains($0.movie!) == false }
                     }
                     if remainingModels.isEmpty == false {
-                        snapshot.appendItems([Wrapper.subheader("To Watch", remainingModels.count > 1 ? "\(remainingModels.count) movies" : "\(remainingModels.count) movie")], toSection: section)
+                        snapshot.appendItems([Wrapper.subheader("To Watch", remainingModels.count > 1 ? "\(remainingModels.count) movies" : "\(remainingModels.count) movie", nil, nil)], toSection: section)
                     }
                 }
             }
@@ -390,6 +392,8 @@ extension MoviesToWatchViewController {
         case .content(let media, _):
             performSegue(withIdentifier: ViewControllerSegue.details.rawValue,
                          sender: media.movie!.mediaModel)
+        case .subheader(_, _, let source, _):
+            link(forSource: source)?.open(from: self)
         case .anticipatedHeader(let title, _):
             if UpcomingLabelManager.shared.isToggleableLabel(title.emojiUnescapedString) {
                 UpcomingLabelManager.shared.toggleLabel()
@@ -493,6 +497,62 @@ extension MoviesToWatchViewController {
         default:
             return nil
         }
+    }
+}
+
+// MARK: - Links to the To Watch sources
+
+extension MoviesToWatchViewController {
+    private func link(forSource source: String?) -> ToWatchLink? {
+        switch source {
+        case "pinned":
+            return .pinnedMovies
+        case "watchlist":
+            return .watchlist(.movies)
+        case "favorites":
+            return .favorites(.movies)
+        case "collection":
+            return .library(.movies)
+        case nil:
+            return nil
+        default:
+            guard let otherList = MovieToWatchSettings.shared.otherLists.first(where: { $0.id == source }) else { return nil }
+            return ToWatchLink(list: otherList.list, smartSearch: otherList.smartSearch)
+        }
+    }
+
+    /// Built when the menu opens, so it follows the To Watch configuration without reloading the card.
+    private func linksMenu() -> UIMenu {
+        UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
+            guard let self = self else {
+                completion([])
+                return
+            }
+            completion(self.linksMenuElements())
+        }])
+    }
+
+    private func linksMenuElements() -> [UIMenuElement] {
+        let settings = MovieToWatchSettings.shared
+        var links = [ToWatchLink.pinnedMovies]
+        if settings.watchlist {
+            links.append(.watchlist(.movies))
+        }
+        if settings.recommended {
+            links.append(.favorites(.movies))
+        }
+        if settings.collected {
+            links.append(.library(.movies))
+        }
+        links += settings.otherLists.sorted { $0.rank < $1.rank }
+            .filter { $0.enabled }
+            .compactMap { ToWatchLink(list: $0.list, smartSearch: $0.smartSearch) }
+        let configuration = UIAction(title: "Configuration", image: UIImage(systemName: "slider.horizontal.3")) { [weak self] _ in
+            guard let self = self else { return }
+            self.performSegue(withIdentifier: ViewControllerSegue.settings.rawValue, sender: nil)
+        }
+        return [UIMenu(options: .displayInline, children: links.map { $0.action(from: self) }),
+                UIMenu(options: .displayInline, children: [configuration])]
     }
 }
 

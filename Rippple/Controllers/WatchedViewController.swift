@@ -160,14 +160,18 @@ final class WatchedViewController: UITableViewController {
 
         case hidden
         case pinned
+        case pinnedMovies = "pinned movies"
         case completed
         case dropped
     }
 
-    private enum Filter: Int {
+    enum Filter: Int {
         case movies
         case shows
     }
+
+    /// Set before the view loads to open on this filter and leave the saved one alone.
+    var openingFilter: Filter?
 
     private struct WatchedRequest: Equatable {
         let slug: String
@@ -214,7 +218,7 @@ final class WatchedViewController: UITableViewController {
     @IBOutlet var filterButtonItem: UIBarButtonItem!
     private var currentFilter = Filter.movies {
         didSet {
-            if user.isCurrentUser {
+            if user.isCurrentUser, openingFilter == nil {
                 UserDefaults.standard.set(currentFilter.rawValue, forKey: "WatchedViewController.currentFilter")
                 UserDefaults.standard.synchronize()
             }
@@ -413,6 +417,10 @@ final class WatchedViewController: UITableViewController {
                                   .sublist("Completed", .middle, WatchedViewController.ViewControllerSegue.completed.rawValue),
                                   .sublist("Dropped", .bottom, WatchedViewController.ViewControllerSegue.dropped.rawValue),
                                   .spacer(5.002)])
+        } else if currentFilter == .movies, user.isCurrentUser, searchQuery.isEmpty {
+            snapshot.appendItems([.spacer(5.001),
+                                  .sublist("Pinned", .alone, WatchedViewController.ViewControllerSegue.pinnedMovies.rawValue),
+                                  .spacer(5.002)])
         }
         snapshot.appendItems(watchlistedItems.map { Wrapper.watchlist($0) })
         DispatchQueue.main.async {
@@ -466,7 +474,7 @@ final class WatchedViewController: UITableViewController {
         navigationItem.style = .browser
 
         if user.isCurrentUser {
-            if let filter = Filter(rawValue: UserDefaults.standard.integer(forKey: "WatchedViewController.currentFilter")) {
+            if let filter = openingFilter ?? Filter(rawValue: UserDefaults.standard.integer(forKey: "WatchedViewController.currentFilter")) {
                 currentFilter = filter
             }
 
@@ -506,8 +514,14 @@ final class WatchedViewController: UITableViewController {
         animationViewContainer.tintColor = UIColor(asset: .globalTint)
         animationViewContainer.startAnimating()
 
-        filterButtonItem.primaryAction = nil
-        filterButtonItem.menu = filterMenu()
+        filterButtonItem.primaryAction = UIAction(title: "Switch Between Movies and Shows",
+                                                  image: UIImage(systemName: "line.horizontal.3.decrease")) { [weak self] _ in
+            guard let self = self else { return }
+            self.cycleFilter()
+        }
+        navigationItem.rightBarButtonItems = [UIBarButtonItem(image: UIImage(systemName: "ellipsis"), menu: sortMenu()),
+                                              .fixedSpace(),
+                                              filterButtonItem]
 
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
@@ -644,23 +658,12 @@ final class WatchedViewController: UITableViewController {
         }
     }
 
-    private func filterMenu() -> UIMenu {
+    private func sortMenu() -> UIMenu {
         let deferredMenuElement = UIDeferredMenuElement.uncached { [weak self] completion in
             guard let self = self else {
                 completion([])
                 return
             }
-            let movies = UIAction(title: "Movies", image: nil, state: self.currentFilter == .movies ? .on : .off) { [weak self] _ in
-                guard let self = self else { return }
-                self.currentFilter = .movies
-            }
-
-            let shows = UIAction(title: "Shows", image: nil, state: self.currentFilter == .shows ? .on : .off) { [weak self] _ in
-                guard let self = self else { return }
-                self.currentFilter = .shows
-            }
-
-            let filters = UIMenu(title: "What do you want to see?", options: .displayInline, children: [movies, shows])
 
             let added = UIAction(title: "Watch Date", image: nil, state: self.currentSorting == .lastWatched ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
@@ -702,9 +705,7 @@ final class WatchedViewController: UITableViewController {
                 self.currentSorting = .random
             }
 
-            let sorting = UIMenu(title: "Sort By", children: [added, title, release, runtime, weightedRating, rating, votes, random])
-
-            completion([filters, sorting])
+            completion([UIMenu(title: "Sort By", options: .displayInline, children: [added, title, release, runtime, weightedRating, rating, votes, random])])
         }
 
         return UIMenu(children: [deferredMenuElement])
