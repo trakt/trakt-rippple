@@ -86,7 +86,7 @@ final class HistoryBrowseCollectionViewCell: UICollectionViewCell {
         progress.trackTintColor = UIColor(asset: .globalTint).withAlphaComponent(0.4)
         progress.progressTintColor = UIColor(asset: .globalTint)
         progress.roundedCorners = true
-        progress.thicknessRatio = 0.08
+        progress.thicknessRatio = 2.5 / 40
     }
 
     override func awakeFromNib() {
