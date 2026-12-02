@@ -39,7 +39,7 @@ final class C1BrowseCollectionViewCell: UICollectionViewCell {
 
             if let notes = notes, URL(string: notes) != nil {
                 playButton?.layer.shadowOffset = CGSize(width: 0, height: 0)
-                playButton?.layer.shadowOpacity = 1.0
+                playButton?.layer.shadowOpacity = 0.33
                 playButton?.layer.shadowRadius = 5.0
                 playButton?.isHidden = false
             } else {
@@ -51,6 +51,11 @@ final class C1BrowseCollectionViewCell: UICollectionViewCell {
     override func awakeFromNib() {
         super.awakeFromNib()
 
+        // The same play button as on the Trailers page.
+        let playSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 48)
+            .applying(UIImage.SymbolConfiguration(paletteColors: [.white, UIColor.black.withAlphaComponent(0.4)]))
+        playButton?.configuration?.image = UIImage(systemName: "play.circle.fill")
+        playButton?.configuration?.preferredSymbolConfigurationForImage = playSymbolConfiguration
         backdrop.layer.cornerRadius = ViewRadius.large.rawValue
         backdrop.layer.cornerCurve = .continuous
         backdrop.layer.masksToBounds = true
