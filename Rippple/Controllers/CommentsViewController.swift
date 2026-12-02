@@ -217,8 +217,7 @@ final class CommentsViewController: UITableViewController {
         case .punchcard:
             let cell = tableView.dequeueReusableCell(withIdentifier: ActivityPunchcardTableViewCell.reuseIdentifier) as! ActivityPunchcardTableViewCell
             cell.setup(activityCounts: punchcardActivityCounts(),
-                       isLoading: punchcardIsLoading(),
-                       containerWidth: tableView.bounds.width)
+                       isLoading: punchcardIsLoading())
             return cell
         case .followAndFriends(let user):
             let cell = tableView.dequeueReusableCell(withIdentifier: "follow and friends") as! FollowersAndFriendsTableViewCell
