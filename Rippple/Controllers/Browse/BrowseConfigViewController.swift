@@ -58,6 +58,11 @@ final class BrowseConfigManager {
             guard let self = self else { return }
             self.transmitConfigurations()
         }.disposed(by: disposeBag)
+
+        onFollowingActivityChangedReceiver.listen { [weak self] in
+            guard let self = self else { return }
+            self.transmitConfigurations()
+        }.disposed(by: disposeBag)
     }
 
     /// A trending rail for each streaming service, in the order of the Streaming On rail.
@@ -141,6 +146,7 @@ final class BrowseConfigManager {
         let watchedMoviesIsEmpty = SyncWatchedManager.shared.watchedMovies.isEmpty
         let watchedEpisodesIsEmpty = SyncWatchedManager.shared.watchedEpisodes.isEmpty
         let historyIsEmpty = watchedMoviesIsEmpty && watchedEpisodesIsEmpty
+        let followingActivityIsEmpty = FollowingActivityManager.shared.activeFollowing.isEmpty
         return config
             .components(separatedBy: .newlines).filter { line in
                 guard let data = line.data(using: .utf8),
@@ -151,7 +157,8 @@ final class BrowseConfigManager {
                     (watchlistIsEmpty == false || module.filter.path != "/sync/watchlist") &&
                     (historyIsEmpty == false || module.filter.section != "History") &&
                     (watchedEpisodesIsEmpty == false || module.filter.path != "/recommendations/shows") &&
-                    (watchedMoviesIsEmpty == false || module.filter.path != "/recommendations/movies")
+                    (watchedMoviesIsEmpty == false || module.filter.path != "/recommendations/movies") &&
+                    (followingActivityIsEmpty == false || module.module != "Following")
             }
             .joined(separator: "\n")
     }
@@ -191,6 +198,7 @@ final class BrowseConfigManager {
     { "module": "C1", "filter": { "section": "movies,shows", "name": "", "path": "/media/trending", "query": "" } }
     { "module": "Comments", "filter": { "section": "comments", "name": "Comments", "path": "", "query": "" } }
     { "module": "ToWatch", "filter": { "section": "episodes_to_watch", "name": "Up Next", "path": "", "query": "" } }
+    { "module": "Following", "filter": { "section": "following", "name": "Social Activity", "path": "", "query": "" } }
     { "module": "L3", "filter": { "section": "watchlist", "name": "Your Watchlist", "path": "/sync/watchlist", "query": "", "limit": 50 } }
     { "module": "Services", "filter": { "section": "services", "name": "Streaming On", "path": "", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Trending TV Shows", "path": "/shows/trending", "query": "" } }

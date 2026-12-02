@@ -11,11 +11,12 @@ import UIKit
 
 final class FollowingCollectionViewCell: UICollectionViewCell {
     @IBOutlet var avatarImageView: UIImageView!
-    @IBOutlet var usernameLabel: UILabel!
+
+    private let ringView = CircularProgressView()
 
     private let filter = RoundCornerImageProcessor(
-        cornerRadius: 25.0,
-        targetSize: CGSize(width: 50.0, height: 50.0)
+        cornerRadius: 32.0,
+        targetSize: CGSize(width: 64.0, height: 64.0)
     )
 
     override func awakeFromNib() {
@@ -28,21 +29,58 @@ final class FollowingCollectionViewCell: UICollectionViewCell {
         avatarImageView.layer.borderColor = UIColor.tertiarySystemFill.cgColor
         avatarImageView.clipsToBounds = true
 
+        ringView.translatesAutoresizingMaskIntoConstraints = false
+        ringView.isUserInteractionEnabled = false
+        ringView.isHidden = true
+        contentView.addSubview(ringView)
+        NSLayoutConstraint.activate([
+            ringView.centerXAnchor.constraint(equalTo: avatarImageView.centerXAnchor),
+            ringView.centerYAnchor.constraint(equalTo: avatarImageView.centerYAnchor),
+            ringView.widthAnchor.constraint(equalTo: avatarImageView.widthAnchor, constant: 12),
+            ringView.heightAnchor.constraint(equalTo: ringView.widthAnchor)
+        ])
+        ringView.thicknessRatio = 2.5 / 38
+
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+
         maximumContentSizeCategory = .large
     }
 
     var user: User! {
         didSet {
-            let username = user.username
-            usernameLabel.text = username
+            accessibilityLabel = user.name
 
             if let images = user.images {
                 avatarImageView.kf.setImage(with: images.avatar.full,
-                                            placeholder: #imageLiteral(resourceName: "bg_placeholder_avatar_tiny"),
+                                            placeholder: #imageLiteral(resourceName: "bg_placeholder_avatar_big"),
                                             options: [.scaleFactor(traitCollection.displayScale),
                                                       .processor(filter)])
             } else {
-                avatarImageView.image = #imageLiteral(resourceName: "bg_placeholder_avatar_tiny")
+                avatarImageView.image = #imageLiteral(resourceName: "bg_placeholder_avatar_big")
+            }
+        }
+    }
+
+    /// The ring fills up while they watch, stays empty once they watched recently, and is gone when they're quiet.
+    var activity: FollowingActivity? {
+        didSet {
+            let tint = UIColor(asset: .globalTint).resolvedColor(with: traitCollection)
+            ringView.progressTintColor = tint
+            ringView.trackTintColor = tint.withAlphaComponent(0.25)
+
+            switch activity {
+            case .watching(let progress):
+                ringView.isHidden = false
+                ringView.updateProgress(progress, animated: false)
+                accessibilityValue = "Watching now"
+            case .recent:
+                ringView.isHidden = false
+                ringView.updateProgress(0, animated: false)
+                accessibilityValue = "Watched recently"
+            case nil:
+                ringView.isHidden = true
+                accessibilityValue = nil
             }
         }
     }

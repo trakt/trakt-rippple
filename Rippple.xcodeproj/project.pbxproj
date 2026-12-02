@@ -453,6 +453,8 @@
 		3AB2464520066195008B3A58 /* RipppleMessage.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3AB2464420065C53008B3A58 /* RipppleMessage.xib */; };
 		3AB24648200763B6008B3A58 /* SwiftMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AB24647200763B6008B3A58 /* SwiftMessage.swift */; };
 		3AB2464B20076C08008B3A58 /* FollowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AB2464A20076C08008B3A58 /* FollowManager.swift */; };
+		3AF011A22EDF000100A1B2C3 /* FollowingActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF011A12EDF000100A1B2C3 /* FollowingActivityManager.swift */; };
+		3AF011A42EDF000100A1B2C3 /* FollowingBrowseTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF011A32EDF000100A1B2C3 /* FollowingBrowseTableViewCell.swift */; };
 		3AB2464D20079A58008B3A58 /* FollowingStoryLikeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AB2464C20079A58008B3A58 /* FollowingStoryLikeViewController.swift */; };
 		3AB246502007F8AC008B3A58 /* FollowingCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AB2464F2007F8AC008B3A58 /* FollowingCollectionViewCell.swift */; };
 		3AB246522007F8C3008B3A58 /* FollowingCollectionViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3AB246512007F8C3008B3A58 /* FollowingCollectionViewCell.xib */; };
@@ -1138,6 +1140,8 @@
 		3AB2464420065C53008B3A58 /* RipppleMessage.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = RipppleMessage.xib; sourceTree = "<group>"; };
 		3AB24647200763B6008B3A58 /* SwiftMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftMessage.swift; sourceTree = "<group>"; };
 		3AB2464A20076C08008B3A58 /* FollowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowManager.swift; sourceTree = "<group>"; };
+		3AF011A12EDF000100A1B2C3 /* FollowingActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowingActivityManager.swift; sourceTree = "<group>"; };
+		3AF011A32EDF000100A1B2C3 /* FollowingBrowseTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowingBrowseTableViewCell.swift; sourceTree = "<group>"; };
 		3AB2464C20079A58008B3A58 /* FollowingStoryLikeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowingStoryLikeViewController.swift; sourceTree = "<group>"; };
 		3AB2464F2007F8AC008B3A58 /* FollowingCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowingCollectionViewCell.swift; sourceTree = "<group>"; };
 		3AB246512007F8C3008B3A58 /* FollowingCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = FollowingCollectionViewCell.xib; sourceTree = "<group>"; };
@@ -1900,6 +1904,7 @@
 				3A541CF22A606C0A00E1A153 /* CommentsBrowseTableViewCell.swift */,
 				3A541CF02A606C0300E1A153 /* CommentsBrowseTableViewCell.xib */,
 				3AB30A482A877EA700EB672D /* ServicesBrowseTableViewCell.swift */,
+				3AF011A32EDF000100A1B2C3 /* FollowingBrowseTableViewCell.swift */,
 				3AB30A4A2A877EB700EB672D /* ServicesBrowseTableViewCell.xib */,
 			);
 			path = Rail;
@@ -2636,6 +2641,7 @@
 			isa = PBXGroup;
 			children = (
 				3AB2464A20076C08008B3A58 /* FollowManager.swift */,
+				3AF011A12EDF000100A1B2C3 /* FollowingActivityManager.swift */,
 			);
 			path = Follow;
 			sourceTree = "<group>";
@@ -3824,6 +3830,8 @@
 				3A609CDA2B8C9A2D00163A23 /* TraktStatusCheckManager.swift in Sources */,
 				3A67BF5626A6BB780093E40B /* ToWatchStoryCollectionViewCell.swift in Sources */,
 				3AB2464B20076C08008B3A58 /* FollowManager.swift in Sources */,
+				3AF011A22EDF000100A1B2C3 /* FollowingActivityManager.swift in Sources */,
+				3AF011A42EDF000100A1B2C3 /* FollowingBrowseTableViewCell.swift in Sources */,
 				3A0D036B2C9DB3B000D0DDD7 /* AppIconContainerController.swift in Sources */,
 				09C0DEC42FA3B00100000001 /* ListBrowseCollectionViewCell.swift in Sources */,
 				3AB0EF2529BB9C0B008F0201 /* SpoilersViewController.swift in Sources */,

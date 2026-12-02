@@ -52,6 +52,7 @@
                         <segue destination="CUs-aj-9lS" kind="show" identifier="grid" id="kvO-vb-Ozu"/>
                         <segue destination="CSg-0m-F9g" kind="show" identifier="Comments" id="5vt-pe-Egm"/>
                         <segue destination="4Wf-Gr-k1P" kind="show" identifier="Media Comments" id="wII-Fi-yLs"/>
+                        <segue destination="4Wf-Gr-k1P" kind="show" identifier="user" id="Fw1-Us-r01"/>
                         <segue destination="zSA-XB-Jh8" kind="show" identifier="browse" id="rSy-my-jvM"/>
                         <segue destination="eYA-3B-20r" kind="show" identifier="purchase" id="c6h-CA-oUe"/>
                         <segue destination="ffo-Ly-qTV" kind="presentation" identifier="customizeShelf" id="HEe-qo-DfO"/>
@@ -312,6 +313,7 @@
                         <outlet property="loadingView" destination="Hdi-fC-goO" id="UuY-IR-saV"/>
                         <segue destination="CSg-0m-F9g" kind="show" identifier="Comments" id="gJE-cr-oUe"/>
                         <segue destination="4Wf-Gr-k1P" kind="show" identifier="Media Comments" id="if0-hL-c4D"/>
+                        <segue destination="4Wf-Gr-k1P" kind="show" identifier="user" id="Fw2-Us-r02"/>
                         <segue destination="CUs-aj-9lS" kind="show" identifier="grid" id="SSi-cV-2bN"/>
                         <segue destination="eYA-3B-20r" kind="show" identifier="purchase" id="bb2-PC-9sZ"/>
                         <segue destination="ffo-Ly-qTV" kind="presentation" identifier="customizeShelf" id="bb2-CS-d7Q"/>

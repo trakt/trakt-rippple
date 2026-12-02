@@ -376,6 +376,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         UserFavoritesManager.shared.setup()
         CollectionManager.shared.setup()
         FollowManager.shared.setup()
+        FollowingActivityManager.shared.setup()
         OwnCommentsManager.shared.setup()
         ListsManager.shared.setup()
         CollaborationsManager.shared.setup()

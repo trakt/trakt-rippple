@@ -26,7 +26,8 @@ final class BrowseViewController: UITableViewController {
 
     var model: String! = BrowseConfigManager.shared.currentConfig {
         didSet {
-            let scrollToTop = !onlyActionButtonStyleChanged(from: oldValue, to: model)
+            let scrollToTop = !onlyActionButtonStyleChanged(from: oldValue, to: model) &&
+                !onlySocialActivityChanged(from: oldValue, to: model)
             Task {
                 await reloadData(scrollToTop: scrollToTop)
             }
@@ -62,6 +63,15 @@ final class BrowseViewController: UITableViewController {
 
     private var isDisplayingNewAndHot: Bool {
         displayedRootModule == "This Week"
+    }
+
+    /// Social Activity shows and hides on its own as people become active, which must not move the reader.
+    private func onlySocialActivityChanged(from oldModel: String?, to newModel: String?) -> Bool {
+        guard let oldModel, let newModel,
+              let oldModules = try? modules(from: oldModel),
+              let newModules = try? modules(from: newModel),
+              oldModules != newModules else { return false }
+        return oldModules.filter { $0.module != "Following" } == newModules.filter { $0.module != "Following" }
     }
 
     private func onlyActionButtonStyleChanged(from oldModel: String?, to newModel: String?) -> Bool {
@@ -181,6 +191,10 @@ final class BrowseViewController: UITableViewController {
                 cell.presentingViewController = self
                 cell.loadItems()
                 return cell
+            } else if let cell = tableView.dequeueReusableCell(withIdentifier: identifier) as? FollowingBrowseTableViewCell {
+                cell.presentingViewController = self
+                cell.loadItems()
+                return cell
             } else {
                 let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
                 cell.emoji.text = "🚧"
@@ -252,6 +266,7 @@ final class BrowseViewController: UITableViewController {
         tableView.register(UINib(nibName: "GenresBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "Genres")
         tableView.register(UINib(nibName: "CommentsBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "Comments")
         tableView.register(UINib(nibName: "ServicesBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "Services")
+        tableView.register(FollowingBrowseTableViewCell.self, forCellReuseIdentifier: "Following")
         tableView.register(UINib(nibName: "BrowseLinkCardViewCell", bundle: nil), forCellReuseIdentifier: "browse link")
         tableView.register(UINib(nibName: "LandscapeBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "G1")
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "inReview")
@@ -819,6 +834,11 @@ final class BrowseViewController: UITableViewController {
         if let commentsViewController = segue.destination as? CommentsViewController,
            let media = sender as? MediaModel {
             commentsViewController.coordinator = CommentsCoordinator(type: .media(media))
+        }
+
+        if let commentsViewController = segue.destination as? CommentsViewController,
+           let user = sender as? User {
+            commentsViewController.coordinator = CommentsCoordinator(type: .user(user))
         }
 
         if let browseViewController = segue.destination as? BrowseViewController,

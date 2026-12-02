@@ -691,6 +691,13 @@ struct SheetView: View {
                                        query: "",
                                        limit: nil)
 
+    /// { "module": "Following", "filter": { "section": "following", "name": "Social Activity", "path": "", "query": "" } }
+    private let following = SavedFilter(section: "following",
+                                        name: "Social Activity",
+                                        path: "",
+                                        query: "",
+                                        limit: nil)
+
     /// { "module": "In Review", "filter": { "section": "in_review", "name": "In Review", "path": "", "query": "" } }
     private let inReview = SavedFilter(section: "in_review",
                                        name: "Rewind: Go Back in Time",
@@ -1212,6 +1219,29 @@ struct SheetView: View {
                                 .id(refreshView)
                         }
                         Text("Comments")
+                            .lineLimit(1)
+                    }
+
+                    HStack {
+                        if following.isShelved {
+                            Button {
+                                following.unshelf()
+                            } label: {
+                                Label("Shelved", systemImage: "checkmark.circle.fill")
+                            }.labelStyle(.iconOnly)
+                                .font(.title2)
+                                .id(refreshView)
+                        } else {
+                            Button {
+                                following.shelf(onTop: false, module: "Following")
+                            } label: {
+                                Label("Unshelved", systemImage: "circle")
+                            }.tint(.secondary)
+                                .labelStyle(.iconOnly)
+                                .font(.title2)
+                                .id(refreshView)
+                        }
+                        Text("Social Activity")
                             .lineLimit(1)
                     }
 

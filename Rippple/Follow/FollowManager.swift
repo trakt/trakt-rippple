@@ -8,13 +8,30 @@
 
 import Foundation
 import Receiver
+import TinyStorage
 
 final class FollowManager {
     private let disposeBag = DisposeBag()
 
     private init() {}
 
+    /// Values restored at launch already match the cache, so they skip re-storing it.
+    private var isRestoringFromCache = false
+    /// Counts the sign-outs, so a list is only kept for the session that asked for it.
+    private var sessionCount = 0
+
+    private func loadCachedFollowing() {
+        isRestoringFromCache = true
+        defer { isRestoringFromCache = false }
+
+        if let array = TinyStorage.cache.retrieve(type: [User].self, forKey: "FollowManager.following") {
+            following = array
+        }
+    }
+
     func setup() {
+        loadCachedFollowing()
+
         applicationLifecycleReceiver.listen { applicationLifecycle in
             switch applicationLifecycle {
             case .didFinishLaunching:
@@ -34,6 +51,7 @@ final class FollowManager {
 
         onUserLoggedOutReceiver.listen { [weak self] _ in
             guard let self = self else { return }
+            self.sessionCount += 1
             self.following.removeAll()
             self.pendingFollowing.removeAll()
         }.disposed(by: disposeBag)
@@ -48,6 +66,13 @@ final class FollowManager {
 
     private var following = [User]() {
         didSet {
+            if isRestoringFromCache == false, following != oldValue {
+                if following.isEmpty {
+                    TinyStorage.cache.remove(key: "FollowManager.following")
+                } else {
+                    TinyStorage.cache.store(following, forKey: "FollowManager.following")
+                }
+            }
             onFollowingChangedTransmitter.broadcast(following)
         }
     }
@@ -64,6 +89,10 @@ final class FollowManager {
 
     var pendingFollowingCount: Int {
         return pendingFollowing.count
+    }
+
+    var allFollowing: [User] {
+        return following
     }
 
     func following(at index: Int) -> User {
@@ -148,6 +177,7 @@ private extension FollowManager {
         if SessionManager.shared.isLoggedOut {
             return
         }
+        let sessionCount = sessionCount
 
         TraktAPIProvider.provider.request(.following(slug: nil),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { result in
@@ -157,6 +187,7 @@ private extension FollowManager {
                     let response = try moyaResponse.filterSuccessfulStatusCodes()
                     let following = try response.map([Follow].self, using: TraktAPIProvider.decoder).reversed().map { $0.user }
                     DispatchQueue.main.async {
+                        guard sessionCount == self.sessionCount else { return }
                         self.following = following
                     }
                 } catch {
@@ -175,6 +206,7 @@ private extension FollowManager {
                     let response = try moyaResponse.filterSuccessfulStatusCodes()
                     let pendingFollowing = try response.map([Follow].self, using: TraktAPIProvider.decoder).reversed().map { $0.user }
                     DispatchQueue.main.async {
+                        guard sessionCount == self.sessionCount else { return }
                         self.pendingFollowing = pendingFollowing
                     }
                 } catch {

@@ -321,6 +321,8 @@ enum TraktAPIService {
 
     case following(slug: String?)
     case pendingFollowing
+    case followingWatching
+    case followingActivities
     case followers(slug: String?)
     case friends(slug: String?)
 
@@ -742,6 +744,10 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/users/me/following"
         case .pendingFollowing:
             return "/users/requests/following"
+        case .followingWatching:
+            return "/v3/users/me/following/watching"
+        case .followingActivities:
+            return "/v3/users/me/following/activities"
         case .followers(let slug):
             if let slug = slug {
                 return "/users/\(slug)/followers"
@@ -1210,7 +1216,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return .post
         case .unfollow:
             return .delete
-        case .following, .followers, .friends, .pendingFollowing:
+        case .following, .followers, .friends, .pendingFollowing, .followingWatching, .followingActivities:
             return .get
         case .commentLikesCount:
             return .head
@@ -1566,8 +1572,11 @@ extension TraktAPIService: AuthorizedTargetType {
             }
             return .requestParameters(parameters: parameters,
                                       encoding: JSONEncoding.default)
-        case .follow, .unfollow:
+        case .follow, .unfollow, .followingWatching:
             return .requestPlain
+        case .followingActivities:
+            return .requestParameters(parameters: ["action": "watch", "limit": 250],
+                                      encoding: URLEncoding.default)
         case .following:
             return .requestParameters(parameters: ["extended": "full"],
                                       encoding: URLEncoding.default)
