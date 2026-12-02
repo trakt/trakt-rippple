@@ -377,6 +377,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         CollectionManager.shared.setup()
         FollowManager.shared.setup()
         FollowingActivityManager.shared.setup()
+        BrowseTableViewCell.preloadSavedItems()
+        BrowseTableViewCell.removeStaleSavedItems()
         OwnCommentsManager.shared.setup()
         ListsManager.shared.setup()
         CollaborationsManager.shared.setup()

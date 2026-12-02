@@ -24,12 +24,12 @@ final class BrowseViewController: UITableViewController {
         }
     }
 
-    var model: String! = BrowseConfigManager.shared.currentConfig {
+    var model: String! = BrowseConfigManager.shared.startingConfig {
         didSet {
             let scrollToTop = !onlyActionButtonStyleChanged(from: oldValue, to: model) &&
                 !onlySocialActivityChanged(from: oldValue, to: model)
             Task {
-                await reloadData(scrollToTop: scrollToTop)
+                reloadData(scrollToTop: scrollToTop)
             }
         }
     }
@@ -277,9 +277,8 @@ final class BrowseViewController: UITableViewController {
 
         tableView.separatorStyle = .none
 
-        Task {
-            await reloadData()
-        }
+        // The rows are in place for the first frame: loading them in a later pass shows an empty screen first.
+        reloadData()
 
         menuBarButtonItem?.primaryAction = nil
         menuBarButtonItem?.menu = menu()
@@ -310,7 +309,7 @@ final class BrowseViewController: UITableViewController {
         onStreamingServicesChangedReceiver.listen { [weak self] in
             Task { [weak self] in
                 guard let self = self else { return }
-                await self.reloadData(scrollToTop: false)
+                self.reloadData(scrollToTop: false)
             }
         }.disposed(by: disposeBag)
 
@@ -568,22 +567,12 @@ final class BrowseViewController: UITableViewController {
                       children: [home, tv, movie, new, shelf])
     }
 
-    private func reloadData(scrollToTop: Bool = true) async {
+    private func reloadData(scrollToTop: Bool = true) {
         if scrollToTop {
             tableView.scrollRectToVisible(CGRect(x: 0, y: 0, width: 1, height: 1), animated: false)
         }
 
-        let firstLoad = dataSource.snapshot().numberOfItems == 0
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
-        if firstLoad {
-            snapshot.appendSections([.loading])
-            snapshot.appendItems([.loading])
-            DispatchQueue.main.async {
-                self.dataSource.apply(snapshot, animatingDifferences: false, completion: nil)
-            }
-        }
-
-        snapshot.deleteAllItems()
 
         do {
             // print("JSON browse: \n\(jsonString)")
@@ -632,9 +621,7 @@ final class BrowseViewController: UITableViewController {
                 snapshot.appendItems([.empty])
             }
 
-            DispatchQueue.main.async {
-                self.dataSource.apply(snapshot, animatingDifferences: false)
-            }
+            dataSource.apply(snapshot, animatingDifferences: false)
         } catch {
             print("\(error)")
         }

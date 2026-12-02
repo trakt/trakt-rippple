@@ -121,8 +121,8 @@ final class BrowseConfigManager {
     }
 
     private func transmitConfigurations() {
-        guard let currentConfig = currentConfig else { return }
-        let config = configurationHidingEmptySections(UserManager.shared.currentUser == nil ? freeConfig : currentConfig)
+        guard currentConfig != nil else { return }
+        let config = configurationHidingEmptySections(startingConfig)
         if config != lastTransmittedConfig {
             lastTransmittedConfig = config
             onBrowseConfigChangedTransmitter.broadcast(config)
@@ -133,6 +133,12 @@ final class BrowseConfigManager {
             lastTransmittedShelfConfig = shelfConfig
             onShelfConfigChangedTransmitter.broadcast(shelfConfig)
         }
+    }
+
+    /// The configuration Browse shows, before the sections with nothing to show are taken out of it. Signed out, it is
+    /// the free one whatever was picked before.
+    var startingConfig: String {
+        UserManager.shared.currentUser == nil ? freeConfig : currentConfig
     }
 
     var filteredShelfConfig: String {

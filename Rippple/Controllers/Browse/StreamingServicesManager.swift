@@ -171,6 +171,21 @@ final class StreamingServicesManager {
         }
     }
 
+    /// The same rule for a list that is already stored, when it is displayed again after a watch.
+    func removingWatched(from medias: [MediaModel]) -> [MediaModel] {
+        medias.filter { media in
+            switch media {
+            case .movie(let movie):
+                return !movie.isWatched
+            case .show(let show):
+                guard let traktId = show.identifiers.trakt else { return true }
+                return !SyncWatchedManager.shared.isWatched(type: .shows, traktId: traktId)
+            default:
+                return true
+            }
+        }
+    }
+
     func removesWatchedLocally(filter: SavedFilter) -> Bool {
         filter.query.components(separatedBy: "&").contains("ignore_watched=true") && usesUSCatalogue(path: filter.path, query: filter.query)
     }
