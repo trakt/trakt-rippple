@@ -83,6 +83,16 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
     private let contextMenu = ContextMenuHelper()
     private var didConfigureCollectionView = false
 
+    private var isPosterRail: Bool {
+        reuseIdentifier == "L1" || reuseIdentifier == "L2" || reuseIdentifier == "XL1"
+    }
+
+    /// A new cell still has the size from its XIB when it loads its poster, too small for the bigger rails. With notes
+    /// under it the poster is a little smaller than this.
+    private var railPosterSize: CGSize {
+        CGSize(width: collectionView.bounds.height * 2 / 3, height: collectionView.bounds.height)
+    }
+
     private func note(at indexPath: IndexPath) -> String? {
         guard let notes = notes, notes.indices.contains(indexPath.row) else { return nil }
         return notes[indexPath.row]
@@ -116,7 +126,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             collectionView.prefetchDataSource = self
         } else if reuseIdentifier == "L3" {
             collectionView.collectionViewLayout = L3Section()
-        } else if reuseIdentifier == "L1" || reuseIdentifier == "L2" {
+        } else if isPosterRail {
             collectionView.collectionViewLayout = LSection()
         } else if reuseIdentifier == "G1" {
             collectionView.collectionViewLayout = GSection()
@@ -314,7 +324,11 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
 
         task = Task {
             let entry: CacheEntry
-            if filter.path.localizedStandardContains("27798283") || filter.path.localizedStandardContains("27798281") || filter.path.localizedStandardContains("27798291") || filter.path.localizedStandardContains("27798288") || filter.path.localizedStandardContains("27798292") {
+            if filter.section == "trending_and_recommended" {
+                entry = try await CacheEntry(items: self.fetchTrendingAndRecommended(),
+                                             notes: nil,
+                                             expirationDate: Date().addingTimeInterval(BrowseTableViewCell.cacheLifetime))
+            } else if filter.path.localizedStandardContains("27798283") || filter.path.localizedStandardContains("27798281") || filter.path.localizedStandardContains("27798291") || filter.path.localizedStandardContains("27798288") || filter.path.localizedStandardContains("27798292") {
                 let mediaItems = try await StreamingServicesManager.shared.removingWatched(from: self.fetch(filter: filter), filter: filter)
                 entry = CacheEntry(items: mediaItems.compactMap { MediaModel(item: $0) },
                                    notes: mediaItems.map { $0.notes },
@@ -402,6 +416,37 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             items += StreamingServicesManager.shared.removingWatched(from: pageItems, filter: filter)
         }
         return Array(items.prefix(limit))
+    }
+
+    /// What's trending mixed with what Trakt recommends, the best placed in both lists first, without the titles that
+    /// are fully watched.
+    private func fetchTrendingAndRecommended() async throws -> [MediaModel] {
+        async let trendingItems = fetch(filter: SavedFilter(section: "movies,shows", name: "", path: "/media/trending", query: "", limit: 40))
+        async let recommendedItems = try? fetch(filter: SavedFilter(section: "movies,shows", name: "", path: "/media/recommendations", query: "", limit: 40))
+        let trending = try await trendingItems.compactMap { MediaModel(item: $0) }
+        let recommended = await(recommendedItems ?? []).compactMap { MediaModel(item: $0) }
+
+        // A title scores for its place in each list, so one in both lists passes the ones around it that are in a single list.
+        var scores = [MediaModel: Double]()
+        for (place, media) in recommended.enumerated() {
+            scores[media, default: 0] += 1 / (Double(place) + 10)
+        }
+        // Half a place behind, so at the same place the recommended title comes first.
+        for (place, media) in trending.enumerated() {
+            scores[media, default: 0] += 1 / (Double(place) + 10.5)
+        }
+
+        let unwatched = scores.keys.filter { media in
+            switch media {
+            case .movie(let movie):
+                return movie.isWatched == false
+            case .show(let show):
+                return show.isCompleted == false
+            default:
+                return true
+            }
+        }
+        return Array(unwatched.sorted { scores[$0, default: 0] > scores[$1, default: 0] }.prefix(30))
     }
 
     private func fetch(filter: SavedFilter, page: Int = 1) async throws -> [MediaItem] {
@@ -820,6 +865,8 @@ extension BrowseTableViewCell: UICollectionViewDataSource {
         if reuseIdentifier == "C1" {
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "C2", for: indexPath) as! C1BrowseCollectionViewCell
 
+            // A new cell's views still have the sizes from its XIB here, too small for the banner on iPad and Mac.
+            cell.layoutIfNeeded()
             cell.notes = note(at: indexPath)
             cell.media = media
 
@@ -847,6 +894,9 @@ extension BrowseTableViewCell: UICollectionViewDataSource {
         if notes != nil {
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "cell with notes", for: indexPath) as! L1BrowseCollectionViewCell
 
+            if isPosterRail {
+                cell.poster.layoutSize = railPosterSize
+            }
             cell.notes = note(at: indexPath)
             cell.media = media
 
@@ -854,6 +904,9 @@ extension BrowseTableViewCell: UICollectionViewDataSource {
         }
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath) as! L1BrowseCollectionViewCell
 
+        if isPosterRail {
+            cell.poster.layoutSize = railPosterSize
+        }
         cell.media = media
 
         return cell

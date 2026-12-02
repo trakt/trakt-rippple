@@ -257,6 +257,7 @@ final class BrowseViewController: UITableViewController {
         tableView.register(UINib(nibName: "EmptyTableViewCell", bundle: nil), forCellReuseIdentifier: "empty")
         tableView.register(UINib(nibName: "L1BrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "L1")
         tableView.register(UINib(nibName: "L2BrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "L2")
+        tableView.register(UINib(nibName: "XL1BrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "XL1")
         tableView.register(UINib(nibName: "L3BrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "L3")
         tableView.register(UINib(nibName: "CarouselBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "C1")
         tableView.register(UINib(nibName: "TopBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "T1")
@@ -597,11 +598,18 @@ final class BrowseViewController: UITableViewController {
                 navigationItem.subtitle = serviceFilter.map { StreamingServicesManager.shared.displayName(of: $0) } ?? (first.module == "Browse" ? "Home" : first.module)
             }
 
+            // Home opens like a feed: the social activity, then a mix of titles, both without a title.
+            let opensWithSocialActivity = first.module == "Browse" && moduleTypes.first?.module == "Following"
+
             snapshot.appendSections([.content])
             for moduleType in moduleTypes {
                 let filter = moduleType.filter
                 if moduleType.module == "In Review" {
                     snapshot.appendItems([.inReview])
+                    continue
+                }
+                if moduleType.module == "Following", opensWithSocialActivity, moduleTypes.first == moduleType {
+                    snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
                     continue
                 }
                 if moduleType.module == "C1" {
@@ -613,7 +621,9 @@ final class BrowseViewController: UITableViewController {
                         snapshot.appendItems([.weeklyTrackerLink])
                     }
                 } else {
-                    snapshot.appendItems([.header(headerTitle(for: filter), filter, moduleType)])
+                    if filter.section != "trending_and_recommended" {
+                        snapshot.appendItems([.header(headerTitle(for: filter), filter, moduleType)])
+                    }
                     snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
                 }
             }

@@ -1021,6 +1021,8 @@ final class PosterImageView: UIImageView {
     private var size: CGSize!
 
     var scale: CGFloat = 1.0
+    /// The size the poster gets once laid out, for a cell that loads its poster before its first layout.
+    var layoutSize: CGSize?
     var isRounded = false
     var isBlurred = false
     var transitionDuration: TimeInterval?
@@ -1112,10 +1114,11 @@ final class PosterImageView: UIImageView {
     }
 
     private func setup() {
-        size = if bounds.size.width == 0 {
+        let viewSize = layoutSize ?? bounds.size
+        size = if viewSize.width == 0 {
             CGSize(width: 300, height: 300 * 1.5)
         } else {
-            bounds.size
+            viewSize
         }
         size = if size.width == size.height {
             CGSize(width: bounds.size.width, height: bounds.size.width * 1.5)

@@ -419,6 +419,7 @@
 		3AA0AAD32ABF381400D1B018 /* NotesManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA0AAD22ABF381400D1B018 /* NotesManager.swift */; };
 		3AA2B6EA2A3F2A5E000F3D27 /* CarouselBrowseTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3AA2B6E92A3F2A5E000F3D27 /* CarouselBrowseTableViewCell.xib */; };
 		3AA2B6EC2A3F2EF3000F3D27 /* L2BrowseTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3AA2B6EB2A3F2EF3000F3D27 /* L2BrowseTableViewCell.xib */; };
+		3AF011A62EDF000100A1B2C3 /* XL1BrowseTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3AF011A52EDF000100A1B2C3 /* XL1BrowseTableViewCell.xib */; };
 		3AA3B7D1273C52750063C3EB /* DispatchQueue+Dedupe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA3B7D0273C52750063C3EB /* DispatchQueue+Dedupe.swift */; };
 		3AA55F961FAEFBF70036F58B /* SessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA55F951FAEFBF70036F58B /* SessionManager.swift */; };
 		3AA55F9E1FAF219F0036F58B /* WatchingManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AA55F9D1FAF219F0036F58B /* WatchingManager.swift */; };
@@ -1106,6 +1107,7 @@
 		3AA0AAD22ABF381400D1B018 /* NotesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesManager.swift; sourceTree = "<group>"; };
 		3AA2B6E92A3F2A5E000F3D27 /* CarouselBrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = CarouselBrowseTableViewCell.xib; sourceTree = "<group>"; };
 		3AA2B6EB2A3F2EF3000F3D27 /* L2BrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = L2BrowseTableViewCell.xib; sourceTree = "<group>"; };
+		3AF011A52EDF000100A1B2C3 /* XL1BrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = XL1BrowseTableViewCell.xib; sourceTree = "<group>"; };
 		3AA3B7D0273C52750063C3EB /* DispatchQueue+Dedupe.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "DispatchQueue+Dedupe.swift"; sourceTree = "<group>"; };
 		3AA55F951FAEFBF70036F58B /* SessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionManager.swift; sourceTree = "<group>"; };
 		3AA55F9D1FAF219F0036F58B /* WatchingManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchingManager.swift; sourceTree = "<group>"; };
@@ -1893,6 +1895,7 @@
 				3A1B950F2A3C7D260044972F /* BrowseTableViewCell.swift */,
 				3A1B95112A3C7D5D0044972F /* L1BrowseTableViewCell.xib */,
 				3AA2B6EB2A3F2EF3000F3D27 /* L2BrowseTableViewCell.xib */,
+				3AF011A52EDF000100A1B2C3 /* XL1BrowseTableViewCell.xib */,
 				3ABF28AF2A55696D00469836 /* L3BrowseTableViewCell.xib */,
 				3AA2B6E92A3F2A5E000F3D27 /* CarouselBrowseTableViewCell.xib */,
 				3A50BA342A51757200973862 /* TopBrowseTableViewCell.xib */,
@@ -3411,6 +3414,7 @@
 				3A775F2E288C6E0E00F9A95D /* RatingsStatTableViewCell.xib in Resources */,
 				3A3EA9542DA96087004D55A8 /* InfoCardTableViewCell.xib in Resources */,
 				3AA2B6EC2A3F2EF3000F3D27 /* L2BrowseTableViewCell.xib in Resources */,
+				3AF011A62EDF000100A1B2C3 /* XL1BrowseTableViewCell.xib in Resources */,
 				3A1B950D2A3C61E10044972F /* Browse.storyboard in Resources */,
 				3A5B3E8A2798402C000FEEEE /* FollowersAndFriendsTableViewCell.xib in Resources */,
 				3AD80E1221295AB200C70E7F /* SeasonTableViewCell.xib in Resources */,

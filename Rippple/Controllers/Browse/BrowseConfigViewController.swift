@@ -195,10 +195,10 @@ final class BrowseConfigManager {
 
     let defaultConfig = """
     { "module": "Browse", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-    { "module": "C1", "filter": { "section": "movies,shows", "name": "", "path": "/media/trending", "query": "" } }
-    { "module": "Comments", "filter": { "section": "comments", "name": "Comments", "path": "", "query": "" } }
-    { "module": "ToWatch", "filter": { "section": "episodes_to_watch", "name": "Up Next", "path": "", "query": "" } }
     { "module": "Following", "filter": { "section": "following", "name": "Social Activity", "path": "", "query": "" } }
+    { "module": "XL1", "filter": { "section": "trending_and_recommended", "name": "", "path": "", "query": "" } }
+    { "module": "ToWatch", "filter": { "section": "episodes_to_watch", "name": "Up Next", "path": "", "query": "" } }
+    { "module": "Comments", "filter": { "section": "comments", "name": "Comments", "path": "", "query": "" } }
     { "module": "L3", "filter": { "section": "watchlist", "name": "Your Watchlist", "path": "/sync/watchlist", "query": "", "limit": 50 } }
     { "module": "Services", "filter": { "section": "services", "name": "Streaming On", "path": "", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Trending TV Shows", "path": "/shows/trending", "query": "" } }
