@@ -2091,6 +2091,8 @@ final class BackdropImageView: UIImageView {
     var transitionDuration: TimeInterval?
     /// When false, only images coming from the network fade in; cached ones show right away.
     var fadesCachedImages = true
+    /// When false, images show right away, without the fade episode stills get on their own.
+    var fadesImages = true
 
     /// When true, a change of `showEpisodeSpoilers` keeps the image on screen until the other one dissolves over it.
     var dissolvesSpoilerChanges = false
@@ -2180,7 +2182,7 @@ final class BackdropImageView: UIImageView {
 
         if keepsImageWhileLoading {
             options.append(contentsOf: [.keepCurrentImageWhileLoading, .forceTransition, .transition(.fade(0.3))])
-        } else if let duration = transitionDuration ?? defaultTransitionDuration {
+        } else if fadesImages, let duration = transitionDuration ?? defaultTransitionDuration {
             if fadesCachedImages {
                 options.append(.forceTransition)
             }

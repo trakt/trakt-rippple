@@ -66,6 +66,7 @@ final class ToWatchBrowseCollectionViewCell: UICollectionViewCell {
     override func awakeFromNib() {
         super.awakeFromNib()
 
+        backdrop.fadesImages = false
         backdrop.layer.cornerRadius = ViewRadius.large.rawValue
         backdrop.layer.cornerCurve = .continuous
         backdrop.layer.masksToBounds = true
@@ -131,6 +132,7 @@ final class StandardHistoryBrowseCollectionViewCell: UICollectionViewCell {
     override func awakeFromNib() {
         super.awakeFromNib()
 
+        backdrop.fadesImages = false
         backdrop.layer.cornerRadius = ViewRadius.large.rawValue
         backdrop.layer.cornerCurve = .continuous
         backdrop.layer.masksToBounds = true
