@@ -194,6 +194,7 @@ final class MediaBackdropView: UIView {
 
         blurredPosterFillView.scale = 0.25
         blurredPosterFillView.isBlurred = true
+        blurredPosterFillView.loadsDiskImageSynchronously = true
         blurredPosterFillView.isHidden = true
         blurredPosterFillView.overrideBackgroundColor = .clear
         blurredPosterFillView.backgroundColor = .clear
@@ -207,6 +208,7 @@ final class MediaBackdropView: UIView {
             imageView.overrideBackgroundColor = .clear
             imageView.backgroundColor = .clear
             imageView.fadesCachedImages = false
+            imageView.loadsDiskImageSynchronously = true
             imageView.dissolvesSpoilerChanges = true
             imageView.ignoresImageSize()
             imageView.layer.cornerRadius = ViewRadius.large.rawValue

@@ -38,20 +38,31 @@ final class ProfileButton: UIButton {
         imageView?.layer.borderWidth = 1
         imageView?.layer.borderColor = UIColor.tertiarySystemFill.cgColor
 
+        // The button sets its placeholder itself, before the avatar. An avatar in memory is already there when `setup`
+        // returns: a placeholder set after that would cover it.
+        setImage(UIImage(imageLiteralResourceName: "bg_placeholder_avatar_small"), for: .normal)
+
+        // The settings only come once Trakt has answered. The user kept from the last launch has the avatar now.
+        loadAvatar(of: UserManager.shared.currentUser, size: size)
         onSettingsChangedReceiver.listen { [weak self] settings in
             guard let self = self else { return }
-            guard let settings = settings else { return }
-
-            // Introduce a sec of delay to avoid weird diaply bug
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                self.kf.setImage(with: settings.user.images!.avatar.full,
-                                 for: .normal,
-                                 options: [.scaleFactor(self.traitCollection.displayScale),
-                                           .processor(RoundCornerImageProcessor(cornerRadius: size / 2.0,
-                                                                                targetSize: .init(width: size, height: size)))], completionHandler: { _ in
-                                     self.sizeToFit()
-                                 })
-            }
+            self.loadAvatar(of: settings?.user, size: size)
         }.disposed(by: disposeBag)
+    }
+
+    private func loadAvatar(of user: User?, size: CGFloat) {
+        guard let avatarURL = user?.images?.avatar.full else { return }
+
+        let processor = RoundCornerImageProcessor(cornerRadius: size / 2.0,
+                                                  targetSize: .init(width: size, height: size))
+        // The avatar on disk is a few kilobytes at this size, so it is read here and now: the button has it on its
+        // first frame.
+        let options: KingfisherOptionsInfo = [.scaleFactor(traitCollection.displayScale), .processor(processor), .keepCurrentImageWhileLoading, .loadDiskFileSynchronously]
+        kf.setImage(with: avatarURL,
+                    for: .normal,
+                    options: ImagesManager.shared.avatarOptions(for: avatarURL, adding: options), completionHandler: { [weak self] _ in
+                        guard let self = self else { return }
+                        self.sizeToFit()
+                    })
     }
 }

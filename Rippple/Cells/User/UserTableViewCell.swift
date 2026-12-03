@@ -161,11 +161,11 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
             if let imageURL = user.images?.avatar.full {
                 avatarImageView?.kf.setImage(with: imageURL,
                                              placeholder: #imageLiteral(resourceName: "bg_placeholder_avatar_big"),
-                                             options: [.scaleFactor(traitCollection.displayScale), .processor(VIPView == nil ? listFilter : profileFilter)])
+                                             options: ImagesManager.shared.avatarOptions(for: imageURL, adding: [.scaleFactor(traitCollection.displayScale), .processor(VIPView == nil ? listFilter : profileFilter)]))
             } else if user.isCurrentUser, let imageURL = UserManager.shared.currentUser?.images?.avatar.full {
                 avatarImageView?.kf.setImage(with: imageURL,
                                              placeholder: #imageLiteral(resourceName: "bg_placeholder_avatar_big"),
-                                             options: [.scaleFactor(traitCollection.displayScale), .processor(VIPView == nil ? listFilter : profileFilter)])
+                                             options: ImagesManager.shared.avatarOptions(for: imageURL, adding: [.scaleFactor(traitCollection.displayScale), .processor(VIPView == nil ? listFilter : profileFilter)]))
             }
 
             if let imageURL = user.vipCoverImage {

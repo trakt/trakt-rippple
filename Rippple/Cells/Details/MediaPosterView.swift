@@ -80,7 +80,7 @@ final class MediaPosterView: UIView {
     }
 
     private func showPlainPoster(of media: MediaModel) {
-        previewPosterImageView.showPoster(of: media)
+        previewPosterImageView.showPosterInMemory(of: media)
         posterImageView.showPoster(of: media)
     }
 
@@ -123,6 +123,7 @@ final class MediaPosterView: UIView {
             imageView.overrideBackgroundColor = .clear
             imageView.backgroundColor = .clear
             imageView.fadesCachedImages = false
+            imageView.loadsDiskImageSynchronously = true
             imageView.ignoresImageSize()
             imageView.layer.cornerRadius = ViewRadius.large.rawValue
             imageView.layer.cornerCurve = .continuous
@@ -198,6 +199,18 @@ extension PosterImageView {
         show = nil
         season = nil
         image = nil
+    }
+
+    /// Shows a poster of `media` that is in memory already, whatever its size, so there is one on the first frame.
+    /// Loads the poster when there is none.
+    func showPosterInMemory(of media: MediaModel) {
+        guard let poster = ImagesManager.shared.posterInMemory(of: media) else {
+            showPoster(of: media)
+            return
+        }
+        clearPoster()
+        contentMode = .scaleAspectFill
+        image = poster
     }
 
     func showPoster(of media: MediaModel) {

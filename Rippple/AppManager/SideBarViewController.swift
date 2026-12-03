@@ -305,7 +305,6 @@ class SidebarViewController: UIViewController {
                 SceneDelegate.openWindow(.profile, title: "Your Profile", from: self.view.window)
             }])
         }
-        profileButton.setImage(UIImage(imageLiteralResourceName: "bg_placeholder_avatar_small"), for: .normal)
         let profileBarButtonItem = UIBarButtonItem(customView: profileButton)
         profileBarButtonItem.hidesSharedBackground = true
         navigationItem.leftBarButtonItem = profileBarButtonItem

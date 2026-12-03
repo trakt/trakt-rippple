@@ -57,8 +57,7 @@ final class FollowingCollectionViewCell: UICollectionViewCell {
             if let images = user.images {
                 avatarImageView.kf.setImage(with: images.avatar.full,
                                             placeholder: #imageLiteral(resourceName: "bg_placeholder_avatar_big"),
-                                            options: [.scaleFactor(traitCollection.displayScale),
-                                                      .processor(filter)])
+                                            options: ImagesManager.shared.avatarOptions(for: images.avatar.full, adding: [.scaleFactor(traitCollection.displayScale), .processor(filter)]))
             } else {
                 avatarImageView.image = #imageLiteral(resourceName: "bg_placeholder_avatar_big")
             }

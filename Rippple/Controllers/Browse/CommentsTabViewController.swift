@@ -111,7 +111,6 @@ final class CommentsTabViewController: UIViewController {
             UISelectionFeedbackGenerator().selectionChanged()
         })
         profileButton.addAction(profileAction, for: .touchUpInside)
-        profileButton.setImage(UIImage(imageLiteralResourceName: "bg_placeholder_avatar_small"), for: .normal)
         navigationItem.leftBarButtonItem = UIBarButtonItem(customView: profileButton)
         #endif
     }

@@ -273,7 +273,7 @@ final class SocialActivityTableViewCell: TintedCanvasTableViewCell {
             guard let imageURL = avatarUsers[index].images?.avatar.full else { continue }
             imageView.kf.setImage(with: imageURL,
                                   placeholder: #imageLiteral(resourceName: "bg_placeholder_avatar_tiny"),
-                                  options: [.scaleFactor(traitCollection.displayScale), .processor(avatarFilter), .transition(.fade(contentTransitionDuration))])
+                                  options: ImagesManager.shared.avatarOptions(for: imageURL, adding: [.scaleFactor(traitCollection.displayScale), .processor(avatarFilter), .transition(.fade(contentTransitionDuration))]))
         }
     }
 

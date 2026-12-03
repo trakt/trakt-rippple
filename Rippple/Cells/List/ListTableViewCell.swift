@@ -236,12 +236,12 @@ final class ListTableViewCell: TintedCanvasTableViewCell {
                     avatarButton.kf.setBackgroundImage(with: images.avatar.full,
                                                        for: .normal,
                                                        placeholder: #imageLiteral(resourceName: "ic_trakt_logo"),
-                                                       options: [.scaleFactor(traitCollection.displayScale), .processor(ListTableViewCell.userFilter)])
+                                                       options: ImagesManager.shared.avatarOptions(for: images.avatar.full, adding: [.scaleFactor(traitCollection.displayScale), .processor(ListTableViewCell.userFilter)]))
                 } else if user.isCurrentUser {
                     avatarButton.kf.setBackgroundImage(with: UserManager.shared.currentUser!.images!.avatar.full,
                                                        for: .normal,
                                                        placeholder: #imageLiteral(resourceName: "ic_trakt_logo"),
-                                                       options: [.scaleFactor(traitCollection.displayScale), .processor(ListTableViewCell.userFilter)])
+                                                       options: ImagesManager.shared.avatarOptions(for: UserManager.shared.currentUser!.images!.avatar.full, adding: [.scaleFactor(traitCollection.displayScale), .processor(ListTableViewCell.userFilter)]))
                 } else {
                     avatarButton.setBackgroundImage(#imageLiteral(resourceName: "ic_trakt_logo"), for: .normal)
                 }

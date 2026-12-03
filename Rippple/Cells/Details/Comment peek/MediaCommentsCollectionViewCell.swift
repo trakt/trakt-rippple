@@ -163,8 +163,7 @@ final class MediaCommentsCollectionViewCell: UICollectionViewCell {
             if let images = user.images {
                 avatarImageView.kf.setImage(with: images.avatar.full,
                                             placeholder: #imageLiteral(resourceName: "bg_placeholder_avatar_tiny"),
-                                            options: [.scaleFactor(traitCollection.displayScale),
-                                                      .processor(MediaCommentsCollectionViewCell.userFilter)])
+                                            options: ImagesManager.shared.avatarOptions(for: images.avatar.full, adding: [.scaleFactor(traitCollection.displayScale), .processor(MediaCommentsCollectionViewCell.userFilter)]))
             } else {
                 avatarImageView.image = #imageLiteral(resourceName: "bg_placeholder_avatar_tiny")
             }

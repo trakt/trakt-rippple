@@ -8,8 +8,10 @@
 
 import Foundation
 @preconcurrency import Kingfisher
+import LRUCache
 import Moya
 import Receiver
+import TinyStorage
 import UIKit
 import Vision
 
@@ -152,19 +154,23 @@ final class ImagesManager {
         let diskSize: UInt
     }
 
-    private let movieCache = NSCache<NSString, NSString>()
-    private let showCache = NSCache<NSString, NSString>()
-    private let seasonCache = NSCache<NSString, NSString>()
+    /// The file TMDb named for each image in this run. An image is loaded from its file only once TMDb has named it,
+    /// so an image that got another file shows the new one.
+    private let pathsNamedThisRun = NSCache<NSString, NSString>()
 
-    private let movieBackdropCache = NSCache<NSString, NSString>()
-    private let showBackdropCache = NSCache<NSString, NSString>()
+    /// The plain posters in memory, by title. An entry lasts as long as a view or Kingfisher's memory cache holds its
+    /// image. Main thread only.
+    private let postersInMemory = NSMapTable<NSString, UIImage>.strongToWeakObjects()
 
-    private let movieLogoCache = NSCache<NSString, NSString>()
-    private let showLogoCache = NSCache<NSString, NSString>()
-
-    private let episodeStillsCache = NSCache<NSString, NSString>()
-
-    private let peopleCache = NSCache<NSString, NSString>()
+    /// The TMDb file each image's cached sizes were made from, kept between launches. Every size of an image is
+    /// cached under it, so they all show the same picture.
+    private let imagePaths = LRUCache<String, String>(countLimit: 10000)
+    private static let imagePathsStorage = TinyStorage(insideDirectory: URL.cachesDirectory, name: "rippple-tmdb-image-paths")
+    private static let imagePathsStorageKey = "ImagesManager.imagePaths"
+    private var isSavingImagePathsSoon = false
+    /// The TMDb image each view shows. A view loads its image again when TMDb names another file for it. Main thread
+    /// only.
+    private let imageViews = NSMapTable<UIView, NSString>.weakToStrongObjects()
 
     enum CacheMode: String, CaseIterable, Hashable {
         case balanced
@@ -250,6 +256,14 @@ final class ImagesManager {
         return formatter
     }()
 
+    /// Kingfisher writes a resized JPEG to disk at full quality, several times the size of the file it came from and
+    /// as much slower to read back.
+    private static let cacheSerializer: DefaultCacheSerializer = {
+        var serializer = DefaultCacheSerializer()
+        serializer.compressionQuality = 0.8
+        return serializer
+    }()
+
     private static let cacheModeKey = "GeneralSettings.imageCacheMode"
     private let diskExpirationQueue = DispatchQueue(label: "tv.trakt.rippple.images.disk-expiration", qos: .utility)
 
@@ -258,6 +272,9 @@ final class ImagesManager {
 
     private init() {
         applyCacheMode()
+        for (name, path) in ImagesManager.imagePathsStorage.retrieve(type: [String: String].self, forKey: ImagesManager.imagePathsStorageKey) ?? [:] {
+            imagePaths.setValue(path, forKey: name)
+        }
     }
 
     static let shared = ImagesManager()
@@ -398,15 +415,32 @@ final class ImagesManager {
     func options(adding extra: KingfisherOptionsInfo = []) -> KingfisherOptionsInfo {
         // TMDb images are cached under their id, not their file, so an image kept alive by every view would never pick
         // up new artwork: each one expires a fixed time after it's downloaded.
-        var base: KingfisherOptionsInfo = [.diskCacheAccessExtendingExpiration(.none)]
+        var base: KingfisherOptionsInfo = [.diskCacheAccessExtendingExpiration(.none),
+                                           .cacheSerializer(ImagesManager.cacheSerializer)]
 
         switch cacheMode {
-        case .balanced:
-            break
-        case .offlineFirst:
+        case .balanced, .offlineFirst:
+            // An image is drawn at more than one size. With the file kept, another size is made from it instead of
+            // downloaded again.
             base.append(.cacheOriginalImage)
         case .alwaysFresh:
             base.append(.fromMemoryCacheOrRefresh)
+        }
+
+        base.append(contentsOf: extra)
+        return base
+    }
+
+    /// Options for the avatar at `avatarURL`. An avatar is drawn at many sizes and Trakt has it in one, so the file is
+    /// kept and every size is made from it.
+    func avatarOptions(for avatarURL: URL, adding extra: KingfisherOptionsInfo = []) -> KingfisherOptionsInfo {
+        var base: KingfisherOptionsInfo = [.cacheOriginalImage, .backgroundDecode]
+
+        // Trakt gives an avatar another address when it changes, so the one kept is never out of date. A Gravatar
+        // keeps its address when its image changes, so it expires like any other image.
+        let isVersioned = URLComponents(url: avatarURL, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "v" } ?? false
+        if isVersioned, avatarURL == UserManager.shared.currentUser?.images?.avatar.full {
+            base.append(contentsOf: [.diskCacheExpiration(.never), .memoryCacheExpiration(.never)])
         }
 
         base.append(contentsOf: extra)
@@ -484,6 +518,35 @@ final class ImagesManager {
         return work()
     }
 
+    // MARK: - Posters in memory
+
+    private func posterInMemoryKey(for media: MediaModel) -> NSString? {
+        switch media {
+        case .movie(let movie):
+            return movie.identifiers.trakt.map { "movie-\($0)" as NSString }
+        case .show(let show), .episode(_, let show), .showProgress(let show, _):
+            return show.identifiers.trakt.map { "show-\($0)" as NSString }
+        case .season, .list:
+            return nil
+        }
+    }
+
+    /// A poster of `media` that is in memory already, at whatever size it was last drawn. It is there on the first
+    /// frame, behind the poster a screen loads at its own size.
+    func posterInMemory(of media: MediaModel) -> UIImage? {
+        guard let key = posterInMemoryKey(for: media) else { return nil }
+        return postersInMemory.object(forKey: key)
+    }
+
+    /// Keeps the largest poster drawn for a title.
+    func notePosterInMemory(_ image: UIImage, of media: MediaModel) {
+        guard let key = posterInMemoryKey(for: media) else { return }
+        if let known = postersInMemory.object(forKey: key), known.size.width * known.scale > image.size.width * image.scale {
+            return
+        }
+        postersInMemory.setObject(image, forKey: key)
+    }
+
     // MARK: - Trakt fallback
 
     /// Trakt-hosted image for `target`, for use when TMDb has none. Built from the Trakt id, so it answers 404 when Trakt has none either.
@@ -534,199 +597,133 @@ final class ImagesManager {
         }
     }
 
-    // MARK: - TMDb image cache keys
+    // MARK: - TMDb images
 
-    /// A TMDb image a view shows for a title, person, season or episode.
+    /// A TMDb image a view shows for a title, person, season or episode. A season or an episode goes by its show's
+    /// TMDb id.
     enum TmdbImage {
         case moviePoster(Int64)
         case showPoster(Int64)
         case seasonPoster(Int64, season: Int)
         case movieBackdrop(Int64)
         case showBackdrop(Int64)
-        case episodeStill(Int64?)
+        case episodeStill(Int64, season: Int, number: Int)
         case movieLogo(Int64)
         case showLogo(Int64)
         case personProfile(Int64)
     }
 
-    /// The key `image` is cached under: its TMDb id, not its URL, so an image seen before shows without asking TMDb
-    /// for its path, on a network that can't reach TMDb's API. Nil for a living poster's plain poster, which comes
-    /// from the living poster index and keeps its URL key.
-    func cacheKey(for image: TmdbImage, size: CGSize) -> String? {
-        let name: String
-        let type: ImageType
-        switch image {
-        case .moviePoster(let tmdbId):
-            guard LivingPosterManager.shared.posterPath(for: .movie, tmdbId: tmdbId) == nil else { return nil }
-            (name, type) = ("movie-poster-\(tmdbId)", .poster)
-        case .showPoster(let tmdbId):
-            guard LivingPosterManager.shared.posterPath(for: .show, tmdbId: tmdbId) == nil else { return nil }
-            (name, type) = ("show-poster-\(tmdbId)", .poster)
-        case .seasonPoster(let tmdbId, let season):
-            (name, type) = ("season-poster-\(tmdbId)-\(season)", .poster)
-        case .movieBackdrop(let tmdbId):
-            (name, type) = ("movie-backdrop-\(tmdbId)", .backdrop)
-        case .showBackdrop(let tmdbId):
-            (name, type) = ("show-backdrop-\(tmdbId)", .backdrop)
-        case .episodeStill(let tmdbId):
-            guard let tmdbId = tmdbId else { return nil }
-            (name, type) = ("episode-still-\(tmdbId)", .backdrop)
-        case .movieLogo(let tmdbId):
-            (name, type) = ("movie-logo-\(tmdbId)", .logo)
-        case .showLogo(let tmdbId):
-            (name, type) = ("show-logo-\(tmdbId)", .logo)
-        case .personProfile(let tmdbId):
-            (name, type) = ("person-profile-\(tmdbId)", .profile)
-        }
-        return "tmdb-\(name)-\(sizeName(for: size, type: type))"
-    }
-
-    // MARK: - TMDb caches
-
-    fileprivate func cachedShowPoster(with identifiers: Identifiers, for size: CGSize) -> URL? {
-        guard let tmdb = identifiers.tmdb else { return nil }
-        if let livingPosterPath = LivingPosterManager.shared.posterPath(for: .show, tmdbId: tmdb) {
+    /// Where `image` is at `size`, once TMDb has named its file in this run. A living poster's plain poster needs no
+    /// answer from TMDb: it comes from the living poster index.
+    fileprivate func imageURL(for image: TmdbImage, size: CGSize) -> URL? {
+        if let livingPosterPath = image.livingPosterPath {
             return imageURL(with: livingPosterPath, with: size, for: .poster)
         }
-        if let imagePath = showCache.object(forKey: String(tmdb) as NSString) {
-            return imageURL(with: imagePath as String, with: size, for: .poster)
+        guard let path = pathsNamedThisRun.object(forKey: image.name as NSString) else { return nil }
+        return imageURL(with: path as String, with: size, for: image.type)
+    }
+
+    /// The key `image` is cached under: its TMDb id and the file it was made from, not its URL. An image seen before
+    /// shows without asking TMDb for its file, on a network that can't reach TMDb's API, and every size of it comes
+    /// from the same file. Nil until TMDb has named that file, and for a living poster's plain poster, which keeps
+    /// its URL key.
+    fileprivate func cacheKey(for image: TmdbImage, size: CGSize) -> String? {
+        guard image.livingPosterPath == nil, let path = imagePaths.value(forKey: image.name) else { return nil }
+        let file = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
+        return "tmdb-\(image.name)-\(file)-\(sizeName(for: size, type: image.type))"
+    }
+
+    /// Calls `completion` with where `image` is at `size`, after asking TMDb for its file when needed, or with
+    /// Trakt's own image when TMDb has none.
+    fileprivate func imageURL(for image: TmdbImage?,
+                              orTrakt target: TraktImageTarget,
+                              kind: TraktImageKind,
+                              size: CGSize,
+                              completion: @escaping (URL?) -> Void) {
+        let traktURL = traktImageURL(for: target, kind: kind, size: size)
+        guard let image = image else {
+            completion(traktURL)
+            return
+        }
+        if let tmdbURL = imageURL(for: image, size: size) {
+            completion(tmdbURL)
+            return
+        }
+        requestPath(of: image) { [weak self] in
+            guard let self = self else { return }
+            completion(self.imageURL(for: image, size: size) ?? traktURL)
+        }
+    }
+
+    /// Asks TMDb which file `image` is and keeps it. `completion` runs on the main thread, whatever TMDb answers.
+    /// `view` is the one asking, if any.
+    fileprivate func requestPath(of image: TmdbImage, for view: UIView? = nil, completion: @escaping () -> Void) {
+        TmdbAPIProvider.provider.request(image.service, callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self, weak view] result in
+            let path: String?
+            do {
+                path = try image.path(in: result.get().filterSuccessfulStatusCodes())
+            } catch {
+                print("TMDb \(image.name) Error: \(error)")
+                path = nil
+            }
+
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let self = self else { return }
+                if let path = path {
+                    self.keepPath(path, of: image, requestedBy: view)
+                }
+                completion()
+            }
+        }
+    }
+
+    /// Keeps the file TMDb names for `image`. When it is another one than before, the views showing the image made
+    /// it from the old file, so they load it again, except `requester`, which is about to. Main thread only.
+    private func keepPath(_ path: String, of image: TmdbImage, requestedBy requester: UIView?) {
+        pathsNamedThisRun.setObject(path as NSString, forKey: image.name as NSString)
+        let knownPath = imagePaths.value(forKey: image.name)
+        guard knownPath != path else { return }
+        imagePaths.setValue(path, forKey: image.name)
+        saveImagePathsSoon()
+
+        guard knownPath != nil else { return }
+        postersInMemory.removeAllObjects()
+        for case let view as UIView in imageViews.keyEnumerator().allObjects
+            where view !== requester && imageViews.object(forKey: view) == image.name as NSString {
+            (view as? TmdbImageView)?.reload()
+        }
+    }
+
+    /// Opening a screen names the files of many images at once, and each save writes the whole store.
+    private func saveImagePathsSoon() {
+        guard isSavingImagePathsSoon == false else { return }
+        isSavingImagePathsSoon = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            guard let self = self else { return }
+            self.isSavingImagePathsSoon = false
+            var paths = [String: String]()
+            for name in self.imagePaths.keys {
+                paths[name] = self.imagePaths.value(forKey: name)
+            }
+            DispatchQueue.global(qos: .utility).async {
+                ImagesManager.imagePathsStorage.store(paths, forKey: ImagesManager.imagePathsStorageKey)
+            }
+        }
+    }
+
+    /// Notes the TMDb image `view` shows, or that it shows none. Main thread only.
+    fileprivate func note(_ image: TmdbImage?, in view: UIView) {
+        if let image = image {
+            imageViews.setObject(image.name as NSString, forKey: view)
         } else {
-            return nil
+            imageViews.removeObject(forKey: view)
         }
-    }
-
-    fileprivate func cachedMoviePoster(with identifiers: Identifiers, for size: CGSize) -> URL? {
-        guard let tmdb = identifiers.tmdb else { return nil }
-        if let livingPosterPath = LivingPosterManager.shared.posterPath(for: .movie, tmdbId: tmdb) {
-            return imageURL(with: livingPosterPath, with: size, for: .poster)
-        }
-        if let imagePath = movieCache.object(forKey: String(tmdb) as NSString) {
-            return imageURL(with: imagePath as String, with: size, for: .poster)
-        } else {
-            return nil
-        }
-    }
-
-    fileprivate func cachedShowLogo(with identifiers: Identifiers, for size: CGSize) -> URL? {
-        guard let tmdb = identifiers.tmdb else { return nil }
-        if let imagePath = showLogoCache.object(forKey: String(tmdb) as NSString) {
-            return imageURL(with: imagePath as String, with: size, for: .logo)
-        } else {
-            return nil
-        }
-    }
-
-    fileprivate func cachedMovieLogo(with identifiers: Identifiers, for size: CGSize) -> URL? {
-        guard let tmdb = identifiers.tmdb else { return nil }
-        if let imagePath = movieLogoCache.object(forKey: String(tmdb) as NSString) {
-            return imageURL(with: imagePath as String, with: size, for: .logo)
-        } else {
-            return nil
-        }
-    }
-
-    fileprivate func cachedShowBackdrop(with identifiers: Identifiers, for size: CGSize) -> URL? {
-        guard let tmdb = identifiers.tmdb else { return nil }
-        if let imagePath = showBackdropCache.object(forKey: String(tmdb) as NSString) {
-            return imageURL(with: imagePath as String, with: size, for: .backdrop)
-        } else {
-            return nil
-        }
-    }
-
-    fileprivate func cachedMovieBackdrop(with identifiers: Identifiers, for size: CGSize) -> URL? {
-        guard let tmdb = identifiers.tmdb else { return nil }
-        if let imagePath = movieBackdropCache.object(forKey: String(tmdb) as NSString) {
-            return imageURL(with: imagePath as String, with: size, for: .backdrop)
-        } else {
-            return nil
-        }
-    }
-
-    fileprivate func cachedPeopleImage(with identifiers: Identifiers, for size: CGSize) -> URL? {
-        guard let tmdb = identifiers.tmdb else { return nil }
-        if let imagePath = peopleCache.object(forKey: String(tmdb) as NSString) {
-            return imageURL(with: imagePath as String, with: size, for: .profile)
-        } else {
-            return nil
-        }
-    }
-
-    fileprivate func cachedEpisodeImage(with identifiers: Identifiers, for size: CGSize) -> URL? {
-        guard let tmdb = identifiers.tmdb else { return nil }
-        if let imagePath = episodeStillsCache.object(forKey: String(tmdb) as NSString) {
-            return imageURL(with: imagePath as String, with: size, for: .backdrop)
-        } else {
-            return nil
-        }
-    }
-
-    fileprivate func cachedSeasonPoster(with identifiers: Identifiers, season: Int, for size: CGSize) -> URL? {
-        guard let tmdb = identifiers.tmdb else { return nil }
-        if let imagePath = seasonCache.object(forKey: "\(tmdb)-\(season)" as NSString) {
-            return imageURL(with: imagePath as String, with: size, for: .poster)
-        } else {
-            return nil
-        }
-    }
-
-    fileprivate func storeShowPoster(with path: String, for identifiers: Identifiers) {
-        guard let tmdb = identifiers.tmdb else { return }
-        showCache.setObject(path as NSString, forKey: String(tmdb) as NSString)
-    }
-
-    fileprivate func storeSeasonPoster(with path: String, for identifiers: Identifiers, season: Int) {
-        guard let tmdb = identifiers.tmdb else { return }
-        seasonCache.setObject(path as NSString, forKey: "\(tmdb)-\(season)" as NSString)
-    }
-
-    fileprivate func storeMoviePoster(with path: String, for identifiers: Identifiers) {
-        guard let tmdb = identifiers.tmdb else { return }
-        movieCache.setObject(path as NSString, forKey: String(tmdb) as NSString)
-    }
-
-    fileprivate func storeShowBackdrop(with path: String, for identifiers: Identifiers) {
-        guard let tmdb = identifiers.tmdb else { return }
-        showBackdropCache.setObject(path as NSString, forKey: String(tmdb) as NSString)
-    }
-
-    fileprivate func storeMovieBackdrop(with path: String, for identifiers: Identifiers) {
-        guard let tmdb = identifiers.tmdb else { return }
-        movieBackdropCache.setObject(path as NSString, forKey: String(tmdb) as NSString)
-    }
-
-    fileprivate func storeShowLogo(with path: String, for identifiers: Identifiers) {
-        guard let tmdb = identifiers.tmdb else { return }
-        showLogoCache.setObject(path as NSString, forKey: String(tmdb) as NSString)
-    }
-
-    fileprivate func storeMovieLogo(with path: String, for identifiers: Identifiers) {
-        guard let tmdb = identifiers.tmdb else { return }
-        movieLogoCache.setObject(path as NSString, forKey: String(tmdb) as NSString)
-    }
-
-    fileprivate func storePeopleImage(with path: String, for identifiers: Identifiers) {
-        guard let tmdb = identifiers.tmdb else { return }
-        peopleCache.setObject(path as NSString, forKey: String(tmdb) as NSString)
-    }
-
-    fileprivate func storeEpisodeImage(with path: String, for identifiers: Identifiers) {
-        guard let tmdb = identifiers.tmdb else { return }
-        episodeStillsCache.setObject(path as NSString, forKey: String(tmdb) as NSString)
     }
 
     func setup() {
         onUserLoggedOutReceiver.listen { [weak self] _ in
             guard let self = self else { return }
-            self.movieCache.removeAllObjects()
-            self.showCache.removeAllObjects()
-            self.seasonCache.removeAllObjects()
-            self.movieBackdropCache.removeAllObjects()
-            self.showBackdropCache.removeAllObjects()
-            self.movieLogoCache.removeAllObjects()
-            self.showLogoCache.removeAllObjects()
-            self.episodeStillsCache.removeAllObjects()
-            self.peopleCache.removeAllObjects()
+            self.pathsNamedThisRun.removeAllObjects()
             ImageCache.default.clearMemoryCache()
         }.disposed(by: disposeBag)
 
@@ -760,6 +757,75 @@ final class ImagesManager {
     }
 }
 
+private extension ImagesManager.TmdbImage {
+    /// Names the image in its cache keys and among the kept files.
+    var name: String {
+        switch self {
+        case .moviePoster(let tmdbId): return "movie-poster-\(tmdbId)"
+        case .showPoster(let tmdbId): return "show-poster-\(tmdbId)"
+        case .seasonPoster(let tmdbId, let season): return "season-poster-\(tmdbId)-\(season)"
+        case .movieBackdrop(let tmdbId): return "movie-backdrop-\(tmdbId)"
+        case .showBackdrop(let tmdbId): return "show-backdrop-\(tmdbId)"
+        case .episodeStill(let tmdbId, let season, let number): return "episode-still-\(tmdbId)-\(season)-\(number)"
+        case .movieLogo(let tmdbId): return "movie-logo-\(tmdbId)"
+        case .showLogo(let tmdbId): return "show-logo-\(tmdbId)"
+        case .personProfile(let tmdbId): return "person-profile-\(tmdbId)"
+        }
+    }
+
+    var type: ImagesManager.ImageType {
+        switch self {
+        case .moviePoster, .showPoster, .seasonPoster: return .poster
+        case .movieBackdrop, .showBackdrop, .episodeStill: return .backdrop
+        case .movieLogo, .showLogo: return .logo
+        case .personProfile: return .profile
+        }
+    }
+
+    var livingPosterPath: String? {
+        switch self {
+        case .moviePoster(let tmdbId): return LivingPosterManager.shared.posterPath(for: .movie, tmdbId: tmdbId)
+        case .showPoster(let tmdbId): return LivingPosterManager.shared.posterPath(for: .show, tmdbId: tmdbId)
+        default: return nil
+        }
+    }
+
+    var service: TmdbAPIService {
+        switch self {
+        case .moviePoster(let tmdbId), .movieBackdrop(let tmdbId), .movieLogo(let tmdbId): return .movieImages(tmdbId)
+        case .showPoster(let tmdbId), .showBackdrop(let tmdbId), .showLogo(let tmdbId): return .tvImages(tmdbId)
+        case .seasonPoster(let tmdbId, let season): return .season(tmdbId, season)
+        case .episodeStill(let tmdbId, let season, let number): return .episode(tmdbId, season, number)
+        case .personProfile(let tmdbId): return .people(tmdbId)
+        }
+    }
+
+    /// The file TMDb's answer to `service` names for the image. Nil when it has none that fits.
+    func path(in response: Moya.Response) throws -> String? {
+        let decoder = TmdbAPIProvider.decoder
+        switch self {
+        case .moviePoster, .showPoster:
+            let posters = try response.map(PostersImages.self, using: decoder).posters
+            return (posters.first { $0.language == "en" } ?? posters.first)?.filePath
+        case .seasonPoster:
+            let posters = try response.map(PostersOnlyImages.self, using: decoder).posters
+            return (posters.first { $0.language == "en" } ?? posters.first)?.filePath
+        case .movieBackdrop, .showBackdrop:
+            let backdrops = try response.map(PostersImages.self, using: decoder).backdrops
+            return (backdrops.first { $0.language == nil } ?? backdrops.first)?.filePath
+        case .episodeStill:
+            return try response.map(StillsImages.self, using: decoder).stills.first?.filePath
+        case .movieLogo, .showLogo:
+            // A logo in another language says nothing to most users, so there is none rather than that one.
+            let logos = try response.map(PostersImages.self, using: decoder).logos.filter { $0.filePath.hasSuffix(".png") }
+            return (logos.first { $0.language == "en" } ?? logos.first { $0.language == nil })?.filePath
+        case .personProfile:
+            let profiles = try response.map(ProfilesImages.self, using: decoder).profiles
+            return profiles.max { $0.voteAverage ?? 0 < $1.voteAverage ?? 0 }?.filePath
+        }
+    }
+}
+
 // MARK: - TMDb images cached by id
 
 /// Stands for an image cached under a TMDb id key. It has no data of its own, so Kingfisher finds it in the cache or
@@ -772,43 +838,88 @@ private struct CachedTmdbImageProvider: ImageDataProvider {
     }
 }
 
-@MainActor private extension KingfisherWrapper where Base: UIImageView {
-    /// Shows the image cached under `cacheKey`. `completion` gets false when it isn't cached, and isn't called when
-    /// another load replaced this one.
-    func setCachedImage(forKey cacheKey: String?, options: KingfisherOptionsInfo, completion: @escaping (Bool) -> Void) {
-        guard let cacheKey = cacheKey else {
-            completion(false)
-            return
-        }
-        setImage(with: .provider(CachedTmdbImageProvider(cacheKey: cacheKey)), placeholder: nil, options: options) { result in
-            switch result {
-            case .success:
-                completion(true)
-            case .failure(let error):
-                if error.isTaskCancelled || error.isNotCurrentTask { return }
-                completion(false)
-            }
-        }
+// MARK: - Views showing a TMDb image
+
+@preconcurrency @MainActor private protocol TmdbImageView: UIView {
+    var filter: ImageProcessor! { get }
+    var size: CGSize! { get }
+    var imageOptions: KingfisherOptionsInfo { get }
+
+    func setImage(with source: Source?, completion: @escaping @MainActor @Sendable (Result<RetrieveImageResult, KingfisherError>) -> Void)
+    /// A load ended, and no other one replaced it.
+    func imageDidLoad(_ isLoaded: Bool)
+    /// Loads the image again, for when TMDb named another file for it.
+    func reload()
+}
+
+@MainActor private extension TmdbImageView where Self: UIImageView {
+    func setImage(with source: Source?, completion: @escaping @MainActor @Sendable (Result<RetrieveImageResult, KingfisherError>) -> Void) {
+        kf.setImage(with: source, placeholder: nil, options: imageOptions, completionHandler: completion)
     }
 }
 
-@MainActor private extension KingfisherWrapper where Base: UIButton {
-    /// Shows the image cached under `cacheKey`. `completion` gets false when it isn't cached, and isn't called when
-    /// another load replaced this one.
-    func setCachedImage(forKey cacheKey: String?, options: KingfisherOptionsInfo, completion: @escaping (Bool) -> Void) {
-        guard let cacheKey = cacheKey else {
-            completion(false)
+@MainActor private extension TmdbImageView {
+    var imageOptions: KingfisherOptionsInfo {
+        ImagesManager.shared.options(adding: [.processor(filter), .backgroundDecode])
+    }
+
+    func imageDidLoad(_ isLoaded: Bool) {}
+
+    /// Shows `image`: from its file when TMDb named it in this run, else from the cache, else by asking TMDb for the
+    /// file. Trakt's own image stands in when TMDb has none.
+    func loadImage(_ image: ImagesManager.TmdbImage?,
+                   orTrakt target: ImagesManager.TraktImageTarget,
+                   kind: ImagesManager.TraktImageKind,
+                   ifCurrent isCurrent: @escaping () -> Bool) {
+        ImagesManager.shared.note(image, in: self)
+        guard let image = image else {
+            show(traktSource(for: target, kind: kind), ifCurrent: isCurrent)
             return
         }
-        setImage(with: .provider(CachedTmdbImageProvider(cacheKey: cacheKey)), for: .normal, placeholder: nil, options: options, completionHandler: { result in
+        if let source = source(of: image) {
+            show(source, ifCurrent: isCurrent)
+            return
+        }
+
+        let askTmdb = { [weak self] in
+            guard let self = self else { return }
+            ImagesManager.shared.requestPath(of: image, for: self) { [weak self] in
+                guard let self = self, isCurrent() else { return }
+                self.show(self.source(of: image) ?? self.traktSource(for: target, kind: kind), ifCurrent: isCurrent)
+            }
+        }
+        // An image TMDb hasn't named the file of has no key, so nothing is cached for it. The lookup runs all the
+        // same: it takes the place of the load still running for the image shown before, which would land here.
+        let cacheKey = ImagesManager.shared.cacheKey(for: image, size: size) ?? "tmdb-\(image.name)-unnamed"
+        show(.provider(CachedTmdbImageProvider(cacheKey: cacheKey)), ifCurrent: isCurrent, onFailure: askTmdb)
+    }
+
+    /// Shows the image of `source`, or none without a source. `onFailure` takes over a load that failed.
+    private func show(_ source: Source?, ifCurrent isCurrent: @escaping () -> Bool, onFailure: (() -> Void)? = nil) {
+        setImage(with: source) { [weak self] result in
+            guard let self = self, isCurrent() else { return }
+
             switch result {
             case .success:
-                completion(true)
+                self.imageDidLoad(true)
             case .failure(let error):
                 if error.isTaskCancelled || error.isNotCurrentTask { return }
-                completion(false)
+                if let onFailure = onFailure {
+                    onFailure()
+                } else {
+                    self.imageDidLoad(false)
+                }
             }
-        })
+        }
+    }
+
+    private func source(of image: ImagesManager.TmdbImage) -> Source? {
+        guard let imageURL = ImagesManager.shared.imageURL(for: image, size: size) else { return nil }
+        return .network(KF.ImageResource(downloadURL: imageURL, cacheKey: ImagesManager.shared.cacheKey(for: image, size: size)))
+    }
+
+    private func traktSource(for target: ImagesManager.TraktImageTarget, kind: ImagesManager.TraktImageKind) -> Source? {
+        ImagesManager.shared.traktImageURL(for: target, kind: kind, size: size).map { Source.network($0) }
     }
 }
 
@@ -818,93 +929,11 @@ extension MediaModel {
 
         switch self {
         case .movie(let movie):
-            let fallback = { completion(ImagesManager.shared.traktImageURL(for: .movie(movie), kind: .fanart, size: size)) }
-
-            guard let tmdbId = movie.identifiers.tmdb else {
-                fallback()
-                return
-            }
-
-            if let cachedURL = ImagesManager.shared.cachedMovieBackdrop(with: movie.identifiers, for: size) {
-                completion(cachedURL)
-                return
-            }
-
-            TmdbAPIProvider.provider.request(TmdbAPIService.movieImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { result in
-                switch result {
-                case .success(let moyaResponse):
-                    do {
-                        let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                        let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                        if images.backdrops.isEmpty {
-                            fallback()
-                            return
-                        } // no posters
-
-                        var imagePath = images.backdrops.first!.filePath // take the first image
-                        for image in images.backdrops where image.language == nil { // try to find the first nil one!
-                            imagePath = image.filePath
-                            break
-                        }
-
-                        guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: size, for: .backdrop) else { return }
-                        ImagesManager.shared.storeMovieBackdrop(with: imagePath, for: movie.identifiers)
-                        completion(imageURL)
-                    } catch {
-                        print("Movie posters Error: \(error)")
-                        fallback()
-                    }
-                case .failure(let error):
-                    print("Movie posters Failure: \(error)")
-                    fallback()
-                }
-            }
+            ImagesManager.shared.imageURL(for: movie.identifiers.tmdb.map { .movieBackdrop($0) },
+                                          orTrakt: .movie(movie), kind: .fanart, size: size, completion: completion)
         case .show(let show), .episode(_, let show):
-            let fallback = { completion(ImagesManager.shared.traktImageURL(for: .show(show), kind: .fanart, size: size)) }
-
-            guard let tmdbId = show.identifiers.tmdb else {
-                fallback()
-                return
-            }
-
-            if let cachedURL = ImagesManager.shared.cachedShowBackdrop(with: show.identifiers, for: size) {
-                completion(cachedURL)
-                return
-            }
-
-            TmdbAPIProvider.provider.request(TmdbAPIService.tvImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { result in
-                switch result {
-                case .success(let moyaResponse):
-                    do {
-                        let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                        let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                        if images.backdrops.isEmpty {
-                            fallback()
-                            return
-                        } // no posters
-
-                        var imagePath = images.backdrops.first!.filePath // take the first image
-                        for image in images.backdrops where image.language == nil { // try to find the first nil one!
-                            imagePath = image.filePath
-                            break
-                        }
-
-                        guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: size, for: .backdrop) else { return }
-                        ImagesManager.shared.storeShowBackdrop(with: imagePath, for: show.identifiers)
-                        completion(imageURL)
-                    } catch {
-                        print("Movie posters Error: \(error)")
-                        fallback()
-                    }
-                case .failure(let error):
-                    print("Movie posters Failure: \(error)")
-                    fallback()
-                }
-            }
+            ImagesManager.shared.imageURL(for: show.identifiers.tmdb.map { .showBackdrop($0) },
+                                          orTrakt: .show(show), kind: .fanart, size: size, completion: completion)
         case .season:
             completion(nil)
         case .list:
@@ -917,93 +946,11 @@ extension MediaModel {
     func posterURL(targetSize size: CGSize, with completion: @escaping (_ url: URL?) -> Void) {
         switch self {
         case .movie(let movie):
-            let fallback = { completion(ImagesManager.shared.traktImageURL(for: .movie(movie), kind: .poster, size: size)) }
-
-            guard let tmdbId = movie.identifiers.tmdb else {
-                fallback()
-                return
-            }
-
-            if let cachedURL = ImagesManager.shared.cachedMoviePoster(with: movie.identifiers, for: size) {
-                completion(cachedURL)
-                return
-            }
-
-            TmdbAPIProvider.provider.request(TmdbAPIService.movieImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { result in
-                switch result {
-                case .success(let moyaResponse):
-                    do {
-                        let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                        let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                        if images.posters.isEmpty {
-                            fallback()
-                            return
-                        } // no posters
-
-                        var imagePath = images.posters.first!.filePath // take the first image
-                        for image in images.posters where image.language == "en" { // try to find the first "en" one!
-                            imagePath = image.filePath
-                            break
-                        }
-
-                        guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: size, for: .poster) else { return }
-                        ImagesManager.shared.storeMoviePoster(with: imagePath, for: movie.identifiers)
-                        completion(imageURL)
-                    } catch {
-                        print("Movie posters Error: \(error)")
-                        fallback()
-                    }
-                case .failure(let error):
-                    print("Movie posters Failure: \(error)")
-                    fallback()
-                }
-            }
+            ImagesManager.shared.imageURL(for: movie.identifiers.tmdb.map { .moviePoster($0) },
+                                          orTrakt: .movie(movie), kind: .poster, size: size, completion: completion)
         case .show(let show):
-            let fallback = { completion(ImagesManager.shared.traktImageURL(for: .show(show), kind: .poster, size: size)) }
-
-            guard let tmdbId = show.identifiers.tmdb else {
-                fallback()
-                return
-            }
-
-            if let cachedURL = ImagesManager.shared.cachedShowPoster(with: show.identifiers, for: size) {
-                completion(cachedURL)
-                return
-            }
-
-            TmdbAPIProvider.provider.request(TmdbAPIService.tvImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { result in
-                switch result {
-                case .success(let moyaResponse):
-                    do {
-                        let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                        let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                        if images.posters.isEmpty {
-                            fallback()
-                            return
-                        } // no posters
-
-                        var imagePath = images.posters.first!.filePath // take the first image
-                        for image in images.posters where image.language == "en" { // try to find the first "en" one!
-                            imagePath = image.filePath
-                            break
-                        }
-
-                        guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: size, for: .poster) else { return }
-                        ImagesManager.shared.storeShowPoster(with: imagePath, for: show.identifiers)
-                        completion(imageURL)
-                    } catch {
-                        print("Movie posters Error: \(error)")
-                        fallback()
-                    }
-                case .failure(let error):
-                    print("Movie posters Failure: \(error)")
-                    fallback()
-                }
-            }
+            ImagesManager.shared.imageURL(for: show.identifiers.tmdb.map { .showPoster($0) },
+                                          orTrakt: .show(show), kind: .poster, size: size, completion: completion)
         case .episode:
             completion(nil)
         case .season:
@@ -1016,9 +963,9 @@ extension MediaModel {
     }
 }
 
-final class PosterImageView: UIImageView {
-    private var filter: ImageProcessor!
-    private var size: CGSize!
+final class PosterImageView: UIImageView, TmdbImageView {
+    fileprivate var filter: ImageProcessor!
+    fileprivate var size: CGSize!
 
     var scale: CGFloat = 1.0
     /// The size the poster gets once laid out, for a cell that loads its poster before its first layout.
@@ -1028,10 +975,20 @@ final class PosterImageView: UIImageView {
     var transitionDuration: TimeInterval?
     /// When false, only images coming from the network fade in; cached ones show right away.
     var fadesCachedImages = true
+    /// When true, a poster on disk is read on the main thread and shows in the same frame. For a poster that must be
+    /// there when its screen appears, never for a cell: the read holds up scrolling.
+    var loadsDiskImageSynchronously = false
 
     var completion: ((Bool) -> Void)?
     var overrideBackgroundColor: UIColor?
-    private var reloadCount = 0
+
+    override var image: UIImage? {
+        didSet {
+            guard let image = image, isRounded == false, isBlurred == false,
+                  let media: MediaModel = movie.map({ .movie($0) }) ?? show.map({ .show($0) }) else { return }
+            ImagesManager.shared.notePosterInMemory(image, of: media)
+        }
+    }
 
     /// A poster plays its title's living poster preview over itself. The detail card, which shows the living poster
     /// itself, turns it off.
@@ -1075,7 +1032,7 @@ final class PosterImageView: UIImageView {
             if movie != nil {
                 show = nil
                 season = nil
-                loadMoviePoster()
+                reload()
             }
         }
     }
@@ -1087,7 +1044,7 @@ final class PosterImageView: UIImageView {
             if show != nil {
                 movie = nil
                 season = nil
-                loadShowPoster()
+                reload()
             }
         }
     }
@@ -1098,18 +1055,34 @@ final class PosterImageView: UIImageView {
             if season != nil {
                 movie = nil
                 show = nil
-                loadSeasonPoster()
+                reload()
             }
         }
     }
 
-    /// Loads the poster again, for when the title got another one. Loads still running no longer apply.
+    /// Loads the poster again, for when its title or season got another one.
     func reload() {
-        reloadCount += 1
-        if movie != nil {
-            loadMoviePoster()
-        } else if show != nil {
-            loadShowPoster()
+        guard movie != nil || show != nil || season != nil else { return }
+        setup()
+        image = nil
+
+        if let movie = movie {
+            guard holdPlainPosterIfLiving() == false else { return }
+            loadImage(movie.identifiers.tmdb.map { .moviePoster($0) }, orTrakt: .movie(movie), kind: .poster) { [weak self] in
+                guard let self = self else { return false }
+                return movie == self.movie
+            }
+        } else if let show = show {
+            guard holdPlainPosterIfLiving() == false else { return }
+            loadImage(show.identifiers.tmdb.map { .showPoster($0) }, orTrakt: .show(show), kind: .poster) { [weak self] in
+                guard let self = self else { return false }
+                return show == self.show
+            }
+        } else if let season = season {
+            loadImage(season.0.identifiers.tmdb.map { .seasonPoster($0, season: season.1.number) }, orTrakt: .season(season.1), kind: .poster) { [weak self] in
+                guard let self = self else { return false }
+                return season.0 == self.season?.0 && season.1 == self.season?.1
+            }
         }
     }
 
@@ -1154,10 +1127,10 @@ final class PosterImageView: UIImageView {
         backgroundColor = overrideBackgroundColor ?? UIColor.tertiarySystemFill
     }
 
-    private var imageOptions: KingfisherOptionsInfo {
+    fileprivate var imageOptions: KingfisherOptionsInfo {
         var options: KingfisherOptionsInfo = [
             .processor(filter),
-            .loadDiskFileSynchronously
+            loadsDiskImageSynchronously ? .loadDiskFileSynchronously : .backgroundDecode
         ]
 
         if let transitionDuration = transitionDuration {
@@ -1170,282 +1143,20 @@ final class PosterImageView: UIImageView {
         return ImagesManager.shared.options(adding: options)
     }
 
-    private func setPosterImage(with imageURL: URL, cacheKey: String? = nil, ifCurrent isCurrent: @escaping () -> Bool) {
-        kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                    placeholder: nil,
-                    options: imageOptions) { [weak self] result in
-            guard let self = self, isCurrent() else { return }
-
-            switch result {
-            case .success:
-                if let completion = self.completion { completion(true) }
-            case .failure(let error):
-                if error.isTaskCancelled || error.isNotCurrentTask { return }
-                if let completion = self.completion { completion(false) }
-            }
-        }
-    }
-
-    private func loadTraktPoster(for target: ImagesManager.TraktImageTarget, ifCurrent isCurrent: @escaping () -> Bool) {
-        let imageURL = ImagesManager.shared.traktImageURL(for: target, kind: .poster, size: size)
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self, isCurrent() else { return }
-            guard let imageURL = imageURL else {
-                self.image = nil
-                if let completion = self.completion { completion(false) }
-                return
-            }
-            self.setPosterImage(with: imageURL, ifCurrent: isCurrent)
-        }
-    }
-
-    private func loadMoviePoster() {
-        setup()
-
-        guard let movie = movie else { return }
-
-        image = nil
-        guard holdPlainPosterIfLiving() == false else { return }
-
-        let reloadCount = reloadCount
-        let isCurrent: () -> Bool = { [weak self] in
-            guard let self = self else { return false }
-            return movie == self.movie && reloadCount == self.reloadCount
-        }
-
-        guard let tmdbId = movie.identifiers.tmdb else {
-            loadTraktPoster(for: .movie(movie), ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .moviePoster(tmdbId), size: size)
-        if let imageURL = ImagesManager.shared.cachedMoviePoster(with: movie.identifiers,
-                                                                 for: size) {
-            setPosterImage(with: imageURL, cacheKey: cacheKey, ifCurrent: isCurrent)
-            return
-        }
-
-        kf.setCachedImage(forKey: cacheKey, options: imageOptions) { [weak self] isCached in
-            guard let self = self, isCurrent() else { return }
-            if isCached {
-                if let completion = self.completion { completion(true) }
-            } else {
-                self.requestMoviePoster(for: movie, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-            }
-        }
-    }
-
-    private func requestMoviePoster(for movie: Movie, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.movieImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.posters.isEmpty {
-                        self.loadTraktPoster(for: .movie(movie), ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    var imagePath = images.posters.first!.filePath // take the first image
-                    for image in images.posters where image.language == "en" { // try to find the first en one!
-                        imagePath = image.filePath
-                        break
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .poster) else { return }
-                    ImagesManager.shared.storeMoviePoster(with: imagePath, for: movie.identifiers)
-
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self = self, isCurrent() else { return }
-                        self.setPosterImage(with: imageURL, cacheKey: cacheKey, ifCurrent: isCurrent)
-                    }
-
-                } catch {
-                    print("Movie posters Error: \(error)")
-                    self.loadTraktPoster(for: .movie(movie), ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Movie posters Failure: \(error)")
-                self.loadTraktPoster(for: .movie(movie), ifCurrent: isCurrent)
-            }
-        }
-    }
-
-    private func loadShowPoster() {
-        setup()
-
-        guard let show = show else { return }
-
-        image = nil
-        guard holdPlainPosterIfLiving() == false else { return }
-
-        let reloadCount = reloadCount
-        let isCurrent: () -> Bool = { [weak self] in
-            guard let self = self else { return false }
-            return show == self.show && reloadCount == self.reloadCount
-        }
-
-        guard let tmdbId = show.identifiers.tmdb else {
-            loadTraktPoster(for: .show(show), ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .showPoster(tmdbId), size: size)
-        if let imageURL = ImagesManager.shared.cachedShowPoster(with: show.identifiers,
-                                                                for: size) {
-            setPosterImage(with: imageURL, cacheKey: cacheKey, ifCurrent: isCurrent)
-            return
-        }
-
-        kf.setCachedImage(forKey: cacheKey, options: imageOptions) { [weak self] isCached in
-            guard let self = self, isCurrent() else { return }
-            if isCached {
-                if let completion = self.completion { completion(true) }
-            } else {
-                self.requestShowPoster(for: show, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-            }
-        }
-    }
-
-    private func requestShowPoster(for show: Show, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.tvImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.posters.isEmpty {
-                        self.loadTraktPoster(for: .show(show), ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    var imagePath = images.posters.first!.filePath // take the first image
-                    for image in images.posters where image.language == "en" { // try to find the first "en" one!
-                        imagePath = image.filePath
-                        break
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .poster) else { return }
-                    ImagesManager.shared.storeShowPoster(with: imagePath, for: show.identifiers)
-
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self = self, isCurrent() else { return }
-                        self.setPosterImage(with: imageURL, cacheKey: cacheKey, ifCurrent: isCurrent)
-                    }
-
-                } catch {
-                    print("Tv posters Error: \(error)")
-                    self.loadTraktPoster(for: .show(show), ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Tv posters Failure: \(error)")
-                self.loadTraktPoster(for: .show(show), ifCurrent: isCurrent)
-            }
-        }
-    }
-
-    private func loadSeasonPoster() {
-        setup()
-
-        guard let season = season else { return }
-
-        image = nil
-
-        let isCurrent: () -> Bool = { [weak self] in
-            guard let self = self else { return false }
-            return season.0 == self.season?.0 && season.1 == self.season?.1
-        }
-
-        guard let tmdbId = season.0.identifiers.tmdb else {
-            loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .seasonPoster(tmdbId, season: season.1.number), size: size)
-        if let imageURL = ImagesManager.shared.cachedSeasonPoster(with: season.0.identifiers,
-                                                                  season: season.1.number,
-                                                                  for: size) {
-            setPosterImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
-                guard let self = self else { return false }
-                return season.0 == self.season?.0 && season.1 == self.season?.1
-            }
-            return
-        }
-
-        kf.setCachedImage(forKey: cacheKey, options: imageOptions) { [weak self] isCached in
-            guard let self = self, isCurrent() else { return }
-            if isCached {
-                if let completion = self.completion { completion(true) }
-            } else {
-                self.requestSeasonPoster(for: season, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-            }
-        }
-    }
-
-    private func requestSeasonPoster(for season: (Show, Season), tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.season(tmdbId, season.1.number), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(PostersOnlyImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.posters.isEmpty {
-                        self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    var imagePath = images.posters.first!.filePath // take the first image
-                    for image in images.posters where image.language == "en" { // try to find the first en one!
-                        imagePath = image.filePath
-                        break
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .poster) else { return }
-                    ImagesManager.shared.storeSeasonPoster(with: imagePath, for: season.0.identifiers, season: season.1.number)
-
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self = self else { return }
-                        if season.0 != self.season?.0 || season.1 != self.season?.1 { return }
-                        self.setPosterImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
-                            guard let self = self else { return false }
-                            return season.0 == self.season?.0 && season.1 == self.season?.1
-                        }
-                    }
-
-                } catch {
-                    print("Season posters Error: \(error)")
-                    self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Season posters Failure: \(error)")
-                self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
-            }
-        }
+    fileprivate func imageDidLoad(_ isLoaded: Bool) {
+        completion?(isLoaded)
     }
 }
 
-final class PeopleProfileImageView: UIImageView {
-    private var filter: ImageProcessor!
-    private var size: CGSize!
+final class PeopleProfileImageView: UIImageView, TmdbImageView {
+    fileprivate var filter: ImageProcessor!
+    fileprivate var size: CGSize!
 
     var scale: CGFloat = 1.0
 
     var person: Person? {
         didSet {
-            loadProfileImage()
+            reload()
         }
     }
 
@@ -1464,103 +1175,29 @@ final class PeopleProfileImageView: UIImageView {
         backgroundColor = UIColor.tertiarySystemFill
     }
 
-    private func loadTraktHeadshot(for person: Person, ifCurrent isCurrent: @escaping () -> Bool) {
-        let imageURL = ImagesManager.shared.traktImageURL(for: .person(person), kind: .headshot, size: size)
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self, isCurrent() else { return }
-            guard let imageURL = imageURL else {
-                self.image = nil
-                return
-            }
-            self.kf.setImage(with: imageURL,
-                             placeholder: nil,
-                             options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
-        }
-    }
-
-    private func loadProfileImage() {
+    fileprivate func reload() {
         setup()
 
         guard let person = person else { return }
 
         image = nil
-        let isCurrent: () -> Bool = { [weak self] in
+        loadImage(person.ids.tmdb.map { .personProfile($0) }, orTrakt: .person(person), kind: .headshot) { [weak self] in
             guard let self = self else { return false }
             return person.ids == self.person?.ids
-        }
-
-        guard let tmdbId = person.ids.tmdb else {
-            loadTraktHeadshot(for: person, ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .personProfile(tmdbId), size: size)
-        if let imageURL = ImagesManager.shared.cachedPeopleImage(with: person.ids, for: size) {
-            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                        placeholder: nil,
-                        options: ImagesManager.shared.options(adding: [.processor(filter)]))
-            return
-        }
-
-        kf.setCachedImage(forKey: cacheKey, options: ImagesManager.shared.options(adding: [.processor(filter)])) { [weak self] isCached in
-            guard let self = self, isCurrent(), isCached == false else { return }
-            self.requestProfileImage(for: person, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-        }
-    }
-
-    private func requestProfileImage(for person: Person, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.people(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(ProfilesImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.profiles.isEmpty {
-                        self.loadTraktHeadshot(for: person, ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    var profile = images.profiles.first! // take the ffirst profile
-                    for aProfile in images.profiles where profile.voteAverage ?? 0 < aProfile.voteAverage ?? 0 {
-                        profile = aProfile
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: profile.filePath, with: self.size, for: .profile) else { return }
-                    ImagesManager.shared.storePeopleImage(with: profile.filePath, for: person.ids)
-
-                    DispatchQueue.main.async {
-                        if person.ids != self.person?.ids { return }
-                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                                         placeholder: nil,
-                                         options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
-                    }
-
-                } catch {
-                    print("Tv posters Error: \(error)")
-                    self.loadTraktHeadshot(for: person, ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Tv posters Failure: \(error)")
-                self.loadTraktHeadshot(for: person, ifCurrent: isCurrent)
-            }
         }
     }
 }
 
-final class BigPeopleProfileImageView: UIImageView {
-    private var filter: ImageProcessor!
-    private var size: CGSize!
+final class BigPeopleProfileImageView: UIImageView, TmdbImageView {
+    fileprivate var filter: ImageProcessor!
+    fileprivate var size: CGSize!
 
     var scale: CGFloat = 1.0
     var transitionDuration: TimeInterval?
 
     var person: Person? {
         didSet {
-            loadProfileImage()
+            reload()
         }
     }
 
@@ -1577,7 +1214,7 @@ final class BigPeopleProfileImageView: UIImageView {
         backgroundColor = UIColor.tertiarySystemFill
     }
 
-    private var imageOptions: KingfisherOptionsInfo {
+    fileprivate var imageOptions: KingfisherOptionsInfo {
         var options: KingfisherOptionsInfo = [
             .processor(filter),
             .loadDiskFileSynchronously
@@ -1591,114 +1228,58 @@ final class BigPeopleProfileImageView: UIImageView {
         return ImagesManager.shared.options(adding: options)
     }
 
-    private func setProfileImage(with imageURL: URL, cacheKey: String? = nil, ifCurrent isCurrent: @escaping () -> Bool) {
-        kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                    placeholder: nil,
-                    options: imageOptions) { [weak self] result in
-            guard let self = self, isCurrent() else { return }
-
-            if case .failure(let error) = result,
-               !error.isTaskCancelled,
-               !error.isNotCurrentTask {
-                self.image = nil
-            }
-        }
-    }
-
-    private func loadTraktHeadshot(for person: Person, ifCurrent isCurrent: @escaping () -> Bool) {
-        let imageURL = ImagesManager.shared.traktImageURL(for: .person(person), kind: .headshot, size: size)
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self, isCurrent() else { return }
-            guard let imageURL = imageURL else {
-                self.image = nil
-                return
-            }
-            self.setProfileImage(with: imageURL, ifCurrent: isCurrent)
-        }
-    }
-
-    private func loadProfileImage() {
+    fileprivate func reload() {
         setup()
 
         guard let person = person else { return }
 
         image = nil
-        let isCurrent: () -> Bool = { [weak self] in
+        loadImage(person.ids.tmdb.map { .personProfile($0) }, orTrakt: .person(person), kind: .headshot) { [weak self] in
             guard let self = self else { return false }
             return person.ids == self.person?.ids
-        }
-
-        guard let tmdbId = person.ids.tmdb else {
-            loadTraktHeadshot(for: person, ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .personProfile(tmdbId), size: size)
-        if let imageURL = ImagesManager.shared.cachedPeopleImage(with: person.ids, for: size) {
-            setProfileImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
-                guard let self = self else { return false }
-                return person.ids == self.person?.ids
-            }
-            return
-        }
-
-        kf.setCachedImage(forKey: cacheKey, options: imageOptions) { [weak self] isCached in
-            guard let self = self, isCurrent(), isCached == false else { return }
-            self.requestProfileImage(for: person, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-        }
-    }
-
-    private func requestProfileImage(for person: Person, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.people(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(ProfilesImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.profiles.isEmpty {
-                        self.loadTraktHeadshot(for: person, ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    var profile = images.profiles.first! // take the ffirst profile
-                    for aProfile in images.profiles where profile.voteAverage ?? 0 < aProfile.voteAverage ?? 0 {
-                        profile = aProfile
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: profile.filePath, with: self.size, for: .profile) else { return }
-                    ImagesManager.shared.storePeopleImage(with: profile.filePath, for: person.ids)
-
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self = self else { return }
-                        if person.ids != self.person?.ids { return }
-                        self.setProfileImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
-                            guard let self = self else { return false }
-                            return person.ids == self.person?.ids
-                        }
-                    }
-
-                } catch {
-                    print("Tv posters Error: \(error)")
-                    self.loadTraktHeadshot(for: person, ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Tv posters Failure: \(error)")
-                self.loadTraktHeadshot(for: person, ifCurrent: isCurrent)
-            }
         }
     }
 }
 
-final class PosterButton: UIButton {
-    private var filter: ImageProcessor!
-    private var size: CGSize!
+final class PosterButton: UIButton, TmdbImageView {
+    fileprivate var filter: ImageProcessor!
+    fileprivate var size: CGSize!
 
     var scale: CGFloat = 1.0
     var isRounded = false
+
+    override func setImage(_ image: UIImage?, for state: UIControl.State) {
+        super.setImage(image, for: state)
+        guard let image = image, state == .normal, isRounded == false,
+              let media: MediaModel = movie.map({ .movie($0) }) ?? show.map({ .show($0) }) else { return }
+        ImagesManager.shared.notePosterInMemory(image, of: media)
+    }
+
+    /// Loads the poster again, for when its title or season got another one.
+    func reload() {
+        guard movie != nil || show != nil || season != nil else { return }
+        setup()
+        setImage(nil, for: .normal)
+
+        if let movie = movie {
+            guard holdPlainPosterIfLiving() == false else { return }
+            loadImage(movie.identifiers.tmdb.map { .moviePoster($0) }, orTrakt: .movie(movie), kind: .poster) { [weak self] in
+                guard let self = self else { return false }
+                return movie == self.movie
+            }
+        } else if let show = show {
+            guard holdPlainPosterIfLiving() == false else { return }
+            loadImage(show.identifiers.tmdb.map { .showPoster($0) }, orTrakt: .show(show), kind: .poster) { [weak self] in
+                guard let self = self else { return false }
+                return show == self.show
+            }
+        } else if let season = season {
+            loadImage(season.0.identifiers.tmdb.map { .seasonPoster($0, season: season.1.number) }, orTrakt: .season(season.1), kind: .poster) { [weak self] in
+                guard let self = self else { return false }
+                return season.0 == self.season?.0 && season.1 == self.season?.1
+            }
+        }
+    }
 
     private var livingPosterPreviewView: LivingPosterPreviewView?
 
@@ -1710,11 +1291,7 @@ final class PosterButton: UIButton {
         livingPosterPreviewView?.onPlainPosterNeeded = { [weak self] in
             guard let self = self, self.isHoldingPlainPoster else { return }
             self.isHoldingPlainPoster = false
-            if self.movie != nil {
-                self.loadMoviePoster()
-            } else if self.show != nil {
-                self.loadShowPoster()
-            }
+            self.reload()
         }
     }
 
@@ -1739,7 +1316,7 @@ final class PosterButton: UIButton {
             if movie != nil {
                 show = nil
                 season = nil
-                loadMoviePoster()
+                reload()
             }
         }
     }
@@ -1751,7 +1328,7 @@ final class PosterButton: UIButton {
             if show != nil {
                 movie = nil
                 season = nil
-                loadShowPoster()
+                reload()
             }
         }
     }
@@ -1762,7 +1339,7 @@ final class PosterButton: UIButton {
             if season != nil {
                 movie = nil
                 show = nil
-                loadSeasonPoster()
+                reload()
             }
         }
     }
@@ -1785,250 +1362,8 @@ final class PosterButton: UIButton {
         backgroundColor = UIColor.tertiarySystemFill
     }
 
-    private func loadTraktPoster(for target: ImagesManager.TraktImageTarget, ifCurrent isCurrent: @escaping () -> Bool) {
-        let imageURL = ImagesManager.shared.traktImageURL(for: target, kind: .poster, size: size)
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self, isCurrent() else { return }
-            guard let imageURL = imageURL else {
-                self.setImage(nil, for: .normal)
-                return
-            }
-            self.kf.setImage(with: imageURL,
-                             for: .normal,
-                             placeholder: nil,
-                             options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
-        }
-    }
-
-    private func loadMoviePoster() {
-        setup()
-
-        guard let movie = movie else { return }
-
-        setImage(nil, for: .normal)
-        guard holdPlainPosterIfLiving() == false else { return }
-        let isCurrent: () -> Bool = { [weak self] in
-            guard let self = self else { return false }
-            return movie == self.movie
-        }
-
-        guard let tmdbId = movie.identifiers.tmdb else {
-            loadTraktPoster(for: .movie(movie), ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .moviePoster(tmdbId), size: size)
-        if let imageURL = ImagesManager.shared.cachedMoviePoster(with: movie.identifiers,
-                                                                 for: size) {
-            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                        for: .normal,
-                        placeholder: nil,
-                        options: ImagesManager.shared.options(adding: [.processor(filter)]))
-            return
-        }
-
-        kf.setCachedImage(forKey: cacheKey, options: ImagesManager.shared.options(adding: [.processor(filter)])) { [weak self] isCached in
-            guard let self = self, isCurrent(), isCached == false else { return }
-            self.requestMoviePoster(for: movie, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-        }
-    }
-
-    private func requestMoviePoster(for movie: Movie, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.movieImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.posters.isEmpty {
-                        self.loadTraktPoster(for: .movie(movie), ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    var imagePath = images.posters.first!.filePath // take the first image
-                    for image in images.posters where image.language == "en" { // try to find the first en one!
-                        imagePath = image.filePath
-                        break
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .poster) else { return }
-                    ImagesManager.shared.storeMoviePoster(with: imagePath, for: movie.identifiers)
-
-                    DispatchQueue.main.async {
-                        if movie != self.movie { return }
-                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                                         for: .normal,
-                                         placeholder: nil,
-                                         options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
-                    }
-
-                } catch {
-                    print("Movie posters Error: \(error)")
-                    self.loadTraktPoster(for: .movie(movie), ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Movie posters Failure: \(error)")
-                self.loadTraktPoster(for: .movie(movie), ifCurrent: isCurrent)
-            }
-        }
-    }
-
-    private func loadShowPoster() {
-        setup()
-
-        guard let show = show else { return }
-
-        setImage(nil, for: .normal)
-        guard holdPlainPosterIfLiving() == false else { return }
-        let isCurrent: () -> Bool = { [weak self] in
-            guard let self = self else { return false }
-            return show == self.show
-        }
-
-        guard let tmdbId = show.identifiers.tmdb else {
-            loadTraktPoster(for: .show(show), ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .showPoster(tmdbId), size: size)
-        if let imageURL = ImagesManager.shared.cachedShowPoster(with: show.identifiers,
-                                                                for: size) {
-            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                        for: .normal,
-                        placeholder: nil,
-                        options: ImagesManager.shared.options(adding: [.processor(filter)]))
-            return
-        }
-
-        kf.setCachedImage(forKey: cacheKey, options: ImagesManager.shared.options(adding: [.processor(filter)])) { [weak self] isCached in
-            guard let self = self, isCurrent(), isCached == false else { return }
-            self.requestShowPoster(for: show, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-        }
-    }
-
-    private func requestShowPoster(for show: Show, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.tvImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.posters.isEmpty {
-                        self.loadTraktPoster(for: .show(show), ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    var imagePath = images.posters.first!.filePath // take the first image
-                    for image in images.posters where image.language == "en" { // try to find the first "en" one!
-                        imagePath = image.filePath
-                        break
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .poster) else { return }
-                    ImagesManager.shared.storeShowPoster(with: imagePath, for: show.identifiers)
-
-                    DispatchQueue.main.async {
-                        if show != self.show { return }
-                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                                         for: .normal,
-                                         placeholder: nil,
-                                         options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
-                    }
-
-                } catch {
-                    print("Tv posters Error: \(error)")
-                    self.loadTraktPoster(for: .show(show), ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Tv posters Failure: \(error)")
-                self.loadTraktPoster(for: .show(show), ifCurrent: isCurrent)
-            }
-        }
-    }
-
-    private func loadSeasonPoster() {
-        setup()
-
-        guard let season = season else { return }
-
-        setImage(nil, for: .normal)
-        let isCurrent: () -> Bool = { [weak self] in
-            guard let self = self else { return false }
-            return season.0 == self.season?.0 && season.1 == self.season?.1
-        }
-
-        guard let tmdbId = season.0.identifiers.tmdb else {
-            loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .seasonPoster(tmdbId, season: season.1.number), size: size)
-        if let imageURL = ImagesManager.shared.cachedSeasonPoster(with: season.0.identifiers,
-                                                                  season: season.1.number,
-                                                                  for: size) {
-            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                        for: .normal,
-                        placeholder: nil,
-                        options: ImagesManager.shared.options(adding: [.processor(filter)]))
-            return
-        }
-
-        kf.setCachedImage(forKey: cacheKey, options: ImagesManager.shared.options(adding: [.processor(filter)])) { [weak self] isCached in
-            guard let self = self, isCurrent(), isCached == false else { return }
-            self.requestSeasonPoster(for: season, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-        }
-    }
-
-    private func requestSeasonPoster(for season: (Show, Season), tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.season(tmdbId, season.1.number), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(PostersOnlyImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.posters.isEmpty {
-                        self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    var imagePath = images.posters.first!.filePath // take the first image
-                    for image in images.posters where image.language == "en" { // try to find the first en one!
-                        imagePath = image.filePath
-                        break
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .poster) else { return }
-                    ImagesManager.shared.storeSeasonPoster(with: imagePath, for: season.0.identifiers, season: season.1.number)
-
-                    DispatchQueue.main.async {
-                        if season.0 != self.season?.0 || season.1 != self.season?.1 { return }
-                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                                         for: .normal,
-                                         placeholder: nil,
-                                         options: ImagesManager.shared.options(adding: [.processor(self.filter)]))
-                    }
-
-                } catch {
-                    print("Season posters Error: \(error)")
-                    self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Season posters Failure: \(error)")
-                self.loadTraktPoster(for: .season(season.1), ifCurrent: isCurrent)
-            }
-        }
+    fileprivate func setImage(with source: Source?, completion: @escaping @MainActor @Sendable (Result<RetrieveImageResult, KingfisherError>) -> Void) {
+        kf.setImage(with: source, for: .normal, placeholder: nil, options: imageOptions, completionHandler: completion)
     }
 }
 
@@ -2084,9 +1419,9 @@ public extension String {
     }
 }
 
-final class BackdropImageView: UIImageView {
-    private var filter: ImageProcessor!
-    private var size: CGSize!
+final class BackdropImageView: UIImageView, TmdbImageView {
+    fileprivate var filter: ImageProcessor!
+    fileprivate var size: CGSize!
 
     var scale: CGFloat = 1.0
     var isRounded = false
@@ -2096,6 +1431,9 @@ final class BackdropImageView: UIImageView {
     var fadesCachedImages = true
     /// When false, images show right away, without the fade episode stills get on their own.
     var fadesImages = true
+    /// When true, a backdrop on disk is read on the main thread and shows in the same frame. For a backdrop that must
+    /// be there when its screen appears, never for a cell: the read holds up scrolling.
+    var loadsDiskImageSynchronously = false
 
     /// When true, a change of `showEpisodeSpoilers` keeps the image on screen until the other one dissolves over it.
     var dissolvesSpoilerChanges = false
@@ -2177,11 +1515,12 @@ final class BackdropImageView: UIImageView {
         backgroundColor = overrideBackgroundColor ?? UIColor.tertiarySystemFill
     }
 
-    private func imageOptions(defaultTransitionDuration: TimeInterval? = nil) -> KingfisherOptionsInfo {
+    fileprivate var imageOptions: KingfisherOptionsInfo {
         var options: KingfisherOptionsInfo = [
             .processor(filter),
-            .loadDiskFileSynchronously
+            loadsDiskImageSynchronously ? .loadDiskFileSynchronously : .backgroundDecode
         ]
+        let defaultTransitionDuration: TimeInterval? = media?.episode != nil && showEpisodeSpoilers ? 0.6 : nil
 
         if keepsImageWhileLoading {
             options.append(contentsOf: [.keepCurrentImageWhileLoading, .forceTransition, .transition(.fade(0.3))])
@@ -2201,59 +1540,13 @@ final class BackdropImageView: UIImageView {
         }
     }
 
-    /// Shows the backdrop cached under `cacheKey`, or calls `onMiss` to ask TMDb for it.
-    private func setCachedBackdropImage(forKey cacheKey: String?,
-                                        defaultTransitionDuration: TimeInterval? = nil,
-                                        ifCurrent isCurrent: @escaping () -> Bool,
-                                        onMiss: @escaping () -> Void) {
-        kf.setCachedImage(forKey: cacheKey,
-                          options: imageOptions(defaultTransitionDuration: defaultTransitionDuration)) { [weak self] isCached in
-            guard let self = self, isCurrent() else { return }
-            guard isCached else {
-                onMiss()
-                return
-            }
-            self.keepsImageWhileLoading = false
-            if let completion = self.completion { completion(true) }
-        }
+    fileprivate func imageDidLoad(_ isLoaded: Bool) {
+        keepsImageWhileLoading = false
+        completion?(isLoaded)
     }
 
-    private func setBackdropImage(with imageURL: URL,
-                                  cacheKey: String? = nil,
-                                  defaultTransitionDuration: TimeInterval? = nil,
-                                  ifCurrent isCurrent: @escaping () -> Bool) {
-        kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                    placeholder: nil,
-                    options: imageOptions(defaultTransitionDuration: defaultTransitionDuration)) { [weak self] result in
-            guard let self = self, isCurrent() else { return }
-            self.keepsImageWhileLoading = false
-
-            switch result {
-            case .success:
-                if let completion = self.completion { completion(true) }
-            case .failure(let error):
-                if error.isTaskCancelled || error.isNotCurrentTask { return }
-                if let completion = self.completion { completion(false) }
-            }
-        }
-    }
-
-    private func loadTraktBackdrop(for target: ImagesManager.TraktImageTarget,
-                                   kind: ImagesManager.TraktImageKind = .fanart,
-                                   defaultTransitionDuration: TimeInterval? = nil,
-                                   ifCurrent isCurrent: @escaping () -> Bool) {
-        let imageURL = ImagesManager.shared.traktImageURL(for: target, kind: kind, size: size)
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self, isCurrent() else { return }
-            guard let imageURL = imageURL else {
-                self.image = nil
-                if let completion = self.completion { completion(false) }
-                return
-            }
-            self.setBackdropImage(with: imageURL,
-                                  defaultTransitionDuration: defaultTransitionDuration,
-                                  ifCurrent: isCurrent)
-        }
+    fileprivate func reload() {
+        reloadKeepingImage()
     }
 
     private func loadMovieBackdrop() {
@@ -2262,75 +1555,9 @@ final class BackdropImageView: UIImageView {
         guard let movie = media!.movie else { return }
 
         clearImageUnlessKept()
-
-        let isCurrent: () -> Bool = { [weak self] in
+        loadImage(movie.identifiers.tmdb.map { .movieBackdrop($0) }, orTrakt: .movie(movie), kind: .fanart) { [weak self] in
             guard let self = self else { return false }
             return movie == self.media?.movie
-        }
-
-        guard let tmdbId = movie.identifiers.tmdb else {
-            loadTraktBackdrop(for: .movie(movie), ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .movieBackdrop(tmdbId), size: size)
-        if let imageURL = ImagesManager.shared.cachedMovieBackdrop(with: movie.identifiers,
-                                                                   for: size) {
-            setBackdropImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
-                guard let self = self else { return false }
-                return movie == self.media?.movie
-            }
-            return
-        }
-
-        setCachedBackdropImage(forKey: cacheKey, ifCurrent: isCurrent) { [weak self] in
-            guard let self = self else { return }
-            self.requestMovieBackdrop(for: movie, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-        }
-    }
-
-    private func requestMovieBackdrop(for movie: Movie, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.movieImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.backdrops.isEmpty {
-                        self.loadTraktBackdrop(for: .movie(movie), ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    var imagePath = images.backdrops.first!.filePath // take the first image
-                    for image in images.backdrops where image.language == nil { // try to find the first nil one!
-                        imagePath = image.filePath
-                        break
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .backdrop) else { return }
-                    ImagesManager.shared.storeMovieBackdrop(with: imagePath, for: movie.identifiers)
-
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self = self else { return }
-                        if movie != self.media?.movie { return }
-                        self.setBackdropImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
-                            guard let self = self else { return false }
-                            return movie == self.media?.movie
-                        }
-                    }
-
-                } catch {
-                    print("Movie posters Error: \(error)")
-                    self.loadTraktBackdrop(for: .movie(movie), ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Movie posters Failure: \(error)")
-                self.loadTraktBackdrop(for: .movie(movie), ifCurrent: isCurrent)
-            }
         }
     }
 
@@ -2340,75 +1567,9 @@ final class BackdropImageView: UIImageView {
         guard let show = media!.show else { return }
 
         clearImageUnlessKept()
-
-        let isCurrent: () -> Bool = { [weak self] in
+        loadImage(show.identifiers.tmdb.map { .showBackdrop($0) }, orTrakt: .show(show), kind: .fanart) { [weak self] in
             guard let self = self else { return false }
             return self.isCurrentShowBackdrop(for: show)
-        }
-
-        guard let tmdbId = show.identifiers.tmdb else {
-            loadTraktBackdrop(for: .show(show), ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .showBackdrop(tmdbId), size: size)
-        if let imageURL = ImagesManager.shared.cachedShowBackdrop(with: show.identifiers,
-                                                                  for: size) {
-            setBackdropImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
-                guard let self = self else { return false }
-                return self.isCurrentShowBackdrop(for: show)
-            }
-            return
-        }
-
-        setCachedBackdropImage(forKey: cacheKey, ifCurrent: isCurrent) { [weak self] in
-            guard let self = self else { return }
-            self.requestShowBackdrop(for: show, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-        }
-    }
-
-    private func requestShowBackdrop(for show: Show, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.tvImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.backdrops.isEmpty {
-                        self.loadTraktBackdrop(for: .show(show), ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    var imagePath = images.backdrops.first!.filePath // take the first image
-                    for image in images.backdrops where image.language == nil { // try to find the first nil one!
-                        imagePath = image.filePath
-                        break
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .backdrop) else { return }
-                    ImagesManager.shared.storeShowBackdrop(with: imagePath, for: show.identifiers)
-
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self = self else { return }
-                        guard self.isCurrentShowBackdrop(for: show) else { return }
-                        self.setBackdropImage(with: imageURL, cacheKey: cacheKey) { [weak self] in
-                            guard let self = self else { return false }
-                            return self.isCurrentShowBackdrop(for: show)
-                        }
-                    }
-
-                } catch {
-                    print("Tv posters Error: \(error)")
-                    self.loadTraktBackdrop(for: .show(show), ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Tv posters Failure: \(error)")
-                self.loadTraktBackdrop(for: .show(show), ifCurrent: isCurrent)
-            }
         }
     }
 
@@ -2423,75 +1584,10 @@ final class BackdropImageView: UIImageView {
         guard case .episode(let episode, let show) = media else { return }
 
         clearImageUnlessKept()
-
-        let isCurrent: () -> Bool = { [weak self] in
+        loadImage(show.identifiers.tmdb.map { .episodeStill($0, season: episode.season, number: episode.number) },
+                  orTrakt: .episode(episode), kind: .screenshot) { [weak self] in
             guard let self = self else { return false }
             return self.isCurrentEpisodeBackdrop(for: episode)
-        }
-
-        guard let tmdbId = show.identifiers.tmdb else {
-            loadTraktBackdrop(for: .episode(episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .episodeStill(episode.identifiers.tmdb), size: size)
-        if let imageURL = ImagesManager.shared.cachedEpisodeImage(with: episode.identifiers,
-                                                                  for: size) {
-            setBackdropImage(with: imageURL,
-                             cacheKey: cacheKey,
-                             defaultTransitionDuration: 0.6) { [weak self] in
-                guard let self = self else { return false }
-                return self.isCurrentEpisodeBackdrop(for: episode)
-            }
-            return
-        }
-
-        setCachedBackdropImage(forKey: cacheKey, defaultTransitionDuration: 0.6, ifCurrent: isCurrent) { [weak self] in
-            guard let self = self else { return }
-            self.requestEpisodeBackdrop(for: episode, showTmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-        }
-    }
-
-    private func requestEpisodeBackdrop(for episode: Episode, showTmdbId tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.episode(tmdbId, episode.season, episode.number), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(StillsImages.self, using: TmdbAPIProvider.decoder)
-
-                    if images.stills.isEmpty {
-                        self.loadTraktBackdrop(for: .episode(episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
-                        return
-                    } // no posters
-
-                    let imagePath = images.stills.first!.filePath // take the first image
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .backdrop) else { return }
-                    ImagesManager.shared.storeEpisodeImage(with: imagePath, for: episode.identifiers)
-
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self = self else { return }
-                        guard self.isCurrentEpisodeBackdrop(for: episode) else { return }
-                        self.setBackdropImage(with: imageURL,
-                                              cacheKey: cacheKey,
-                                              defaultTransitionDuration: 0.6) { [weak self] in
-                            guard let self = self else { return false }
-                            return self.isCurrentEpisodeBackdrop(for: episode)
-                        }
-                    }
-
-                } catch {
-                    print("Tv posters Error: \(error)")
-                    self.loadTraktBackdrop(for: .episode(episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Tv posters Failure: \(error)")
-                self.loadTraktBackdrop(for: .episode(episode), kind: .screenshot, defaultTransitionDuration: 0.6, ifCurrent: isCurrent)
-            }
         }
     }
 
@@ -2500,9 +1596,9 @@ final class BackdropImageView: UIImageView {
     }
 }
 
-final class LogoImageView: UIImageView {
-    private var filter: ImageProcessor!
-    private var size: CGSize!
+final class LogoImageView: UIImageView, TmdbImageView {
+    fileprivate var filter: ImageProcessor!
+    fileprivate var size: CGSize!
 
     var scale: CGFloat = 1.0
 
@@ -2546,40 +1642,15 @@ final class LogoImageView: UIImageView {
         filter = DownsamplingImageProcessor(size: size)
     }
 
-    private func loadTraktLogo(for target: ImagesManager.TraktImageTarget, ifCurrent isCurrent: @escaping () -> Bool) {
-        let imageURL = ImagesManager.shared.traktImageURL(for: target, kind: .logo, size: size)
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self, isCurrent() else { return }
-            guard let imageURL = imageURL else {
-                self.image = nil
-                if let completion = self.completion { completion(false) }
-                return
-            }
-            self.kf.setImage(with: imageURL,
-                             placeholder: nil,
-                             options: ImagesManager.shared.options(adding: [.processor(self.filter)])) { [weak self] result in
-                guard let self = self, isCurrent() else { return }
-
-                switch result {
-                case .success:
-                    if let completion = self.completion { completion(true) }
-                case .failure(let error):
-                    if error.isTaskCancelled || error.isNotCurrentTask { return }
-                    if let completion = self.completion { completion(false) }
-                }
-            }
-        }
+    fileprivate func imageDidLoad(_ isLoaded: Bool) {
+        completion?(isLoaded)
     }
 
-    /// Shows the logo cached under `cacheKey`, or calls `onMiss` to ask TMDb for it.
-    private func setCachedLogoImage(forKey cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool, onMiss: @escaping () -> Void) {
-        kf.setCachedImage(forKey: cacheKey, options: ImagesManager.shared.options(adding: [.processor(filter)])) { [weak self] isCached in
-            guard let self = self, isCurrent() else { return }
-            guard isCached else {
-                onMiss()
-                return
-            }
-            if let completion = self.completion { completion(true) }
+    fileprivate func reload() {
+        if case .movie = media {
+            loadMovieLogo()
+        } else if case .show = media {
+            loadShowLogo()
         }
     }
 
@@ -2589,85 +1660,9 @@ final class LogoImageView: UIImageView {
         guard let movie = media!.movie else { return }
 
         image = nil
-
-        let isCurrent: () -> Bool = { [weak self] in
+        loadImage(movie.identifiers.tmdb.map { .movieLogo($0) }, orTrakt: .movie(movie), kind: .logo) { [weak self] in
             guard let self = self else { return false }
             return movie == self.media?.movie
-        }
-
-        guard let tmdbId = movie.identifiers.tmdb else {
-            loadTraktLogo(for: .movie(movie), ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .movieLogo(tmdbId), size: size)
-        if let imageURL = ImagesManager.shared.cachedMovieLogo(with: movie.identifiers,
-                                                               for: size) {
-            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                        placeholder: nil,
-                        options: ImagesManager.shared.options(adding: [.processor(filter)]))
-            if let completion = completion { completion(true) }
-            return
-        }
-
-        setCachedLogoImage(forKey: cacheKey, ifCurrent: isCurrent) { [weak self] in
-            guard let self = self else { return }
-            self.requestMovieLogo(for: movie, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-        }
-    }
-
-    private func requestMovieLogo(for movie: Movie, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.movieImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                    var imagePath: String?
-                    for image in images.logos where image.language == "en" && image.filePath.hasSuffix(".png") { // try to find the first English one!
-                        imagePath = image.filePath
-                        break
-                    }
-
-                    if imagePath == nil {
-                        for image in images.logos where image.language == nil && image.filePath.hasSuffix(".png") { // otherwise try to find the first without language set!
-                            imagePath = image.filePath
-                            break
-                        }
-                    }
-
-                    // If no english and no no-language, don't show anything!
-                    guard let imagePath = imagePath else {
-                        self.loadTraktLogo(for: .movie(movie), ifCurrent: isCurrent)
-                        return
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .logo) else { return }
-                    ImagesManager.shared.storeMovieLogo(with: imagePath, for: movie.identifiers)
-
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self = self else { return }
-                        if movie != self.media?.movie { return }
-                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                                         placeholder: nil,
-                                         options: ImagesManager.shared.options(adding: [.processor(self.filter)])) { [weak self] _ in
-                            guard let self = self else { return }
-                            if let completion = self.completion { completion(true) }
-                        }
-                    }
-
-                } catch {
-                    print("Movie Logo Error: \(error)")
-                    self.loadTraktLogo(for: .movie(movie), ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Movie Logo Failure: \(error)")
-                self.loadTraktLogo(for: .movie(movie), ifCurrent: isCurrent)
-            }
         }
     }
 
@@ -2677,85 +1672,9 @@ final class LogoImageView: UIImageView {
         guard let show = media!.show else { return }
 
         image = nil
-
-        let isCurrent: () -> Bool = { [weak self] in
+        loadImage(show.identifiers.tmdb.map { .showLogo($0) }, orTrakt: .show(show), kind: .logo) { [weak self] in
             guard let self = self else { return false }
             return show == self.media?.show
-        }
-
-        guard let tmdbId = show.identifiers.tmdb else {
-            loadTraktLogo(for: .show(show), ifCurrent: isCurrent)
-            return
-        }
-
-        let cacheKey = ImagesManager.shared.cacheKey(for: .showLogo(tmdbId), size: size)
-        if let imageURL = ImagesManager.shared.cachedShowLogo(with: show.identifiers,
-                                                              for: size) {
-            kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                        placeholder: nil,
-                        options: ImagesManager.shared.options(adding: [.processor(filter)]))
-            if let completion = completion { completion(true) }
-            return
-        }
-
-        setCachedLogoImage(forKey: cacheKey, ifCurrent: isCurrent) { [weak self] in
-            guard let self = self else { return }
-            self.requestShowLogo(for: show, tmdbId: tmdbId, cacheKey: cacheKey, ifCurrent: isCurrent)
-        }
-    }
-
-    private func requestShowLogo(for show: Show, tmdbId: Int64, cacheKey: String?, ifCurrent isCurrent: @escaping () -> Bool) {
-        TmdbAPIProvider.provider.request(TmdbAPIService.tvImages(tmdbId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
-
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-
-                    let images = try response.map(PostersImages.self, using: TmdbAPIProvider.decoder)
-
-                    var imagePath: String?
-                    for image in images.logos where image.language == "en" && image.filePath.hasSuffix(".png") { // try to find the first en one!
-                        imagePath = image.filePath
-                        break
-                    }
-
-                    if imagePath == nil {
-                        for image in images.logos where image.language == nil && image.filePath.hasSuffix(".png") { // otherwise try to find the first without language set!
-                            imagePath = image.filePath
-                            break
-                        }
-                    }
-
-                    // If no english and no no-language, don't show anything!
-                    guard let imagePath = imagePath else {
-                        self.loadTraktLogo(for: .show(show), ifCurrent: isCurrent)
-                        return
-                    }
-
-                    guard let imageURL = ImagesManager.shared.imageURL(with: imagePath, with: self.size, for: .logo) else { return }
-                    ImagesManager.shared.storeShowLogo(with: imagePath, for: show.identifiers)
-
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self = self else { return }
-                        if show != self.media?.show { return }
-                        self.kf.setImage(with: KF.ImageResource(downloadURL: imageURL, cacheKey: cacheKey),
-                                         placeholder: nil,
-                                         options: ImagesManager.shared.options(adding: [.processor(self.filter)])) { [weak self] _ in
-                            guard let self = self else { return }
-                            if let completion = self.completion { completion(true) }
-                        }
-                    }
-
-                } catch {
-                    print("Tv Logo Error: \(error)")
-                    self.loadTraktLogo(for: .show(show), ifCurrent: isCurrent)
-                }
-            case .failure(let error):
-                print("Tv Logo Failure: \(error)")
-                self.loadTraktLogo(for: .show(show), ifCurrent: isCurrent)
-            }
         }
     }
 }

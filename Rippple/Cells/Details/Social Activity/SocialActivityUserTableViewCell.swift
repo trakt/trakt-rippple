@@ -129,11 +129,11 @@ final class SocialActivityUserTableViewCell: TintedCanvasTableViewCell {
         if let imageURL = user.images?.avatar.full {
             avatarImageView.kf.setImage(with: imageURL,
                                         placeholder: #imageLiteral(resourceName: "bg_placeholder_avatar_big"),
-                                        options: [.scaleFactor(traitCollection.displayScale), .processor(avatarFilter)])
+                                        options: ImagesManager.shared.avatarOptions(for: imageURL, adding: [.scaleFactor(traitCollection.displayScale), .processor(avatarFilter)]))
         } else if user.isCurrentUser, let imageURL = UserManager.shared.currentUser?.images?.avatar.full {
             avatarImageView.kf.setImage(with: imageURL,
                                         placeholder: #imageLiteral(resourceName: "bg_placeholder_avatar_big"),
-                                        options: [.scaleFactor(traitCollection.displayScale), .processor(avatarFilter)])
+                                        options: ImagesManager.shared.avatarOptions(for: imageURL, adding: [.scaleFactor(traitCollection.displayScale), .processor(avatarFilter)]))
         }
     }
 

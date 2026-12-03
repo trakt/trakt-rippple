@@ -167,6 +167,8 @@ final class MainTabBarController: UITabBarController {
             self.updateTabBar(animated: false)
         }.disposed(by: disposeBag)
 
+        // The settings only come once Trakt has answered. The user kept from the last launch has the avatar now.
+        updateProfileTabImage(for: UserManager.shared.currentUser)
         onSettingsChangedReceiver.listen { [weak self] settings in
             guard let self = self else { return }
             self.updateProfileTabImage(for: settings?.user)
@@ -205,7 +207,7 @@ final class MainTabBarController: UITabBarController {
         let processor = RoundCornerImageProcessor(cornerRadius: size.height / 2.0,
                                                   targetSize: size)
         profileAvatarDownloadTask = KingfisherManager.shared.retrieveImage(with: profileAvatarURL,
-                                                                           options: [.scaleFactor(traitCollection.displayScale), .processor(processor)]) { [weak self] result in
+                                                                           options: ImagesManager.shared.avatarOptions(for: profileAvatarURL, adding: [.scaleFactor(traitCollection.displayScale), .processor(processor)])) { [weak self] result in
             guard case .success(let imageResult) = result else { return }
 
             DispatchQueue.main.async { [weak self] in
