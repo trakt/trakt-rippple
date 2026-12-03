@@ -285,10 +285,10 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             }
         }.disposed(by: disposeBag)
 
-        onCompletedShowsChangedReceiver.hotOnly().listen { [weak self] _ in
+        onForYouRailChangedReceiver.listen { [weak self] in
             DispatchQueue.main.async { [weak self] in
-                guard let self = self else { return }
-                self.displayItemsAgainAfterWatch()
+                guard let self = self, self.savedFilter?.section == "trending_and_recommended" else { return }
+                self.fetchItems()
             }
         }.disposed(by: disposeBag)
 
@@ -321,6 +321,14 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             return
         }
 
+        if filter.section == "trending_and_recommended" {
+            let forYouItems = ForYouRailManager.shared.items
+            // Showing the list that is already there would reload the rail and blank its posters for a moment.
+            if forYouItems != items {
+                items = forYouItems
+            }
+            return
+        }
         if filter.section == "episodes_to_watch" {
             items = EpisodeToWatchManager.shared.filteredMediaModels
             return
@@ -364,11 +372,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
 
         task = Task {
             let entry: CacheEntry
-            if filter.section == "trending_and_recommended" {
-                entry = try await CacheEntry(items: self.fetchTrendingAndRecommended(),
-                                             notes: nil,
-                                             expirationDate: Date().addingTimeInterval(BrowseTableViewCell.cacheLifetime))
-            } else if filter.path.localizedStandardContains("27798283") || filter.path.localizedStandardContains("27798281") || filter.path.localizedStandardContains("27798291") || filter.path.localizedStandardContains("27798288") || filter.path.localizedStandardContains("27798292") {
+            if filter.path.localizedStandardContains("27798283") || filter.path.localizedStandardContains("27798281") || filter.path.localizedStandardContains("27798291") || filter.path.localizedStandardContains("27798288") || filter.path.localizedStandardContains("27798292") {
                 let mediaItems = try await StreamingServicesManager.shared.removingWatched(from: self.fetch(filter: filter), filter: filter)
                 entry = CacheEntry(items: mediaItems.compactMap { MediaModel(item: $0) },
                                    notes: mediaItems.map { $0.notes },
@@ -399,33 +403,18 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
     /// A watch only takes titles out of the rails that leave the watched ones out when they display their list: the
     /// cached list is displayed again, without loading a new one.
     private func displayItemsAgainAfterWatch() {
-        guard let filter = savedFilter,
-              filter.section == "trending_and_recommended" || StreamingServicesManager.shared.removesWatchedLocally(filter: filter) else {
-            return
-        }
+        guard let filter = savedFilter, StreamingServicesManager.shared.removesWatchedLocally(filter: filter) else { return }
         fetchItems()
     }
 
     /// The watched titles are left out when a list is displayed, not only when it loads: a cached list can be shown
-    /// for a while after a watch. The mix keeps every title it ranked for this.
+    /// for a while after a watch.
     private static func displayedItems(of entry: CacheEntry, for filter: SavedFilter) -> [MediaModel] {
         // Notes go with their titles by position.
         if entry.notes == nil, StreamingServicesManager.shared.removesWatchedLocally(filter: filter) {
             return StreamingServicesManager.shared.removingWatched(from: entry.items)
         }
-        guard filter.section == "trending_and_recommended" else { return entry.items }
-
-        let unwatched = entry.items.filter { media in
-            switch media {
-            case .movie(let movie):
-                return movie.isWatched == false
-            case .show(let show):
-                return show.isCompleted == false
-            default:
-                return true
-            }
-        }
-        return Array(unwatched.prefix(30))
+        return entry.items
     }
 
     private func fetchHistory(filter: SavedFilter, ignoringCache: Bool) {
@@ -497,27 +486,6 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             items += StreamingServicesManager.shared.removingWatched(from: pageItems, filter: filter)
         }
         return Array(items.prefix(limit))
-    }
-
-    /// What's trending mixed with what Trakt recommends, the best placed in both lists first. The fully watched titles
-    /// are left out when the list is displayed.
-    private func fetchTrendingAndRecommended() async throws -> [MediaModel] {
-        async let trendingItems = fetch(filter: SavedFilter(section: "movies,shows", name: "", path: "/media/trending", query: "", limit: 40))
-        async let recommendedItems = try? fetch(filter: SavedFilter(section: "movies,shows", name: "", path: "/media/recommendations", query: "", limit: 40))
-        let trending = try await trendingItems.compactMap { MediaModel(item: $0) }
-        let recommended = await(recommendedItems ?? []).compactMap { MediaModel(item: $0) }
-
-        // A title scores for its place in each list, so one in both lists passes the ones around it that are in a single list.
-        var scores = [MediaModel: Double]()
-        for (place, media) in recommended.enumerated() {
-            scores[media, default: 0] += 1 / (Double(place) + 10)
-        }
-        // Half a place behind, so at the same place the recommended title comes first.
-        for (place, media) in trending.enumerated() {
-            scores[media, default: 0] += 1 / (Double(place) + 10.5)
-        }
-
-        return scores.keys.sorted { scores[$0, default: 0] > scores[$1, default: 0] }
     }
 
     private func fetch(filter: SavedFilter, page: Int = 1) async throws -> [MediaItem] {

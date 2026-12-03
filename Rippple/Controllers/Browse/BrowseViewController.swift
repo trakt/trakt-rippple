@@ -534,6 +534,7 @@ final class BrowseViewController: UITableViewController {
         CommentsBrowseTableViewCell.removeAllCachedItems()
         GenresBrowseTableViewCell.removeAllCachedItems()
         InReviewBrowseCache.removeAll()
+        ForYouRailManager.shared.reload()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self = self else { return }
             self.dataSource.applySnapshotUsingReloadData(self.dataSource.snapshot()) {

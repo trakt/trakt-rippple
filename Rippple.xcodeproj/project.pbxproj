@@ -577,6 +577,7 @@
 		3AFD3F0E1FB733360003B966 /* TraktAPIProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AFD3F0D1FB733360003B966 /* TraktAPIProvider.swift */; };
 		3AFDDDA12A63EFF70069840D /* BrowseConfigViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AFDDDA02A63EFF70069840D /* BrowseConfigViewController.swift */; };
 		3AC0FFEE2F1D000200A1B2C3 /* StreamingServicesManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC0FFEE2F1D000100A1B2C3 /* StreamingServicesManager.swift */; };
+		3AF011AA2EDF000100A1B2C3 /* ForYouRailManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF011A92EDF000100A1B2C3 /* ForYouRailManager.swift */; };
 		A1B2C3D4E5F60718293A4B5D /* ReportViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* ReportViewController.swift */; };
 		A1C000000000000000000201 /* red.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1C000000000000000000101 /* red.icon */; };
 		A1C000000000000000000202 /* orange.icon in Resources */ = {isa = PBXBuildFile; fileRef = A1C000000000000000000102 /* orange.icon */; };
@@ -1263,6 +1264,7 @@
 		3AFD3F0F1FB734630003B966 /* TraktAPIModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraktAPIModel.swift; sourceTree = "<group>"; };
 		3AFDDDA02A63EFF70069840D /* BrowseConfigViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseConfigViewController.swift; sourceTree = "<group>"; };
 		3AC0FFEE2F1D000100A1B2C3 /* StreamingServicesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamingServicesManager.swift; sourceTree = "<group>"; };
+		3AF011A92EDF000100A1B2C3 /* ForYouRailManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForYouRailManager.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B5C /* ReportViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportViewController.swift; sourceTree = "<group>"; };
 		A1C000000000000000000101 /* red.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = red.icon; sourceTree = "<group>"; };
 		A1C000000000000000000102 /* orange.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = orange.icon; sourceTree = "<group>"; };
@@ -1636,6 +1638,7 @@
 				09C0DEC12F9ABCD000000001 /* CommentsTabViewController.swift */,
 				3AFDDDA02A63EFF70069840D /* BrowseConfigViewController.swift */,
 				3AC0FFEE2F1D000100A1B2C3 /* StreamingServicesManager.swift */,
+				3AF011A92EDF000100A1B2C3 /* ForYouRailManager.swift */,
 				09570F942ED738E200EB91CE /* EmptyCollectionViewCell.swift */,
 			);
 			path = Browse;
@@ -3695,6 +3698,7 @@
 				3A24D5DA1FC82AC20066314C /* Color+Extension.swift in Sources */,
 				3AFDDDA12A63EFF70069840D /* BrowseConfigViewController.swift in Sources */,
 				3AC0FFEE2F1D000200A1B2C3 /* StreamingServicesManager.swift in Sources */,
+				3AF011AA2EDF000100A1B2C3 /* ForYouRailManager.swift in Sources */,
 				3A24D5EE1FC844760066314C /* CommentsCoordinator.swift in Sources */,
 				3AAE0F9D1FED1F32001D6AAC /* Bundle+Versioning.swift in Sources */,
 				09DCC2602EFA889B00C3EA79 /* FullScreenImageViewController.swift in Sources */,
