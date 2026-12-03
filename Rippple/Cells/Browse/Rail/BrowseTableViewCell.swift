@@ -8,7 +8,6 @@
 
 import LRUCache
 import Receiver
-import TinyStorage
 import UIKit
 
 class BrowseTableViewCell: TintedCanvasTableViewCell {
@@ -18,8 +17,6 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         let query: String
         let limit: Int?
         let usesUSCatalogue: Bool
-        /// A list that lands after a sign-out is saved under the account it was loaded for, where no other account reads it.
-        let account: String
 
         init(filter: SavedFilter) {
             let filter = filter.normalized
@@ -28,15 +25,10 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             query = filter.query
             limit = filter.limit
             usesUSCatalogue = StreamingServicesManager.shared.usesUSCatalogue(path: filter.path, query: filter.query)
-            account = UserManager.shared.currentUser?.slug ?? ""
-        }
-
-        var storageKey: String {
-            [account, section, path, query, limit.map(String.init) ?? "", String(usesUSCatalogue)].joined(separator: "\n")
         }
     }
 
-    private struct CacheEntry: Codable {
+    private struct CacheEntry {
         let items: [MediaModel]
         let notes: [String?]?
         let expirationDate: Date
@@ -45,7 +37,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
     /// Rails reload on their own triggers, such as a watch, and on a pull to refresh.
     private static let cacheLifetime: TimeInterval = 30 * 60
     /// This Week's lists are all replaced when a new week is published, and last week's must not show after that:
-    /// they keep a short life, and a saved one never shows while the new one loads.
+    /// they keep a short life.
     private static let weeklyListCacheLifetime: TimeInterval = 2 * 60
     private static let weeklyListPaths = Set(BrowseConfigManager.shared.newAndHot
         .components(separatedBy: .newlines)
@@ -64,34 +56,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         Date().addingTimeInterval(isWeeklyList(filter) ? weeklyListCacheLifetime : cacheLifetime)
     }
 
-    /// A saved list older than this is not worth showing while the new one loads.
-    private static let maximumStaleAge: TimeInterval = 7 * 24 * 60 * 60
     private static let cache = LRUCache<CacheKey, CacheEntry>(countLimit: 30)
-    /// The rails' last lists, so a rail fills in at launch before the network answers.
-    private static let storage = TinyStorage(insideDirectory: URL.cachesDirectory, name: "rippple-browse-rails")
-    /// A save writes the whole store again, so saves and removals stay off the main thread. Reads wait on this queue
-    /// too, so a read never passes a save or a removal that was asked for before it.
-    private static let storageQueue = DispatchQueue(label: "tv.trakt.rippple.browse-rails-storage", qos: .utility)
-    /// Counts the removals, so a saved list being read while one happens is not kept. Removals and the saved lists
-    /// put in memory take the lock, which the launch preload does off the main thread: no rail can find in memory a
-    /// list that was just removed.
-    private static var removalCount = 0
-    private static let removalLock = NSLock()
-
-    private static var currentRemovalCount: Int {
-        removalLock.lock()
-        defer { removalLock.unlock() }
-        return removalCount
-    }
-
-    private static func keepSavedEntry(_ entry: CacheEntry, forKey key: CacheKey, unlessRemovedSince removalCount: Int) {
-        removalLock.lock()
-        defer { removalLock.unlock() }
-        // Another cell of the same rail may have loaded a newer list in the meantime.
-        guard removalCount == BrowseTableViewCell.removalCount, cache.value(forKey: key) == nil else { return }
-        cache.setValue(entry, forKey: key, cost: entry.items.count)
-    }
-
     @IBOutlet var collectionView: UICollectionView!
 
     @IBOutlet var pageControl: UIPageControl?
@@ -390,24 +355,14 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         }
 
         let cacheKey = CacheKey(filter: filter)
-        let readsSavedEntry: Bool
         if ignoringCache {
-            BrowseTableViewCell.removeEntry(forKey: cacheKey)
-            readsSavedEntry = false
-        } else if let entry = BrowseTableViewCell.cache.value(forKey: cacheKey) {
-            if show(entry, for: filter) { return }
-            readsSavedEntry = false
-        } else {
-            readsSavedEntry = true
+            BrowseTableViewCell.cache.removeValue(forKey: cacheKey)
+        } else if let cachedEntry = BrowseTableViewCell.cachedEntry(forKey: cacheKey) {
+            show(cachedEntry, for: filter)
+            return
         }
 
         task = Task {
-            if readsSavedEntry {
-                let savedEntry = await BrowseTableViewCell.savedEntry(forKey: cacheKey)
-                if Task.isCancelled { return }
-                if let savedEntry, self.show(savedEntry, for: filter) { return }
-            }
-
             let entry: CacheEntry
             if filter.section == "trending_and_recommended" {
                 entry = try await CacheEntry(items: self.fetchTrendingAndRecommended(),
@@ -426,28 +381,23 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             }
             if Task.isCancelled { return }
 
-            BrowseTableViewCell.store(entry, forKey: cacheKey)
+            BrowseTableViewCell.cache.setValue(entry, forKey: cacheKey, cost: entry.items.count)
             self.notes = entry.notes
             self.items = BrowseTableViewCell.displayedItems(of: entry, for: filter)
         }
     }
 
-    /// Shows a stored list and tells whether it is still current. A list past its time shows while the new one loads.
-    private func show(_ entry: CacheEntry, for filter: SavedFilter) -> Bool {
-        let isCurrent = entry.expirationDate > Date()
-        if isCurrent || BrowseTableViewCell.isWeeklyList(filter) == false {
-            let displayedItems = BrowseTableViewCell.displayedItems(of: entry, for: filter)
-            // Showing the list that is already there would reload the rail and blank its posters for a moment.
-            if displayedItems != items || entry.notes != notes {
-                notes = entry.notes
-                items = displayedItems
-            }
+    private func show(_ entry: CacheEntry, for filter: SavedFilter) {
+        let displayedItems = BrowseTableViewCell.displayedItems(of: entry, for: filter)
+        // Showing the list that is already there would reload the rail and blank its posters for a moment.
+        if displayedItems != items || entry.notes != notes {
+            notes = entry.notes
+            items = displayedItems
         }
-        return isCurrent
     }
 
     /// A watch only takes titles out of the rails that leave the watched ones out when they display their list: the
-    /// stored list is displayed again, without loading a new one.
+    /// cached list is displayed again, without loading a new one.
     private func displayItemsAgainAfterWatch() {
         guard let filter = savedFilter,
               filter.section == "trending_and_recommended" || StreamingServicesManager.shared.removesWatchedLocally(filter: filter) else {
@@ -456,7 +406,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         fetchItems()
     }
 
-    /// The watched titles are left out when a list is displayed, not only when it loads: a stored list can be shown
+    /// The watched titles are left out when a list is displayed, not only when it loads: a cached list can be shown
     /// for a while after a watch. The mix keeps every title it ranked for this.
     private static func displayedItems(of entry: CacheEntry, for filter: SavedFilter) -> [MediaModel] {
         // Notes go with their titles by position.
@@ -480,28 +430,13 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
 
     private func fetchHistory(filter: SavedFilter, ignoringCache: Bool) {
         let cacheKey = CacheKey(filter: filter)
-        let readsSavedEntry: Bool
         if ignoringCache {
-            BrowseTableViewCell.removeEntry(forKey: cacheKey)
-            readsSavedEntry = false
-        } else if let entry = BrowseTableViewCell.cache.value(forKey: cacheKey) {
-            if show(entry, for: filter) { return }
-            readsSavedEntry = false
-        } else {
-            readsSavedEntry = true
+            BrowseTableViewCell.cache.removeValue(forKey: cacheKey)
+        } else if let cachedEntry = BrowseTableViewCell.cachedEntry(forKey: cacheKey) {
+            show(cachedEntry, for: filter)
+            return
         }
 
-        task = Task { () async throws in
-            if readsSavedEntry {
-                let savedEntry = await BrowseTableViewCell.savedEntry(forKey: cacheKey)
-                if Task.isCancelled { return }
-                if let savedEntry, self.show(savedEntry, for: filter) { return }
-            }
-            self.requestHistory(cacheKey: cacheKey)
-        }
-    }
-
-    private func requestHistory(cacheKey: CacheKey) {
         TraktAPIProvider.provider.request(.history(slug: "me",
                                                    type: nil,
                                                    id: nil,
@@ -519,7 +454,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
                     let entry = CacheEntry(items: items,
                                            notes: nil,
                                            expirationDate: Date().addingTimeInterval(Self.cacheLifetime))
-                    BrowseTableViewCell.store(entry, forKey: cacheKey)
+                    BrowseTableViewCell.cache.setValue(entry, forKey: cacheKey, cost: items.count)
 
                     DispatchQueue.main.async {
                         self.items = items
@@ -533,89 +468,21 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         }
     }
 
-    /// The rail's saved list, which can be past its expiration date. It is read off the main thread, where the store
-    /// can be busy saving or cleaning up.
-    private static func savedEntry(forKey key: CacheKey) async -> CacheEntry? {
-        let removalCount = currentRemovalCount
-        let savedEntry = await withCheckedContinuation { continuation in
-            storageQueue.async {
-                continuation.resume(returning: storage.retrieve(type: CacheEntry.self, forKey: key.storageKey))
-            }
+    private static func cachedEntry(forKey key: CacheKey) -> CacheEntry? {
+        guard let entry = cache.value(forKey: key) else { return nil }
+        guard entry.expirationDate > Date() else {
+            cache.removeValue(forKey: key)
+            return nil
         }
-        if let savedEntry, savedEntry.expirationDate.addingTimeInterval(maximumStaleAge) > Date() {
-            keepSavedEntry(savedEntry, forKey: key, unlessRemovedSince: removalCount)
-        }
-        // After a removal the saved list was not kept, and only a list loaded since is there.
-        return cache.value(forKey: key)
-    }
-
-    private static func store(_ entry: CacheEntry, forKey key: CacheKey) {
-        cache.setValue(entry, forKey: key, cost: entry.items.count)
-        storageQueue.async {
-            storage.store(entry, forKey: key.storageKey)
-        }
-    }
-
-    private static func removeEntry(forKey key: CacheKey) {
-        removalLock.lock()
-        removalCount += 1
-        cache.removeValue(forKey: key)
-        removalLock.unlock()
-        storageQueue.async {
-            storage.remove(key: key.storageKey)
-        }
+        return entry
     }
 
     static func removeCachedItems(for filter: SavedFilter) {
-        removeEntry(forKey: CacheKey(filter: filter))
+        cache.removeValue(forKey: CacheKey(filter: filter))
     }
 
     static func removeAllCachedItems() {
-        removalLock.lock()
-        removalCount += 1
         cache.removeAll()
-        removalLock.unlock()
-        storageQueue.async {
-            storage.reset()
-        }
-    }
-
-    /// Reads the saved lists of the rails Browse opens on into memory before they are asked for. At launch the main
-    /// thread is busy, and a rail that has to wait for its turn there twice shows up most of a second late.
-    static func preloadSavedItems() {
-        let keys = BrowseConfigManager.shared.startingConfig
-            .components(separatedBy: .newlines)
-            .compactMap { line -> CacheKey? in
-                guard let data = line.data(using: .utf8),
-                      let module = try? JSONDecoder().decode(BrowseViewController.ModuleType.self, from: data) else {
-                    return nil
-                }
-                return CacheKey(filter: module.filter)
-            }
-        let removalCount = currentRemovalCount
-
-        storageQueue.async(qos: .userInitiated) {
-            for key in keys where cache.value(forKey: key) == nil {
-                guard let entry = storage.retrieve(type: CacheEntry.self, forKey: key.storageKey),
-                      entry.expirationDate.addingTimeInterval(maximumStaleAge) > Date() else { continue }
-                keepSavedEntry(entry, forKey: key, unlessRemovedSince: removalCount)
-            }
-        }
-    }
-
-    /// Rails that are no longer shown would stay saved forever: their lists go once they are too old to show. It waits
-    /// for launch to be over, when rails read their saved lists on the same queue.
-    static func removeStaleSavedItems() {
-        storageQueue.asyncAfter(deadline: .now() + 10) {
-            let staleKeys = storage.allKeys.map(\.rawValue).filter { storageKey in
-                guard let entry = storage.retrieve(type: CacheEntry.self, forKey: storageKey) else { return true }
-                return entry.expirationDate.addingTimeInterval(maximumStaleAge) <= Date()
-            }
-            guard staleKeys.isEmpty == false else { return }
-
-            let removals: [String: (any Codable)?] = Dictionary(uniqueKeysWithValues: staleKeys.map { ($0, nil) })
-            storage.bulkStore(items: removals)
-        }
     }
 
     /// Watched titles are removed locally from US catalogue results, so a few more pages keep the rail filled.
