@@ -10,15 +10,27 @@ import Receiver
 import UIKit
 
 final class FollowingStoryLikeViewController: UICollectionViewController {
+    private enum Section {
+        case following
+    }
+
     private let disposeBag = DisposeBag()
 
-    private var users = FollowingActivityManager.shared.orderedFollowing
+    private var dataSource: UICollectionViewDiffableDataSource<Section, User>!
 
     override func viewDidLoad() {
         super.viewDidLoad()
 
         collectionView.allowsFocus = false
         collectionView?.register(UINib(nibName: "FollowingCollectionViewCell", bundle: nil), forCellWithReuseIdentifier: "following")
+
+        dataSource = UICollectionViewDiffableDataSource<Section, User>(collectionView: collectionView) { collectionView, indexPath, user in
+            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "following", for: indexPath) as! FollowingCollectionViewCell
+            cell.user = user
+            cell.activity = FollowingActivityManager.shared.activity(for: user)
+            return cell
+        }
+        reloadUsers()
 
         onFollowingActivityChangedReceiver.listen { [weak self] in
             DispatchQueue.main.async { [weak self] in
@@ -29,8 +41,15 @@ final class FollowingStoryLikeViewController: UICollectionViewController {
     }
 
     private func reloadUsers() {
-        users = FollowingActivityManager.shared.orderedFollowing
-        collectionView?.reloadData()
+        let users = FollowingActivityManager.shared.orderedFollowing.removingDuplicates()
+        let shownUsers = Set(dataSource.snapshot().itemIdentifiers)
+
+        var snapshot = NSDiffableDataSourceSnapshot<Section, User>()
+        snapshot.appendSections([.following])
+        snapshot.appendItems(users)
+        // People already in the row keep their cell and its avatar: only their ring has to be set again.
+        snapshot.reconfigureItems(users.filter { shownUsers.contains($0) })
+        dataSource.apply(snapshot, animatingDifferences: false)
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
@@ -40,21 +59,8 @@ final class FollowingStoryLikeViewController: UICollectionViewController {
         }
     }
 
-    override func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return users.count
-    }
-
-    override func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "following", for: indexPath) as! FollowingCollectionViewCell
-
-        let user = users[indexPath.row]
-        cell.user = user
-        cell.activity = FollowingActivityManager.shared.activity(for: user)
-
-        return cell
-    }
-
     override func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        performSegue(withIdentifier: "user", sender: users[indexPath.row])
+        guard let user = dataSource.itemIdentifier(for: indexPath) else { return }
+        performSegue(withIdentifier: "user", sender: user)
     }
 }

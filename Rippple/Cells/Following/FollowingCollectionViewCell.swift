@@ -49,6 +49,9 @@ final class FollowingCollectionViewCell: UICollectionViewCell {
 
     var user: User! {
         didSet {
+            // Setting the same person again would blank their avatar for a moment.
+            if user == oldValue { return }
+
             accessibilityLabel = user.name
 
             if let images = user.images {

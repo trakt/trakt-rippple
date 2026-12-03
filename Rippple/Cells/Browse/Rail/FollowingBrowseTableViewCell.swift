@@ -29,20 +29,26 @@ final class FollowingBrowseTableViewCell: TintedCanvasTableViewCell {
         return collectionView
     }()
 
-    private var users = [User]() {
-        didSet {
-            collectionView.reloadData()
-        }
+    private enum Section {
+        case following
     }
+
+    private var dataSource: UICollectionViewDiffableDataSource<Section, User>!
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
 
         selectionStyle = .none
 
-        collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.register(UINib(nibName: "FollowingCollectionViewCell", bundle: nil), forCellWithReuseIdentifier: "following")
+
+        dataSource = UICollectionViewDiffableDataSource<Section, User>(collectionView: collectionView) { collectionView, indexPath, user in
+            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "following", for: indexPath) as! FollowingCollectionViewCell
+            cell.user = user
+            cell.activity = FollowingActivityManager.shared.activity(for: user)
+            return cell
+        }
 
         contentView.addSubview(collectionView)
         NSLayoutConstraint.activate([
@@ -67,26 +73,21 @@ final class FollowingBrowseTableViewCell: TintedCanvasTableViewCell {
     }
 
     func loadItems() {
-        users = FollowingActivityManager.shared.activeFollowing
+        let users = FollowingActivityManager.shared.activeFollowing.removingDuplicates()
+        let shownUsers = Set(dataSource.snapshot().itemIdentifiers)
+
+        var snapshot = NSDiffableDataSourceSnapshot<Section, User>()
+        snapshot.appendSections([.following])
+        snapshot.appendItems(users)
+        // People already in the row keep their cell and its avatar: only their ring has to be set again.
+        snapshot.reconfigureItems(users.filter { shownUsers.contains($0) })
+        dataSource.apply(snapshot, animatingDifferences: false)
     }
 }
 
-extension FollowingBrowseTableViewCell: UICollectionViewDataSource, UICollectionViewDelegate {
-    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return users.count
-    }
-
-    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "following", for: indexPath) as! FollowingCollectionViewCell
-
-        let user = users[indexPath.row]
-        cell.user = user
-        cell.activity = FollowingActivityManager.shared.activity(for: user)
-
-        return cell
-    }
-
+extension FollowingBrowseTableViewCell: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        presentingViewController?.performSegue(withIdentifier: "user", sender: users[indexPath.row])
+        guard let user = dataSource.itemIdentifier(for: indexPath) else { return }
+        presentingViewController?.performSegue(withIdentifier: "user", sender: user)
     }
 }
