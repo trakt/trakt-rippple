@@ -309,15 +309,8 @@ struct ShelfRowConfigView: View {
                         .foregroundStyle(.secondary)
                 }.padding(.bottom)
                     .padding(.trailing, 50)
-            } footer: {
-                BrowseRowPreview(module: previewModule)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(height: BrowseRowPreview.height(for: previewModule))
-                    .ignoresSafeArea()
-                    .padding(.top, 20)
-                    .padding(.leading, -40)
-                    .padding(.trailing, -40)
             }
+            ShelfRowPreviewSection(module: previewModule)
         }.listStyle(.insetGrouped)
             .headerProminence(.increased)
             .onAppear {
@@ -472,15 +465,8 @@ struct ShelfRowQuickConfigView: View {
                             }
                         }
                     }
-                } footer: {
-                    BrowseRowPreview(module: previewModule)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: BrowseRowPreview.height(for: previewModule))
-                        .ignoresSafeArea()
-                        .padding(.top, 20)
-                        .padding(.leading, -40)
-                        .padding(.trailing, -40)
                 }
+                ShelfRowPreviewSection(module: previewModule)
             }.listStyle(.insetGrouped)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
@@ -531,32 +517,43 @@ struct ShelfRowQuickConfigView: View {
     }
 }
 
+/// The row as the Shelf shows it: from edge to edge, as tall as the real one, and only to look at.
+private struct ShelfRowPreviewSection: View {
+    let module: BrowseViewController.ModuleType
+
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        Section {
+            // A row's content stops at the safe area and its background doesn't, so the rail is the background: it
+            // runs off the trailing edge as it does on the Shelf.
+            Color.clear
+                .frame(height: height)
+                .allowsHitTesting(false)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(BrowseRowPreview(module: module, height: $height)
+                    .ignoresSafeArea(.container, edges: .trailing))
+                .listRowSeparator(.hidden)
+        }.listSectionMargins(.horizontal, 0)
+            .listSectionSeparator(.hidden)
+    }
+}
+
 struct BrowseRowPreview: UIViewControllerRepresentable {
     @Environment(\.colorScheme) private var colorScheme
 
     var module: BrowseViewController.ModuleType
 
-    static func height(for module: BrowseViewController.ModuleType) -> CGFloat {
-        let contentHeight: CGFloat = switch module.module {
-        case "L1":
-            150
-        case "L2", "L3":
-            250
-        case "T1":
-            200
-        case "C1":
-            198
-        case "G1":
-            220
-        case "List":
-            240
-        case "ToWatch", "History":
-            171
-        default:
-            220
-        }
+    /// What the header and the rail measure together. Every style has its own height, and some follow the width or
+    /// the text size.
+    @Binding var height: CGFloat
 
-        return contentHeight + 50 // 50 to be safe
+    final class Coordinator {
+        var contentSizeObservation: NSKeyValueObservation?
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
     }
 
     func makeUIViewController(context: Context) -> BrowseViewController {
@@ -564,17 +561,29 @@ struct BrowseRowPreview: UIViewControllerRepresentable {
         viewController.view.isUserInteractionEnabled = false
         viewController.view.clipsToBounds = true
         viewController.tableView.isScrollEnabled = false
+        viewController.tableView.insetsContentViewsToSafeArea = false
         viewController.tableView.separatorStyle = .none
         viewController.view.backgroundColor = .clear
         viewController.tableView.backgroundColor = .clear
         applyAppearance(to: viewController)
         viewController.model = modelString(for: module)
+        context.coordinator.contentSizeObservation = viewController.tableView.observe(\.contentSize) { tableView, _ in
+            let contentHeight = tableView.contentSize.height
+            DispatchQueue.main.async {
+                if height != contentHeight {
+                    height = contentHeight
+                }
+            }
+        }
         return viewController
     }
 
     func updateUIViewController(_ uiViewController: BrowseViewController, context: Context) {
         applyAppearance(to: uiViewController)
-        uiViewController.model = modelString(for: module)
+        let model = modelString(for: module)
+        if uiViewController.model != model {
+            uiViewController.model = model
+        }
     }
 
     private func applyAppearance(to viewController: BrowseViewController) {
