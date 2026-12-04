@@ -17,7 +17,6 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
 
     private let disposeBag = DisposeBag()
 
-    /// Covers the card, so a single tap anywhere on it opens the menu.
     private let linksButton = UIButton(type: .custom)
 
     var linksMenu: UIMenu? {
@@ -251,7 +250,6 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
         UIView.performWithoutAnimation {
             title.text = content.title
             label.attributedText = content.text
-            linksButton.accessibilityLabel = "\(content.title). \(content.text.string)"
             invalidateIntrinsicContentSize()
             // The table animates self-sizing changes; laying out here applies the new height without that animation.
             enclosingTableView?.layoutIfNeeded()
@@ -300,17 +298,31 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
         title.text = nil
         emoji.text = nil
 
-        title.isAccessibilityElement = false
-        label.isAccessibilityElement = false
+        var configuration = UIButton.Configuration.plain()
+        configuration.image = UIImage(systemName: "arrow.up.forward")
+        // At the cap height's point size the arrow is as tall as the title's capitals.
+        let symbolFont = title.font.withSize(title.font.capHeight)
+        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(font: symbolFont)
+        configuration.contentInsets = .zero
+        linksButton.configuration = configuration
+        linksButton.preferredBehavioralStyle = .pad
         linksButton.showsMenuAsPrimaryAction = true
+        linksButton.isPointerInteractionEnabled = true
+        linksButton.accessibilityLabel = "Lists"
         linksButton.accessibilityHint = "Shows links to the lists behind To Watch"
+        linksButton.addAction(UIAction { _ in
+            UISelectionFeedbackGenerator().selectionChanged()
+        }, for: .menuActionTriggered)
         linksButton.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(linksButton)
         NSLayoutConstraint.activate([
-            linksButton.topAnchor.constraint(equalTo: card.topAnchor),
-            linksButton.leadingAnchor.constraint(equalTo: card.leadingAnchor),
-            linksButton.trailingAnchor.constraint(equalTo: card.trailingAnchor),
-            linksButton.bottomAnchor.constraint(equalTo: card.bottomAnchor)
+            // Centers the symbol on the capitals of the title's first line.
+            linksButton.centerYAnchor.constraint(equalTo: title.firstBaselineAnchor, constant: -title.font.capHeight / 2),
+            // Puts the symbol on the same vertical axis as the menu button of MediaTableViewCell.
+            linksButton.centerXAnchor.constraint(equalTo: card.trailingAnchor, constant: -27),
+            linksButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            linksButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            title.trailingAnchor.constraint(lessThanOrEqualTo: linksButton.leadingAnchor)
         ])
     }
 }
