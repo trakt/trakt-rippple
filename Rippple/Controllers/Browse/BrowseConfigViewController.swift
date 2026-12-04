@@ -183,7 +183,7 @@ final class BrowseConfigManager {
 
     let freeConfig = """
     { "module": "Browse", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-    { "module": "C1", "filter": { "section": "movies,shows", "name": "", "path": "/media/trending", "query": "" } }
+    { "module": "C1", "showsTitle": false, "filter": { "section": "movies,shows", "name": "", "path": "/media/trending", "query": "" } }
     { "module": "Comments", "filter": { "section": "comments", "name": "Comments", "path": "", "query": "" } }
     { "module": "Services", "filter": { "section": "services", "name": "Streaming On", "path": "", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Trending TV Shows", "path": "/shows/trending", "query": "" } }
@@ -202,7 +202,7 @@ final class BrowseConfigManager {
     let defaultConfig = """
     { "module": "Browse", "filter": { "section": "", "name": "", "path": "", "query": "" } }
     { "module": "Following", "filter": { "section": "following", "name": "Social Activity", "path": "", "query": "" } }
-    { "module": "XL1", "filter": { "section": "trending_and_recommended", "name": "", "path": "", "query": "" } }
+    { "module": "XL1", "showsTitle": false, "filter": { "section": "trending_and_recommended", "name": "", "path": "", "query": "" } }
     { "module": "ToWatch", "filter": { "section": "episodes_to_watch", "name": "Up Next", "path": "", "query": "" } }
     { "module": "Comments", "filter": { "section": "comments", "name": "Comments", "path": "", "query": "" } }
     { "module": "L3", "filter": { "section": "watchlist", "name": "Your Watchlist", "path": "/sync/watchlist", "query": "", "limit": 50 } }
@@ -224,7 +224,7 @@ final class BrowseConfigManager {
 
     let moviesConfig = """
     { "module": "Movies", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-    { "module": "C1", "filter": { "section": "movies", "name": "", "path": "/movies/trending", "query": "", "limit": 10 } }
+    { "module": "C1", "showsTitle": false, "filter": { "section": "movies", "name": "", "path": "/movies/trending", "query": "", "limit": 10 } }
     { "module": "Genres", "filter": { "section": "genres-movies", "name": "By Genres", "path": "", "query": "" } }
     { "module": "L2", "filter": { "section": "movies", "name": "Box Office", "path": "/movies/boxoffice", "query": "" } }
     { "module": "L1", "filter": { "section": "movies", "name": "Anticipated Movies", "path": "/movies/anticipated", "query": "" } }
@@ -249,7 +249,7 @@ final class BrowseConfigManager {
 
     let showsConfig = """
     { "module": "TV Shows", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-    { "module": "C1", "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": "", "limit": 10 } }
+    { "module": "C1", "showsTitle": false, "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": "", "limit": 10 } }
     { "module": "Genres", "filter": { "section": "genres-shows", "name": "By Genres", "path": "", "query": "" } }
     { "module": "ToWatch", "filter": { "section": "episodes_to_watch", "name": "Up Next", "path": "", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Anticipated TV Shows", "path": "/shows/anticipated", "query": "" } }
@@ -269,7 +269,7 @@ final class BrowseConfigManager {
     func serviceConfiguration(for filter: SavedFilter) -> String {
         return """
         { "module": \"\(filter.name)\", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-        { "module": "C1", "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": \"\(filter.query)\", "limit": 10 } }
+        { "module": "C1", "showsTitle": false, "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": \"\(filter.query)\", "limit": 10 } }
         { "module": "L1", "filter": { "section": "shows", "name": "Most Watched Shows", "path": "/shows/watched/monthly", "query": \"\(filter.query)\" } }
         { "module": "L2", "filter": { "section": "movies", "name": "Most Watched Movies", "path": "/movies/watched/monthly", "query": \"\(filter.query)\" } }
         { "module": "L1", "filter": { "section": "shows", "name": "Popular Shows", "path": "/shows/popular", "query": \"\(filter.query)\" } }
@@ -286,7 +286,7 @@ final class BrowseConfigManager {
 
     let newAndHot = """
     { "module": "This Week", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-    { "module": "C1", "filter": { "section": "movies,shows", "name": "Popular Trailers", "path": "/users/kcador/lists/27798292/items", "query": "" } }
+    { "module": "C1", "showsTitle": false, "filter": { "section": "movies,shows", "name": "Popular Trailers", "path": "/users/kcador/lists/27798292/items", "query": "" } }
     { "module": "L2", "filter": { "section": "movies", "name": "Anticipated Movies", "path": "/users/kcador/lists/27798170/items", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Anticipated Shows", "path": "/users/kcador/lists/27798248/items", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Returning Favorites", "path": "/users/kcador/lists/27798281/items", "query": "" } }
@@ -299,7 +299,7 @@ final class BrowseConfigManager {
         if filter.path.localizedCaseInsensitiveContains("show") {
             return """
             { "module": \"\(filter.name)\", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-            { "module": "C1", "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": \"\(filter.query)\" }, "limit": 10 }
+            { "module": "C1", "showsTitle": false, "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": \"\(filter.query)\" }, "limit": 10 }
             { "module": "L1", "filter": { "section": "shows", "name": "Most Watched \(filter.name) TV Shows", "path": "/shows/watched/monthly", "query": \"\(filter.query)\" } }
             { "module": "L1", "filter": { "section": "shows", "name": "Most Popular \(filter.name) TV Shows", "path": "/shows/popular", "query": \"\(filter.query)\" } }
             { "module": "L2", "filter": { "section": "shows", "name": "Most Anticipated \(filter.name) TV Shows", "path": "/shows/anticipated", "query": \"\(filter.query)\" } }
@@ -307,7 +307,7 @@ final class BrowseConfigManager {
         } else {
             return """
             { "module": \"\(filter.name)\", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-            { "module": "C1", "filter": { "section": "movies", "name": "", "path": "/movies/trending", "query": \"\(filter.query)\", "limit": 10 } }
+            { "module": "C1", "showsTitle": false, "filter": { "section": "movies", "name": "", "path": "/movies/trending", "query": \"\(filter.query)\", "limit": 10 } }
             { "module": "L1", "filter": { "section": "movies", "name": "Most Watched \(filter.name) Movies", "path": "/movies/watched/monthly", "query": \"\(filter.query)\" } }
             { "module": "L1", "filter": { "section": "movies", "name": "Most Popular \(filter.name) Movies", "path": "/movies/popular", "query": \"\(filter.query)\" } }
             { "module": "L2", "filter": { "section": "movies", "name": "Most Anticipated \(filter.name) Movies", "path": "/movies/anticipated", "query": \"\(filter.query)\" } }

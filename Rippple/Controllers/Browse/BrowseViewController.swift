@@ -16,11 +16,14 @@ final class BrowseViewController: UITableViewController {
         let module: String
         let filter: SavedFilter
         let buttonStyle: ShelfBrowseActionButtonStyle?
+        /// A row has its title unless it says it doesn't: only `false` is written.
+        let showsTitle: Bool?
 
-        init(module: String, filter: SavedFilter, buttonStyle: ShelfBrowseActionButtonStyle? = nil) {
+        init(module: String, filter: SavedFilter, buttonStyle: ShelfBrowseActionButtonStyle? = nil, showsTitle: Bool? = nil) {
             self.module = module
             self.filter = filter
             self.buttonStyle = buttonStyle
+            self.showsTitle = showsTitle
         }
     }
 
@@ -107,6 +110,7 @@ final class BrowseViewController: UITableViewController {
     private let contextMenu = ContextMenuHelper()
 
     private let disposeBag = DisposeBag()
+    private static let untitledRowSpacing: CGFloat = 16
 
     @IBOutlet var loadingView: UIView!
     @IBOutlet var animationViewContainer: NVActivityIndicatorView!
@@ -124,6 +128,7 @@ final class BrowseViewController: UITableViewController {
         case loading
         case header(String, SavedFilter, ModuleType)
         case content(String, SavedFilter, ModuleType)
+        case spacing(ModuleType)
         case inReview
         case weeklyTrackerLink
     }
@@ -217,6 +222,11 @@ final class BrowseViewController: UITableViewController {
             }.margins(.vertical, 16)
                 .margins(.horizontal, 12)
             return cell
+        case .spacing:
+            let cell = tableView.dequeueReusableCell(withIdentifier: "spacing") ?? UITableViewCell(style: .default, reuseIdentifier: "spacing")
+            cell.backgroundColor = .clear
+            cell.selectionStyle = .none
+            return cell
         case .weeklyTrackerLink:
             return tableView.dequeueReusableCell(withIdentifier: "browse link")
         }
@@ -273,6 +283,7 @@ final class BrowseViewController: UITableViewController {
         tableView.register(UINib(nibName: "BrowseLinkCardViewCell", bundle: nil), forCellReuseIdentifier: "browse link")
         tableView.register(UINib(nibName: "LandscapeBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "G1")
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "inReview")
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "spacing")
 
         tableView.dataSource = dataSource
         tableView.delegate = self
@@ -604,19 +615,15 @@ final class BrowseViewController: UITableViewController {
                     snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
                     continue
                 }
-                if moduleType.module == "C1" {
-                    if moduleTypes.first != moduleType {
-                        snapshot.appendItems([.header(headerTitle(for: filter), filter, moduleType)])
-                    }
-                    snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
-                    if isDisplayingNewAndHot {
-                        snapshot.appendItems([.weeklyTrackerLink])
-                    }
-                } else {
-                    if filter.section != "trending_and_recommended" {
-                        snapshot.appendItems([.header(headerTitle(for: filter), filter, moduleType)])
-                    }
-                    snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
+                if moduleType.showsTitle != false {
+                    snapshot.appendItems([.header(headerTitle(for: filter), filter, moduleType)])
+                } else if moduleType != moduleTypes.first {
+                    // The title is what keeps two rows apart.
+                    snapshot.appendItems([.spacing(moduleType)])
+                }
+                snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
+                if moduleType.module == "C1", isDisplayingNewAndHot {
+                    snapshot.appendItems([.weeklyTrackerLink])
                 }
             }
 
@@ -872,6 +879,13 @@ final class BrowseViewController: UITableViewController {
 }
 
 extension BrowseViewController {
+    override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        if case .spacing = dataSource.itemIdentifier(for: indexPath) {
+            return BrowseViewController.untitledRowSpacing
+        }
+        return UITableView.automaticDimension
+    }
+
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: false)
         if case .weeklyTrackerLink = dataSource.itemIdentifier(for: indexPath) {

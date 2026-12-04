@@ -223,6 +223,7 @@ struct ShelfRowConfigView: View {
     @State private var sortBy = ""
     @State private var sortHow = ""
     @State private var buttonStyle: ShelfBrowseActionButtonStyle = .none
+    @State private var showsTitle = true
 
     private var previewModule: BrowseViewController.ModuleType {
         let updatedName = name
@@ -238,7 +239,8 @@ struct ShelfRowConfigView: View {
         let moduleId = selectedStyle
         return BrowseViewController.ModuleType(module: moduleId,
                                                filter: updatedFilter,
-                                               buttonStyle: buttonStyle == .none ? nil : buttonStyle)
+                                               buttonStyle: buttonStyle == .none ? nil : buttonStyle,
+                                               showsTitle: showsTitle ? nil : false)
     }
 
     private var currentConfiguration: ShelfModuleEditConfiguration {
@@ -247,7 +249,8 @@ struct ShelfRowConfigView: View {
                                      ignoresWatched: ignoreWatched,
                                      sort: ShelfSortConfiguration(by: sortBy,
                                                                   how: sortHow),
-                                     buttonStyle: buttonStyle)
+                                     buttonStyle: buttonStyle,
+                                     showsTitle: showsTitle)
     }
 
     private func persistCurrentConfiguration() {
@@ -261,6 +264,7 @@ struct ShelfRowConfigView: View {
             Section {
                 if row.filter.section != "in_review" {
                     TextField("Name", text: $name)
+                    Toggle("Show Title", isOn: $showsTitle)
                 }
                 if row.filter.section == "episodes_to_watch" || row.filter.section == "pinned_to_watch" || row.filter.section == "unpinned_to_watch" {
                     Picker("Style", selection: $selectedStyle) {
@@ -326,6 +330,7 @@ struct ShelfRowConfigView: View {
                 sortBy = queryValues.sort.by
                 sortHow = queryValues.sort.how
                 buttonStyle = row.buttonStyle ?? .none
+                showsTitle = row.showsTitle != false
             }
             .onChange(of: sortBy) { _, newValue in
                 if newValue.isEmpty {
@@ -356,7 +361,8 @@ struct ShelfRowConfigView: View {
                     sortHow != originalQuery.sort.how
                 let rowChanged = name != row.filter.name ||
                     selectedStyle != row.module ||
-                    buttonStyle != originalButtonStyle
+                    buttonStyle != originalButtonStyle ||
+                    showsTitle != (row.showsTitle != false)
 
                 if rowChanged || queryChanged {
                     persistCurrentConfiguration()
@@ -377,6 +383,7 @@ struct ShelfRowQuickConfigView: View {
     @State private var sortBy = ""
     @State private var sortHow = ""
     @State private var buttonStyle: ShelfBrowseActionButtonStyle = .none
+    @State private var showsTitle = true
 
     private var previewModule: BrowseViewController.ModuleType {
         let updatedName = debouncedName
@@ -392,7 +399,8 @@ struct ShelfRowQuickConfigView: View {
         let moduleId = selectedStyle
         return BrowseViewController.ModuleType(module: moduleId,
                                                filter: updatedFilter,
-                                               buttonStyle: buttonStyle == .none ? nil : buttonStyle)
+                                               buttonStyle: buttonStyle == .none ? nil : buttonStyle,
+                                               showsTitle: showsTitle ? nil : false)
     }
 
     private var currentConfiguration: ShelfModuleEditConfiguration {
@@ -401,7 +409,8 @@ struct ShelfRowQuickConfigView: View {
                                      ignoresWatched: ignoreWatched,
                                      sort: ShelfSortConfiguration(by: sortBy,
                                                                   how: sortHow),
-                                     buttonStyle: buttonStyle)
+                                     buttonStyle: buttonStyle,
+                                     showsTitle: showsTitle)
     }
 
     private func persistCurrentConfiguration() {
@@ -414,7 +423,8 @@ struct ShelfRowQuickConfigView: View {
                                                                                                          sort: ShelfSortConfiguration(by: sortBy,
                                                                                                                                       how: sortHow)),
                                                                                 limit: row.filter.limit),
-                                                            buttonStyle: buttonStyle == .none ? nil : buttonStyle)
+                                                            buttonStyle: buttonStyle == .none ? nil : buttonStyle,
+                                                            showsTitle: showsTitle ? nil : false)
         ShelfManager.shared.edit(module: row, with: currentConfiguration)
         row = updatedModule
     }
@@ -429,6 +439,7 @@ struct ShelfRowQuickConfigView: View {
                             guard !Task.isCancelled else { return }
                             debouncedName = name
                         }
+                    Toggle("Show Title", isOn: $showsTitle)
                     if row.filter.section == "episodes_to_watch" || row.filter.section == "pinned_to_watch" || row.filter.section == "unpinned_to_watch" {
                         Picker("Style", selection: $selectedStyle) {
                             Text("To Watch").tag("ToWatch")
@@ -498,6 +509,7 @@ struct ShelfRowQuickConfigView: View {
             sortBy = queryValues.sort.by
             sortHow = queryValues.sort.how
             buttonStyle = row.buttonStyle ?? .none
+            showsTitle = row.showsTitle != false
         }
         .onChange(of: sortBy) { _, newValue in
             if newValue.isEmpty {

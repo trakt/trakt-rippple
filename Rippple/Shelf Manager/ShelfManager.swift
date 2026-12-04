@@ -23,6 +23,7 @@ struct ShelfModuleEditConfiguration {
     let ignoresWatched: Bool
     let sort: ShelfSortConfiguration
     let buttonStyle: ShelfBrowseActionButtonStyle
+    let showsTitle: Bool
 }
 
 enum ShelfBrowseActionButtonStyle: String, Codable, CaseIterable, Equatable, Hashable {
@@ -134,7 +135,8 @@ final class ShelfManager {
                                                 sort: configuration.sort)
                 return BrowseViewController.ModuleType(module: configuration.module,
                                                        filter: filter,
-                                                       buttonStyle: configuration.buttonStyle == .none ? nil : configuration.buttonStyle).shelfLine
+                                                       buttonStyle: configuration.buttonStyle == .none ? nil : configuration.buttonStyle,
+                                                       showsTitle: configuration.showsTitle ? nil : false).shelfLine
             } else {
                 return $0.shelfLine
             }

@@ -19,7 +19,7 @@ final class FollowingBrowseTableViewCell: TintedCanvasTableViewCell {
         layout.scrollDirection = .horizontal
         layout.itemSize = CGSize(width: 80, height: 80)
         layout.minimumLineSpacing = 8
-        layout.sectionInset = UIEdgeInsets(top: 0, left: 10, bottom: 8, right: 10)
+        layout.sectionInset = UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)
 
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
         collectionView.translatesAutoresizingMaskIntoConstraints = false
@@ -56,7 +56,7 @@ final class FollowingBrowseTableViewCell: TintedCanvasTableViewCell {
             collectionView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
             collectionView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             collectionView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
-            collectionView.heightAnchor.constraint(equalToConstant: 88)
+            collectionView.heightAnchor.constraint(equalToConstant: 80)
         ])
 
         onFollowingActivityChangedReceiver.listen { [weak self] in
