@@ -105,6 +105,10 @@ struct ShelfConfigView: View {
                                         Text("Bigger Style")
                                             .foregroundStyle(.secondary)
                                             .font(.caption)
+                                    case "XL1":
+                                        Text("Extra Large Style")
+                                            .foregroundStyle(.secondary)
+                                            .font(.caption)
                                     case "L3":
                                         Text("Two Lines Style")
                                             .foregroundStyle(.secondary)
@@ -265,10 +269,11 @@ struct ShelfRowConfigView: View {
                         Text("List").tag("List")
                     }
                 } else {
-                    if selectedStyle == "L1" || selectedStyle == "L2" || selectedStyle == "L3" || selectedStyle == "T1" || selectedStyle == "C1" || selectedStyle == "G1" || selectedStyle == "List" {
+                    if selectedStyle == "L1" || selectedStyle == "L2" || selectedStyle == "XL1" || selectedStyle == "L3" || selectedStyle == "T1" || selectedStyle == "C1" || selectedStyle == "G1" || selectedStyle == "List" {
                         Picker("Style", selection: $selectedStyle) {
                             Text("Standard").tag("L1")
                             Text("Bigger").tag("L2")
+                            Text("Extra Large").tag("XL1")
                             Text("Two Lines").tag("L3")
                             Text("Top").tag("T1")
                             Text("Carousel").tag("C1")
@@ -431,10 +436,11 @@ struct ShelfRowQuickConfigView: View {
                             Text("List").tag("List")
                         }
                     } else {
-                        if selectedStyle == "L1" || selectedStyle == "L2" || selectedStyle == "L3" || selectedStyle == "T1" || selectedStyle == "C1" || selectedStyle == "G1" || selectedStyle == "List" {
+                        if selectedStyle == "L1" || selectedStyle == "L2" || selectedStyle == "XL1" || selectedStyle == "L3" || selectedStyle == "T1" || selectedStyle == "C1" || selectedStyle == "G1" || selectedStyle == "List" {
                             Picker("Style", selection: $selectedStyle) {
                                 Text("Standard").tag("L1")
                                 Text("Bigger").tag("L2")
+                                Text("Extra Large").tag("XL1")
                                 Text("Two Lines").tag("L3")
                                 Text("Top").tag("T1")
                                 Text("Carousel").tag("C1")
@@ -713,6 +719,13 @@ struct SheetView: View {
                                        path: "",
                                        query: "",
                                        limit: nil)
+
+    /// { "module": "XL1", "filter": { "section": "trending_and_recommended", "name": "For You", "path": "", "query": "" } }
+    private let forYou = SavedFilter(section: "trending_and_recommended",
+                                     name: "For You",
+                                     path: "",
+                                     query: "",
+                                     limit: nil)
 
     /// { "module": "Services", "filter": { "section": "services", "name": "Streaming On", "path": "", "query": "" } }
     private let streamingOn = SavedFilter(section: "services",
@@ -1162,6 +1175,29 @@ struct SheetView: View {
                 }
 
                 Section {
+                    HStack {
+                        if forYou.isShelved {
+                            Button {
+                                forYou.unshelf()
+                            } label: {
+                                Label("Shelved", systemImage: "checkmark.circle.fill")
+                            }.labelStyle(.iconOnly)
+                                .font(.title2)
+                                .id(refreshView)
+                        } else {
+                            Button {
+                                forYou.shelf(onTop: false, module: "XL1")
+                            } label: {
+                                Label("Unshelved", systemImage: "circle")
+                            }.tint(.secondary)
+                                .labelStyle(.iconOnly)
+                                .font(.title2)
+                                .id(refreshView)
+                        }
+                        Text("For You")
+                            .lineLimit(1)
+                    }
+
                     HStack {
                         if allTrending.isShelved {
                             Button {

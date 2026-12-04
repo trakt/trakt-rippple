@@ -90,25 +90,49 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
     var notes: [String?]?
     private var items: [MediaModel]? {
         didSet {
-            if let forYouDataSource {
-                var snapshot = NSDiffableDataSourceSnapshot<Int, MediaModel>()
-                snapshot.appendSections([0])
-                snapshot.appendItems(items ?? [])
+            if animatesForYouChanges {
                 // A list filling the rail just shows: only one changing on screen is animated.
                 let changesOnScreen = window != nil && oldValue?.isEmpty == false && items?.isEmpty == false
-                forYouDataSource.apply(snapshot, animatingDifferences: changesOnScreen)
+                railDataSource?.apply(railSnapshot(), animatingDifferences: changesOnScreen)
+                pageControl?.numberOfPages = items?.count ?? 0
                 return
             }
             DispatchQueue.main.async {
-                self.collectionView?.reloadData()
+                self.railDataSource?.applySnapshotUsingReloadData(self.railSnapshot())
                 self.pageControl?.numberOfPages = self.items?.count ?? 0
             }
         }
     }
 
-    /// For You, the XL rail, loses titles on its own as they get watched. Reloading it deals every poster to another
-    /// cell, so its changes are animated: the title leaves and the next ones close the gap.
-    private var forYouDataSource: UICollectionViewDiffableDataSource<Int, MediaModel>?
+    /// A list can hold a title twice, such as an episode watched again in History, and the data source refuses two
+    /// equal items: the second one is told apart by its count.
+    private struct RailItem: Hashable {
+        let media: MediaModel
+        let occurrence: Int
+    }
+
+    /// The collection view keeps this data source for as long as the cell lives: it can't be given another one.
+    private var railDataSource: UICollectionViewDiffableDataSource<Int, RailItem>?
+
+    /// For You loses titles on its own as they get watched. Reloading it deals every poster to another cell, so its
+    /// changes are animated: the title leaves and the next ones close the gap. Top and List draw a title's place in
+    /// the list, so they reload to draw it again.
+    private var animatesForYouChanges: Bool {
+        savedFilter?.section == "trending_and_recommended" && reuseIdentifier != "T1" && reuseIdentifier != "List"
+    }
+
+    private func railSnapshot() -> NSDiffableDataSourceSnapshot<Int, RailItem> {
+        var occurrences = [MediaModel: Int]()
+        let railItems = (items ?? []).map { media in
+            let occurrence = occurrences[media, default: 0]
+            occurrences[media] = occurrence + 1
+            return RailItem(media: media, occurrence: occurrence)
+        }
+        var snapshot = NSDiffableDataSourceSnapshot<Int, RailItem>()
+        snapshot.appendSections([0])
+        snapshot.appendItems(railItems)
+        return snapshot
+    }
 
     private let disposeBag = DisposeBag()
     private var fetchedUSCatalogue = false
@@ -148,15 +172,11 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
 
         collectionView?.allowsFocus = false
         collectionView?.delegate = self
-        collectionView?.dataSource = self
-        collectionView?.dragDelegate = self
-
-        if reuseIdentifier == "XL1" {
-            forYouDataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, _ in
-                guard let self = self else { return nil }
-                return self.collectionView(collectionView, cellForItemAt: indexPath)
-            }
+        railDataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, _ in
+            guard let self = self else { return nil }
+            return self.collectionView(collectionView, cellForItemAt: indexPath)
         }
+        collectionView?.dragDelegate = self
 
         backgroundColor = .clear
         collectionView.backgroundColor = .clear
@@ -937,19 +957,7 @@ extension BrowseTableViewCell: UICollectionViewDelegate {
     }
 }
 
-extension BrowseTableViewCell: UICollectionViewDataSource {
-    func numberOfSections(in collectionView: UICollectionView) -> Int {
-        return 1
-    }
-
-    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        if let items = items {
-            return items.count
-        }
-
-        return 0
-    }
-
+extension BrowseTableViewCell {
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         guard let media = media(at: indexPath) else {
             return collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath) as! L1BrowseCollectionViewCell
