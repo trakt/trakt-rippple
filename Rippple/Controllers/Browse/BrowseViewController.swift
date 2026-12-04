@@ -140,6 +140,8 @@ final class BrowseViewController: UITableViewController {
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! ActivityHeaderTableViewCell
             cell.title.text = title
             cell.title.textColor = .label
+            // A poster that grows under a long press reaches over the titles around its row, which would crop it.
+            cell.backgroundColor = .clear
 
             if (savedFilter.path.isEmpty ||
                 self.isDisplayingNewAndHot ||
