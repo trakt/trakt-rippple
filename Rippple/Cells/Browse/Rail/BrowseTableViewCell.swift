@@ -142,7 +142,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         collectionView.backgroundColor = .clear
 
         if reuseIdentifier == "C1" {
-            collectionView.collectionViewLayout = carouselBannerSection()
+            collectionView.collectionViewLayout = carouselLayout()
             collectionView.prefetchDataSource = self
         } else if reuseIdentifier == "L3" {
             collectionView.collectionViewLayout = L3Section()
@@ -180,14 +180,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         collectionView.register(UINib(nibName: "G1BrowseCollectionViewCell", bundle: nil), forCellWithReuseIdentifier: "G1")
         collectionView.register(ListBrowseCollectionViewCell.self, forCellWithReuseIdentifier: "List")
 
-        if let pageControl = pageControl {
-            pageControl.numberOfPages = items?.count ?? 0
-            let progress = UIPageControlTimerProgress(preferredDuration: 8)
-            progress.delegate = self
-            progress.resetsToInitialPageAfterEnd = true
-            pageControl.progress = progress
-            progress.resumeTimer()
-        }
+        pageControl?.numberOfPages = items?.count ?? 0
 
         onListChangedReceiver.hotOnly().listen { [weak self] lists in
             guard let self = self, let savedFilter = self.savedFilter else { return }
@@ -547,8 +540,76 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         }
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+
+        guard let pageControl = pageControl else { return }
+        let pagesBanners = pagesBanners
+        guard pagesBanners != appliedPagesBanners else { return }
+        appliedPagesBanners = pagesBanners
+
+        // Not isHidden: the page control sets it itself when its number of pages changes.
+        pageControl.alpha = pagesBanners ? 1 : 0
+        if pagesBanners {
+            startPagingBanners()
+        } else {
+            stopPagingBanners()
+        }
+        // A resize alone doesn't always make the layout ask for its section again.
+        collectionView.collectionViewLayout.invalidateLayout()
+    }
+
+    /// The banner is at most 300 points tall. On a wider screen one banner a page would be stretched, so the banners
+    /// sit side by side like any other rail.
+    private static let widestPagedBanner: CGFloat = 300 * 16 / 9
+
+    private var pagesBanners: Bool {
+        bounds.width <= BrowseTableViewCell.widestPagedBanner
+    }
+
+    /// What the page control and the layout were last set up for.
+    private var appliedPagesBanners: Bool?
+
+    private func startPagingBanners() {
+        guard let pageControl = pageControl else { return }
+        let progress = UIPageControlTimerProgress(preferredDuration: 8)
+        progress.delegate = self
+        progress.resetsToInitialPageAfterEnd = true
+        pageControl.progress = progress
+        progress.resumeTimer()
+    }
+
+    private func stopPagingBanners() {
+        guard let pageControl = pageControl else { return }
+        (pageControl.progress as? UIPageControlTimerProgress)?.pauseTimer()
+        pageControl.progress = nil
+    }
+
+    private func carouselLayout() -> UICollectionViewLayout {
+        return UICollectionViewCompositionalLayout { [weak self] _, _ in
+            guard let self = self else { return nil }
+            return self.pagesBanners ? self.pagedBannerSection() : BrowseTableViewCell.bannerRailSection()
+        }
+    }
+
+    private static func bannerRailSection() -> NSCollectionLayoutSection {
+        let itemSize = NSCollectionLayoutSize(widthDimension: .fractionalHeight(16.0 / 9.0),
+                                              heightDimension: .fractionalHeight(1))
+        let item = NSCollectionLayoutItem(layoutSize: itemSize)
+
+        let group = NSCollectionLayoutGroup.horizontal(layoutSize: itemSize,
+                                                       subitems: [item])
+
+        let section = NSCollectionLayoutSection(group: group)
+        section.orthogonalScrollingBehavior = .continuous
+        section.interGroupSpacing = 8
+        section.contentInsets = .init(top: 0, leading: 12, bottom: 0, trailing: 12)
+
+        return section
+    }
+
     fileprivate var shouldUpdatePageControl = true
-    private func carouselBannerSection() -> UICollectionViewLayout {
+    private func pagedBannerSection() -> NSCollectionLayoutSection {
         let itemSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1),
             heightDimension: .fractionalHeight(1)
@@ -583,7 +644,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             progress.resumeTimer()
         }
 
-        return UICollectionViewCompositionalLayout(section: section)
+        return section
     }
 
     private func L3Section() -> UICollectionViewLayout {
