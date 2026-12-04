@@ -90,12 +90,25 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
     var notes: [String?]?
     private var items: [MediaModel]? {
         didSet {
+            if let forYouDataSource {
+                var snapshot = NSDiffableDataSourceSnapshot<Int, MediaModel>()
+                snapshot.appendSections([0])
+                snapshot.appendItems(items ?? [])
+                // A list filling the rail just shows: only one changing on screen is animated.
+                let changesOnScreen = window != nil && oldValue?.isEmpty == false && items?.isEmpty == false
+                forYouDataSource.apply(snapshot, animatingDifferences: changesOnScreen)
+                return
+            }
             DispatchQueue.main.async {
                 self.collectionView?.reloadData()
                 self.pageControl?.numberOfPages = self.items?.count ?? 0
             }
         }
     }
+
+    /// For You, the XL rail, loses titles on its own as they get watched. Reloading it deals every poster to another
+    /// cell, so its changes are animated: the title leaves and the next ones close the gap.
+    private var forYouDataSource: UICollectionViewDiffableDataSource<Int, MediaModel>?
 
     private let disposeBag = DisposeBag()
     private var fetchedUSCatalogue = false
@@ -137,6 +150,13 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         collectionView?.delegate = self
         collectionView?.dataSource = self
         collectionView?.dragDelegate = self
+
+        if reuseIdentifier == "XL1" {
+            forYouDataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, _ in
+                guard let self = self else { return nil }
+                return self.collectionView(collectionView, cellForItemAt: indexPath)
+            }
+        }
 
         backgroundColor = .clear
         collectionView.backgroundColor = .clear
