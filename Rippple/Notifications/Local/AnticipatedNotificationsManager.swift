@@ -204,6 +204,7 @@ final class AnticipatedNotificationsManager {
                     print("notificationCenter.add error: \(error!)")
                 } else {
                     print("Adding notification: \(request.identifier) - \(request.content.title) - \(request.content.body)")
+                    notificationCenter.addArtwork(to: request)
                 }
             }
         }
@@ -235,6 +236,7 @@ final class AnticipatedNotificationsManager {
                     print("notificationCenter.add error: \(error!)")
                 } else {
                     print("Adding notification: \(request.identifier) - \(request.content.title) - \(request.content.body)")
+                    notificationCenter.addArtwork(to: request)
                 }
             }
         }

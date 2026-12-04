@@ -91,6 +91,7 @@ final class MovieNotificationsManager {
                     print("notificationCenter.add error: \(error!)")
                 } else {
                     print("Adding notification: \(request.identifier) - \(request.content.title) - \(request.content.body)")
+                    notificationCenter.addArtwork(to: request)
                 }
             }
         }

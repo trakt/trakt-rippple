@@ -94,6 +94,10 @@ struct NotificationSettingsView: View {
             toggleSection(title: "🔔 Widgets",
                           footer: "Get progress and success notifications for widget actions. Failures are always reported so you can open Rippple to try again. Delivered locally on this device.",
                           settings: [.widgetActionUpdates])
+
+            toggleSection(title: "🧪 Beta",
+                          footer: "Show the artwork of the movie or show in its notifications. This is still being tested.",
+                          settings: [.attachArtwork])
         }
         .navigationTitle("Notifications")
         .onAppear {
@@ -167,6 +171,7 @@ private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
     case commentNewMention
     case activityNewFollower
     case widgetActionUpdates
+    case attachArtwork
 
     var id: Self {
         self
@@ -220,6 +225,8 @@ private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
             return "New Follower"
         case .widgetActionUpdates:
             return "Widget Action Notifications"
+        case .attachArtwork:
+            return "Attach Artwork"
         }
     }
 
@@ -301,6 +308,8 @@ private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
                 return ActivityNotificationsManager.shared.activityNewFollower
             case .widgetActionUpdates:
                 return WidgetIntentNotificationsManager.shared.notificationsEnabled
+            case .attachArtwork:
+                return NotificationArtwork.isEnabled
             }
         }
         nonmutating set {
@@ -368,6 +377,8 @@ private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
                 ActivityNotificationsManager.shared.activityNewFollower = newValue
             case .widgetActionUpdates:
                 WidgetIntentNotificationsManager.shared.notificationsEnabled = newValue
+            case .attachArtwork:
+                NotificationArtwork.isEnabled = newValue
             }
         }
     }

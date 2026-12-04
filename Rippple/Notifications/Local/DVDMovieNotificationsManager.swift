@@ -90,6 +90,7 @@ final class DVDMovieNotificationsManager {
                         print("notificationCenter.add error: \(error!)")
                     } else {
                         print("Added :\(request.content.title)\n\(request.content.body)")
+                        notificationCenter.addArtwork(to: request)
                     }
                 }
             }

@@ -51,6 +51,7 @@ final class NotificationCenterViewController: UITableViewController {
             cell.subtitle.text = notification.subtitle
             cell.body.text = notification.body
             cell.date.text = dateFormatter.string(from: notification.date)
+            cell.showArtwork(notification.image)
             return cell
         case .header(let date):
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! ActivityHeaderTableViewCell

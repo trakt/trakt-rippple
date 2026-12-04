@@ -38,38 +38,45 @@ class NotificationService: UNNotificationServiceExtension {
             print(error)
         }
 
-        guard let encodedData = UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.object(forKey: "NotificationCenterManager.notifications") as? Data else {
+        Task {
+            if bestAttemptContent.attachments.isEmpty {
+                await NotificationArtwork.attach(to: bestAttemptContent)
+            }
+
+            guard let encodedData = UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.object(forKey: "NotificationCenterManager.notifications") as? Data else {
+                contentHandler(bestAttemptContent)
+                return
+            }
+
+            guard var notifications = try? JSONDecoder().decode([RipppleNotification].self, from: encodedData) else {
+                contentHandler(bestAttemptContent)
+                return
+            }
+
+            let newNotification = RipppleNotification(identifier: request.identifier,
+                                                      title: bestAttemptContent.title,
+                                                      subtitle: bestAttemptContent.subtitle,
+                                                      body: bestAttemptContent.body,
+                                                      date: Date.now,
+                                                      link: (bestAttemptContent.userInfo["link"] as? String) ?? nil,
+                                                      image: bestAttemptContent.attachments.isEmpty ? nil : bestAttemptContent.userInfo["image"] as? String,
+                                                      versionToCheck: (bestAttemptContent.userInfo["version-check"] as? Int) ?? nil)
+
+            if notifications.contains(newNotification) {
+                notifications.removeAll { $0.identifier == newNotification.identifier }
+                notifications.append(newNotification)
+            } else {
+                notifications.append(newNotification)
+            }
+
+            if let encoded = try? JSONEncoder().encode(notifications) {
+                UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.set(encoded, forKey: "NotificationCenterManager.notifications")
+                UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.set(true, forKey: "NotificationCenterManager.notificationsReceived")
+                UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.synchronize()
+            }
+
             contentHandler(bestAttemptContent)
-            return
         }
-
-        guard var notifications = try? JSONDecoder().decode([RipppleNotification].self, from: encodedData) else {
-            contentHandler(bestAttemptContent)
-            return
-        }
-
-        let newNotification = RipppleNotification(identifier: request.identifier,
-                                                  title: bestAttemptContent.title,
-                                                  subtitle: bestAttemptContent.subtitle,
-                                                  body: bestAttemptContent.body,
-                                                  date: Date.now,
-                                                  link: (bestAttemptContent.userInfo["link"] as? String) ?? nil,
-                                                  versionToCheck: (bestAttemptContent.userInfo["version-check"] as? Int) ?? nil)
-
-        if notifications.contains(newNotification) {
-            notifications.removeAll { $0.identifier == newNotification.identifier }
-            notifications.append(newNotification)
-        } else {
-            notifications.append(newNotification)
-        }
-
-        if let encoded = try? JSONEncoder().encode(notifications) {
-            UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.set(encoded, forKey: "NotificationCenterManager.notifications")
-            UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.set(true, forKey: "NotificationCenterManager.notificationsReceived")
-            UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.synchronize()
-        }
-
-        contentHandler(bestAttemptContent)
     }
 
     override func serviceExtensionTimeWillExpire() {

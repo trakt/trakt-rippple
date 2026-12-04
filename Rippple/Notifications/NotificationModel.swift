@@ -15,6 +15,7 @@ struct RipppleNotification: Encodable, Decodable, Hashable, Equatable {
     let body: String
     let date: Date
     let link: String?
+    let image: String?
     let versionToCheck: Int?
 
     func hash(into hasher: inout Hasher) {

@@ -316,6 +316,7 @@ final class EpisodeNotificationsManager {
                     do {
                         try await notificationCenter.add(request)
                         print("Adding notification: \(request.identifier) - \(request.content.title) - \(request.content.body)")
+                        notificationCenter.addArtwork(to: request)
                     } catch {
                         failedToAddRequest = true
                         print("notificationCenter.add error: \(error)")

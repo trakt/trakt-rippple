@@ -325,6 +325,8 @@
 		3A77A84C29FC18050006177D /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A77A84B29FC18050006177D /* NotificationService.swift */; };
 		3A77A85029FC18050006177D /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3A77A84929FC18050006177D /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3A77A85829FC1B410006177D /* NotificationModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A77A85729FC1B410006177D /* NotificationModel.swift */; };
+		3AD0C0DE2EE1000100000002 /* NotificationArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD0C0DE2EE1000100000001 /* NotificationArtwork.swift */; };
+		3AD0C0DE2EE1000100000003 /* NotificationArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD0C0DE2EE1000100000001 /* NotificationArtwork.swift */; };
 		3A77A85C29FC22CE0006177D /* NotificationCenterTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A77A85B29FC22CE0006177D /* NotificationCenterTableViewCell.swift */; };
 		3A77A85E29FC22EF0006177D /* NotificationCenterTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3A77A85D29FC22EF0006177D /* NotificationCenterTableViewCell.xib */; };
 		3A7AB4D22BF3898E00116149 /* PulseViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A7AB4D12BF3898E00116149 /* PulseViewController.swift */; };
@@ -1021,6 +1023,7 @@
 		3A77A85529FC18740006177D /* NotificationServiceDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NotificationServiceDebug.entitlements; sourceTree = "<group>"; };
 		3A77A85629FC193B0006177D /* RipppleDebug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RipppleDebug.entitlements; sourceTree = "<group>"; };
 		3A77A85729FC1B410006177D /* NotificationModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationModel.swift; sourceTree = "<group>"; };
+		3AD0C0DE2EE1000100000001 /* NotificationArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationArtwork.swift; sourceTree = "<group>"; };
 		3A77A85B29FC22CE0006177D /* NotificationCenterTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationCenterTableViewCell.swift; sourceTree = "<group>"; };
 		3A77A85D29FC22EF0006177D /* NotificationCenterTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = NotificationCenterTableViewCell.xib; sourceTree = "<group>"; };
 		3A7AB4D12BF3898E00116149 /* PulseViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseViewController.swift; sourceTree = "<group>"; };
@@ -1876,6 +1879,7 @@
 			isa = PBXGroup;
 			children = (
 				3A77A85729FC1B410006177D /* NotificationModel.swift */,
+				3AD0C0DE2EE1000100000001 /* NotificationArtwork.swift */,
 				3AD8FDC129F44C32006A26EC /* NotificationCenterManager.swift */,
 				3AC7C6F22AB222610092F871 /* Remote */,
 				3AC7C6F12AB2225B0092F871 /* Local */,
@@ -3646,6 +3650,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3AC7C6F32AB225150092F871 /* NotificationModel.swift in Sources */,
+				3AD0C0DE2EE1000100000003 /* NotificationArtwork.swift in Sources */,
 				3A77A84C29FC18050006177D /* NotificationService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -4072,6 +4077,7 @@
 				3A255060213329AA005C8C41 /* CommentDraftManager.swift in Sources */,
 				3AB9099E2C516DF0005EE32D /* ShelfManager.swift in Sources */,
 				3A77A85829FC1B410006177D /* NotificationModel.swift in Sources */,
+				3AD0C0DE2EE1000100000002 /* NotificationArtwork.swift in Sources */,
 				09DCC25E2EF83A3300C3EA79 /* ImageBrowserViewController.swift in Sources */,
 				3ABAB4C2222DC76400B5EE0C /* MediaNoNextEpisodeViewController.swift in Sources */,
 				3AD2C1F32DDDB7000067937F /* TraktStatsViewController.swift in Sources */,

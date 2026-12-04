@@ -24,7 +24,7 @@
                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="giT-f1-hWs">
                         <rect key="frame" x="22" y="14" width="336" height="94"/>
                         <subviews>
-                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="3" translatesAutoresizingMaskIntoConstraints="NO" id="xZm-Eb-fkX">
+                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="xZm-Eb-fkX">
                                 <rect key="frame" x="6" y="6" width="324" height="82"/>
                                 <subviews>
                                     <stackView opaque="NO" contentMode="scaleToFill" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="k3i-sY-YOL">
@@ -44,44 +44,61 @@
                                             </label>
                                         </subviews>
                                     </stackView>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Subtitle" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="RmN-7D-PhA">
-                                        <rect key="frame" x="0.0" y="23.333333333333336" width="320" height="20.333333333333336"/>
-                                        <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
-                                        <nil key="textColor"/>
-                                        <nil key="highlightedColor"/>
-                                    </label>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalCompressionResistancePriority="751" verticalCompressionResistancePriority="751" text="Body" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="zq7-F4-4IK">
-                                        <rect key="frame" x="0.0" y="46.666666666666671" width="320" height="35.333333333333329"/>
-                                        <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
-                                        <nil key="textColor"/>
-                                        <nil key="highlightedColor"/>
-                                    </label>
+                                    <stackView opaque="NO" contentMode="scaleToFill" alignment="top" spacing="8" translatesAutoresizingMaskIntoConstraints="NO" id="aRt-Hs-k01">
+                                        <rect key="frame" x="0.0" y="23.333333333333336" width="320" height="58.666666666666664"/>
+                                        <subviews>
+                                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" translatesAutoresizingMaskIntoConstraints="NO" id="aRt-Vs-k02">
+                                                <rect key="frame" x="0.0" y="0.0" width="276" height="58.666666666666664"/>
+                                                <subviews>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Subtitle" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="RmN-7D-PhA">
+                                                        <rect key="frame" x="0.0" y="23.333333333333336" width="320" height="20.333333333333336"/>
+                                                        <fontDescription key="fontDescription" style="UICTFontTextStyleHeadline"/>
+                                                        <nil key="textColor"/>
+                                                        <nil key="highlightedColor"/>
+                                                    </label>
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalCompressionResistancePriority="751" verticalCompressionResistancePriority="751" text="Body" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="zq7-F4-4IK">
+                                                        <rect key="frame" x="0.0" y="46.666666666666671" width="320" height="35.333333333333329"/>
+                                                        <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                                        <nil key="textColor"/>
+                                                        <nil key="highlightedColor"/>
+                                                    </label>
+                                                </subviews>
+                                            </stackView>
+                                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" translatesAutoresizingMaskIntoConstraints="NO" id="aRt-Im-g01">
+                                                <rect key="frame" x="284" y="0.0" width="36" height="36"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="width" priority="999" constant="36" id="aRt-Wd-c01"/>
+                                                    <constraint firstAttribute="height" constant="36" id="aRt-Ht-c01"/>
+                                                </constraints>
+                                            </imageView>
+                                        </subviews>
+                                    </stackView>
                                 </subviews>
-                                <edgeInsets key="layoutMargins" top="0.0" left="0.0" bottom="0.0" right="4"/>
                             </stackView>
                         </subviews>
                         <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                         <constraints>
-                            <constraint firstItem="xZm-Eb-fkX" firstAttribute="top" secondItem="giT-f1-hWs" secondAttribute="top" constant="6" id="3Gg-0I-zx5"/>
-                            <constraint firstAttribute="bottom" secondItem="xZm-Eb-fkX" secondAttribute="bottom" constant="6" id="dak-yL-ycg"/>
-                            <constraint firstItem="xZm-Eb-fkX" firstAttribute="leading" secondItem="giT-f1-hWs" secondAttribute="leading" constant="6" id="mZj-7R-Pdd"/>
-                            <constraint firstAttribute="trailing" secondItem="xZm-Eb-fkX" secondAttribute="trailing" constant="6" id="nHT-hK-FCp"/>
+                            <constraint firstItem="xZm-Eb-fkX" firstAttribute="top" secondItem="giT-f1-hWs" secondAttribute="top" id="3Gg-0I-zx5"/>
+                            <constraint firstAttribute="bottom" secondItem="xZm-Eb-fkX" secondAttribute="bottom" id="dak-yL-ycg"/>
+                            <constraint firstItem="xZm-Eb-fkX" firstAttribute="leading" secondItem="giT-f1-hWs" secondAttribute="leading" id="mZj-7R-Pdd"/>
+                            <constraint firstAttribute="trailing" secondItem="xZm-Eb-fkX" secondAttribute="trailing" id="nHT-hK-FCp"/>
                         </constraints>
                     </view>
                 </subviews>
                 <constraints>
                     <constraint firstItem="APG-tt-aRJ" firstAttribute="leading" secondItem="nVm-TP-5wN" secondAttribute="leading" constant="12" id="1n5-dU-3XV"/>
-                    <constraint firstItem="giT-f1-hWs" firstAttribute="top" secondItem="APG-tt-aRJ" secondAttribute="top" constant="10" id="QE4-8g-Yva"/>
+                    <constraint firstItem="giT-f1-hWs" firstAttribute="top" secondItem="APG-tt-aRJ" secondAttribute="top" constant="14" id="QE4-8g-Yva"/>
                     <constraint firstAttribute="bottom" secondItem="APG-tt-aRJ" secondAttribute="bottom" constant="4" id="VaO-2m-GdO"/>
                     <constraint firstItem="APG-tt-aRJ" firstAttribute="top" secondItem="nVm-TP-5wN" secondAttribute="top" constant="4" id="XLd-Tp-hQB"/>
-                    <constraint firstItem="giT-f1-hWs" firstAttribute="leading" secondItem="APG-tt-aRJ" secondAttribute="leading" constant="10" id="fle-NV-Oa9"/>
-                    <constraint firstItem="giT-f1-hWs" firstAttribute="trailing" secondItem="APG-tt-aRJ" secondAttribute="trailing" constant="-5" id="kIT-eR-CRJ"/>
-                    <constraint firstItem="giT-f1-hWs" firstAttribute="bottom" secondItem="APG-tt-aRJ" secondAttribute="bottom" constant="-10" id="lne-pu-2zX"/>
+                    <constraint firstItem="giT-f1-hWs" firstAttribute="leading" secondItem="APG-tt-aRJ" secondAttribute="leading" constant="12" id="fle-NV-Oa9"/>
+                    <constraint firstItem="giT-f1-hWs" firstAttribute="trailing" secondItem="APG-tt-aRJ" secondAttribute="trailing" constant="-12" id="kIT-eR-CRJ"/>
+                    <constraint firstItem="giT-f1-hWs" firstAttribute="bottom" secondItem="APG-tt-aRJ" secondAttribute="bottom" constant="-14" id="lne-pu-2zX"/>
                     <constraint firstAttribute="trailing" secondItem="APG-tt-aRJ" secondAttribute="trailing" constant="12" id="qnq-8C-sTg"/>
                 </constraints>
             </tableViewCellContentView>
             <color key="backgroundColor" systemColor="systemBackgroundColor"/>
             <connections>
+                <outlet property="artwork" destination="aRt-Im-g01" id="aRt-Ou-t01"/>
                 <outlet property="body" destination="zq7-F4-4IK" id="e69-BA-GI8"/>
                 <outlet property="date" destination="Qe4-88-VGb" id="798-WJ-Gih"/>
                 <outlet property="subtitle" destination="RmN-7D-PhA" id="5rw-5S-xhc"/>
