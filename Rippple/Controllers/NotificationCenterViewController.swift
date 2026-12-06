@@ -6,6 +6,7 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
+import Kingfisher
 import Receiver
 import UIKit
 
@@ -181,7 +182,30 @@ extension NotificationCenterViewController {
         tableView.deselectRow(at: indexPath, animated: true)
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
         guard case .notification(let notification) = item else { return }
+        open(notification)
+    }
 
+    override func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
+        guard case .notification(let notification) = dataSource.itemIdentifier(for: indexPath) else { return nil }
+        let width = min(tableView.bounds.width - 32, 480)
+        let date = dateFormatter.string(from: notification.date)
+        return UIContextMenuConfiguration(identifier: notification.identifier as NSString, previewProvider: {
+            NotificationPreviewViewController(notification: notification, date: date, width: width)
+        }, actionProvider: nil)
+    }
+
+    override func tableView(_ tableView: UITableView,
+                            willPerformPreviewActionForMenuWith configuration: UIContextMenuConfiguration,
+                            animator: UIContextMenuInteractionCommitAnimating) {
+        guard let identifier = configuration.identifier as? String,
+              let notification = NotificationCenterManager.shared.notifications?.first(where: { $0.identifier == identifier }) else { return }
+        animator.addCompletion { [weak self] in
+            guard let self = self else { return }
+            self.open(notification)
+        }
+    }
+
+    private func open(_ notification: RipppleNotification) {
         if let link = notification.link, let url = URL(string: link) {
             DeeplinkManager.shared.registerDeeplink(url: url)
             if SessionManager.shared.isLoggedIn,
@@ -210,5 +234,98 @@ extension NotificationCenterViewController {
         default:
             return nil
         }
+    }
+}
+
+// MARK: - Preview
+
+/// The notification as iOS shows it when it is long pressed: its text, then its art across the full width.
+private final class NotificationPreviewViewController: UIViewController {
+    private let notification: RipppleNotification
+    private let date: String
+    private let width: CGFloat
+
+    init(notification: RipppleNotification, date: String, width: CGFloat) {
+        self.notification = notification
+        self.date = date
+        self.width = width
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .ripppleViewBackground
+
+        let title = label(notification.title == "" ? "New Notification" : notification.title, style: .headline)
+        let date = label(date, style: .caption1)
+        date.textColor = .secondaryLabel
+        date.setContentHuggingPriority(.required, for: .horizontal)
+        date.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let header = UIStackView(arrangedSubviews: [title, date])
+        header.alignment = .firstBaseline
+        header.spacing = 8
+
+        let text = UIStackView(arrangedSubviews: [header])
+        text.axis = .vertical
+        text.spacing = 2
+        text.isLayoutMarginsRelativeArrangement = true
+        text.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
+        if notification.subtitle.isEmpty == false {
+            text.addArrangedSubview(label(notification.subtitle, style: .headline))
+        }
+        if notification.body.isEmpty == false {
+            text.addArrangedSubview(label(notification.body, style: .body))
+        }
+
+        let content = UIStackView(arrangedSubviews: [text])
+        content.axis = .vertical
+        content.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(content)
+        NSLayoutConstraint.activate([content.topAnchor.constraint(equalTo: view.topAnchor),
+                                     content.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                                     content.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                                     content.bottomAnchor.constraint(lessThanOrEqualTo: view.bottomAnchor)])
+
+        if let imageURL = notification.image.flatMap({ URL(string: $0) }) {
+            let artwork = UIImageView()
+            artwork.contentMode = .scaleAspectFill
+            artwork.clipsToBounds = true
+            artwork.backgroundColor = .tertiarySystemFill
+            artwork.heightAnchor.constraint(equalTo: artwork.widthAnchor, multiplier: 9 / 16).isActive = true
+            content.addArrangedSubview(artwork)
+            artwork.kf.setImage(with: imageURL,
+                                options: ImagesManager.shared.options(adding: [.scaleFactor(traitCollection.displayScale),
+                                                                               .processor(DownsamplingImageProcessor(size: CGSize(width: width, height: width * 9 / 16)))])) { [weak self] result in
+                guard let self = self,
+                      case .failure(let error) = result,
+                      error.isTaskCancelled == false,
+                      error.isNotCurrentTask == false else { return }
+                artwork.removeFromSuperview()
+                self.fit(content)
+            }
+        }
+
+        fit(content)
+    }
+
+    private func fit(_ content: UIView) {
+        preferredContentSize = content.systemLayoutSizeFitting(CGSize(width: width, height: 0),
+                                                               withHorizontalFittingPriority: .required,
+                                                               verticalFittingPriority: .fittingSizeLevel)
+    }
+
+    private func label(_ text: String, style: UIFont.TextStyle) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = .preferredFont(forTextStyle: style)
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
+        return label
     }
 }
