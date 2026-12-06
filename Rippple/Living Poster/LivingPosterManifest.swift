@@ -23,6 +23,8 @@ struct LivingPosterManifest: Decodable {
         case tooManyBytes(Int)
         case imageDoesNotCoverPoster(String)
         case posterMismatch
+        /// A layer with no still of its own shows a swap the app can't draw: the poster would have a hole there.
+        case missingPartOfPoster
     }
 
     private enum Limit {
@@ -96,6 +98,77 @@ struct LivingPosterManifest: Decodable {
             /// there is, which a thin streak is as wide as. Dots have neither.
             let streak: Double?
             let line: Double?
+            /// "fade": a streak glows at its head and fades to nothing at its end, a comet's tail. Without one, it's
+            /// as bright all along.
+            let tail: String?
+            /// Stones down a slope (version 3): each particle hops `hops` times as it crosses the field, in arcs up
+            /// the screen `height` high at full depth, landing where its straight path is.
+            let bounce: Bounce?
+            /// "rock" (version 3): each particle a hard-edged stone of 5 to 7 corners, lit from above, turning once a
+            /// hop. Without one, a soft dot.
+            let shape: String?
+            /// Sparks or speed lines (version 3): every particle is born at `origin` and flies out along its own ray
+            /// for `life` seconds. Its row is its depth, its ray's share of `spread`, its speed's factor, how many
+            /// times it's born in a loop, three zeros, the phase of its birth and its flicker. `direction` and `field`
+            /// aren't used.
+            let emit: Emit?
+            /// Version 4: each particle is a picture, cell `row[10]` of a row of square cells at `url`, a square twice
+            /// `size` times its depth across where its dot would be, turned its flicker phase plus `row[11]` whole turns
+            /// a loop, clockwise, tinted by `color` and laid over what's drawn. When it `flip`s it tumbles: squeezed
+            /// across to cos(`row[5]` 2π t / loop + `row[7]`) of its width.
+            let sprite: Sprite?
+
+            struct Sprite: Decodable {
+                let url: String
+                let cells: Int
+                let flip: Bool?
+            }
+
+            struct Bounce: Decodable {
+                let hops: Int
+                let height: Double
+            }
+
+            struct Emit: Decodable {
+                /// Where they're born, from the poster's top left, as fractions of its width.
+                let origin: [Double]
+                /// The angles they fly at, in degrees: 0 is right and 90 is down.
+                let spread: [Double]
+                /// Seconds each one lives.
+                let life: Double
+                /// Widths a second.
+                let speed: Double
+                /// Widths a second per second, down.
+                let gravity: Double
+                /// How far from `origin` they start.
+                let minimumRadius: Double
+                /// They rush toward `origin` instead, arriving at `minimumRadius` as they die.
+                let inward: Bool
+                /// Version 4: each is born at its own place in a box this wide and tall round `origin`, fractions of
+                /// the width: the last two numbers of its row, from -0.5 to 0.5, say where.
+                let extent: [Double]?
+                /// Version 4: it grows to 1 + `grow` times its size over its life.
+                let grow: Double?
+                /// Version 4: widths a second per second, to the right.
+                let wind: Double?
+
+                private enum CodingKeys: String, CodingKey {
+                    case origin
+                    case spread
+                    case life
+                    case speed
+                    case gravity
+                    case minimumRadius = "min_radius"
+                    case inward
+                    case extent
+                    case grow
+                    case wind
+                }
+
+                fileprivate var usesVersion4: Bool {
+                    return extent != nil || grow != nil || wind != nil || gravity < 0
+                }
+            }
 
             private enum CodingKeys: String, CodingKey {
                 case color
@@ -111,12 +184,50 @@ struct LivingPosterManifest: Decodable {
                 case maskURL = "mask_url"
                 case streak
                 case line
+                case tail
+                case bounce
+                case shape
+                case emit
+                case sprite
+            }
+
+            fileprivate var usesVersion4: Bool {
+                return sprite != nil || emit?.usesVersion4 == true
             }
 
             fileprivate var isValid: Bool {
                 return color.count == 3 && direction.count == 2 && field.count == 4 && field[2] > 0
-                    && particles.isEmpty == false && particles.allSatisfy { $0.count == Particles.rowLength }
-                    && hasValidStreak
+                    && particles.isEmpty == false
+                    && hasValidStreak && hasValidSprite && hasValidBounce && (shape == nil || (shape == "rock" && streak == nil && speed > 0))
+                    && hasValidEmit && (tail == nil || (tail == "fade" && streak != nil))
+            }
+
+            /// Within a loop of `loopDuration`, every particle's lives fit one after the other.
+            func fitsLoop(of loopDuration: Double) -> Bool {
+                guard let emit = emit else { return true }
+                return emit.life <= loopDuration && particles.allSatisfy { $0[3] >= 1 && $0[3] * emit.life <= loopDuration * 1.001 }
+            }
+
+            private var hasValidEmit: Bool {
+                guard let emit = emit else { return true }
+                let extent = emit.extent ?? [0, 0]
+                return bounce == nil && shape == nil && emit.origin.count == 2 && emit.spread.count == 2 && emit.life > 0
+                    && emit.speed >= 0 && emit.minimumRadius >= 0 && extent.count == 2 && extent.allSatisfy { $0 >= 0 }
+                    && (emit.grow ?? 0) >= 0
+                    && (emit.origin + emit.spread + extent + [emit.speed, emit.gravity, emit.minimumRadius, emit.grow ?? 0, emit.wind ?? 0])
+                    .allSatisfy { $0.isFinite && abs($0) <= 1000 }
+            }
+
+            private var hasValidSprite: Bool {
+                guard let sprite = sprite else { return true }
+                return streak == nil && shape == nil && (1...Particles.maximumSpriteCells).contains(sprite.cells)
+                    && particles.allSatisfy { $0.count < 12 || ($0[10] >= 0 && $0[10] < Double(sprite.cells) && abs($0[11]) <= 8) }
+            }
+
+            private var hasValidBounce: Bool {
+                guard let bounce = bounce else { return true }
+                return streak == nil && speed > 0 && (1...Particles.maximumHops).contains(bounce.hops)
+                    && bounce.height > 0 && bounce.height <= Particles.maximumHopHeight
             }
 
             private var hasValidStreak: Bool {
@@ -126,12 +237,20 @@ struct LivingPosterManifest: Decodable {
             }
         }
 
-        static let rowLength = 10
+        /// The numbers in a row: version 4 adds a sprite's cell, its turns and where in an emitter's area it's born.
+        static func rowLength(version: Int) -> Int {
+            return version >= 4 ? 14 : 10
+        }
+
         static let framesPerSecond: Double = 30
         /// As many frames as an animation may have.
         static let maximumFrameCount = 300
-        /// 1 is dots; 2 may hold systems with streaks.
-        private static let supportedVersions = 1...2
+        /// 1 is dots; 2 may hold systems with streaks; 3 may hold systems that bounce, are rocks or are emitted; 4 may
+        /// hold sprites and emitters that are born over an area, grow, rise or are blown.
+        private static let supportedVersions = 1...4
+        private static let maximumSpriteCells = 16
+        private static let maximumHops = 8
+        private static let maximumHopHeight: Double = 0.2
         private static let maximumCount = 1200
         private static let maximumStreak: Double = 2
 
@@ -155,6 +274,10 @@ struct LivingPosterManifest: Decodable {
         fileprivate var isSupported: Bool {
             // Version 1 is dots: one that asks for streaks isn't a description the app knows, and its frames play.
             return Particles.supportedVersions.contains(version) && (version > 1 || systems.allSatisfy { $0.streak == nil })
+                && (version > 2 || systems.allSatisfy { $0.bounce == nil && $0.shape == nil && $0.emit == nil })
+                && (version > 3 || systems.allSatisfy { $0.usesVersion4 == false })
+                && systems.allSatisfy { $0.particles.allSatisfy { $0.count == Particles.rowLength(version: version) } }
+                && systems.allSatisfy { $0.fitsLoop(of: loopDuration) }
                 && frameCount != nil && systems.isEmpty == false
                 && systems.allSatisfy(\.isValid) && systems.reduce(0) { $0 + $1.particles.count } <= Particles.maximumCount
         }
@@ -415,12 +538,16 @@ struct LivingPosterManifest: Decodable {
         case swap(Swap, rect: Rect)
         /// The still at `url`, the layer fully lit, shown through a mask the app makes from `light`.
         case light(url: String, light: Light, rect: Rect)
-        case unsupported(kind: String)
+        /// A part of the layer below drifting on, drawn from a still of it.
+        case drift(Drift, rect: Rect)
+        /// One the app can't draw, skipped. `isPartOfPoster` when it stands for pixels of the poster, as a swap does,
+        /// where particles, lights and drifts only add to it.
+        case unsupported(kind: String, isPartOfPoster: Bool = false)
 
         /// Where the overlay goes, as fractions of the poster view.
         var rect: Rect? {
             switch self {
-            case .particles(_, let rect), .swap(_, let rect), .light(_, _, let rect):
+            case .particles(_, let rect), .swap(_, let rect), .light(_, _, let rect), .drift(_, let rect):
                 return rect
             case .unsupported:
                 return nil
@@ -434,6 +561,11 @@ struct LivingPosterManifest: Decodable {
             case particles
             case swap
             case light
+            case maskURL = "mask_url"
+            case textureRect = "texture_rect"
+            case dir
+            case distance
+            case cycles
         }
 
         init(from decoder: Decoder) throws {
@@ -441,7 +573,7 @@ struct LivingPosterManifest: Decodable {
             let kind = (try? container.decode(String.self, forKey: .kind)) ?? ""
             let url = try? container.decode(String.self, forKey: .url)
             guard let rect = try? container.decode(Rect.self, forKey: .rect) else {
-                self = .unsupported(kind: kind)
+                self = .unsupported(kind: kind, isPartOfPoster: kind == "frames" && container.contains(.swap))
                 return
             }
 
@@ -452,7 +584,7 @@ struct LivingPosterManifest: Decodable {
                 } else if let swap = try? container.decode(Swap.self, forKey: .swap), swap.isSupported {
                     self = .swap(swap, rect: rect)
                 } else {
-                    self = .unsupported(kind: kind)
+                    self = .unsupported(kind: kind, isPartOfPoster: container.contains(.swap))
                 }
             case "reveal":
                 guard let url = url else {
@@ -464,9 +596,50 @@ struct LivingPosterManifest: Decodable {
                 } else {
                     self = .unsupported(kind: kind)
                 }
+            case "drift":
+                guard let url = url, let maskURL = try? container.decode(String.self, forKey: .maskURL),
+                      let textureRect = try? container.decode(Rect.self, forKey: .textureRect),
+                      let dir = try? container.decode([Double].self, forKey: .dir),
+                      let distance = try? container.decode(Double.self, forKey: .distance),
+                      let cycles = try? container.decode(Int.self, forKey: .cycles) else {
+                    self = .unsupported(kind: kind)
+                    return
+                }
+                let drift = Drift(textureURL: url, maskURL: maskURL, textureRect: textureRect, dir: dir, distance: distance, cycles: cycles)
+                self = drift.isSupported(in: rect) ? .drift(drift, rect: rect) : .unsupported(kind: kind)
             default:
                 self = .unsupported(kind: kind)
             }
+        }
+    }
+
+    /// Two copies of `textureURL`, a still of the layer below and a margin round the rect, seen through `maskURL`.
+    /// At `t`, with q = cycles t / loop, the lower copy is drawn whole slid by (((q + 0.5) mod 1) − 0.5) `distance`
+    /// along `dir`, and the upper one over it slid by ((q mod 1) − 0.5) `distance` at an opacity of 1 − |2 ((q + 0.5)
+    /// mod 1) − 1|: each copy jumps back while the other one covers it. `dir` is a unit vector in the poster, y down;
+    /// `distance` is a fraction of the poster's width. At rest the drift is the layer below as it is.
+    struct Drift {
+        static let maximumDistance = 0.3
+
+        let textureURL: String
+        let maskURL: String
+        let textureRect: Rect
+        let dir: [Double]
+        let distance: Double
+        let cycles: Int
+
+        /// Where the lower and the upper copy are slid to, as fractions of `distance`, and the upper one's opacity.
+        static func copies(at time: Double, loop: Double, cycles: Int) -> (lower: Double, upper: Double, upperOpacity: Double) {
+            let q = Double(cycles) * time / loop
+            let p1 = (q + 0.5 - (q + 0.5).rounded(.down))
+            let p2 = q - q.rounded(.down)
+            return (p1 - 0.5, p2 - 0.5, abs(2 * p1 - 1))
+        }
+
+        fileprivate func isSupported(in rect: Rect) -> Bool {
+            let r = rect.value, t = textureRect.value.insetBy(dx: -1e-3, dy: -1e-3)
+            return dir.count == 2 && abs(hypot(dir[0], dir[1]) - 1) < 1e-3 && distance > 0 && distance <= Drift.maximumDistance
+                && (1...8).contains(cycles) && t.contains(r)
         }
     }
 
@@ -477,12 +650,85 @@ struct LivingPosterManifest: Decodable {
         let shiftY: Double?
         let image: Image?
         let overlay: Overlay?
+        /// What the layer is, and its nearness from 0 (back) to 1 (front). Not drawn: they're for tools that show the
+        /// layers apart.
+        let name: String?
+        let depth: Double?
+        /// The whole layer moves, scales, turns or fades over the loop and comes back. Use `validMotion`: one the app
+        /// can't follow is left out, and the layer stays still.
+        let motion: Motion?
+
+        /// Tracks sampled evenly over the loop, read linearly and round the loop's end. At `t` the layer's point `p`, in
+        /// the poster's pixels from its top left, is drawn at o + (x W, y H) + R(rotation) diag(sx, sy) (p − o), where
+        /// `o` is `origin` (a fraction of the poster, its middle when it doesn't say) and the rotation is in degrees,
+        /// clockwise, plus 360 `turns` over the loop. A track it doesn't have stays at rest: 0, or 1 for the scales and
+        /// the opacity. Its first sample is the poster at rest.
+        struct Motion: Decodable {
+            static let maximumSamples = 120
+            static let maximumTurns = 8
+
+            struct Values: Equatable {
+                var x = 0.0
+                var y = 0.0
+                var scaleX = 1.0
+                var scaleY = 1.0
+                var rotation = 0.0
+                var opacity = 1.0
+            }
+
+            let origin: [Double]?
+            let tracks: [String: [Double]]
+            let turns: Int?
+
+            func values(at time: Double, loop: Double) -> Values {
+                let u = (time.truncatingRemainder(dividingBy: loop) + loop).truncatingRemainder(dividingBy: loop) / loop
+                func read(_ key: String, _ rest: Double) -> Double {
+                    guard let samples = tracks[key], samples.isEmpty == false else { return rest }
+                    let f = u * Double(samples.count)
+                    let i = Int(f) % samples.count
+                    let next = samples[(i + 1) % samples.count]
+                    return samples[i] + (next - samples[i]) * (f - f.rounded(.down))
+                }
+                return Values(x: read("x", 0), y: read("y", 0), scaleX: read("sx", 1), scaleY: read("sy", 1),
+                              rotation: read("rotation", 0) + 360 * Double(turns ?? 0) * u, opacity: read("opacity", 1))
+            }
+
+            /// The point it turns and grows round, as a fraction of the poster from its top left.
+            var center: CGPoint {
+                guard let origin = origin, origin.count == 2 else { return CGPoint(x: 0.5, y: 0.5) }
+                return CGPoint(x: origin[0], y: origin[1])
+            }
+
+            /// The most samples any track has, so a player can step through every one of them.
+            var sampleCount: Int {
+                return tracks.values.map(\.count).max() ?? 0
+            }
+
+            fileprivate var isValid: Bool {
+                let limits: [String: ClosedRange<Double>] = ["x": -0.25...0.25, "y": -0.25...0.25, "sx": 0.5...2, "sy": 0.5...2,
+                                                             "rotation": -180...180, "opacity": 0...1]
+                let tracksFit = tracks.allSatisfy { key, samples in
+                    guard let range = limits[key] else { return false }
+                    return (2...Motion.maximumSamples).contains(samples.count) && samples.allSatisfy { $0.isFinite && range.contains($0) }
+                }
+                let originFits = origin == nil || (origin?.count == 2 && origin?.allSatisfy { $0.isFinite && abs($0) <= 10 } == true)
+                return tracksFit && originFits && (-Motion.maximumTurns...Motion.maximumTurns).contains(turns ?? 0) && (tracks.isEmpty == false || (turns ?? 0) != 0)
+            }
+        }
 
         private enum CodingKeys: String, CodingKey {
             case shift
             case shiftY = "shift_y"
             case image
             case overlay
+            case name
+            case depth
+            case motion
+        }
+
+        var validMotion: Motion? {
+            guard let motion = motion, motion.isValid else { return nil }
+            return motion
         }
 
         /// The layer's still and where it goes. A layer that shows a swap instead has none of its own: the swap's
@@ -534,6 +780,11 @@ struct LivingPosterManifest: Decodable {
         }
         guard (1...Limit.layers).contains(layers.count) else { throw ValidationError.layerCount(layers.count) }
         guard layers[0].image != nil else { throw ValidationError.missingBaseImage }
+        for layer in layers where layer.image == nil {
+            if case .unsupported(_, isPartOfPoster: true)? = layer.overlay {
+                throw ValidationError.missingPartOfPoster
+            }
+        }
 
         let overlayCount = layers.filter { $0.overlay != nil }.count
         guard overlayCount <= Limit.overlays else { throw ValidationError.overlayCount(overlayCount) }
@@ -613,4 +864,24 @@ struct LivingPosterIndex: Codable {
 
     let schema: String
     let items: [String: Entry]
+
+    private enum CodingKeys: String, CodingKey {
+        case schema
+        case items
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schema = try container.decode(String.self, forKey: .schema)
+        // An entry the app can't read is left out, not the whole index: every other title keeps its living poster.
+        items = try container.decode([String: LenientEntry].self, forKey: .items).compactMapValues(\.entry)
+    }
+
+    private struct LenientEntry: Decodable {
+        let entry: Entry?
+
+        init(from decoder: Decoder) throws {
+            entry = try? Entry(from: decoder)
+        }
+    }
 }

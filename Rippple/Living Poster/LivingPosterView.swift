@@ -11,17 +11,38 @@ import os
 import UIKit
 
 /// Renders any v1 bundle: one container per layer, each holding its still and its overlay at their rects. Knows the
-/// `frames` and `reveal` overlay kinds, and draws each from its description: particles, a swap or a light. It skips the
-/// rest. At rest, with overlays hidden, it looks like the poster, which is what it shows while animations are off.
+/// `frames`, `reveal` and `drift` overlay kinds, and draws each from its description: particles, a swap, a light or a
+/// drift. It skips the rest. A layer with a motion moves, scales, turns or fades with it. At rest, with overlays hidden, it looks like the poster, which is what it shows while animations are off.
 /// Every image is cached as it's used: stills decoded in memory, so a poster shown on several screens is decoded once.
 final class LivingPosterView: UIView {
     private enum Constant {
         static let overlayFadeDuration: TimeInterval = 0.6
         static let swapStillFadeDuration: TimeInterval = 0.15
+        /// A motion is played through at least this many points of the loop, which Core Animation joins.
+        static let motionSteps = 96
+        static let motionKey = "motion"
+    }
+
+    /// The two copies of a drift's texture, inside its overlay view, which its mask clips.
+    private final class DriftLayers {
+        let model: LivingPosterManifest.Drift
+        let lower = CALayer()
+        let upper = CALayer()
+
+        init(model: LivingPosterManifest.Drift, texture: CGImage) {
+            self.model = model
+            for copy in [lower, upper] {
+                copy.contentsGravity = .resize
+                copy.contents = texture
+            }
+            upper.opacity = 0
+        }
     }
 
     private final class LayerView: UIView {
         let model: LivingPosterManifest.Layer
+        /// Moves, scales, turns and fades with the layer's motion, inside the tilt, round the motion's origin.
+        let motionView = UIView()
         let stillView = UIImageView()
         /// What shows over the still: the animation of a particles or swap overlay, or the lit still of a light.
         var overlayView: UIView?
@@ -30,11 +51,13 @@ final class LivingPosterView: UIView {
         var maskTasks = [DownloadTask]()
         /// Where particles the app draws go: the part of the overlay's rect their frames cover.
         var particleRect: CGRect?
+        var drift: DriftLayers?
 
         init(model: LivingPosterManifest.Layer) {
             self.model = model
             super.init(frame: .zero)
-            addSubview(stillView)
+            addSubview(motionView)
+            motionView.addSubview(stillView)
         }
 
         @available(*, unavailable)
@@ -54,16 +77,32 @@ final class LivingPosterView: UIView {
             overlayView = nil
             litView = nil
             animationView = nil
+            drift = nil
         }
 
         override func layoutSubviews() {
             super.layoutSubviews()
+            let center = model.validMotion?.center ?? CGPoint(x: 0.5, y: 0.5)
+            motionView.bounds = bounds
+            motionView.layer.anchorPoint = center
+            motionView.center = CGPoint(x: center.x * bounds.width, y: center.y * bounds.height)
             if let still = model.still {
                 stillView.frame = still.rect.value.resolved(in: bounds)
             }
             if let rect = model.overlay?.rect {
                 overlayView?.frame = (particleRect ?? rect.value).resolved(in: bounds)
                 overlayView?.mask?.frame = overlayView?.bounds ?? .zero
+                if let drift = drift, let frame = overlayView?.frame {
+                    let texture = drift.model.textureRect.value.resolved(in: bounds).offsetBy(dx: -frame.minX, dy: -frame.minY)
+                    CATransaction.begin()
+                    CATransaction.setDisableActions(true)
+                    // Bounds and position, not frame: a copy is moved by its transform, and its frame takes that in.
+                    for copy in [drift.lower, drift.upper] {
+                        copy.bounds = CGRect(origin: .zero, size: texture.size)
+                        copy.position = CGPoint(x: texture.midX, y: texture.midY)
+                    }
+                    CATransaction.commit()
+                }
             }
         }
     }
@@ -151,6 +190,8 @@ final class LivingPosterView: UIView {
         isUserInteractionEnabled = false
         clipsToBounds = true
         layerViews.forEach { addSubview($0) }
+        NotificationCenter.default.addObserver(self, selector: #selector(timelineSuspensionDidChange),
+                                               name: LivingPosterTimeline.suspensionDidChange, object: nil)
     }
 
     @available(*, unavailable)
@@ -173,6 +214,10 @@ final class LivingPosterView: UIView {
             layerView.center = CGPoint(x: bounds.midX, y: bounds.midY)
         }
         applyTilt()
+        // A motion's moves are in points: a new size plays them anew.
+        if isPlaying, bounds.size != motionSize {
+            updateMotions()
+        }
     }
 
     // MARK: - Loading
@@ -262,11 +307,37 @@ final class LivingPosterView: UIView {
                 guard let url = assetURL(url) else { continue }
                 pending += 1
                 loadLight(light, litURL: url, layerIndex: index, in: layerView, completion: finish)
+            case .drift(let drift, _):
+                pending += 1
+                loadDrift(drift, in: layerView, completion: finish)
             case .unsupported, .none:
                 continue
             }
         }
         finish()
+    }
+
+    /// A drift is two copies of its texture Core Animation slides and fades, through its mask. A still that won't
+    /// load means no drift.
+    private func loadDrift(_ drift: LivingPosterManifest.Drift, in layerView: LayerView, completion: @escaping () -> Void) {
+        loadOverlayStills([drift.textureURL, drift.maskURL], in: layerView) { stills in
+            guard let stills = stills, let texture = stills[0], let mask = stills[1] else {
+                layerView.removeOverlay()
+                completion()
+                return
+            }
+            let copies = DriftLayers(model: drift, texture: texture)
+            let view = UIView()
+            view.isUserInteractionEnabled = false
+            view.layer.addSublayer(copies.lower)
+            view.layer.addSublayer(copies.upper)
+            let maskView = UIImageView(image: UIImage(cgImage: mask))
+            maskView.contentMode = .scaleToFill
+            view.mask = maskView
+            layerView.drift = copies
+            layerView.overlayView = view
+            completion()
+        }
     }
 
     /// The stills an overlay the app draws goes by, as they load.
@@ -336,14 +407,17 @@ final class LivingPosterView: UIView {
         let key = animationKey(forLayer: layerIndex)
         let timeline = timeline
         let isSmooth = isSmooth
-        loadOverlayStills(particles.systems.map(\.maskURL), in: layerView) { masks in
-            guard let masks = masks else {
+        let count = particles.systems.count
+        loadOverlayStills(particles.systems.map(\.maskURL) + particles.systems.map(\.sprite?.url), in: layerView) { stills in
+            guard let stills = stills else {
                 layerView.removeOverlay()
                 completion()
                 return
             }
+            let masks = Array(stills.prefix(count))
+            let sprites = Array(stills.dropFirst(count))
             let animationView = LivingPosterAnimationView(key: key, timeline: timeline, isSmooth: isSmooth) {
-                LivingPosterParticleSource(particles: particles, frame: frame, masks: masks,
+                LivingPosterParticleSource(particles: particles, frame: frame, masks: masks, sprites: sprites,
                                            subdivisions: isSmooth ? LivingPosterAnimationView.smoothSubdivisions : 1)
             }
             layerView.animationView = animationView
@@ -459,14 +533,14 @@ final class LivingPosterView: UIView {
             return
         }
         let overlayViews = layerViews.compactMap(\.overlayView)
-        guard overlayViews.isEmpty == false else { return }
+        guard overlayViews.isEmpty == false || hasMotion else { return }
         isShowingOverlays = true
         for layerView in layerViews {
             guard let overlayView = layerView.overlayView else { continue }
             // One that is still fading out comes back from where it is.
-            if overlayView.superview !== layerView {
+            if overlayView.superview !== layerView.motionView {
                 overlayView.alpha = 0
-                layerView.addSubview(overlayView)
+                layerView.motionView.addSubview(overlayView)
             }
             layerView.setNeedsLayout()
             layerView.layoutIfNeeded()
@@ -540,9 +614,11 @@ final class LivingPosterView: UIView {
     /// living posters play at once, and how many animated images that takes.
     private func updatePlayback() {
         let animationViews = layerViews.compactMap(\.animationView)
-        let shouldPlay = wantsPlayback && isShowingOverlays && isCancelled == false && animationViews.isEmpty == false
+        let moves = hasMotion || layerViews.contains { $0.drift != nil }
+        let shouldPlay = wantsPlayback && isShowingOverlays && isCancelled == false && (animationViews.isEmpty == false || moves)
         guard shouldPlay != isPlaying else { return }
         isPlaying = shouldPlay
+        defer { updateMotions() }
         animationViews.forEach { $0.isFollowing = shouldPlay == false }
         if shouldPlay {
             timeline.play()
@@ -589,6 +665,116 @@ final class LivingPosterView: UIView {
             layerView.stillView.kf.cancelDownloadTask()
             layerView.stillView.image = nil
             layerView.removeOverlay()
+        }
+    }
+
+    // MARK: - Motion
+
+    private var hasMotion: Bool {
+        return layerViews.contains { $0.model.validMotion != nil }
+    }
+
+    private var loopDuration: Double {
+        guard let loop = manifest.loopDuration, loop > 0, loop.isFinite else { return 8 }
+        return loop
+    }
+
+    /// The size the motions playing were made for.
+    private var motionSize = CGSize.zero
+
+    /// The motion view's transform for these values, round its anchor, in points.
+    private func transform(_ values: LivingPosterManifest.Layer.Motion.Values) -> CATransform3D {
+        let scale = CATransform3DMakeScale(CGFloat(values.scaleX), CGFloat(values.scaleY), 1)
+        let turn = CATransform3DMakeRotation(CGFloat(values.rotation) * .pi / 180, 0, 0, 1)
+        let move = CATransform3DMakeTranslation(CGFloat(values.x) * bounds.width, CGFloat(values.y) * bounds.height, 0)
+        return CATransform3DConcat(CATransform3DConcat(scale, turn), move)
+    }
+
+    /// A drift copy's transform, slid by `share` of its distance along its direction.
+    private func slide(_ drift: LivingPosterManifest.Drift, _ share: Double) -> CATransform3D {
+        let length = share * drift.distance * Double(bounds.width)
+        return CATransform3DMakeTranslation(CGFloat(drift.dir[0] * length), CGFloat(drift.dir[1] * length), 0)
+    }
+
+    /// While the poster plays, each motion and each drift is a Core Animation loop that starts where the timeline is,
+    /// so it keeps time with the overlays. Stopped while it shows, it holds the timeline's moment; with the animations
+    /// off, the poster is at rest.
+    /// Motions and drifts play on Core Animation's clock: they stop with the timelines and start again in step.
+    @objc private func timelineSuspensionDidChange() {
+        guard isPlaying else { return }
+        updateMotions()
+    }
+
+    private func updateMotions() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let loop = loopDuration
+        let position = timeline.position().truncatingRemainder(dividingBy: loop)
+        motionSize = bounds.size
+        for layerView in layerViews {
+            let layer = layerView.motionView.layer
+            layer.removeAnimation(forKey: Constant.motionKey)
+            layerView.drift.map { [$0.lower, $0.upper].forEach { $0.removeAnimation(forKey: Constant.motionKey) } }
+            let time = isShowingOverlays ? position : 0
+            let values = layerView.model.validMotion?.values(at: time, loop: loop) ?? .init()
+            layer.transform = transform(values)
+            layer.opacity = Float(values.opacity)
+            if let drift = layerView.drift {
+                let copies = LivingPosterManifest.Drift.copies(at: time, loop: loop, cycles: drift.model.cycles)
+                drift.lower.transform = slide(drift.model, copies.lower)
+                drift.upper.transform = slide(drift.model, copies.upper)
+                drift.upper.opacity = Float(copies.upperOpacity)
+            }
+            // While the timelines are stopped, motions and drifts hold where they are, as the frames do.
+            guard isPlaying, LivingPosterTimeline.isSuspended == false else { continue }
+            if let drift = layerView.drift {
+                playDrift(drift, position: position)
+            }
+            guard let motion = layerView.model.validMotion else { continue }
+            let steps = max(Constant.motionSteps, motion.sampleCount * 2)
+            let samples = (0...steps).map { motion.values(at: loop * Double($0) / Double(steps), loop: loop) }
+            let keyTimes = (0...steps).map { NSNumber(value: Double($0) / Double(steps)) }
+            let move = CAKeyframeAnimation(keyPath: "transform")
+            move.values = samples.map { NSValue(caTransform3D: transform($0)) }
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = samples.map { Float($0.opacity) }
+            for animation in [move, fade] {
+                animation.keyTimes = keyTimes
+                animation.calculationMode = .linear
+            }
+            let group = CAAnimationGroup()
+            group.animations = [move, fade]
+            group.duration = loop
+            group.repeatCount = .infinity
+            group.isRemovedOnCompletion = false
+            group.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) - position
+            layer.add(group, forKey: Constant.motionKey)
+        }
+    }
+
+    /// Each copy of a drift as a Core Animation loop of one cycle: the lower one slides and jumps back half way, while
+    /// the upper one covers it; the upper one slides and fades in and out, jumping back while it's clear.
+    private func playDrift(_ drift: DriftLayers, position: TimeInterval) {
+        let cycle = loopDuration / Double(drift.model.cycles)
+        let lower = CAKeyframeAnimation(keyPath: "transform")
+        lower.values = [0, 0.5, -0.5, 0].map { NSValue(caTransform3D: slide(drift.model, $0)) }
+        lower.keyTimes = [0, 0.5, 0.5, 1]
+        let upperSlide = CAKeyframeAnimation(keyPath: "transform")
+        upperSlide.values = [-0.5, 0.5].map { NSValue(caTransform3D: slide(drift.model, $0)) }
+        upperSlide.keyTimes = [0, 1]
+        let upperFade = CAKeyframeAnimation(keyPath: "opacity")
+        upperFade.values = [0, 1, 0]
+        upperFade.keyTimes = [0, 0.5, 1]
+        for (layer, animations) in [(drift.lower, [lower]), (drift.upper, [upperSlide, upperFade])] {
+            animations.forEach { $0.calculationMode = .linear }
+            let group = CAAnimationGroup()
+            group.animations = animations
+            group.duration = cycle
+            group.repeatCount = .infinity
+            group.isRemovedOnCompletion = false
+            group.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) - position.truncatingRemainder(dividingBy: cycle)
+            layer.add(group, forKey: Constant.motionKey)
         }
     }
 

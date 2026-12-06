@@ -28,11 +28,20 @@ final class LivingPosterTimeline {
     /// When every timeline stopped, while they're stopped.
     private static var suspendedAt: CFTimeInterval?
 
+    /// Posted when every timeline stops or starts again, so what plays on Core Animation's own clock follows them.
+    static let suspensionDidChange = Notification.Name("LivingPosterTimelineSuspensionDidChange")
+
+    static var isSuspended: Bool {
+        return suspendedAt != nil
+    }
+
     /// Stops every timeline where it is, or starts them again from there. Time that passes meanwhile isn't played, so
     /// no poster comes back with frames to catch up on.
     static func setSuspended(_ isSuspended: Bool) {
         guard isSuspended == false else {
-            suspendedAt = suspendedAt ?? CACurrentMediaTime()
+            guard suspendedAt == nil else { return }
+            suspendedAt = CACurrentMediaTime()
+            NotificationCenter.default.post(name: suspensionDidChange, object: nil)
             return
         }
         guard let suspendedAt = suspendedAt else { return }
@@ -40,6 +49,7 @@ final class LivingPosterTimeline {
         let gap = CACurrentMediaTime() - suspendedAt
         let playing = (timelines.objectEnumerator()?.allObjects as? [LivingPosterTimeline] ?? []).filter(\.isPlaying)
         playing.forEach { $0.startTime += gap }
+        NotificationCenter.default.post(name: suspensionDidChange, object: nil)
     }
 
     private var startTime: CFTimeInterval = 0
@@ -58,6 +68,8 @@ final class LivingPosterTimeline {
 
     /// Each poster that plays calls this once, and `pause` once when it stops.
     func play() {
+        // A poster that only moves plays no frames, so it may be the first to need to know the device is hot.
+        LivingPosterClock.watchSuspension()
         if playingCount == 0 {
             startTime = (LivingPosterTimeline.suspendedAt ?? CACurrentMediaTime()) - pausedPosition
         }
@@ -253,6 +265,11 @@ private final class LivingPosterClock: NSObject {
     private var rate = LivingPosterClock.framesPerSecond
     private var isInBackground = UIApplication.shared.applicationState == .background
     private var isSuspended = false
+
+    /// Starts watching what stops every timeline, before any frame plays.
+    static func watchSuspension() {
+        _ = shared
+    }
 
     override private init() {
         super.init()
