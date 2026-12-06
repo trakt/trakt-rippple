@@ -173,6 +173,7 @@ final class WhereToWatchImageView: UIImageView {
                     favorites.contains(where: { $0 == provider })
                 }
             }
+            data = data.filteredByShownOffers()
             providers = data.sortedByProviderPriority()
         }
     }
