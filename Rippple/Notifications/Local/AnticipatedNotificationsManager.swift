@@ -40,6 +40,8 @@ final class AnticipatedNotificationsManager {
 
     fileprivate let uuidPrefixForShows = "anticipatedShow"
     fileprivate let uuidPrefixForMovies = "anticipatedMovie"
+    private let logNameForShows = "Anticipated Shows"
+    private let logNameForMovies = "Anticipated Movies"
 
     func setup() {
         fetchAndBuildAnticipated()
@@ -56,62 +58,85 @@ final class AnticipatedNotificationsManager {
     }
 
     @objc func dayChanged(_ notification: Notification) {
-        fetchAndBuildAnticipated()
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.fetchAndBuildAnticipated()
+        }
     }
 
-    private func fetchAndBuildAnticipated() {
-        Task {
-            do {
-                let anticipatedMovies = anticipatedMovies ? try await fetchAnticipatedMovies() : [MediaItem]()
-                rebuildMovieNotifications(with: anticipatedMovies)
-            } catch {
-                print("\(error)")
-            }
-            do {
-                let anticipatedShows = anticipatedShows ? try await fetchAnticipatedShows() : [MediaItem]()
-                let premiere = try await fetchPremiereCalendar(date: .now, days: 15)
+    @MainActor
+    func rebuildForBackgroundRefresh() async {
+        await fetchAndBuildAnticipated().value
+    }
 
-                var anticipatedShowsWithPremiereDate = [MediaItem]()
-                for p in premiere {
-                    guard let anticipated = anticipatedShows.first(where: { $0.show == p.show })?.show else { continue }
-                    let anticipatedShowWithPremiereDate = MediaItem(movie: nil,
-                                                                    show: Show(officialTitle: anticipated.officialTitle,
-                                                                               originalTitle: anticipated.originalTitle,
-                                                                               releaseYear: anticipated.releaseYear,
-                                                                               identifiers: anticipated.identifiers,
-                                                                               commentCount: anticipated.commentCount,
-                                                                               airedEpisodes: anticipated.airedEpisodes,
-                                                                               tagline: anticipated.tagline,
-                                                                               overview: anticipated.overview,
-                                                                               runtime: anticipated.runtime,
-                                                                               certification: anticipated.certification,
-                                                                               genres: anticipated.genres,
-                                                                               firstAired: p.firstAired,
-                                                                               country: anticipated.country,
-                                                                               network: anticipated.network,
-                                                                               status: anticipated.status,
-                                                                               airs: anticipated.airs,
-                                                                               rating: anticipated.rating,
-                                                                               votes: anticipated.votes,
-                                                                               homepage: anticipated.homepage,
-                                                                               trailer: anticipated.trailer,
-                                                                               language: anticipated.language),
-                                                                    episode: nil,
-                                                                    season: nil,
-                                                                    list: nil,
-                                                                    watchers: nil,
-                                                                    listedAt: nil,
-                                                                    collectedAt: nil,
-                                                                    lastCollectedAt: nil,
-                                                                    hiddenAt: nil,
-                                                                    notes: nil)
-                    anticipatedShowsWithPremiereDate.append(anticipatedShowWithPremiereDate)
-                }
+    private var rebuildNotificationsTask: Task<Void, Never>?
 
-                rebuildShowNotifications(with: anticipatedShowsWithPremiereDate)
-            } catch {
-                print("\(error)")
+    @discardableResult
+    private func fetchAndBuildAnticipated() -> Task<Void, Never> {
+        // One rebuild at a time: an older one finishing last would remove what a newer one added.
+        let previousTask = rebuildNotificationsTask
+        let task = Task { [weak self] in
+            await previousTask?.value
+            guard let self = self else { return }
+            await self.rebuildNotifications()
+        }
+        rebuildNotificationsTask = task
+        return task
+    }
+
+    private func rebuildNotifications() async {
+        do {
+            let anticipatedMovies = anticipatedMovies ? try await fetchAnticipatedMovies() : [MediaItem]()
+            await rebuildMovieNotifications(with: anticipatedMovies)
+        } catch {
+            print("\(error)")
+            NotificationRebuildLog.shared.record(NotificationRebuildRun(scheduler: logNameForMovies, note: "The anticipated movies could not be loaded"))
+        }
+        do {
+            let anticipatedShows = anticipatedShows ? try await fetchAnticipatedShows() : [MediaItem]()
+            let premiere = try await fetchPremiereCalendar(date: .now, days: LocalNotificationSchedule.lookaheadDays + 1)
+
+            var anticipatedShowsWithPremiereDate = [MediaItem]()
+            for p in premiere {
+                guard let anticipated = anticipatedShows.first(where: { $0.show == p.show })?.show else { continue }
+                let anticipatedShowWithPremiereDate = MediaItem(movie: nil,
+                                                                show: Show(officialTitle: anticipated.officialTitle,
+                                                                           originalTitle: anticipated.originalTitle,
+                                                                           releaseYear: anticipated.releaseYear,
+                                                                           identifiers: anticipated.identifiers,
+                                                                           commentCount: anticipated.commentCount,
+                                                                           airedEpisodes: anticipated.airedEpisodes,
+                                                                           tagline: anticipated.tagline,
+                                                                           overview: anticipated.overview,
+                                                                           runtime: anticipated.runtime,
+                                                                           certification: anticipated.certification,
+                                                                           genres: anticipated.genres,
+                                                                           firstAired: p.firstAired,
+                                                                           country: anticipated.country,
+                                                                           network: anticipated.network,
+                                                                           status: anticipated.status,
+                                                                           airs: anticipated.airs,
+                                                                           rating: anticipated.rating,
+                                                                           votes: anticipated.votes,
+                                                                           homepage: anticipated.homepage,
+                                                                           trailer: anticipated.trailer,
+                                                                           language: anticipated.language),
+                                                                episode: nil,
+                                                                season: nil,
+                                                                list: nil,
+                                                                watchers: nil,
+                                                                listedAt: nil,
+                                                                collectedAt: nil,
+                                                                lastCollectedAt: nil,
+                                                                hiddenAt: nil,
+                                                                notes: nil)
+                anticipatedShowsWithPremiereDate.append(anticipatedShowWithPremiereDate)
             }
+
+            await rebuildShowNotifications(with: anticipatedShowsWithPremiereDate)
+        } catch {
+            print("\(error)")
+            NotificationRebuildLog.shared.record(NotificationRebuildRun(scheduler: logNameForShows, note: "The anticipated shows could not be loaded"))
         }
     }
 
@@ -174,72 +199,48 @@ final class AnticipatedNotificationsManager {
         }
     }
 
-    private func rebuildMovieNotifications(with mediaItems: [MediaItem]) {
+    private func rebuildMovieNotifications(with mediaItems: [MediaItem]) async {
+        var run = NotificationRebuildRun(scheduler: logNameForMovies)
         var requests = [UNNotificationRequest]()
-        let latestReleaseDate = Calendar.current.date(byAdding: .day, value: 15, to: .now) ?? .now
 
         for mediaItem in mediaItems {
-            guard let movie = mediaItem.movie,
-                  let releaseDate = releaseDate(for: movie),
-                  releaseDate <= latestReleaseDate else { continue }
+            guard let movie = mediaItem.movie else { continue }
             if let request = scheduleNotification(for: mediaItem,
                                                   with: "",
                                                   subtitle: "") {
                 requests.append(request)
+            } else {
+                run.log(.skipped, movie.title, "No release date, or already released")
             }
         }
-        let notificationCenter = UNUserNotificationCenter.current()
-        notificationCenter.getPendingNotificationRequests { pendingNotificationRequests in
-            var identifiersToRemove = [String]()
-            for pendingNotificationRequest in pendingNotificationRequests where requests.contains(where: { $0.identifier == pendingNotificationRequest.identifier }) == false && pendingNotificationRequest.isAnticipatedMovie {
-                print("Removing notification: \(pendingNotificationRequest.identifier) - \(pendingNotificationRequest.content.title) - \(pendingNotificationRequest.content.body)")
-                identifiersToRemove.append(pendingNotificationRequest.identifier)
-            }
 
-            notificationCenter.removePendingNotificationRequests(withIdentifiers: identifiersToRemove)
-        }
-        for request in requests {
-            notificationCenter.add(request) { error in
-                if error != nil {
-                    print("notificationCenter.add error: \(error!)")
-                } else {
-                    print("Adding notification: \(request.identifier) - \(request.content.title) - \(request.content.body)")
-                    notificationCenter.addArtwork(to: request)
-                }
-            }
-        }
+        guard await UNUserNotificationCenter.current().replacePendingNotifications(withIdentifierPrefix: uuidPrefixForMovies,
+                                                                                   with: requests,
+                                                                                   incompleteInputsReason: nil,
+                                                                                   run: &run) != nil else { return }
+        NotificationRebuildLog.shared.record(run)
     }
 
-    private func rebuildShowNotifications(with mediaItems: [MediaItem]) {
+    private func rebuildShowNotifications(with mediaItems: [MediaItem]) async {
+        var run = NotificationRebuildRun(scheduler: logNameForShows)
         var requests = [UNNotificationRequest]()
 
         for mediaItem in mediaItems {
+            guard let show = mediaItem.show else { continue }
             if let request = scheduleNotification(for: mediaItem,
                                                   with: "",
                                                   subtitle: "") {
                 requests.append(request)
+            } else {
+                run.log(.skipped, show.title, "Already premiered")
             }
         }
-        let notificationCenter = UNUserNotificationCenter.current()
-        notificationCenter.getPendingNotificationRequests { pendingNotificationRequests in
-            var identifiersToRemove = [String]()
-            for pendingNotificationRequest in pendingNotificationRequests where requests.contains(where: { $0.identifier == pendingNotificationRequest.identifier }) == false && pendingNotificationRequest.isAnticipatedShow {
-                print("Removing notification: \(pendingNotificationRequest.identifier) - \(pendingNotificationRequest.content.title) - \(pendingNotificationRequest.content.body)")
-                identifiersToRemove.append(pendingNotificationRequest.identifier)
-            }
 
-            notificationCenter.removePendingNotificationRequests(withIdentifiers: identifiersToRemove)
-        }
-        for request in requests {
-            notificationCenter.add(request) { error in
-                if error != nil {
-                    print("notificationCenter.add error: \(error!)")
-                } else {
-                    print("Adding notification: \(request.identifier) - \(request.content.title) - \(request.content.body)")
-                    notificationCenter.addArtwork(to: request)
-                }
-            }
-        }
+        guard await UNUserNotificationCenter.current().replacePendingNotifications(withIdentifierPrefix: uuidPrefixForShows,
+                                                                                   with: requests,
+                                                                                   incompleteInputsReason: nil,
+                                                                                   run: &run) != nil else { return }
+        NotificationRebuildLog.shared.record(run)
     }
 
     private func scheduleNotification(for mediaItem: MediaItem, with title: String, subtitle: String) -> UNNotificationRequest? {

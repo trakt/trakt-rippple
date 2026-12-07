@@ -40,62 +40,69 @@ final class DVDMovieNotificationsManager {
         toWatchMovieRelease = UserDefaults.standard.bool(forKey: "DVDMovieNotificationsManager.toWatchMovieRelease")
         debouncedRebuildNotifications = Debouncer(delay: 2.0) { [weak self] in
             guard let self = self else { return }
-            self.rebuildNotifications()
+            self.enqueueRebuildNotifications()
         }
     }
 
     fileprivate let uuidPrefix = "DVDMovieRelease"
+    private let logName = "DVD & Blu-ray"
 
     private var debouncedRebuildNotifications: Debouncer!
 
-    private var movieCalendarItems: [MovieCalendarItem]? {
-        didSet {
-            debouncedRebuildNotifications.call()
+    private var movieCalendarItems: [MovieCalendarItem]?
+    private var rebuildNotificationsTask: Task<Void, Never>?
+
+    @discardableResult
+    private func enqueueRebuildNotifications() -> Task<Void, Never> {
+        // One rebuild at a time: an older one finishing last would remove what a newer one added.
+        let previousTask = rebuildNotificationsTask
+        let task = Task { @MainActor [weak self] in
+            await previousTask?.value
+            guard let self = self else { return }
+            await self.rebuildNotifications()
         }
+        rebuildNotificationsTask = task
+        return task
     }
 
-    private func rebuildNotifications() {
+    @MainActor
+    private func rebuildNotifications() async {
         guard let movieCalendarItems = movieCalendarItems else { return }
 
-        UNUserNotificationCenter.current().getPendingNotificationRequests { [weak self] pendingNotificationRequests in
-            guard let self = self else { return }
-            var identifiersToRemove = [String]()
-            for pendingNotificationRequest in pendingNotificationRequests where pendingNotificationRequest.identifier.hasPrefix(self.uuidPrefix) {
-                identifiersToRemove.append(pendingNotificationRequest.identifier)
+        var run = NotificationRebuildRun(scheduler: logName)
+        var requests = [UNNotificationRequest]()
+        var otherMovieCount = 0
+        for movieCalendarItem in movieCalendarItems {
+            let isTurnedOn: Bool
+            if movieCalendarItem.movie.isInToWatch {
+                isTurnedOn = toWatchMovieRelease
+            } else if movieCalendarItem.movie.isWatchlisted {
+                isTurnedOn = watchlistMovieRelease
+            } else {
+                otherMovieCount += 1
+                continue
             }
-            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiersToRemove)
+            guard isTurnedOn else {
+                run.log(.skipped, movieCalendarItem.movie.title, "Turned off in the notification settings")
+                continue
+            }
 
-            var requests = [UNNotificationRequest]()
-            for movieCalendarItem in movieCalendarItems {
-                if movieCalendarItem.movie.isInToWatch {
-                    if DVDMovieNotificationsManager.shared.toWatchMovieRelease {
-                        if let request = self.scheduleNotification(for: movieCalendarItem, with: "DVD & Blu-ray Release", subtitle: "") {
-                            requests.append(request)
-                        }
-                        continue
-                    }
-                } else if movieCalendarItem.movie.isWatchlisted {
-                    if DVDMovieNotificationsManager.shared.watchlistMovieRelease {
-                        if let request = self.scheduleNotification(for: movieCalendarItem, with: "DVD & Blu-ray Release", subtitle: "") {
-                            requests.append(request)
-                        }
-                        continue
-                    }
-                }
+            if let request = scheduleNotification(for: movieCalendarItem, with: "DVD & Blu-ray Release", subtitle: "") {
+                requests.append(request)
+            } else {
+                run.log(.skipped, movieCalendarItem.movie.title, "Already released")
             }
-            let notificationCenter = UNUserNotificationCenter.current()
-            for request in requests {
-                notificationCenter.add(request) { error in
-                    if error != nil {
-                        print("notificationCenter.add error: \(error!)")
-                    } else {
-                        print("Added :\(request.content.title)\n\(request.content.body)")
-                        notificationCenter.addArtwork(to: request)
-                    }
-                }
-            }
-            onDVDMoviesNotificationsChangedTransmitter.broadcast(requests)
         }
+        if otherMovieCount > 0 {
+            run.log(.skipped, "\(otherMovieCount) other movies", "Not in To Watch or the watchlist")
+        }
+
+        guard let scheduledRequests = await UNUserNotificationCenter.current().replacePendingNotifications(withIdentifierPrefix: uuidPrefix,
+                                                                                                           with: requests,
+                                                                                                           incompleteInputsReason: LocalNotificationSchedule.incompleteMovieInputsReason,
+                                                                                                           run: &run) else { return }
+        NotificationRebuildLog.shared.record(run)
+        onDVDMoviesNotificationsChangedTransmitter.broadcast(scheduledRequests)
     }
 
     func setup() {
@@ -120,25 +127,61 @@ final class DVDMovieNotificationsManager {
             onDVDMoviesNotificationsChangedTransmitter.broadcast([])
         }.disposed(by: disposeBag)
 
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(dayChanged),
+                                               name: .NSCalendarDayChanged,
+                                               object: nil)
+
         fetchCalendar()
     }
 
+    @objc func dayChanged(_ notification: Notification) {
+        fetchCalendar()
+    }
+
+    @MainActor
+    func rebuildForBackgroundRefresh() async {
+        await loadCalendar()
+        await enqueueRebuildNotifications().value
+    }
+
     private func fetchCalendar() {
-        TraktAPIProvider.provider.request(.dvdMoviesCalendar(startDate: Calendar.current.date(byAdding: .day, value: -2, to: Date())!, days: 15), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
+        Task { @MainActor [weak self] in
             guard let self = self else { return }
+            if await self.loadCalendar() {
+                self.debouncedRebuildNotifications.call()
+            }
+        }
+    }
 
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
+    @MainActor
+    @discardableResult
+    private func loadCalendar() async -> Bool {
+        guard let movieCalendarItems = await fetchCalendarItems() else {
+            NotificationRebuildLog.shared.record(NotificationRebuildRun(scheduler: logName, note: "The calendar could not be loaded"))
+            return false
+        }
+        self.movieCalendarItems = movieCalendarItems
+        return true
+    }
 
-                    self.movieCalendarItems = try response.map([MovieCalendarItem].self, using: TraktAPIProvider.decoder)
-
-                } catch {
-                    print("dvdMoviesCalendar request JSON mapping failed! \(error)")
+    private func fetchCalendarItems() async -> [MovieCalendarItem]? {
+        return await withCheckedContinuation { continuation in
+            TraktAPIProvider.provider.request(.dvdMoviesCalendar(startDate: Calendar.current.date(byAdding: .day, value: -2, to: Date())!, days: LocalNotificationSchedule.lookaheadDays + 3), callbackQueue: DispatchQueue.global(qos: .utility)) { result in
+                switch result {
+                case .success(let moyaResponse):
+                    do {
+                        let response = try moyaResponse.filterSuccessfulStatusCodes()
+                        let movieCalendarItems = try response.map([MovieCalendarItem].self, using: TraktAPIProvider.decoder)
+                        continuation.resume(returning: movieCalendarItems)
+                    } catch {
+                        print("dvdMoviesCalendar request JSON mapping failed! \(error)")
+                        continuation.resume(returning: nil)
+                    }
+                case .failure(let error):
+                    print("dvdMoviesCalendar request failure \(error)")
+                    continuation.resume(returning: nil)
                 }
-            case .failure(let error):
-                print("dvdMoviesCalendar request failure \(error)")
             }
         }
     }

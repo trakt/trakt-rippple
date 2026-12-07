@@ -51,6 +51,7 @@ final class WatchlistManager {
 
         onUserLoggedOutReceiver.listen { [weak self] _ in
             guard let self = self else { return }
+            self.hasLoaded = false
             self.watchlist.removeAll()
             self.watchlistedMovies.removeAll()
             self.watchlistedShows.removeAll()
@@ -138,6 +139,10 @@ final class WatchlistManager {
         refreshWatchlist()
     }
 
+    func refreshForBackgroundTask(completion: @escaping @Sendable (Bool) -> Void) {
+        refreshWatchlist(completion: completion)
+    }
+
     static let shared = WatchlistManager()
 
     var isEmpty: Bool {
@@ -160,6 +165,9 @@ final class WatchlistManager {
             }
         }
     }
+
+    /// False until the first watchlist fetch after a login lands. Main thread only.
+    private(set) var hasLoaded = false
 
     private var hasLoadedWatchlistedShows = false
 
@@ -190,8 +198,9 @@ final class WatchlistManager {
 }
 
 private extension WatchlistManager {
-    private func refreshWatchlist() {
+    private func refreshWatchlist(completion: (@Sendable (Bool) -> Void)? = nil) {
         if SessionManager.shared.isLoggedOut {
+            completion?(false)
             return
         }
         TraktAPIProvider.fetchAllWatchlistItems(slug: "me",
@@ -234,15 +243,18 @@ private extension WatchlistManager {
                 }
 
                 DispatchQueue.main.async {
+                    self.hasLoaded = true
                     self.watchlistedMovies = movieIds
                     self.watchlistedShows = showIds
                     self.watchlistedSeasons = seasonIds
                     self.watchlistedEpisodes = episodeIds
                     self.watchlist = watchlistedItems
                     onWatchlistChangedTransmitter.broadcast(true)
+                    completion?(true)
                 }
             case .failure(let error):
                 print("Watchlist request failure \(error)")
+                completion?(false)
             }
         }
     }

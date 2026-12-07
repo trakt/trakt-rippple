@@ -322,6 +322,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ = BrowseConfigManager.shared.shelfConfig
         ShelfManager.shared.setup()
 
+        NotificationRebuildLog.shared.setup()
         AnticipatedNotificationsManager.shared.setup()
         EpisodeNotificationsManager.shared.setup()
         MovieNotificationsManager.shared.setup()
@@ -666,7 +667,8 @@ extension AppDelegate {
 private final class BackgroundRefresh {
     private var task: BGTask?
     private var cleanupTask: Task<Void, Never>?
-    private var remainingRefreshes = 2
+    private var rebuildNotificationsTask: Task<Void, Never>?
+    private var remainingRefreshes = 3
     private var refreshSucceeded = true
 
     init(task: BGTask) {
@@ -674,9 +676,11 @@ private final class BackgroundRefresh {
     }
 
     func start() {
+        NotificationRebuildLog.shared.backgroundRefreshStarted()
         task?.expirationHandler = { [weak self] in
             DispatchQueue.main.async { [weak self] in
-                guard let self = self else { return }
+                guard let self = self, self.task != nil else { return }
+                NotificationRebuildLog.shared.record(NotificationRebuildRun(scheduler: "Background Refresh", note: "Ran out of time before every rebuild finished"))
                 self.finish(success: false)
             }
         }
@@ -688,12 +692,17 @@ private final class BackgroundRefresh {
             #endif
             guard self.task != nil else { return }
 
-            guard SessionManager.shared.isLoggedIn,
-                  UserDefaults.standard.integer(forKey: "Badge.mode") >= 1 else {
+            guard SessionManager.shared.isLoggedIn else {
                 self.finish(success: true)
                 return
             }
 
+            WatchlistManager.shared.refreshForBackgroundTask { [weak self] success in
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    self.refreshCompleted(success: success)
+                }
+            }
             MovieToWatchManager.shared.refreshForBackgroundTask { [weak self] success in
                 DispatchQueue.main.async { [weak self] in
                     guard let self = self else { return }
@@ -714,7 +723,21 @@ private final class BackgroundRefresh {
         refreshSucceeded = refreshSucceeded && success
         remainingRefreshes -= 1
         if remainingRefreshes == 0 {
-            finish(success: refreshSucceeded)
+            rebuildNotificationsThenFinish()
+        }
+    }
+
+    private func rebuildNotificationsThenFinish() {
+        rebuildNotificationsTask = Task { @MainActor [weak self] in
+            async let episodes: Void = EpisodeNotificationsManager.shared.rebuildForBackgroundRefresh()
+            async let movies: Void = MovieNotificationsManager.shared.rebuildForBackgroundRefresh()
+            async let dvdMovies: Void = DVDMovieNotificationsManager.shared.rebuildForBackgroundRefresh()
+            async let streamingMovies: Void = StreamingMovieNotificationsManager.shared.rebuildForBackgroundRefresh()
+            async let anticipated: Void = AnticipatedNotificationsManager.shared.rebuildForBackgroundRefresh()
+            _ = await(episodes, movies, dvdMovies, streamingMovies, anticipated)
+
+            guard let self = self, Task.isCancelled == false else { return }
+            self.finish(success: self.refreshSucceeded)
         }
     }
 
@@ -724,6 +747,9 @@ private final class BackgroundRefresh {
         task.expirationHandler = nil
         cleanupTask?.cancel()
         cleanupTask = nil
+        rebuildNotificationsTask?.cancel()
+        rebuildNotificationsTask = nil
+        NotificationRebuildLog.shared.backgroundRefreshFinished()
         AppManager.shared.scheduleNewBackgroundRefresh()
         task.setTaskCompleted(success: success)
     }

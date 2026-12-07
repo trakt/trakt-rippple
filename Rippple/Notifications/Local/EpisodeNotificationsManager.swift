@@ -138,17 +138,29 @@ final class EpisodeNotificationsManager {
     }
 
     fileprivate let uuidPrefix = "episodeRelease"
+    private let logName = "Episodes"
 
     private func rebuildNotifications() {
         guard let toWatchShowIdentifiers = toWatchShowIdentifiers,
               let watchlistedShowIdentifiers = watchlistedShowIdentifiers else {
             print("EpisodeNotificationsManager: waiting for notification sources before rebuilding.")
+            NotificationRebuildLog.shared.record(NotificationRebuildRun(scheduler: logName, note: "Not rebuilt: To Watch or the watchlist has not loaded yet"))
             return
         }
 
         rebuildNotificationsTask?.cancel()
         scheduleNotifications(toWatchShowIdentifiers: toWatchShowIdentifiers,
                               watchlistedShowIdentifiers: watchlistedShowIdentifiers)
+    }
+
+    @MainActor
+    func rebuildForBackgroundRefresh() async {
+        rebuildNotifications()
+        // A To Watch or watchlist change replaces the running rebuild, so wait for the one that lasts.
+        while let task = rebuildNotificationsTask {
+            await task.value
+            if task == rebuildNotificationsTask { return }
+        }
     }
 
     @objc func dayChanged(_ notification: Notification) {
@@ -206,7 +218,7 @@ final class EpisodeNotificationsManager {
         }
 
         let result: [ShowEpisodeCalendarItem] = try await withCheckedThrowingContinuation { continuation in
-            TraktAPIProvider.provider.request(.showsCalendar(startDate: Calendar.current.date(byAdding: .day, value: -1, to: Date())!, days: 7, filters: [String: String]()), callbackQueue: DispatchQueue.global(qos: .utility)) { result in
+            TraktAPIProvider.provider.request(.showsCalendar(startDate: Calendar.current.date(byAdding: .day, value: -1, to: Date())!, days: LocalNotificationSchedule.lookaheadDays + 2, filters: [String: String]()), callbackQueue: DispatchQueue.global(qos: .utility)) { result in
                 switch result {
                 case .success(let moyaResponse):
                     do {
@@ -238,20 +250,24 @@ final class EpisodeNotificationsManager {
                 endNotificationRebuildBackgroundTask(backgroundTaskIdentifier)
             }
 
+            var run = NotificationRebuildRun(scheduler: logName)
             do {
                 let showEpisodeCalendarItems = try await fetchCalendar()
                 try Task.checkCancellation()
 
                 var requests = [UNNotificationRequest]()
                 var showProgressCache = [Int64: ShowProgress?]()
+                var otherShowsEpisodeCount = 0
                 let reduceBasedOnProgress = self.reduceBasedOnProgress
                 let groupEpisodes = self.groupEpisodes
                 let postponeNighttimeNotifications = self.postponeNighttimeNotifications
 
                 for showEpisodeCalendarItem in showEpisodeCalendarItems where showEpisodeCalendarItem.episode.season != 0 {
                     try Task.checkCancellation()
+                    let logTitle = "\(showEpisodeCalendarItem.show.title) \(showEpisodeCalendarItem.episode.localizedEpisodeNumber)"
                     // Never schedule local episode notifications for dropped or hidden shows.
                     if shouldExcludeFromEpisodeNotifications(showEpisodeCalendarItem.show) {
+                        run.log(.skipped, logTitle, "The show is dropped or hidden")
                         continue
                     }
 
@@ -259,7 +275,16 @@ final class EpisodeNotificationsManager {
                     guard notificationSource(for: showEpisodeCalendarItem.show,
                                              event: event,
                                              toWatchShowIdentifiers: toWatchShowIdentifiers,
-                                             watchlistedShowIdentifiers: watchlistedShowIdentifiers) != nil else { continue }
+                                             watchlistedShowIdentifiers: watchlistedShowIdentifiers) != nil else {
+                        if isInToWatchOrWatchlist(showEpisodeCalendarItem.show,
+                                                  toWatchShowIdentifiers: toWatchShowIdentifiers,
+                                                  watchlistedShowIdentifiers: watchlistedShowIdentifiers) {
+                            run.log(.skipped, logTitle, "Turned off in the notification settings")
+                        } else {
+                            otherShowsEpisodeCount += 1
+                        }
+                        continue
+                    }
 
                     if reduceBasedOnProgress && event.isStandardEpisode {
                         let isBehind = await self.isBehind(for: showEpisodeCalendarItem, showProgressCache: &showProgressCache)
@@ -269,6 +294,7 @@ final class EpisodeNotificationsManager {
                                                                               groupEpisodes: groupEpisodes,
                                                                               toWatchShowIdentifiers: toWatchShowIdentifiers,
                                                                               watchlistedShowIdentifiers: watchlistedShowIdentifiers) == false {
+                            run.log(.skipped, logTitle, "Behind on this show, with Reduce Based on Progress on")
                             continue
                         }
                     }
@@ -277,7 +303,13 @@ final class EpisodeNotificationsManager {
                                                                event: event,
                                                                postponeNighttimeNotifications: postponeNighttimeNotifications) {
                         requests.append(request)
+                    } else {
+                        run.log(.skipped, logTitle, "Already aired")
                     }
+                }
+
+                if otherShowsEpisodeCount > 0 {
+                    run.log(.skipped, "\(otherShowsEpisodeCount) episodes of other shows", "Not in To Watch or the watchlist")
                 }
 
                 if groupEpisodes {
@@ -303,50 +335,28 @@ final class EpisodeNotificationsManager {
                         } else if filteredAndSortedRequests.count == 1 {
                             groupedRequests.append(request)
                         } else {
-                            // do nothing, it's not the first episode of a group and it's not a single episode
+                            run.log(.skipped, request.content.body, "Grouped with the episodes released at the same time")
                         }
                     }
                     requests = groupedRequests
                 }
 
-                let notificationCenter = UNUserNotificationCenter.current()
-                var failedToAddRequest = false
-                for request in requests {
-                    try Task.checkCancellation()
-                    do {
-                        try await notificationCenter.add(request)
-                        print("Adding notification: \(request.identifier) - \(request.content.title) - \(request.content.body)")
-                        notificationCenter.addArtwork(to: request)
-                    } catch {
-                        failedToAddRequest = true
-                        print("notificationCenter.add error: \(error)")
-                    }
-                }
-
                 try Task.checkCancellation()
-                guard failedToAddRequest == false else {
-                    print("EpisodeNotificationsManager: preserving existing notifications because at least one replacement could not be scheduled.")
-                    let pendingNotifications = await notificationCenter.pendingNotificationRequests()
-                    onEpisodesNotificationsChangedTransmitter.broadcast(pendingNotifications.filter(\.isEpisodeNotification))
-                    return
+                let incompleteInputsReason = await LocalNotificationSchedule.incompleteShowInputsReason
+                guard let scheduledRequests = await UNUserNotificationCenter.current().replacePendingNotifications(withIdentifierPrefix: uuidPrefix,
+                                                                                                                   with: requests,
+                                                                                                                   incompleteInputsReason: incompleteInputsReason,
+                                                                                                                   run: &run) else {
+                    throw CancellationError()
                 }
 
-                let pendingNotifications = await notificationCenter.pendingNotificationRequests()
-                try Task.checkCancellation()
-                let requestedIdentifiers = Set(requests.map(\.identifier))
-                let notificationsToRemove = pendingNotifications.filter {
-                    $0.isEpisodeNotification && requestedIdentifiers.contains($0.identifier) == false
-                }
-                for notification in notificationsToRemove {
-                    print("Removing notification: \(notification.identifier) - \(notification.content.title) - \(notification.content.body)")
-                }
-                notificationCenter.removePendingNotificationRequests(withIdentifiers: notificationsToRemove.map(\.identifier))
-
-                onEpisodesNotificationsChangedTransmitter.broadcast(requests)
+                NotificationRebuildLog.shared.record(run)
+                onEpisodesNotificationsChangedTransmitter.broadcast(scheduledRequests)
             } catch is CancellationError {
                 print("EpisodeNotificationsManager: scheduleNotififcations() cancelled for a new one.")
             } catch {
                 print("Coudn't fetch calendar, don't do nothing: \(error)")
+                NotificationRebuildLog.shared.record(NotificationRebuildRun(scheduler: logName, note: "The calendar could not be loaded"))
             }
         }
     }
@@ -366,6 +376,13 @@ final class EpisodeNotificationsManager {
         } else {
             return nil
         }
+    }
+
+    private func isInToWatchOrWatchlist(_ show: Show,
+                                        toWatchShowIdentifiers: Set<Int64>,
+                                        watchlistedShowIdentifiers: Set<Int64>) -> Bool {
+        guard let showIdentifier = show.identifiers.trakt else { return false }
+        return toWatchShowIdentifiers.contains(showIdentifier) || watchlistedShowIdentifiers.contains(showIdentifier)
     }
 
     private func shouldScheduleNotification(for event: EpisodeNotificationEvent, source: EpisodeNotificationSource) -> Bool {

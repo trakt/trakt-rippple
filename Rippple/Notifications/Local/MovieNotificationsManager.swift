@@ -40,62 +40,69 @@ final class MovieNotificationsManager {
         toWatchMovieRelease = UserDefaults.standard.bool(forKey: "MovieNotificationsManager.toWatchMovieRelease")
         debouncedRebuildNotifications = Debouncer(delay: 2.0) { [weak self] in
             guard let self = self else { return }
-            self.rebuildNotifications()
+            self.enqueueRebuildNotifications()
         }
     }
 
     fileprivate let uuidPrefix = "movieRelease"
+    private let logName = "Movies"
 
     private var debouncedRebuildNotifications: Debouncer!
 
-    private var movieCalendarItems: [MovieCalendarItem]? {
-        didSet {
-            debouncedRebuildNotifications.call()
+    private var movieCalendarItems: [MovieCalendarItem]?
+    private var rebuildNotificationsTask: Task<Void, Never>?
+
+    @discardableResult
+    private func enqueueRebuildNotifications() -> Task<Void, Never> {
+        // One rebuild at a time: an older one finishing last would remove what a newer one added.
+        let previousTask = rebuildNotificationsTask
+        let task = Task { @MainActor [weak self] in
+            await previousTask?.value
+            guard let self = self else { return }
+            await self.rebuildNotifications()
         }
+        rebuildNotificationsTask = task
+        return task
     }
 
-    private func rebuildNotifications() {
+    @MainActor
+    private func rebuildNotifications() async {
         guard let movieCalendarItems = movieCalendarItems else { return }
 
+        var run = NotificationRebuildRun(scheduler: logName)
         var requests = [UNNotificationRequest]()
+        var otherMovieCount = 0
         for movieCalendarItem in movieCalendarItems {
+            let isTurnedOn: Bool
             if movieCalendarItem.movie.isInToWatch {
-                if MovieNotificationsManager.shared.toWatchMovieRelease {
-                    if let request = scheduleNotification(for: movieCalendarItem, with: "Movie Release", subtitle: "") {
-                        requests.append(request)
-                    }
-                    continue
-                }
+                isTurnedOn = toWatchMovieRelease
             } else if movieCalendarItem.movie.isWatchlisted {
-                if MovieNotificationsManager.shared.watchlistMovieRelease {
-                    if let request = scheduleNotification(for: movieCalendarItem, with: "Movie Release", subtitle: "") {
-                        requests.append(request)
-                    }
-                    continue
-                }
+                isTurnedOn = watchlistMovieRelease
+            } else {
+                otherMovieCount += 1
+                continue
+            }
+            guard isTurnedOn else {
+                run.log(.skipped, movieCalendarItem.movie.title, "Turned off in the notification settings")
+                continue
+            }
+
+            if let request = scheduleNotification(for: movieCalendarItem, with: "Movie Release", subtitle: "") {
+                requests.append(request)
+            } else {
+                run.log(.skipped, movieCalendarItem.movie.title, "Already released")
             }
         }
-        let notificationCenter = UNUserNotificationCenter.current()
-        notificationCenter.getPendingNotificationRequests { pendingNotificationRequests in
-            var identifiersToRemove = [String]()
-            for pendingNotificationRequest in pendingNotificationRequests where requests.contains(where: { $0.identifier == pendingNotificationRequest.identifier }) == false && pendingNotificationRequest.isMovieNotification {
-                print("Removing notification: \(pendingNotificationRequest.identifier) - \(pendingNotificationRequest.content.title) - \(pendingNotificationRequest.content.body)")
-                identifiersToRemove.append(pendingNotificationRequest.identifier)
-            }
-            notificationCenter.removePendingNotificationRequests(withIdentifiers: identifiersToRemove)
+        if otherMovieCount > 0 {
+            run.log(.skipped, "\(otherMovieCount) other movies", "Not in To Watch or the watchlist")
         }
 
-        for request in requests {
-            notificationCenter.add(request) { error in
-                if error != nil {
-                    print("notificationCenter.add error: \(error!)")
-                } else {
-                    print("Adding notification: \(request.identifier) - \(request.content.title) - \(request.content.body)")
-                    notificationCenter.addArtwork(to: request)
-                }
-            }
-        }
-        onMoviesNotificationsChangedTransmitter.broadcast(requests)
+        guard let scheduledRequests = await UNUserNotificationCenter.current().replacePendingNotifications(withIdentifierPrefix: uuidPrefix,
+                                                                                                           with: requests,
+                                                                                                           incompleteInputsReason: LocalNotificationSchedule.incompleteMovieInputsReason,
+                                                                                                           run: &run) else { return }
+        NotificationRebuildLog.shared.record(run)
+        onMoviesNotificationsChangedTransmitter.broadcast(scheduledRequests)
     }
 
     func setup() {
@@ -132,22 +139,49 @@ final class MovieNotificationsManager {
         fetchCalendar()
     }
 
+    @MainActor
+    func rebuildForBackgroundRefresh() async {
+        await loadCalendar()
+        await enqueueRebuildNotifications().value
+    }
+
     private func fetchCalendar() {
-        TraktAPIProvider.provider.request(.moviesCalendar(startDate: Calendar.current.date(byAdding: .day, value: -1, to: Date())!, days: 7, filters: [String: String]()), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
+        Task { @MainActor [weak self] in
             guard let self = self else { return }
+            if await self.loadCalendar() {
+                self.debouncedRebuildNotifications.call()
+            }
+        }
+    }
 
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
+    @MainActor
+    @discardableResult
+    private func loadCalendar() async -> Bool {
+        guard let movieCalendarItems = await fetchCalendarItems() else {
+            NotificationRebuildLog.shared.record(NotificationRebuildRun(scheduler: logName, note: "The calendar could not be loaded"))
+            return false
+        }
+        self.movieCalendarItems = movieCalendarItems
+        return true
+    }
 
-                    self.movieCalendarItems = try response.map([MovieCalendarItem].self, using: TraktAPIProvider.decoder)
-
-                } catch {
-                    print("moviesCalendar request JSON mapping failed! \(error)")
+    private func fetchCalendarItems() async -> [MovieCalendarItem]? {
+        return await withCheckedContinuation { continuation in
+            TraktAPIProvider.provider.request(.moviesCalendar(startDate: Calendar.current.date(byAdding: .day, value: -1, to: Date())!, days: LocalNotificationSchedule.lookaheadDays + 2, filters: [String: String]()), callbackQueue: DispatchQueue.global(qos: .utility)) { result in
+                switch result {
+                case .success(let moyaResponse):
+                    do {
+                        let response = try moyaResponse.filterSuccessfulStatusCodes()
+                        let movieCalendarItems = try response.map([MovieCalendarItem].self, using: TraktAPIProvider.decoder)
+                        continuation.resume(returning: movieCalendarItems)
+                    } catch {
+                        print("moviesCalendar request JSON mapping failed! \(error)")
+                        continuation.resume(returning: nil)
+                    }
+                case .failure(let error):
+                    print("moviesCalendar request failure \(error)")
+                    continuation.resume(returning: nil)
                 }
-            case .failure(let error):
-                print("moviesCalendar request failure \(error)")
             }
         }
     }

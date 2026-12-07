@@ -13,6 +13,8 @@ import UIKit
 import UserNotifications
 
 struct NotificationsTroubleshootView: View {
+    var onShowRebuildLog: () -> Void = {}
+
     @StateObject private var viewModel = NotificationsTroubleshootViewModel()
 
     var body: some View {
@@ -67,6 +69,21 @@ struct NotificationsTroubleshootView: View {
             } footer: {
                 Text("Pending local notifications currently scheduled on this device.")
             }
+
+            Section {
+                Button(action: onShowRebuildLog) {
+                    HStack {
+                        Text("Rebuild Log")
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .foregroundStyle(.primary)
+            } footer: {
+                Text("What each rebuild of the local notifications added, skipped and removed on this device.")
+            }
         }
         .navigationTitle("Troubleshooting")
         .onAppear {
@@ -87,6 +104,20 @@ final class NotificationsTroubleshootViewController: RipppleHostingController<No
     @objc dynamic required init?(coder aDecoder: NSCoder) {
         super.init(coder: aDecoder, rootView: NotificationsTroubleshootView())
         title = "Troubleshooting"
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        setRootView(NotificationsTroubleshootView(onShowRebuildLog: { [weak self] in
+            guard let self = self else { return }
+            self.showRebuildLog()
+        }))
+    }
+
+    private func showRebuildLog() {
+        let controller = RipppleHostingController(rootView: NotificationRebuildLogView())
+        controller.title = "Rebuild Log"
+        navigationController?.pushViewController(controller, animated: true)
     }
 }
 

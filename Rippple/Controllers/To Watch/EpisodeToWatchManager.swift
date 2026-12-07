@@ -88,7 +88,7 @@ final class EpisodeToWatchManager {
         sourceRefreshFailed || progressRefreshFailed
     }
 
-    private var sourceRefreshFailed = false
+    private(set) var sourceRefreshFailed = false
     private var progressRefreshFailed = false
 
     var shows: Set<Show>? {

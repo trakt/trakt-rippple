@@ -66,6 +66,7 @@
 		0998A7BD2E322FDA00079A2C /* ReactionsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0998A7BC2E322FDA00079A2C /* ReactionsManager.swift */; };
 		09A1B2C32FB3C4D500E6F701 /* SFSymbols in Frameworks */ = {isa = PBXBuildFile; productRef = 09A1B2C22FB3C4D500E6F701 /* SFSymbols */; };
 		09A1B2C42E7C000100000001 /* StreamingMovieNotificationsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A1B2C22E7C000100000001 /* StreamingMovieNotificationsManager.swift */; };
+		3AD0C0DE2EE7000100000002 /* NotificationRebuildLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD0C0DE2EE7000100000001 /* NotificationRebuildLog.swift */; };
 		09A1B2C52FB3C4D500E6F701 /* HTMLEntities in Frameworks */ = {isa = PBXBuildFile; productRef = 09A1B2C42FB3C4D500E6F701 /* HTMLEntities */; };
 		09A1F3022FD0C00100079A2C /* MediaReactionsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A1F3012FD0C00100079A2C /* MediaReactionsManager.swift */; };
 		09A1F3042FD0C00100079A2C /* MediaReactionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A1F3032FD0C00100079A2C /* MediaReactionsView.swift */; };
@@ -535,6 +536,7 @@
 		3AD9FB002129B51100ADDF7F /* MediaMoreTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3AD9FAFD2129B4E900ADDF7F /* MediaMoreTableViewCell.xib */; };
 		3ADC5E35287EABFB00D68EF1 /* WidgetModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD15D0A287D9A2000FD0B2F /* WidgetModel.swift */; };
 		3ADE1DAB2492A15A0066F85D /* NotificationsTroubleshootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ADE1DAA2492A15A0066F85D /* NotificationsTroubleshootViewController.swift */; };
+		3AD0C0DE2EE7000100000004 /* NotificationRebuildLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD0C0DE2EE7000100000003 /* NotificationRebuildLogView.swift */; };
 		3ADED0FC28576604008C7AB1 /* ShowProgressBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ADED0FB28576604008C7AB1 /* ShowProgressBar.swift */; };
 		3ADFA0B023365C1500D8DD79 /* CastCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ADFA0AF23365C1500D8DD79 /* CastCollectionViewCell.swift */; };
 		3ADFA0B223365C6900D8DD79 /* CastCollectionViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3ADFA0B123365C6900D8DD79 /* CastCollectionViewCell.xib */; };
@@ -755,6 +757,7 @@
 		0998A7B62E2D2B9900079A2C /* CommentReactionButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentReactionButton.swift; sourceTree = "<group>"; };
 		0998A7BC2E322FDA00079A2C /* ReactionsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactionsManager.swift; sourceTree = "<group>"; };
 		09A1B2C22E7C000100000001 /* StreamingMovieNotificationsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamingMovieNotificationsManager.swift; sourceTree = "<group>"; };
+		3AD0C0DE2EE7000100000001 /* NotificationRebuildLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRebuildLog.swift; sourceTree = "<group>"; };
 		09A1F3012FD0C00100079A2C /* MediaReactionsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaReactionsManager.swift; sourceTree = "<group>"; };
 		09A1F3032FD0C00100079A2C /* MediaReactionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaReactionsView.swift; sourceTree = "<group>"; };
 		09A1F3052FD0C00100079A2C /* CommunityReactionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityReactionsView.swift; sourceTree = "<group>"; };
@@ -1224,6 +1227,7 @@
 		3AD9FAFE2129B4E900ADDF7F /* MediaMoreTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaMoreTableViewCell.swift; sourceTree = "<group>"; };
 		3ADB6F17218B66F300465658 /* RatingsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingsManager.swift; sourceTree = "<group>"; };
 		3ADE1DAA2492A15A0066F85D /* NotificationsTroubleshootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsTroubleshootViewController.swift; sourceTree = "<group>"; };
+		3AD0C0DE2EE7000100000003 /* NotificationRebuildLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRebuildLogView.swift; sourceTree = "<group>"; };
 		3ADED0FB28576604008C7AB1 /* ShowProgressBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowProgressBar.swift; sourceTree = "<group>"; };
 		3ADFA0AF23365C1500D8DD79 /* CastCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastCollectionViewCell.swift; sourceTree = "<group>"; };
 		3ADFA0B123365C6900D8DD79 /* CastCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = CastCollectionViewCell.xib; sourceTree = "<group>"; };
@@ -2137,6 +2141,7 @@
 				3AAE0F991FED19F5001D6AAC /* AboutViewController.swift */,
 				3A0C992B247FFFA2000E1419 /* NotificationSettingsViewController.swift */,
 				3ADE1DAA2492A15A0066F85D /* NotificationsTroubleshootViewController.swift */,
+				3AD0C0DE2EE7000100000003 /* NotificationRebuildLogView.swift */,
 				3A588DCF25CD3E4A008A2896 /* CountryWhereToWatchTableViewController.swift */,
 				3AEAA8FD2BDA78DE0054653A /* WhereToWatchSettingsView.swift */,
 				3A6F58B6264FC0900087345C /* AppearanceViewController.swift */,
@@ -2759,6 +2764,7 @@
 				3A87597424B9EBDA00CF0937 /* DVDMovieNotificationsManager.swift */,
 				09A1B2C22E7C000100000001 /* StreamingMovieNotificationsManager.swift */,
 				3AACDE8D29ED43E700DDBF99 /* AnticipatedNotificationsManager.swift */,
+				3AD0C0DE2EE7000100000001 /* NotificationRebuildLog.swift */,
 			);
 			path = Local;
 			sourceTree = "<group>";
@@ -3907,6 +3913,7 @@
 				3A510DEA292E26D2000BC1B7 /* CollaborationsManager.swift in Sources */,
 				3A1878A5283B9B7800E54540 /* PinnedImageView.swift in Sources */,
 				3ADE1DAB2492A15A0066F85D /* NotificationsTroubleshootViewController.swift in Sources */,
+				3AD0C0DE2EE7000100000004 /* NotificationRebuildLogView.swift in Sources */,
 				3A0C7EBB26F509B400FD1F27 /* LinkTableViewCell.swift in Sources */,
 				0A0B0C0D0E0F10111213141D /* OpenActionsTableViewCell.swift in Sources */,
 				0A0B0C0D0E0F101112131417 /* OpenActionManager.swift in Sources */,
@@ -4017,6 +4024,7 @@
 				3ADFA0B423365FD600D8DD79 /* CastTableViewCell.swift in Sources */,
 				3A87597524B9EBDA00CF0937 /* DVDMovieNotificationsManager.swift in Sources */,
 				09A1B2C42E7C000100000001 /* StreamingMovieNotificationsManager.swift in Sources */,
+				3AD0C0DE2EE7000100000002 /* NotificationRebuildLog.swift in Sources */,
 				3A1449F028CB8EA500404F52 /* PurchaseModalViewController.swift in Sources */,
 				3A9D23252581485B004C49E8 /* ToWatchImageView.swift in Sources */,
 				3AEAA8FE2BDA78DE0054653A /* WhereToWatchSettingsView.swift in Sources */,
