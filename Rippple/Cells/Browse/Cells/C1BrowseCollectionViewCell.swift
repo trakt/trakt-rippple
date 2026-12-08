@@ -36,6 +36,7 @@ final class C1BrowseCollectionViewCell: UICollectionViewCell {
             default:
                 fatalError("Case not handled")
             }
+            hideLogoIfBackdropHasText()
 
             if let notes = notes, URL(string: notes) != nil {
                 playButton?.layer.shadowOffset = CGSize(width: 0, height: 0)
@@ -63,6 +64,11 @@ final class C1BrowseCollectionViewCell: UICollectionViewCell {
         backdrop.layer.borderWidth = 1
         backdrop.layer.borderColor = UIColor.tertiarySystemFill.cgColor
 
+        backdrop.completion = { [weak self] _ in
+            guard let self = self else { return }
+            self.hideLogoIfBackdropHasText()
+        }
+
         if let logo = logo {
             backdrop.addSubview(logo)
 
@@ -78,5 +84,10 @@ final class C1BrowseCollectionViewCell: UICollectionViewCell {
     @IBAction func playTrailer(_ sender: Any) {
         guard let notes = notes, let url = URL(string: notes) else { return }
         UIApplication.shared.open(url)
+    }
+
+    /// A backdrop with text on it already shows the title, so a logo on top would write it twice.
+    private func hideLogoIfBackdropHasText() {
+        logo?.isHidden = backdrop.imageLanguage != nil
     }
 }

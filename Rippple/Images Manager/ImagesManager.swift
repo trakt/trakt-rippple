@@ -162,9 +162,15 @@ final class ImagesManager {
     /// image. Main thread only.
     private let postersInMemory = NSMapTable<NSString, UIImage>.strongToWeakObjects()
 
+    /// A file TMDb named for an image, with the language of the text on it, nil when it has none.
+    private struct ImageFile: Codable, Equatable {
+        let path: String
+        let language: String?
+    }
+
     /// The TMDb file each image's cached sizes were made from, kept between launches. Every size of an image is
     /// cached under it, so they all show the same picture.
-    private let imagePaths = LRUCache<String, String>(countLimit: 10000)
+    private let imagePaths = LRUCache<String, ImageFile>(countLimit: 10000)
     private static let imagePathsStorage = TinyStorage(insideDirectory: URL.cachesDirectory, name: "rippple-tmdb-image-paths")
     private static let imagePathsStorageKey = "ImagesManager.imagePaths"
     private var isSavingImagePathsSoon = false
@@ -272,8 +278,8 @@ final class ImagesManager {
 
     private init() {
         applyCacheMode()
-        for (name, path) in ImagesManager.imagePathsStorage.retrieve(type: [String: String].self, forKey: ImagesManager.imagePathsStorageKey) ?? [:] {
-            imagePaths.setValue(path, forKey: name)
+        for (name, file) in ImagesManager.imagePathsStorage.retrieve(type: [String: ImageFile].self, forKey: ImagesManager.imagePathsStorageKey) ?? [:] {
+            imagePaths.setValue(file, forKey: name)
         }
     }
 
@@ -628,7 +634,7 @@ final class ImagesManager {
     /// from the same file. Nil until TMDb has named that file, and for a living poster's plain poster, which keeps
     /// its URL key.
     fileprivate func cacheKey(for image: TmdbImage, size: CGSize) -> String? {
-        guard image.livingPosterPath == nil, let path = imagePaths.value(forKey: image.name) else { return nil }
+        guard image.livingPosterPath == nil, let path = imagePaths.value(forKey: image.name)?.path else { return nil }
         let file = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
         return "tmdb-\(image.name)-\(file)-\(sizeName(for: size, type: image.type))"
     }
@@ -659,18 +665,18 @@ final class ImagesManager {
     /// `view` is the one asking, if any.
     fileprivate func requestPath(of image: TmdbImage, for view: UIView? = nil, completion: @escaping () -> Void) {
         TmdbAPIProvider.provider.request(image.service, callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self, weak view] result in
-            let path: String?
+            let file: TMDbImage?
             do {
-                path = try image.path(in: result.get().filterSuccessfulStatusCodes())
+                file = try image.file(in: result.get().filterSuccessfulStatusCodes())
             } catch {
                 print("TMDb \(image.name) Error: \(error)")
-                path = nil
+                file = nil
             }
 
             DispatchQueue.main.async { [weak self, weak view] in
                 guard let self = self else { return }
-                if let path = path {
-                    self.keepPath(path, of: image, requestedBy: view)
+                if let file = file {
+                    self.keepFile(ImageFile(path: file.filePath, language: file.language), of: image, requestedBy: view)
                 }
                 completion()
             }
@@ -679,14 +685,14 @@ final class ImagesManager {
 
     /// Keeps the file TMDb names for `image`. When it is another one than before, the views showing the image made
     /// it from the old file, so they load it again, except `requester`, which is about to. Main thread only.
-    private func keepPath(_ path: String, of image: TmdbImage, requestedBy requester: UIView?) {
-        pathsNamedThisRun.setObject(path as NSString, forKey: image.name as NSString)
-        let knownPath = imagePaths.value(forKey: image.name)
-        guard knownPath != path else { return }
-        imagePaths.setValue(path, forKey: image.name)
+    private func keepFile(_ file: ImageFile, of image: TmdbImage, requestedBy requester: UIView?) {
+        pathsNamedThisRun.setObject(file.path as NSString, forKey: image.name as NSString)
+        let knownFile = imagePaths.value(forKey: image.name)
+        guard knownFile != file else { return }
+        imagePaths.setValue(file, forKey: image.name)
         saveImagePathsSoon()
 
-        guard knownPath != nil else { return }
+        guard knownFile?.path != file.path else { return }
         postersInMemory.removeAllObjects()
         for case let view as UIView in imageViews.keyEnumerator().allObjects
             where view !== requester && imageViews.object(forKey: view) == image.name as NSString {
@@ -701,7 +707,7 @@ final class ImagesManager {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
             guard let self = self else { return }
             self.isSavingImagePathsSoon = false
-            var paths = [String: String]()
+            var paths = [String: ImageFile]()
             for name in self.imagePaths.keys {
                 paths[name] = self.imagePaths.value(forKey: name)
             }
@@ -709,6 +715,13 @@ final class ImagesManager {
                 ImagesManager.imagePathsStorage.store(paths, forKey: ImagesManager.imagePathsStorageKey)
             }
         }
+    }
+
+    /// The language of the text on the TMDb image `view` shows, nil when it has none or isn't known yet. Main thread
+    /// only.
+    fileprivate func language(ofImageIn view: UIView) -> String? {
+        guard let name = imageViews.object(forKey: view) else { return nil }
+        return imagePaths.value(forKey: name as String)?.language
     }
 
     /// Notes the TMDb image `view` shows, or that it shows none. Main thread only.
@@ -801,28 +814,36 @@ private extension ImagesManager.TmdbImage {
     }
 
     /// The file TMDb's answer to `service` names for the image. Nil when it has none that fits.
-    func path(in response: Moya.Response) throws -> String? {
+    func file(in response: Moya.Response) throws -> TMDbImage? {
         let decoder = TmdbAPIProvider.decoder
         switch self {
         case .moviePoster, .showPoster:
             let posters = try response.map(PostersImages.self, using: decoder).posters
-            return (posters.first { $0.language == "en" } ?? posters.first)?.filePath
+            return posters.first { $0.language == "en" } ?? posters.first
         case .seasonPoster:
             let posters = try response.map(PostersOnlyImages.self, using: decoder).posters
-            return (posters.first { $0.language == "en" } ?? posters.first)?.filePath
+            return posters.first { $0.language == "en" } ?? posters.first
         case .movieBackdrop, .showBackdrop:
+            // A backdrop with a language has the title written on it: English reads for most users, and a title
+            // with only other ones, often a foreign film, still gets its best.
             let backdrops = try response.map(PostersImages.self, using: decoder).backdrops
-            return (backdrops.first { $0.language == nil } ?? backdrops.first)?.filePath
+            return backdrops.first { $0.language == nil }
+                ?? ImagesManager.TmdbImage.best(of: backdrops.filter { $0.language == "en" })
+                ?? ImagesManager.TmdbImage.best(of: backdrops)
         case .episodeStill:
-            return try response.map(StillsImages.self, using: decoder).stills.first?.filePath
+            return try response.map(StillsImages.self, using: decoder).stills.first
         case .movieLogo, .showLogo:
             // A logo in another language says nothing to most users, so there is none rather than that one.
             let logos = try response.map(PostersImages.self, using: decoder).logos.filter { $0.filePath.hasSuffix(".png") }
-            return (logos.first { $0.language == "en" } ?? logos.first { $0.language == nil })?.filePath
+            return logos.first { $0.language == "en" } ?? logos.first { $0.language == nil }
         case .personProfile:
-            let profiles = try response.map(ProfilesImages.self, using: decoder).profiles
-            return profiles.max { $0.voteAverage ?? 0 < $1.voteAverage ?? 0 }?.filePath
+            return try ImagesManager.TmdbImage.best(of: response.map(ProfilesImages.self, using: decoder).profiles)
         }
+    }
+
+    /// The highest rated of `images`, the first of them on a tie.
+    private static func best(of images: [TMDbImage]) -> TMDbImage? {
+        return images.max { $0.voteAverage ?? 0 < $1.voteAverage ?? 0 }
     }
 }
 
@@ -1420,6 +1441,12 @@ public extension String {
 }
 
 final class BackdropImageView: UIImageView, TmdbImageView {
+    /// The language of the text on the backdrop shown, nil when it has none. A backdrop with a language has the
+    /// title written on it.
+    var imageLanguage: String? {
+        return ImagesManager.shared.language(ofImageIn: self)
+    }
+
     fileprivate var filter: ImageProcessor!
     fileprivate var size: CGSize!
 
