@@ -38,7 +38,7 @@ enum NotificationArtwork {
     static func attach(to content: UNMutableNotificationContent) async {
         guard isEnabled,
               let link = content.userInfo["link"] as? String,
-              let url = URL(string: link),
+              let url = cleanLink(link),
               let folder = url.host, folder == "movies" || folder == "shows",
               let traktId = Int64(url.pathComponents.dropFirst().first ?? "") else { return }
 
@@ -63,6 +63,14 @@ enum NotificationArtwork {
 
         content.attachments = [attachment]
         content.userInfo["image"] = imageURL(for: media, slot: slot)?.absoluteString
+    }
+
+    /// The `ripl://` form of a Trakt or rippple.app link, cleaned as `DeeplinkParser` cleans the links it opens.
+    private static func cleanLink(_ link: String) -> URL? {
+        let webPrefixes = ["rippple.app/", "www.rippple.app/", "app.trakt.tv/", "trakt.tv/", "www.trakt.tv/"].flatMap { ["https://" + $0, "http://" + $0] }
+        let prefixes = webPrefixes + ["ripl://rippple.app/", "ripl://app.trakt.tv/", "ripl://trakt.tv/", "ripl://trakt/"]
+        guard let prefix = prefixes.first(where: { link.lowercased().hasPrefix($0) }) else { return URL(string: link) }
+        return URL(string: "ripl://" + link.dropFirst(prefix.count))
     }
 
     /// The image of `media` that is on disk, downloaded when there is none or it is a day old: scheduling the same notifications
