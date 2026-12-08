@@ -785,6 +785,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
 
+        scrollToStart()
         notes = nil
         items = nil
 
@@ -792,6 +793,14 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
 
         guard let progress = pageControl?.progress as? UIPageControlTimerProgress else { return }
         progress.currentProgress = 0
+    }
+
+    /// The rails scroll sideways in the layout's own scroll view, which keeps its offset when the cell is reused: the
+    /// next row's posters would load under the old offset and flicker as it scrolls.
+    private func scrollToStart() {
+        guard let collectionView = collectionView, collectionView.numberOfSections > 0,
+              collectionView.numberOfItems(inSection: 0) > 0 else { return }
+        collectionView.scrollToItem(at: IndexPath(item: 0, section: 0), at: .centeredHorizontally, animated: false)
     }
 }
 
