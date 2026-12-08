@@ -115,20 +115,25 @@ final class ShelfManager {
     }
 
     func move(from source: IndexSet, to destination: Int) {
+        guard canRewriteShelf() else { return }
         var modules = shelfModules
         modules.move(fromOffsets: source, toOffset: destination)
         shelf = modules.map { $0.shelfLine }.joined(separator: "\n")
     }
 
     func delete(at indexSet: IndexSet) {
+        guard canRewriteShelf() else { return }
         var modules = shelfModules
         modules.remove(atOffsets: indexSet)
         shelf = modules.map { $0.shelfLine }.joined(separator: "\n")
     }
 
+    /// Returns false when nothing was saved, so an editor keeps the row the Shelf still holds.
     func edit(module: BrowseViewController.ModuleType,
-              with configuration: ShelfModuleEditConfiguration) {
-        shelf = shelfModules.map {
+              with configuration: ShelfModuleEditConfiguration) -> Bool {
+        let modules = shelfModules
+        guard modules.contains(module), canRewriteShelf() else { return false }
+        shelf = modules.map {
             if $0 == module {
                 let filter = $0.filter.updating(name: configuration.name,
                                                 ignoreWatched: configuration.ignoresWatched,
@@ -141,6 +146,7 @@ final class ShelfManager {
                 return $0.shelfLine
             }
         }.joined(separator: "\n")
+        return true
     }
 
     var shelfModules: [BrowseViewController.ModuleType] {
@@ -152,6 +158,27 @@ final class ShelfManager {
             print("Couldn't set shelf modules! \(error)")
             return [BrowseViewController.ModuleType]()
         }
+    }
+
+    /// Saving re-writes every row as this version understands it, which would lose what a newer Rippple added.
+    var hasRowsFromNewerVersion: Bool {
+        shelf.removingAllExtraNewLines.components(separatedBy: .newlines).contains { line in
+            guard let data = line.data(using: .utf8),
+                  let row = try? JSONDecoder().decode(ShelfRowRequirements.self, from: data) else {
+                return false
+            }
+            let knowsStyle = row.buttonStyle.map { ShelfBrowseActionButtonStyle(rawValue: $0) != nil } ?? true
+            return !BrowseViewController.ModuleType.knownModules.contains(row.module) || !knowsStyle
+        }
+    }
+
+    /// An editor opened before iCloud brought rows from a newer Rippple must not save over them.
+    private func canRewriteShelf() -> Bool {
+        guard hasRowsFromNewerVersion else { return true }
+        DispatchQueue.main.async {
+            SwiftMessages.show(message: "Update Rippple to edit this Shelf")
+        }
+        return false
     }
 
     func setup() {
@@ -194,6 +221,11 @@ final class ShelfManager {
             }
         }
     }
+}
+
+private struct ShelfRowRequirements: Decodable {
+    let module: String
+    let buttonStyle: String?
 }
 
 private extension BrowseViewController.ModuleType {

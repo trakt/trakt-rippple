@@ -77,6 +77,7 @@ private func updatedShelfQuery(from base: String,
 
 struct ShelfConfigView: View {
     @State var shelf = ShelfManager.shared.shelfModules
+    @State private var isLocked = ShelfManager.shared.hasRowsFromNewerVersion
 
     @Environment(\.dismiss) var dismiss
 
@@ -138,7 +139,7 @@ struct ShelfConfigView: View {
                                             .foregroundStyle(.secondary)
                                             .font(.caption)
                                     default:
-                                        Text("Custom Style")
+                                        Text(BrowseViewController.ModuleType.knownModules.contains(row.module) ? "Custom Style" : "Needs a Newer Rippple")
                                             .foregroundStyle(.secondary)
                                             .font(.caption)
                                     }
@@ -147,8 +148,10 @@ struct ShelfConfigView: View {
                                     router.navigate(to: .details(row))
                                 } label: {
                                     EmptyView()
-                                }
+                                }.disabled(isLocked)
                             }
+                            .deleteDisabled(isLocked)
+                            .moveDisabled(isLocked)
                         }.onMove { source, destination in
                             ShelfManager.shared.move(from: source, to: destination)
                         }.onDelete { indexSet in
@@ -156,7 +159,14 @@ struct ShelfConfigView: View {
                         }
                     } header: {
                         VStack(alignment: .leading) {
-                            if shelf.isEmpty {
+                            if isLocked {
+                                Text("Update Rippple")
+                                    .font(.largeTitle)
+                                    .bold()
+                                Text("Your Shelf was changed with a newer version of Rippple. Update Rippple to customize it here.")
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            } else if shelf.isEmpty {
                                 Text("Add Rows to Your Shelf")
                                     .font(.largeTitle)
                                     .bold()
@@ -177,17 +187,19 @@ struct ShelfConfigView: View {
                 }.listStyle(.grouped)
                     .headerProminence(.increased)
                     .contentMargins(.bottom, 100, for: .scrollContent)
-                Button {
-                    showingSheet.toggle()
-                } label: {
-                    Label("Add Rows", systemImage: "plus")
-                        .padding([.trailing, .leading], 50)
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(Color(uiColor: .ripppleTintContrastingLabel))
-                }.buttonStyle(.glassProminent)
-                    .controlSize(.extraLarge)
-                    .buttonBorderShape(.capsule)
-                    .padding(.bottom)
+                if !isLocked {
+                    Button {
+                        showingSheet.toggle()
+                    } label: {
+                        Label("Add Rows", systemImage: "plus")
+                            .padding([.trailing, .leading], 50)
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(Color(uiColor: .ripppleTintContrastingLabel))
+                    }.buttonStyle(.glassProminent)
+                        .controlSize(.extraLarge)
+                        .buttonBorderShape(.capsule)
+                        .padding(.bottom)
+                }
             }.toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(role: .close) {
@@ -208,6 +220,7 @@ struct ShelfConfigView: View {
             .onAppear {
                 onShelfChangedReceiver.listen { _ in
                     self.shelf = ShelfManager.shared.shelfModules
+                    self.isLocked = ShelfManager.shared.hasRowsFromNewerVersion
                 }.disposed(by: disposeBag)
             }
         }
@@ -255,7 +268,7 @@ struct ShelfRowConfigView: View {
 
     private func persistCurrentConfiguration() {
         let updatedModule = previewModule
-        ShelfManager.shared.edit(module: row, with: currentConfiguration)
+        guard ShelfManager.shared.edit(module: row, with: currentConfiguration) else { return }
         row = updatedModule
     }
 
@@ -425,7 +438,7 @@ struct ShelfRowQuickConfigView: View {
                                                                                 limit: row.filter.limit),
                                                             buttonStyle: buttonStyle == .none ? nil : buttonStyle,
                                                             showsTitle: showsTitle ? nil : false)
-        ShelfManager.shared.edit(module: row, with: currentConfiguration)
+        guard ShelfManager.shared.edit(module: row, with: currentConfiguration) else { return }
         row = updatedModule
     }
 

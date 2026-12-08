@@ -18,13 +18,45 @@ final class BrowseViewController: UITableViewController {
         let buttonStyle: ShelfBrowseActionButtonStyle?
         /// A row has its title unless it says it doesn't: only `false` is written.
         let showsTitle: Bool?
+        /// A button style from a newer Rippple: the row shows the default button, but keeps the style as its own and writes it back.
+        private let unsupportedButtonStyle: String?
+
+        enum CodingKeys: String, CodingKey {
+            case module
+            case filter
+            case buttonStyle
+            case showsTitle
+        }
 
         init(module: String, filter: SavedFilter, buttonStyle: ShelfBrowseActionButtonStyle? = nil, showsTitle: Bool? = nil) {
             self.module = module
             self.filter = filter
             self.buttonStyle = buttonStyle
             self.showsTitle = showsTitle
+            unsupportedButtonStyle = nil
         }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            module = try container.decode(String.self, forKey: .module)
+            filter = try container.decode(SavedFilter.self, forKey: .filter)
+            let rawButtonStyle = try container.decodeIfPresent(String.self, forKey: .buttonStyle)
+            buttonStyle = rawButtonStyle.flatMap(ShelfBrowseActionButtonStyle.init(rawValue:))
+            unsupportedButtonStyle = buttonStyle == nil ? rawButtonStyle : nil
+            showsTitle = try container.decodeIfPresent(Bool.self, forKey: .showsTitle)
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(module, forKey: .module)
+            try container.encode(filter, forKey: .filter)
+            try container.encodeIfPresent(buttonStyle?.rawValue ?? unsupportedButtonStyle, forKey: .buttonStyle)
+            try container.encodeIfPresent(showsTitle, forKey: .showsTitle)
+        }
+
+        /// Every rail this version can draw; a Shelf row with another one was made by a newer Rippple.
+        static let knownModules: Set<String> = ["L1", "L2", "XL1", "L3", "C1", "T1", "G1", "List", "ToWatch", "History",
+                                                "Genres", "Comments", "Services", "Following", "In Review"]
     }
 
     var model: String! = BrowseConfigManager.shared.startingConfig {
@@ -173,6 +205,7 @@ final class BrowseViewController: UITableViewController {
             return cell
         case .empty:
             let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
+            cell.topSpacing.constant = 140
             cell.emoji.text = "🪴"
             cell.title.text = "Your Shelf is Empty"
             cell.subtitle.text = ""
@@ -204,11 +237,14 @@ final class BrowseViewController: UITableViewController {
                 return cell
             } else {
                 let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
-                cell.emoji.text = "🚧"
-                cell.title.text = "This shouldn't happen"
+                cell.topSpacing.constant = 12
+                cell.emoji.text = "✨"
+                cell.title.text = "Update Rippple"
                 cell.subtitle.text = ""
                 cell.subtitle.isHidden = true
-                cell.body.text = "Your shelf is broken.\nIt's not you it's me.\nPlease contact by builder."
+                cell.body.text = filter.name.isEmpty
+                    ? "This row was made with a newer version of Rippple.\nUpdate Rippple to see it."
+                    : "“\(filter.name)” was made with a newer version of Rippple. Update Rippple to see it."
                 cell.action.isHidden = true
                 return cell
             }
@@ -536,6 +572,11 @@ final class BrowseViewController: UITableViewController {
         let location = gesture.location(in: tableView)
         guard let indexPath = tableView.indexPathForRow(at: location),
               case .header(_, _, let moduleType) = dataSource.itemIdentifier(for: indexPath) else { return }
+
+        if ShelfManager.shared.hasRowsFromNewerVersion {
+            SwiftMessages.show(message: "Update Rippple to edit this Shelf")
+            return
+        }
 
         let hosting = RipppleHostingController(rootView: ShelfRowQuickConfigView(row: moduleType))
         hosting.modalPresentationStyle = .formSheet
