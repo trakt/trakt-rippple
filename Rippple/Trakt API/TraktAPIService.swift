@@ -372,6 +372,7 @@ enum TraktAPIService {
     case cancelCheckin
 
     case showProgress(id: Int64, includesSpecials: Bool)
+    case upNextNitro(intent: String, page: Int, limit: Int)
 
     case watchlist(slug: String = "me", type: ListMediaType?, extended: Extended?, sort: WatchlistSort?, pageInfo: PageInfo)
     case recommended(slug: String = "me", type: ListMediaType?, extended: Extended?, sort: WatchlistSort?, pageInfo: PageInfo)
@@ -861,6 +862,8 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/checkin"
         case .showProgress(let showId, _):
             return "shows/\(showId)/progress/watched"
+        case .upNextNitro:
+            return "sync/progress/up_next_nitro"
         case .watchlist(let slug, let type, _, let sort, _):
             switch (type, sort) {
             case (.some(let type), .some(let sort)):
@@ -1287,6 +1290,8 @@ extension TraktAPIService: AuthorizedTargetType {
         case .cancelCheckin:
             return .delete
         case .showProgress:
+            return .get
+        case .upNextNitro:
             return .get
         case .watchlist:
             return .get
@@ -1783,6 +1788,9 @@ extension TraktAPIService: AuthorizedTargetType {
             return .requestJSONEncodable(item)
         case .cancelCheckin:
             return .requestPlain
+        case .upNextNitro(let intent, let page, let limit):
+            return .requestParameters(parameters: ["intent": intent, "page": page, "limit": limit],
+                                      encoding: URLEncoding.default)
         case .showProgress(_, let includesSpecials):
             if includesSpecials {
                 return .requestParameters(parameters: ["extended": "full",

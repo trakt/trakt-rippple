@@ -1775,6 +1775,7 @@ struct ShowProgress: Codable, Hashable {
     }
 
     var behind: Int {
+        if isNeverStartedSummary { return aired }
         let toRewatchCount = toRewatchCount
         if toRewatchCount > 0 { return toRewatchCount }
 
@@ -1794,6 +1795,7 @@ struct ShowProgress: Codable, Hashable {
     }
 
     var leftToWatch: Int {
+        if isNeverStartedSummary { return aired }
         var leftToWatch = 0
         for season in seasons where season.number != 0 {
             for episode in season.episodes where !episode.completed {

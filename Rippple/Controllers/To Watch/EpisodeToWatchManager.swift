@@ -818,7 +818,7 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
         for show in shows {
             progressDispatchGroup.enter()
             _Concurrency.Task { [weak self] in
-                let showProgress = await show.mediaModel.progress()
+                let showProgress = await show.mediaModel.toWatchProgress()
                 DispatchQueue.main.async { [weak self] in
                     defer { progressDispatchGroup.leave() }
                     guard let self = self, !self.isCancelled else { return }
@@ -921,7 +921,7 @@ private final class UpdateShowProgressOperation: ToWatchAsyncOperation, @uncheck
         for show in shows {
             progressDispatchGroup.enter()
             _Concurrency.Task { [weak self] in
-                let showProgress = await show.mediaModel.progress()
+                let showProgress = await show.mediaModel.toWatchProgress()
                 DispatchQueue.main.async { [weak self] in
                     defer { progressDispatchGroup.leave() }
                     guard let self = self, !self.isCancelled, let showProgress = showProgress else { return }

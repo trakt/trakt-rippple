@@ -620,6 +620,8 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
 
             if progress.toRewatchCount > 0 {
                 meta?.text = "\(progress.toRewatchCount) to rewatch"
+            } else if progress.isNeverStartedSummary {
+                meta?.text = "\(progress.aired) aired"
             } else {
                 let behind = progress.behind
                 let leftToWatch = progress.leftToWatch
