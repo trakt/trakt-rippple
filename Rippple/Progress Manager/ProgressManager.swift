@@ -343,6 +343,8 @@ extension ProgressManager {
             break
         }
         upNextState = .syncing(startedAt: now)
+        // Old summaries could vouch for progress that changed since: until the new read lands, /progress answers.
+        upNextSummaries.removeAll()
         upNextGeneration += 1
         let generation = upNextGeneration
         upNextWaiters.append(completion)
