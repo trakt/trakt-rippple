@@ -313,6 +313,13 @@ final class RipppleRetryPolicy: RequestInterceptor {
             DispatchQueue.main.async {
                 SwiftMessages.show(message: "Rate Limit Reached", style: .retry(Int(retryAfter)!))
             }
+        } else if let response = request.response, response.statusCode == 429,
+                  response.value(forHTTPHeaderField: "server") == "cloudflare",
+                  let retryAfter = response.value(forHTTPHeaderField: "retry-after").flatMap({ Int($0) }) {
+            // Cloudflare's per-IP limit has no x-ratelimit header but still sends retry-after.
+            DispatchQueue.main.async {
+                SwiftMessages.show(message: "Rate Limit Reached", style: .retry(retryAfter))
+            }
         }
 
         if let statusCode = request.response?.statusCode,
