@@ -309,9 +309,10 @@ final class RipppleRetryPolicy: RequestInterceptor {
                for session: Session,
                dueTo error: Error,
                completion: @escaping (RetryResult) -> Void) {
-        if let retry = request.response?.allHeaderFields["x-ratelimit"] as? String, !retry.localizedStandardContains("API_POST_LIMIT"), let retryAfter = request.response?.allHeaderFields["retry-after"] as? String {
+        if let retry = request.response?.allHeaderFields["x-ratelimit"] as? String, !retry.localizedStandardContains("API_POST_LIMIT"),
+           let retryAfter = request.response?.value(forHTTPHeaderField: "retry-after").flatMap({ Int($0) }) {
             DispatchQueue.main.async {
-                SwiftMessages.show(message: "Rate Limit Reached", style: .retry(Int(retryAfter)!))
+                SwiftMessages.show(message: "Rate Limit Reached", style: .retry(retryAfter))
             }
         } else if let response = request.response, response.statusCode == 429,
                   response.value(forHTTPHeaderField: "server") == "cloudflare",
@@ -325,8 +326,9 @@ final class RipppleRetryPolicy: RequestInterceptor {
         if let statusCode = request.response?.statusCode,
            statusCode == 429 {
             // Rate Limit Exceeded
-            if let retry = request.response?.allHeaderFields["retry-after"] as? String {
-                completion(.retryWithDelay(TimeInterval(Int(retry)!)))
+            // Case-insensitive, like the toast. retry-after may also be an HTTP date: anything but seconds falls back to the backoff.
+            if let retryAfter = request.response?.value(forHTTPHeaderField: "retry-after").flatMap({ Int($0) }) {
+                completion(.retryWithDelay(TimeInterval(retryAfter)))
             } else if request.retryCount < retryLimit {
                 completion(.retryWithDelay(pow(Double(exponentialBackoffBase), Double(request.retryCount)) * exponentialBackoffScale))
             } else {

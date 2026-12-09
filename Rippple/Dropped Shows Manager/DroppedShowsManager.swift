@@ -48,12 +48,8 @@ final class DroppedShowsManager {
         TimeInterval(DroppedShowsManager.droppedShowsMonths) * DroppedShowsManager.secondsPerMonth
     }
 
-    /// The old on/off toggle: off becomes 12 months, on stays on the 6-month default.
+    /// The old on/off toggle is dropped: everyone starts on the 6-month default.
     static func migrateLegacySetting() {
-        guard let enabled = UserDefaults.standard.object(forKey: legacyDroppedShowsKey) as? Bool else { return }
-        if !enabled {
-            UserDefaults.standard.set(12, forKey: droppedShowsMonthsKey)
-        }
         UserDefaults.standard.removeObject(forKey: legacyDroppedShowsKey)
     }
 
@@ -144,18 +140,39 @@ final class DroppedShowsManager {
 
     /// After a period change: decides again from up_next or progress already known, without any request.
     private func recheckToWatchShows() {
-        guard hasRequiredState, let shows = EpisodeToWatchManager.shared.shows else { return }
-        for show in shows {
-            guard let showId = show.identifiers.trakt else { continue }
-            let knownProgress = ProgressManager.shared.knownProgress(showId: showId)
-            var showVerdict = DropVerdict.undecided
-            if let summary = ProgressManager.shared.upNextSummary(showId: showId), summary.isNewer(than: knownProgress) {
-                showVerdict = verdict(for: show, upNext: summary)
+        guard let shows = EpisodeToWatchManager.shared.shows else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self = self, self.hasRequiredState else { return }
+            var verdicts = [(show: Show, verdict: DropVerdict)]()
+            for show in shows {
+                guard let showId = show.identifiers.trakt else { continue }
+                let knownProgress = ProgressManager.shared.knownProgress(showId: showId)
+                var showVerdict = DropVerdict.undecided
+                if let summary = ProgressManager.shared.upNextSummary(showId: showId), summary.isNewer(than: knownProgress) {
+                    showVerdict = self.verdict(for: show, upNext: summary)
+                }
+                if case .undecided = showVerdict, let knownProgress = knownProgress {
+                    showVerdict = self.verdict(for: show, progress: knownProgress)
+                }
+                verdicts.append((show, showVerdict))
             }
-            if case .undecided = showVerdict, let knownProgress = knownProgress {
-                showVerdict = verdict(for: show, progress: knownProgress)
+            // One write for the whole list: a period change can flip dozens of shows.
+            self.withStateLock {
+                self.updateDroppedShows { droppedShows in
+                    for (show, verdict) in verdicts {
+                        switch verdict {
+                        case .dropped(let since):
+                            if droppedShows.contains(where: { $0.show == show }) == false {
+                                droppedShows.append(DroppedShow(show: show, droppedDate: since))
+                            }
+                        case .notDropped:
+                            droppedShows.removeAll(where: { $0.show == show })
+                        case .undecided:
+                            break
+                        }
+                    }
+                }
             }
-            apply(showVerdict, to: show)
         }
     }
 

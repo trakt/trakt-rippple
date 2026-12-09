@@ -885,12 +885,9 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
                 continue
             }
 
-            // The old on/off drop toggle: off becomes 12 months, on the 6-month default, unless the link also has the new key.
+            // The old on/off drop toggle is gone: the 6-month default applies.
             if key == "GeneralSettings.droppedshows" {
-                guard queryItems.contains(where: { $0.name == DroppedShowsManager.droppedShowsMonthsKey }) == false else { continue }
-                let enabled = valueString == "1" || valueString.lowercased() == "true"
-                UserDefaults.standard.set(enabled ? 6 : 12, forKey: DroppedShowsManager.droppedShowsMonthsKey)
-                print("[Migration Deeplink] \(key): \(enabled) (Bool), stored as \(enabled ? 6 : 12) drop months")
+                print("[Migration Deeplink] \(key): ignored, the drop period starts at 6 months")
                 continue
             }
 

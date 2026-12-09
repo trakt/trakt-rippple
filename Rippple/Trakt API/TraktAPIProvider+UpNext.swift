@@ -105,13 +105,14 @@ extension TraktAPIProvider {
         // The pagination headers are wrong on this route (a fixed item count), so page until a page comes back short.
         for page in 1...upNextMaxPages {
             let pageEntries = try await fetchUpNextPage(intent: intent, page: page)
-            entries.append(contentsOf: pageEntries)
+            entries.append(contentsOf: pageEntries.compactMap(\.entry))
+            // Rows that didn't decode still count, or one bad row would end paging early.
             if pageEntries.count < upNextPageLimit { break }
         }
         return entries
     }
 
-    private static func fetchUpNextPage(intent: String, page: Int) async throws -> [UpNextEntry] {
+    private static func fetchUpNextPage(intent: String, page: Int) async throws -> [FailableUpNextEntry] {
         return try await withCheckedThrowingContinuation { continuation in
             TraktAPIProvider.noChacheProvider.request(.upNextNitro(intent: intent, page: page, limit: upNextPageLimit),
                                                       callbackQueue: DispatchQueue.global(qos: .utility)) { result in
@@ -120,7 +121,7 @@ extension TraktAPIProvider {
                     do {
                         let response = try moyaResponse.filterSuccessfulStatusCodes()
                         let entries = try response.map([FailableUpNextEntry].self, using: TraktAPIProvider.decoder)
-                        continuation.resume(returning: entries.compactMap(\.entry))
+                        continuation.resume(returning: entries)
                     } catch {
                         continuation.resume(throwing: error)
                     }

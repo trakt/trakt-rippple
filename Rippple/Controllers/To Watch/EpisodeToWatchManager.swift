@@ -97,14 +97,7 @@ final class EpisodeToWatchManager {
         didSet {
             if let shows = shows {
                 print("EpisodeToWatchManager.shows didSet -> Transmitting showsToWatch")
-                let filteredShows = shows.filter { show -> Bool in
-                    if show.isHiddenFromProgress == true { return false }
-                    if show.isCompleted == true { return false }
-                    if show.isDropped == true { return false }
-                    return true
-                }
-
-                onShowsToWatchChangedTransmitter.broadcast([Show](filteredShows))
+                transmitShowsToWatch(shows)
 
                 guard !isRestoringFromCache else { return }
                 TinyStorage.cache.store(shows, forKey: "EpisodeToWatchManager.shows")
@@ -132,6 +125,10 @@ final class EpisodeToWatchManager {
     private var previewShowsInList: [ToWatchGroup<Show>]?
     /// Progress that changed while a refresh was running, checked again once it lands.
     private var progressChangedWhileLoading = [Show: ShowShowProgress]()
+    /// Completed or dropped shows changed while a refresh was running, mostly from its own up_next verdicts.
+    private var showSetsChangedWhileLoading = false
+    private var lastRequestedShows: Set<Show>?
+    private var lastAnsweredProgress = [Show: ShowProgress]()
 
     /// The groups to draw: a running refresh's, as soon as its sources are known.
     var displayedShowsInList: [ToWatchGroup<Show>]? {
@@ -175,6 +172,9 @@ final class EpisodeToWatchManager {
 
         onEpisodeToWatchChangedTransmitter.broadcast(visibleEpisodeToWatchMediaModels())
         status = .content
+        // Changes parked between a refresh landing and its rows being sent, like the drop and completion recheck it starts.
+        checkProgressChangedWhileLoading(answeredProgress: lastAnsweredProgress)
+        checkShowSetsChangedWhileLoading(requestedShows: lastRequestedShows)
         updateAppIcon()
 
         fallbackRetryLock.lock()
@@ -289,6 +289,11 @@ final class EpisodeToWatchManager {
             self.progressRefreshFailed = false
             self.showsInList = nil
             self.shows = nil
+            // The cancelled refresh never lands, so its preview would keep showing this account's shows.
+            self.clearPreview()
+            self.progressChangedWhileLoading.removeAll()
+            self.lastAnsweredProgress.removeAll()
+            self.showSetsChangedWhileLoading = false
             self.mediaModels = []
             self.futureMediaModels = []
             TinyStorage.cache.remove(key: "EpisodeToWatchManager.showsInList")
@@ -434,13 +439,13 @@ final class EpisodeToWatchManager {
         onCompletedShowsChangedReceiver.listen { [weak self] _ in
             guard let self = self else { return }
             print("EpisodeToWatchManager.forceRefresh because completed shows update")
-            self.debouncedForceRefresh.call()
+            self.showSetsChanged()
         }.disposed(by: disposeBag)
 
         onDroppedShowsChangedReceiver.listen { [weak self] _ in
             guard let self = self else { return }
             print("EpisodeToWatchManager.forceRefresh because dropped shows update")
-            self.debouncedForceRefresh.call()
+            self.showSetsChanged()
         }.disposed(by: disposeBag)
 
         episodeToWatchGroupModeReceiver.listen { [weak self] _ in
@@ -505,6 +510,41 @@ final class EpisodeToWatchManager {
             }
             checkProgressChange(showShowProgress)
         }
+    }
+
+    private func transmitShowsToWatch(_ shows: Set<Show>) {
+        let filteredShows = shows.filter { show -> Bool in
+            if show.isHiddenFromProgress == true { return false }
+            if show.isCompleted == true { return false }
+            if show.isDropped == true { return false }
+            return true
+        }
+        onShowsToWatchChangedTransmitter.broadcast([Show](filteredShows))
+    }
+
+    private func showSetsChanged() {
+        if status == .loading {
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.showSetsChangedWhileLoading = true
+            }
+            return
+        }
+        debouncedForceRefresh.call()
+    }
+
+    /// Main thread, right after a refresh landed. Rows of shows now completed or dropped are hidden when drawn, so only a show
+    /// that now needs progress but wasn't fetched calls for another refresh.
+    private func checkShowSetsChangedWhileLoading(requestedShows: Set<Show>?) {
+        guard showSetsChangedWhileLoading else { return }
+        showSetsChangedWhileLoading = false
+        if let requestedShows = requestedShows, let shows = shows,
+           Set(shows.filter(UpdateShowsProgressOperation.needsProgress)).isSubset(of: requestedShows) {
+            transmitShowsToWatch(shows)
+            debouncedTransmit.call()
+            return
+        }
+        debouncedForceRefresh.call()
     }
 
     func forcedUserRefresh() {
@@ -612,7 +652,10 @@ final class EpisodeToWatchManager {
                     self.mediaModels = updateShowsProgressOperation.mediaModels
                     self.futureMediaModels = updateShowsProgressOperation.futureMediaModels
                     self.fallbackRetryDetection(generation: fallbackRetryGeneration)
+                    self.lastAnsweredProgress = updateShowsProgressOperation.answeredProgress
                     self.checkProgressChangedWhileLoading(answeredProgress: updateShowsProgressOperation.answeredProgress)
+                    self.lastRequestedShows = updateShowsProgressOperation.requestedShows
+                    self.checkShowSetsChangedWhileLoading(requestedShows: updateShowsProgressOperation.requestedShows)
                     if let completion = completion {
                         self.debouncedTransmit.fireNow()
                         DispatchQueue.main.async {
@@ -679,7 +722,10 @@ final class EpisodeToWatchManager {
                 self.mediaModels = updateShowsProgressOperation.mediaModels
                 self.futureMediaModels = updateShowsProgressOperation.futureMediaModels
                 self.fallbackRetryDetection(generation: fallbackRetryGeneration)
+                self.lastAnsweredProgress = updateShowsProgressOperation.answeredProgress
                 self.checkProgressChangedWhileLoading(answeredProgress: updateShowsProgressOperation.answeredProgress)
+                self.lastRequestedShows = updateShowsProgressOperation.requestedShows
+                self.checkShowSetsChangedWhileLoading(requestedShows: updateShowsProgressOperation.requestedShows)
                 print("EpisodeToWatchManager.refreshProgress STOP")
             }
         }
@@ -857,6 +903,13 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
         showProgressMap
     }
 
+    /// The shows this refresh asked progress for, once its up_next verdicts are in.
+    private(set) var requestedShows: Set<Show>?
+
+    static func needsProgress(_ show: Show) -> Bool {
+        !show.isCompleted && !show.isDropped && !show.isHiddenFromProgress
+    }
+
     private var sourceFetchFailed = false
     /// A show's progress failed to load, so it is missing from `mediaModels`. Upcoming calendar failures don't count.
     private(set) var progressFetchFailed = false
@@ -907,7 +960,8 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
     private func fetchProgress() {
         print("EpisodeToWatchManager.forceRefresh shows found \(shows.count)")
 
-        let shows = shows.filter { !$0.isCompleted && !$0.isDropped && !$0.isHiddenFromProgress }
+        let shows = shows.filter(UpdateShowsProgressOperation.needsProgress)
+        requestedShows = shows
 
         print("EpisodeToWatchManager.forceRefresh shows after filter \(shows.count)")
 

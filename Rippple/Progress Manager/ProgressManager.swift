@@ -37,10 +37,17 @@ final class ProgressManager {
         let showId: Int64
         /// The back lane serves the most recently watched shows first, so the top of To Watch fills first.
         let lastWatchedAt: Date?
+        let accountGeneration: Int
         let start: (_ release: @escaping () -> Void) -> Void
+        /// Called instead of `start` when the account changed while it waited: answers nil without a request.
+        let cancel: () -> Void
     }
 
     private static let savedProgressKey = "ProgressManager.savedProgress"
+    private static let savedProgressDatesKey = "ProgressManager.savedProgressDates"
+    /// A To Watch refresh reuses progress fetched this recently without asking again, even across a relaunch.
+    /// Watching, the show page and Trakt activity reset a show's entry, so only background refreshes rely on it.
+    private static let recentProgressLifetime: TimeInterval = 30 * 60
     /// How long a progress request waits for up_next before going to /progress anyway.
     private static let upNextWaitTimeout: TimeInterval = 10
     private static let upNextLifetime: TimeInterval = 30 * 60
@@ -57,10 +64,14 @@ final class ProgressManager {
     private let stateLock = NSLock()
     private var upNextState = UpNextState.idle
     private var upNextGeneration = 0
+    /// Bumped on logout: fetches from the previous account are skipped and their answers never cached.
+    private var accountGeneration = 0
     private var upNextSummaries = [Int64: UpNextProgress]()
     private var upNextWaiters = [() -> Void]()
     /// Full /progress results kept across launches, reused while up_next still reports the same counts and dates.
     private var savedProgress = [Int64: ShowShowProgress]()
+    /// When each saved entry was fetched.
+    private var savedProgressDates = [Int64: Date]()
     /// Callers waiting on a show's fetch, queued or running: they all get the same answer.
     private var progressFetchesInFlight = [Int64: [(ShowProgress?) -> Void]]()
     private var runningShowFetches = Set<Int64>()
@@ -146,6 +157,7 @@ final class ProgressManager {
 
     /// `/progress` and the last aired episode side by side, then the episode to rewatch if there is one.
     private func fetchFullProgress(for show: Show, showId: Int64, completion: @escaping (ShowProgress?) -> Void) {
+        let generation = currentAccountGeneration()
         let dispatchGroup = DispatchGroup()
         let resultLock = NSLock()
         var progressResult: Result<Moya.Response, MoyaError>?
@@ -193,8 +205,7 @@ final class ProgressManager {
             }
 
             guard let nextToRewatch = progress.nextToRewatch else {
-                self.cacheProgress(progress, for: show, showId: showId)
-                completion(progress)
+                completion(self.cacheProgress(progress, for: show, showId: showId, generation: generation))
                 return
             }
             TraktAPIProvider.provider.request(.episode(id: String(showId),
@@ -209,17 +220,28 @@ final class ProgressManager {
                 } catch {
                     print("Error fetching episode for next to rewatch \(error)")
                 }
-                self.cacheProgress(finalProgress, for: show, showId: showId)
-                completion(finalProgress)
+                completion(self.cacheProgress(finalProgress, for: show, showId: showId, generation: generation))
             }
         }
     }
 
-    private func cacheProgress(_ progress: ShowProgress, for show: Show, showId: Int64) {
+    /// Returns nil, caching nothing, when the account changed while the fetch ran.
+    private func cacheProgress(_ progress: ShowProgress, for show: Show, showId: Int64, generation: Int) -> ShowProgress? {
+        guard generation == currentAccountGeneration() else { return nil }
         let showShowProgress = ShowShowProgress(show: show, showProgress: progress)
         cache.setValue(showShowProgress, forKey: showId)
-        save(showShowProgress, showId: showId)
+        // An entry missing its last aired episode would hide the show from "bingeable only" for as long as up_next matches it.
+        if progress.lastAiredEpisode != nil || progress.aired == 0 {
+            save(showShowProgress, showId: showId)
+        }
         onProgressCacheChangedTransmitter.broadcast(showShowProgress)
+        return progress
+    }
+
+    private func currentAccountGeneration() -> Int {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return accountGeneration
     }
 }
 
@@ -262,16 +284,17 @@ extension ShowProgress {
     func matches(_ summary: UpNextProgress) -> Bool {
         aired == summary.aired &&
             completed == summary.completed &&
-            isSameSecond(lastWatchedAt, summary.lastWatchedAt) &&
-            isSameSecond(resetAt, summary.resetAt)
+            isSameMinute(lastWatchedAt, summary.lastWatchedAt) &&
+            isSameMinute(resetAt, summary.resetAt)
     }
 
-    private func isSameSecond(_ lhs: Date?, _ rhs: Date?) -> Bool {
+    /// Progress dates come cut to the minute, while up_next keeps the seconds.
+    private func isSameMinute(_ lhs: Date?, _ rhs: Date?) -> Bool {
         switch (lhs, rhs) {
         case (nil, nil):
             return true
         case (let lhs?, let rhs?):
-            return abs(lhs.timeIntervalSince(rhs)) < 1
+            return floor(lhs.timeIntervalSince1970 / 60) == floor(rhs.timeIntervalSince1970 / 60)
         default:
             return false
         }
@@ -399,10 +422,12 @@ extension ProgressManager {
 
     private func clearAccountProgress() {
         stateLock.lock()
+        accountGeneration += 1
         upNextGeneration += 1
         upNextState = .idle
         upNextSummaries.removeAll()
         savedProgress.removeAll()
+        savedProgressDates.removeAll()
         let waiters = upNextWaiters
         upNextWaiters.removeAll()
         stateLock.unlock()
@@ -412,6 +437,7 @@ extension ProgressManager {
             self.savedProgressWriteWorkItem?.cancel()
             self.savedProgressWriteWorkItem = nil
             TinyStorage.cache.remove(key: ProgressManager.savedProgressKey)
+            TinyStorage.cache.remove(key: ProgressManager.savedProgressDatesKey)
         }
         for waiter in waiters {
             DispatchQueue.global(qos: .utility).async(execute: waiter)
@@ -426,15 +452,19 @@ private extension ProgressManager {
         savedProgressQueue.async { [weak self] in
             guard let self = self else { return }
             guard let entries = TinyStorage.cache.retrieve(type: [ShowShowProgress].self, forKey: ProgressManager.savedProgressKey) else { return }
+            let dates = TinyStorage.cache.retrieve(type: [Int64: Date].self, forKey: ProgressManager.savedProgressDatesKey) ?? [:]
             var loaded = [Int64: ShowShowProgress]()
             for entry in entries {
-                if let showId = entry.show.identifiers.trakt {
+                // Older builds saved entries cut short before their last aired episode.
+                if let showId = entry.show.identifiers.trakt,
+                   entry.showProgress.lastAiredEpisode != nil || entry.showProgress.aired == 0 {
                     loaded[showId] = entry
                 }
             }
             self.stateLock.lock()
             // Anything fetched while loading is newer than the disk copy.
             self.savedProgress.merge(loaded) { current, _ in current }
+            self.savedProgressDates.merge(dates.filter { loaded[$0.key] != nil }) { current, _ in current }
             self.stateLock.unlock()
         }
     }
@@ -442,6 +472,7 @@ private extension ProgressManager {
     func save(_ showShowProgress: ShowShowProgress, showId: Int64) {
         stateLock.lock()
         savedProgress[showId] = showShowProgress
+        savedProgressDates[showId] = Date()
         stateLock.unlock()
         scheduleSavedProgressWrite()
     }
@@ -449,6 +480,7 @@ private extension ProgressManager {
     private func forgetSavedProgress(showId: Int64) {
         stateLock.lock()
         savedProgress.removeValue(forKey: showId)
+        savedProgressDates.removeValue(forKey: showId)
         upNextSummaries.removeValue(forKey: showId)
         stateLock.unlock()
         scheduleSavedProgressWrite()
@@ -462,12 +494,33 @@ private extension ProgressManager {
                 guard let self = self else { return }
                 self.stateLock.lock()
                 let entries = Array(self.savedProgress.values)
+                let dates = self.savedProgressDates
                 self.stateLock.unlock()
                 TinyStorage.cache.store(entries, forKey: ProgressManager.savedProgressKey)
+                TinyStorage.cache.store(dates, forKey: ProgressManager.savedProgressDatesKey)
             }
             self.savedProgressWriteWorkItem = workItem
             self.savedProgressQueue.asyncAfter(deadline: .now() + 2, execute: workItem)
         }
+    }
+
+    /// A saved entry fetched less than `recentProgressLifetime` ago, for a show up_next has nothing on (or hasn't answered yet).
+    func recentSavedProgress(showId: Int64) -> ShowProgress? {
+        stateLock.lock()
+        let saved = savedProgress[showId]
+        let fetchedAt = savedProgressDates[showId]
+        let summary = upNextSummaries[showId]
+        stateLock.unlock()
+        guard let saved = saved,
+              let fetchedAt = fetchedAt,
+              summary == nil,
+              Date().timeIntervalSince(fetchedAt) < ProgressManager.recentProgressLifetime else { return nil }
+        // A never-started entry has no seasons: it stays out of the cache the show page reads.
+        if !saved.showProgress.isNeverStartedSummary {
+            cache.setValue(saved, forKey: showId)
+            onProgressCacheHitTransmitter.broadcast(saved)
+        }
+        return saved.showProgress
     }
 
     /// A saved full entry that up_next still agrees with, also put back in the memory cache.
@@ -517,8 +570,9 @@ private extension ProgressManager {
                                     seasons: [],
                                     lastWatchedEpisode: nil,
                                     lastAiredEpisode: nil)
+        let generation = currentAccountGeneration()
         let lastAiredEpisode: Episode? = await withCheckedContinuation { continuation in
-            enqueueBack(showId: showId, lastWatchedAt: nil) { release in
+            enqueueBack(showId: showId, lastWatchedAt: nil, cancel: { continuation.resume(returning: nil) }) { release in
                 TraktAPIProvider.provider.request(.lastEpisode(id: showId),
                                                   callbackQueue: .global(qos: .utility)) { result in
                     let episode = try? result.get().filterSuccessfulStatusCodes().map(Episode.self, using: TraktAPIProvider.decoder)
@@ -529,7 +583,7 @@ private extension ProgressManager {
         }
         let finalProgress = progress.with(lastAiredEpisode: lastAiredEpisode)
         // Without the last aired episode "bingeable only" would hide the show until up_next changes, so only keep a complete entry.
-        if lastAiredEpisode != nil {
+        if lastAiredEpisode != nil, generation == currentAccountGeneration() {
             save(ShowShowProgress(show: show, showProgress: finalProgress), showId: showId)
         }
         return finalProgress
@@ -551,7 +605,10 @@ private extension ProgressManager {
         let lastWatchedAt = upNextSummaries[showId]?.lastWatchedAt ?? savedProgress[showId]?.showProgress.lastWatchedAt
         stateLock.unlock()
 
-        enqueueBack(showId: showId, lastWatchedAt: lastWatchedAt) { [weak self] release in
+        enqueueBack(showId: showId, lastWatchedAt: lastWatchedAt, cancel: { [weak self] in
+            guard let self = self else { return }
+            self.completeSharedFetch(showId: showId, progress: nil)
+        }) { [weak self] release in
             guard let self = self else { return }
             self.runSharedFetch(for: show, showId: showId, release: release)
         }
@@ -569,7 +626,10 @@ private extension ProgressManager {
         progressFetchesInFlight[showId] = [completion]
         stateLock.unlock()
 
-        enqueueFront(showId: showId) { [weak self] release in
+        enqueueFront(showId: showId, cancel: { [weak self] in
+            guard let self = self else { return }
+            self.completeSharedFetch(showId: showId, progress: nil)
+        }) { [weak self] release in
             guard let self = self else { return }
             self.runSharedFetch(for: show, showId: showId, release: release)
         }
@@ -586,7 +646,7 @@ private extension ProgressManager {
         }
         stateLock.unlock()
 
-        enqueueFront(showId: showId) { [weak self] release in
+        enqueueFront(showId: showId, cancel: { completion(nil) }) { [weak self] release in
             guard let self = self else { return }
             self.fetchFullProgress(for: show, showId: showId) { progress in
                 completion(progress)
@@ -602,14 +662,18 @@ private extension ProgressManager {
 
         fetchFullProgress(for: show, showId: showId) { [weak self] progress in
             guard let self = self else { return }
-            self.stateLock.lock()
-            self.runningShowFetches.remove(showId)
-            let completions = self.progressFetchesInFlight.removeValue(forKey: showId) ?? []
-            self.stateLock.unlock()
-            for completion in completions {
-                completion(progress)
-            }
+            self.completeSharedFetch(showId: showId, progress: progress)
             release()
+        }
+    }
+
+    private func completeSharedFetch(showId: Int64, progress: ShowProgress?) {
+        stateLock.lock()
+        runningShowFetches.remove(showId)
+        let completions = progressFetchesInFlight.removeValue(forKey: showId) ?? []
+        stateLock.unlock()
+        for completion in completions {
+            completion(progress)
         }
     }
 }
@@ -617,16 +681,24 @@ private extension ProgressManager {
 // MARK: - Show queue
 
 private extension ProgressManager {
-    func enqueueFront(showId: Int64, start: @escaping (_ release: @escaping () -> Void) -> Void) {
+    func enqueueFront(showId: Int64, cancel: @escaping () -> Void, start: @escaping (_ release: @escaping () -> Void) -> Void) {
         stateLock.lock()
-        frontLaneFetches.append(QueuedShowFetch(showId: showId, lastWatchedAt: nil, start: start))
+        frontLaneFetches.append(QueuedShowFetch(showId: showId,
+                                                lastWatchedAt: nil,
+                                                accountGeneration: accountGeneration,
+                                                start: start,
+                                                cancel: cancel))
         stateLock.unlock()
         startNextShowFetches()
     }
 
-    func enqueueBack(showId: Int64, lastWatchedAt: Date?, start: @escaping (_ release: @escaping () -> Void) -> Void) {
+    func enqueueBack(showId: Int64, lastWatchedAt: Date?, cancel: @escaping () -> Void, start: @escaping (_ release: @escaping () -> Void) -> Void) {
         stateLock.lock()
-        backLaneFetches.append(QueuedShowFetch(showId: showId, lastWatchedAt: lastWatchedAt, start: start))
+        backLaneFetches.append(QueuedShowFetch(showId: showId,
+                                               lastWatchedAt: lastWatchedAt,
+                                               accountGeneration: accountGeneration,
+                                               start: start,
+                                               cancel: cancel))
         stateLock.unlock()
         startNextShowFetches()
     }
@@ -645,6 +717,11 @@ private extension ProgressManager {
             guard showsInFlight < ProgressManager.maxShowsInFlight, let next = dequeueNextShowFetch() else {
                 stateLock.unlock()
                 return
+            }
+            guard next.accountGeneration == accountGeneration else {
+                stateLock.unlock()
+                next.cancel()
+                continue
             }
             showsInFlight += 1
             stateLock.unlock()
@@ -788,6 +865,10 @@ extension MediaModel {
         if let savedProgress = ProgressManager.shared.currentSavedToWatchProgress(showId: showId) {
             print("ProgressCache - Using saved To Watch progress for \(show.title)")
             return savedProgress
+        }
+        if let recentProgress = ProgressManager.shared.recentSavedProgress(showId: showId) {
+            print("ProgressCache - Using recent saved progress for \(show.title)")
+            return recentProgress
         }
         if let neverStartedProgress = await ProgressManager.shared.neverStartedProgress(for: show, showId: showId) {
             print("ProgressCache - Built never-started progress from up_next for \(show.title)")
