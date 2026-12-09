@@ -44,7 +44,7 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
             label.text = nil
             title.text = nil
             if mode == .episodes {
-                onEpisodeToWatchChangedReceiver.listen { [weak self] models in
+                let showStats: ([MediaModel]) -> Void = { [weak self] models in
                     guard let self = self else { return }
 
                     let showCount = models.count
@@ -82,7 +82,7 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                             show.isCompleted != true &&
                             show.isDropped != true
                     }.count ?? showCount
-                    let sourceNames = EpisodeToWatchManager.shared.showsInList?
+                    let sourceNames = EpisodeToWatchManager.shared.displayedShowsInList?
                         .filter { PinnedShowsManager.shared.pinnedShows.isEmpty == false || $0.name != "Pinned" }
                         .filter { models.isEmpty || $0.shows.isEmpty == false }
                         .map { $0.name.emojiUnescapedString } ?? []
@@ -151,7 +151,9 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                         self.content = content
                         self.applyContent()
                     }
-                }.disposed(by: disposeBag)
+                }
+                onEpisodeToWatchChangedReceiver.listen(to: showStats).disposed(by: disposeBag)
+                onEpisodeToWatchPreviewChangedReceiver.listen(to: showStats).disposed(by: disposeBag)
             } else {
                 onMovieToWatchChangedReceiver.listen { [weak self] models in
                     guard let self = self else { return }

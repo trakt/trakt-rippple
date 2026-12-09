@@ -29,11 +29,16 @@ final class ProgressManager {
 
     static let shared = ProgressManager()
 
-    /// To Watch asks for every in-progress show at once on a cold launch, which trips Cloudflare's per-IP rate limit.
-    private static let maxProgressRequests = 4
-    private let progressRequestLock = NSLock()
-    private var runningProgressRequests = 0
-    private var waitingProgressRequests = [() -> Void]()
+    /// A cold launch asks for every To Watch show at once, which trips Cloudflare's per-IP rate limit: shows are fetched one at a time instead.
+    /// Two at a time still tripped it (about 350 requests in 20 s), and a 429 then holds the queue for minutes.
+    private static let maxShowsInFlight = 1
+
+    fileprivate struct QueuedShowFetch {
+        let showId: Int64
+        /// The back lane serves the most recently watched shows first, so the top of To Watch fills first.
+        let lastWatchedAt: Date?
+        let start: (_ release: @escaping () -> Void) -> Void
+    }
 
     private static let savedProgressKey = "ProgressManager.savedProgress"
     /// How long a progress request waits for up_next before going to /progress anyway.
@@ -56,7 +61,14 @@ final class ProgressManager {
     private var upNextWaiters = [() -> Void]()
     /// Full /progress results kept across launches, reused while up_next still reports the same counts and dates.
     private var savedProgress = [Int64: ShowShowProgress]()
+    /// Callers waiting on a show's fetch, queued or running: they all get the same answer.
     private var progressFetchesInFlight = [Int64: [(ShowProgress?) -> Void]]()
+    private var runningShowFetches = Set<Int64>()
+    private var showsInFlight = 0
+    /// User actions and the show page.
+    private var frontLaneFetches = [QueuedShowFetch]()
+    /// To Watch refreshes and everything else.
+    private var backLaneFetches = [QueuedShowFetch]()
     /// Serial: loads the saved entries before up_next can release anyone, then writes them back.
     private let savedProgressQueue = DispatchQueue(label: "ProgressManager.savedProgress", qos: .utility)
     private var savedProgressWriteWorkItem: DispatchWorkItem?
@@ -114,7 +126,7 @@ final class ProgressManager {
         guard let key = show.identifiers.trakt else { return }
         cache.removeValue(forKey: key)
         forgetSavedProgress(showId: key)
-        show.mediaModel.progress { _ in }
+        show.mediaModel.forceProgress { _ in }
     }
 
     func resetCache(for show: Show) {
@@ -132,74 +144,82 @@ final class ProgressManager {
         return cachedProgress.showProgress
     }
 
-    func processAndCacheProgress(for show: Show,
-                                 showId: Int64,
-                                 progress: ShowProgress,
-                                 completion: @escaping (ShowProgress) -> Void) {
-        let progressDispatchGroup = DispatchGroup()
-        let progressLock = NSLock()
-        var updatedProgress = progress
+    /// `/progress` and the last aired episode side by side, then the episode to rewatch if there is one.
+    private func fetchFullProgress(for show: Show, showId: Int64, completion: @escaping (ShowProgress?) -> Void) {
+        let dispatchGroup = DispatchGroup()
+        let resultLock = NSLock()
+        var progressResult: Result<Moya.Response, MoyaError>?
+        var lastAiredEpisode: Episode?
 
-        let cacheAndComplete: (ShowProgress) -> Void = { [weak self] finalProgress in
-            guard let self = self else { return }
-            let showShowProgress = ShowShowProgress(show: show,
-                                                    showProgress: finalProgress)
-            self.cache.setValue(showShowProgress, forKey: showId)
-            self.save(showShowProgress, showId: showId)
-            onProgressCacheChangedTransmitter.broadcast(showShowProgress)
-            completion(finalProgress)
+        dispatchGroup.enter()
+        TraktAPIProvider.noChacheProvider.request(.showProgress(id: showId, includesSpecials: false),
+                                                  callbackQueue: .global(qos: .utility)) { result in
+            resultLock.lock()
+            progressResult = result
+            resultLock.unlock()
+            dispatchGroup.leave()
         }
 
-        progressDispatchGroup.enter()
+        dispatchGroup.enter()
         TraktAPIProvider.provider.request(.lastEpisode(id: showId),
                                           callbackQueue: .global(qos: .utility)) { result in
-            defer { progressDispatchGroup.leave() }
-            switch result {
-            case .success(let moyaResponse):
-                do {
-                    let response = try moyaResponse.filterSuccessfulStatusCodes()
-                    let episode = try response.map(Episode.self, using: TraktAPIProvider.decoder)
-                    progressLock.lock()
-                    updatedProgress = updatedProgress.with(lastAiredEpisode: episode)
-                    progressLock.unlock()
-                } catch {
-                    print("Error fetching last aired episode for progress \(error)")
-                }
-            case .failure(let error):
-                print("Failed fetching last aired episode for progress \(error)")
+            do {
+                let episode = try result.get().filterSuccessfulStatusCodes().map(Episode.self, using: TraktAPIProvider.decoder)
+                resultLock.lock()
+                lastAiredEpisode = episode
+                resultLock.unlock()
+            } catch {
+                print("Error fetching last aired episode for progress \(error)")
             }
+            dispatchGroup.leave()
         }
 
-        if let nextToRewatch = progress.nextToRewatch {
-            progressDispatchGroup.enter()
+        dispatchGroup.notify(queue: .global(qos: .utility)) { [weak self] in
+            guard let self = self else { return }
+            resultLock.lock()
+            let result = progressResult
+            let lastAired = lastAiredEpisode
+            resultLock.unlock()
+
+            let progress: ShowProgress
+            do {
+                guard let result = result else { throw MoyaError.requestMapping("No /progress response") }
+                progress = try result.get().filterSuccessfulStatusCodes().map(ShowProgress.self, using: TraktAPIProvider.decoder)
+                    .with(lastAiredEpisode: lastAired)
+            } catch {
+                print("Error Fetching Show progress \(error)")
+                completion(nil)
+                return
+            }
+
+            guard let nextToRewatch = progress.nextToRewatch else {
+                self.cacheProgress(progress, for: show, showId: showId)
+                completion(progress)
+                return
+            }
             TraktAPIProvider.provider.request(.episode(id: String(showId),
                                                        season: nextToRewatch.0.number,
                                                        episode: nextToRewatch.1.number),
-                                              callbackQueue: .global(qos: .utility)) { result in
-                defer { progressDispatchGroup.leave() }
-                switch result {
-                case .success(let moyaResponse):
-                    do {
-                        let response = try moyaResponse.filterSuccessfulStatusCodes()
-                        let episode = try response.map(Episode.self, using: TraktAPIProvider.decoder)
-                        progressLock.lock()
-                        updatedProgress = updatedProgress.with(nextEpisode: episode)
-                        progressLock.unlock()
-                    } catch {
-                        print("Error fetching episode for next to rewatch \(error)")
-                    }
-                case .failure(let error):
-                    print("Failed fetching episode for next to rewatch \(error)")
+                                              callbackQueue: .global(qos: .utility)) { [weak self] result in
+                guard let self = self else { return }
+                var finalProgress = progress
+                do {
+                    let episode = try result.get().filterSuccessfulStatusCodes().map(Episode.self, using: TraktAPIProvider.decoder)
+                    finalProgress = progress.with(nextEpisode: episode)
+                } catch {
+                    print("Error fetching episode for next to rewatch \(error)")
                 }
+                self.cacheProgress(finalProgress, for: show, showId: showId)
+                completion(finalProgress)
             }
         }
+    }
 
-        progressDispatchGroup.notify(queue: .global(qos: .utility)) {
-            progressLock.lock()
-            let finalProgress = updatedProgress
-            progressLock.unlock()
-            cacheAndComplete(finalProgress)
-        }
+    private func cacheProgress(_ progress: ShowProgress, for show: Show, showId: Int64) {
+        let showShowProgress = ShowShowProgress(show: show, showProgress: progress)
+        cache.setValue(showShowProgress, forKey: showId)
+        save(showShowProgress, showId: showId)
+        onProgressCacheChangedTransmitter.broadcast(showShowProgress)
     }
 }
 
@@ -213,6 +233,20 @@ extension ShowProgress {
     /// Built from up_next for a show never started: no seasons yet, everything aired is still to watch.
     var isNeverStartedSummary: Bool {
         seasons.isEmpty && completed == 0 && aired > 0
+    }
+
+    /// Same row on screen: same next episode and the same counts. `ShowProgress` equality can't tell, every instance has its own id.
+    func hasSameDisplayedProgress(as other: ShowProgress) -> Bool {
+        aired == other.aired &&
+            completed == other.completed &&
+            lastWatchedAt == other.lastWatchedAt &&
+            resetAt == other.resetAt &&
+            nextEpisodeToWatch?.identifiers == other.nextEpisodeToWatch?.identifiers &&
+            lastAiredEpisode?.identifiers == other.lastAiredEpisode?.identifiers &&
+            behind == other.behind &&
+            leftToWatch == other.leftToWatch &&
+            toRewatchCount == other.toRewatchCount &&
+            isNeverStartedSummary == other.isNeverStartedSummary
     }
 
     func matches(_ summary: UpNextProgress) -> Bool {
@@ -461,10 +495,13 @@ private extension ProgressManager {
                                     lastWatchedEpisode: nil,
                                     lastAiredEpisode: nil)
         let lastAiredEpisode: Episode? = await withCheckedContinuation { continuation in
-            TraktAPIProvider.provider.request(.lastEpisode(id: showId),
-                                              callbackQueue: .global(qos: .utility)) { result in
-                let episode = try? result.get().filterSuccessfulStatusCodes().map(Episode.self, using: TraktAPIProvider.decoder)
-                continuation.resume(returning: episode)
+            enqueueBack(showId: showId, lastWatchedAt: nil) { release in
+                TraktAPIProvider.provider.request(.lastEpisode(id: showId),
+                                                  callbackQueue: .global(qos: .utility)) { result in
+                    let episode = try? result.get().filterSuccessfulStatusCodes().map(Episode.self, using: TraktAPIProvider.decoder)
+                    continuation.resume(returning: episode)
+                    release()
+                }
             }
         }
         let finalProgress = progress.with(lastAiredEpisode: lastAiredEpisode)
@@ -479,7 +516,7 @@ private extension ProgressManager {
 // MARK: - Progress requests
 
 private extension ProgressManager {
-    /// One /progress request per show at a time: every caller asking meanwhile gets the same answer.
+    /// Back lane. One fetch per show: every caller asking meanwhile gets the same answer.
     func fetchProgress(for show: Show, showId: Int64, completion: @escaping (ShowProgress?) -> Void) {
         stateLock.lock()
         if progressFetchesInFlight[showId] != nil {
@@ -488,75 +525,132 @@ private extension ProgressManager {
             return
         }
         progressFetchesInFlight[showId] = [completion]
+        let lastWatchedAt = upNextSummaries[showId]?.lastWatchedAt ?? savedProgress[showId]?.showProgress.lastWatchedAt
         stateLock.unlock()
 
-        requestProgress(showId: showId) { [weak self] result in
+        enqueueBack(showId: showId, lastWatchedAt: lastWatchedAt) { [weak self] release in
             guard let self = self else { return }
-            self.processProgressResponse(result, for: show, showId: showId) { [weak self] progress in
-                guard let self = self else { return }
+            self.runSharedFetch(for: show, showId: showId, release: release)
+        }
+    }
+
+    /// Front lane, for the show page. Joins a fetch already queued or running for the show, moving it forward.
+    func fetchProgressFirst(for show: Show, showId: Int64, completion: @escaping (ShowProgress?) -> Void) {
+        stateLock.lock()
+        if progressFetchesInFlight[showId] != nil {
+            progressFetchesInFlight[showId]?.append(completion)
+            stateLock.unlock()
+            promote(showId: showId)
+            return
+        }
+        progressFetchesInFlight[showId] = [completion]
+        stateLock.unlock()
+
+        enqueueFront(showId: showId) { [weak self] release in
+            guard let self = self else { return }
+            self.runSharedFetch(for: show, showId: showId, release: release)
+        }
+    }
+
+    /// Front lane, after a user action: the answer must come from after the action, so a fetch already running doesn't count.
+    func forceFetchProgress(for show: Show, showId: Int64, completion: @escaping (ShowProgress?) -> Void) {
+        stateLock.lock()
+        if progressFetchesInFlight[showId] != nil, !runningShowFetches.contains(showId) {
+            progressFetchesInFlight[showId]?.append(completion)
+            stateLock.unlock()
+            promote(showId: showId)
+            return
+        }
+        stateLock.unlock()
+
+        enqueueFront(showId: showId) { [weak self] release in
+            guard let self = self else { return }
+            self.fetchFullProgress(for: show, showId: showId) { progress in
+                completion(progress)
+                release()
+            }
+        }
+    }
+
+    private func runSharedFetch(for show: Show, showId: Int64, release: @escaping () -> Void) {
+        stateLock.lock()
+        runningShowFetches.insert(showId)
+        stateLock.unlock()
+
+        fetchFullProgress(for: show, showId: showId) { [weak self] progress in
+            guard let self = self else { return }
+            self.stateLock.lock()
+            self.runningShowFetches.remove(showId)
+            let completions = self.progressFetchesInFlight.removeValue(forKey: showId) ?? []
+            self.stateLock.unlock()
+            for completion in completions {
+                completion(progress)
+            }
+            release()
+        }
+    }
+}
+
+// MARK: - Show queue
+
+private extension ProgressManager {
+    func enqueueFront(showId: Int64, start: @escaping (_ release: @escaping () -> Void) -> Void) {
+        stateLock.lock()
+        frontLaneFetches.append(QueuedShowFetch(showId: showId, lastWatchedAt: nil, start: start))
+        stateLock.unlock()
+        startNextShowFetches()
+    }
+
+    func enqueueBack(showId: Int64, lastWatchedAt: Date?, start: @escaping (_ release: @escaping () -> Void) -> Void) {
+        stateLock.lock()
+        backLaneFetches.append(QueuedShowFetch(showId: showId, lastWatchedAt: lastWatchedAt, start: start))
+        stateLock.unlock()
+        startNextShowFetches()
+    }
+
+    func promote(showId: Int64) {
+        stateLock.lock()
+        let promoted = backLaneFetches.filter { $0.showId == showId }
+        backLaneFetches.removeAll { $0.showId == showId }
+        frontLaneFetches.append(contentsOf: promoted)
+        stateLock.unlock()
+    }
+
+    func startNextShowFetches() {
+        while true {
+            stateLock.lock()
+            guard showsInFlight < ProgressManager.maxShowsInFlight, let next = dequeueNextShowFetch() else {
+                stateLock.unlock()
+                return
+            }
+            showsInFlight += 1
+            stateLock.unlock()
+
+            var released = false
+            let releaseLock = NSLock()
+            next.start { [weak self] in
+                releaseLock.lock()
+                let alreadyReleased = released
+                released = true
+                releaseLock.unlock()
+                guard let self = self, !alreadyReleased else { return }
                 self.stateLock.lock()
-                let completions = self.progressFetchesInFlight.removeValue(forKey: showId) ?? []
+                self.showsInFlight -= 1
                 self.stateLock.unlock()
-                for completion in completions {
-                    completion(progress)
-                }
+                self.startNextShowFetches()
             }
         }
     }
 
-    func processProgressResponse(_ result: Result<Moya.Response, MoyaError>,
-                                 for show: Show,
-                                 showId: Int64,
-                                 completion: @escaping (ShowProgress?) -> Void) {
-        switch result {
-        case .success(let moyaResponse):
-            do {
-                let response = try moyaResponse.filterSuccessfulStatusCodes()
-                let showProgress = try response.map(ShowProgress.self, using: TraktAPIProvider.decoder)
-                processAndCacheProgress(for: show,
-                                        showId: showId,
-                                        progress: showProgress,
-                                        completion: completion)
-            } catch {
-                print("Error Fetching Show progress \(error)")
-                completion(nil)
-            }
-        case .failure(let error):
-            print("Error Fetching Show progress \(error)")
-            completion(nil)
+    /// Call with `stateLock` held.
+    func dequeueNextShowFetch() -> QueuedShowFetch? {
+        if !frontLaneFetches.isEmpty {
+            return frontLaneFetches.removeFirst()
         }
-    }
-
-    func requestProgress(showId: Int64, completion: @escaping (Result<Moya.Response, MoyaError>) -> Void) {
-        let start: () -> Void = { [weak self] in
-            TraktAPIProvider.noChacheProvider.request(.showProgress(id: showId, includesSpecials: false), callbackQueue: .global(qos: .utility)) { [weak self] result in
-                completion(result)
-                guard let self = self else { return }
-                self.finishProgressRequest()
-            }
-        }
-
-        progressRequestLock.lock()
-        guard runningProgressRequests < ProgressManager.maxProgressRequests else {
-            waitingProgressRequests.append(start)
-            progressRequestLock.unlock()
-            return
-        }
-        runningProgressRequests += 1
-        progressRequestLock.unlock()
-        start()
-    }
-
-    private func finishProgressRequest() {
-        progressRequestLock.lock()
-        guard !waitingProgressRequests.isEmpty else {
-            runningProgressRequests -= 1
-            progressRequestLock.unlock()
-            return
-        }
-        let next = waitingProgressRequests.removeFirst()
-        progressRequestLock.unlock()
-        next()
+        guard let index = backLaneFetches.indices.max(by: {
+            (backLaneFetches[$0].lastWatchedAt ?? .distantPast) < (backLaneFetches[$1].lastWatchedAt ?? .distantPast)
+        }) else { return nil }
+        return backLaneFetches.remove(at: index)
     }
 }
 
@@ -577,8 +671,38 @@ extension MediaModel {
         }
 
         print("ProgressCache - FORCED Fecthing progress on Trakt for \(show.title)")
-        ProgressManager.shared.requestProgress(showId: showId) { result in
-            ProgressManager.shared.processProgressResponse(result, for: show, showId: showId, completion: completion)
+        ProgressManager.shared.forceFetchProgress(for: show, showId: showId, completion: completion)
+    }
+
+    func forceProgress() async -> ShowProgress? {
+        await withCheckedContinuation { continuation in
+            forceProgress { progress in
+                continuation.resume(returning: progress)
+            }
+        }
+    }
+
+    /// `progress(with:)` from the front lane: the user is looking at this show.
+    func showPageProgress(with completion: @escaping (_ progress: ShowProgress?) -> Void) {
+        guard UserManager.shared.currentUser != nil,
+              let show = show,
+              let showId = show.identifiers.trakt else {
+            completion(nil)
+            return
+        }
+
+        if let cachedProgress = ProgressManager.shared.cache.value(forKey: showId) {
+            onProgressCacheHitTransmitter.broadcast(cachedProgress)
+            completion(cachedProgress.showProgress)
+            return
+        }
+
+        ProgressManager.shared.waitForUpNext {
+            if let savedProgress = ProgressManager.shared.currentSavedProgress(showId: showId) {
+                completion(savedProgress)
+                return
+            }
+            ProgressManager.shared.fetchProgressFirst(for: show, showId: showId, completion: completion)
         }
     }
 

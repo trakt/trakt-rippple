@@ -97,6 +97,17 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
                 pageControl?.numberOfPages = items?.count ?? 0
                 return
             }
+            if animatesToWatchChanges {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    let changesOnScreen = self.window != nil && oldValue?.isEmpty == false && self.items?.isEmpty == false
+                    var snapshot = self.railSnapshot()
+                    self.reconfigureChangedToWatchItems(in: &snapshot)
+                    self.railDataSource?.apply(snapshot, animatingDifferences: changesOnScreen)
+                    self.pageControl?.numberOfPages = self.items?.count ?? 0
+                }
+                return
+            }
             DispatchQueue.main.async {
                 self.railDataSource?.applySnapshotUsingReloadData(self.railSnapshot())
                 self.pageControl?.numberOfPages = self.items?.count ?? 0
@@ -119,6 +130,32 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
     /// the list, so they reload to draw it again.
     private var animatesForYouChanges: Bool {
         savedFilter?.section == "trending_and_recommended" && reuseIdentifier != "T1" && reuseIdentifier != "List"
+    }
+
+    /// To Watch rails change every second while a refresh streams in: a reload would deal every poster to another cell each time.
+    private var animatesToWatchChanges: Bool {
+        guard reuseIdentifier != "T1", reuseIdentifier != "List" else { return false }
+        return savedFilter?.section == "episodes_to_watch" ||
+            savedFilter?.section == "pinned_to_watch" ||
+            savedFilter?.section == "unpinned_to_watch"
+    }
+
+    /// A rail item keeps its identity while its show and next episode stay the same, so a new "N behind" alone would not redraw it.
+    private func reconfigureChangedToWatchItems(in snapshot: inout NSDiffableDataSourceSnapshot<Int, RailItem>) {
+        guard let railDataSource = railDataSource else { return }
+        var currentItems = [RailItem: RailItem]()
+        for item in railDataSource.snapshot().itemIdentifiers {
+            currentItems[item] = item
+        }
+        let changedItems = snapshot.itemIdentifiers.filter { item in
+            guard case .showProgress(_, let progress) = item.media,
+                  let currentItem = currentItems[item],
+                  case .showProgress(_, let currentProgress) = currentItem.media else { return false }
+            return !progress.hasSameDisplayedProgress(as: currentProgress)
+        }
+        if !changedItems.isEmpty {
+            snapshot.reconfigureItems(changedItems)
+        }
     }
 
     private func railSnapshot() -> NSDiffableDataSourceSnapshot<Int, RailItem> {
@@ -263,6 +300,13 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             } else if self.savedFilter?.section == "pinned_to_watch" {
                 self.fetchItems()
             } else if self.savedFilter?.section == "unpinned_to_watch" {
+                self.fetchItems()
+            }
+        }.disposed(by: disposeBag)
+
+        onEpisodeToWatchPreviewChangedReceiver.listen { [weak self] _ in
+            guard let self = self else { return }
+            if self.animatesToWatchChanges {
                 self.fetchItems()
             }
         }.disposed(by: disposeBag)

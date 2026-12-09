@@ -615,7 +615,7 @@ final class MediaViewController: UITableViewController {
         }.disposed(by: disposeBag)
 
         let requestedMedia = media
-        media.progress { [weak self] progress in
+        media.showPageProgress { [weak self] progress in
             DispatchQueue.main.async { [weak self] in
                 guard let self = self, self.media == requestedMedia else { return }
                 self.progress = progress

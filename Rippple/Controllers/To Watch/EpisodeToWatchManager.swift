@@ -15,6 +15,8 @@ import UserNotifications
 let (onEpisodeToWatchChangedTransmitter, onEpisodeToWatchChangedReceiver) = Receiver<[MediaModel]>.make(with: .warm(upTo: 1))
 let (onShowsToWatchChangedTransmitter, onShowsToWatchChangedReceiver) = Receiver<[Show]>.make(with: .warm(upTo: 1))
 let (onEpisodeToWatchStatusChangedTransmitter, onEpisodeToWatchStatusChangedReceiver) = Receiver<EpisodeToWatchManager.Status>.make(with: .warm(upTo: 1))
+/// To Watch as it fills in during a refresh, for its own screen and Browse rails only. The rest of the app waits for `onEpisodeToWatchChanged`.
+let (onEpisodeToWatchPreviewChangedTransmitter, onEpisodeToWatchPreviewChangedReceiver) = Receiver<[MediaModel]>.make(with: .hot)
 
 let (onRewatchingChangedTransmitter, onRewatchingChangedReceiver) = Receiver<Show>.make(with: .hot)
 
@@ -125,6 +127,17 @@ final class EpisodeToWatchManager {
         }
     }
 
+    /// What a running refresh has so far. Main thread only, cleared when the refresh lands.
+    private var previewMediaModels: [MediaModel]?
+    private var previewShowsInList: [ToWatchGroup<Show>]?
+    /// Progress that changed while a refresh was running, checked again once it lands.
+    private var progressChangedWhileLoading = [Show: ShowShowProgress]()
+
+    /// The groups to draw: a running refresh's, as soon as its sources are known.
+    var displayedShowsInList: [ToWatchGroup<Show>]? {
+        previewShowsInList ?? showsInList
+    }
+
     private var timer: Timer?
     private var futureMediaModels = [MediaModel]() {
         didSet {
@@ -173,11 +186,24 @@ final class EpisodeToWatchManager {
     }
 
     private func visibleEpisodeToWatchMediaModels() -> [MediaModel] {
-        mediaModels.filter { $0.hasVisibleEpisodeToWatch() }
+        (previewMediaModels ?? mediaModels).filter { $0.hasVisibleEpisodeToWatch() }
     }
 
     private func visiblePinnedEpisodeToWatchMediaModels() -> [MediaModel] {
-        mediaModels.filter { $0.hasVisiblePinnedEpisodeToWatch() }
+        (previewMediaModels ?? mediaModels).filter { $0.hasVisiblePinnedEpisodeToWatch() }
+    }
+
+    private func showPreview(_ mediaModels: [MediaModel], showsInList: [ToWatchGroup<Show>]?) {
+        previewMediaModels = mediaModels
+        if let showsInList = showsInList {
+            previewShowsInList = showsInList
+        }
+        onEpisodeToWatchPreviewChangedTransmitter.broadcast(visibleEpisodeToWatchMediaModels())
+    }
+
+    private func clearPreview() {
+        previewMediaModels = nil
+        previewShowsInList = nil
     }
 
     private func updateAppIcon() {
@@ -434,31 +460,56 @@ final class EpisodeToWatchManager {
 
         onProgressCacheChangedReceiver.listen { [weak self] showShowProgress in
             guard let self = self else { return }
-            if self.status == .loading { return }
-            if showShowProgress.show.isInToWatch {
-                for case .showProgress(let show, let progress) in mediaModels where show == showShowProgress.show {
-                    if !(progress.aired == showShowProgress.showProgress.aired &&
-                        progress.completed == showShowProgress.showProgress.completed &&
-                        progress.lastWatchedAt == showShowProgress.showProgress.lastWatchedAt &&
-                        progress.nextEpisodeToWatch == showShowProgress.showProgress.nextEpisodeToWatch &&
-                        progress.resetAt == showShowProgress.showProgress.resetAt &&
-                        progress.seasons == showShowProgress.showProgress.seasons &&
-                        progress.lastWatchedEpisode == showShowProgress.showProgress.lastWatchedEpisode &&
-                        progress.lastAiredEpisode == showShowProgress.showProgress.lastAiredEpisode) {
-                        print("EpisodeToWatchManager.refreshProgress because the progress cache changed and checked found diff")
-                        self.refreshProgress(shows: [showShowProgress.show])
-                        return
-                    } else {
-                        return
-                    }
+            if self.status == .loading {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    self.progressChangedWhileLoading[showShowProgress.show] = showShowProgress
                 }
-                print("EpisodeToWatchManager.refreshProgress anyway because the progress cache changed and the media should be found in To Watch but coulnd't be found")
-                self.refreshProgress(shows: [showShowProgress.show])
+                return
             }
+            self.checkProgressChange(showShowProgress)
         }.disposed(by: disposeBag)
     }
 
+    private func checkProgressChange(_ showShowProgress: ShowShowProgress) {
+        if showShowProgress.show.isInToWatch {
+            for case .showProgress(let show, let progress) in mediaModels where show == showShowProgress.show {
+                if !(progress.aired == showShowProgress.showProgress.aired &&
+                    progress.completed == showShowProgress.showProgress.completed &&
+                    progress.lastWatchedAt == showShowProgress.showProgress.lastWatchedAt &&
+                    progress.nextEpisodeToWatch == showShowProgress.showProgress.nextEpisodeToWatch &&
+                    progress.resetAt == showShowProgress.showProgress.resetAt &&
+                    progress.seasons == showShowProgress.showProgress.seasons &&
+                    progress.lastWatchedEpisode == showShowProgress.showProgress.lastWatchedEpisode &&
+                    progress.lastAiredEpisode == showShowProgress.showProgress.lastAiredEpisode) {
+                    print("EpisodeToWatchManager.refreshProgress because the progress cache changed and checked found diff")
+                    refreshProgress(shows: [showShowProgress.show])
+                    return
+                } else {
+                    return
+                }
+            }
+            print("EpisodeToWatchManager.refreshProgress anyway because the progress cache changed and the media should be found in To Watch but coulnd't be found")
+            refreshProgress(shows: [showShowProgress.show])
+        }
+    }
+
+    /// Main thread, right after a refresh landed. Changes that are the refresh's own answers are already in.
+    private func checkProgressChangedWhileLoading(answeredProgress: [Show: ShowProgress]) {
+        let changes = progressChangedWhileLoading.values
+        progressChangedWhileLoading.removeAll()
+        for showShowProgress in changes {
+            if let answer = answeredProgress[showShowProgress.show],
+               answer.hasSameDisplayedProgress(as: showShowProgress.showProgress) {
+                continue
+            }
+            checkProgressChange(showShowProgress)
+        }
+    }
+
     func forcedUserRefresh() {
+        // A pull while a refresh runs joins it: the refresh control ends when it lands.
+        if status == .loading, operationQueue.operationCount > 0 { return }
         debouncedForceRefresh.call()
     }
 
@@ -473,6 +524,8 @@ final class EpisodeToWatchManager {
             var retryDelays = EpisodeToWatchManager.fallbackRetryDelays[...]
             while true {
                 ProgressManager.shared.resetCache(for: show)
+                // Siri and Shortcuts wait on this: fetch from the front lane, then the operation reads the memory cache.
+                _ = await show.mediaModel.forceProgress()
 
                 let operation = UpdateShowProgressOperation(shows: [show], mediaModels: mediaModels)
                 await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
@@ -526,6 +579,7 @@ final class EpisodeToWatchManager {
         print("EpisodeToWatchManager.forceRefresh START")
 
         let previousShows = shows ?? []
+        let currentMediaModels = mediaModels
         let sourcesOperation = ToWatchSourcesOperation(sources: toWatchSources(), lastKnownGroups: showsInList ?? [])
         sourcesOperation.completionBlock = { [weak self] in
             guard let self = self, !sourcesOperation.isCancelled else {
@@ -533,7 +587,13 @@ final class EpisodeToWatchManager {
                 return
             }
 
-            let updateShowsProgressOperation = UpdateShowsProgressOperation(shows: sourcesOperation.media, previousShows: previousShows)
+            let updateShowsProgressOperation = UpdateShowsProgressOperation(shows: sourcesOperation.media,
+                                                                            previousShows: previousShows,
+                                                                            currentMediaModels: currentMediaModels)
+            updateShowsProgressOperation.onPreview = { [weak self] mediaModels in
+                guard let self = self else { return }
+                self.showPreview(mediaModels, showsInList: sourcesOperation.groups)
+            }
             updateShowsProgressOperation.completionBlock = { [weak self] in
                 guard !updateShowsProgressOperation.isCancelled else {
                     completion?(false)
@@ -546,11 +606,13 @@ final class EpisodeToWatchManager {
                     }
                     self.sourceRefreshFailed = sourcesOperation.hasUnrecoveredFailure
                     self.progressRefreshFailed = updateShowsProgressOperation.progressFetchFailed
+                    self.clearPreview()
                     self.shows = sourcesOperation.media
                     self.showsInList = sourcesOperation.groups
                     self.mediaModels = updateShowsProgressOperation.mediaModels
                     self.futureMediaModels = updateShowsProgressOperation.futureMediaModels
                     self.fallbackRetryDetection(generation: fallbackRetryGeneration)
+                    self.checkProgressChangedWhileLoading(answeredProgress: updateShowsProgressOperation.answeredProgress)
                     if let completion = completion {
                         self.debouncedTransmit.fireNow()
                         DispatchQueue.main.async {
@@ -602,14 +664,22 @@ final class EpisodeToWatchManager {
 
         print("EpisodeToWatchManager.refreshProgress for all shows \(shows.count) START")
 
-        let updateShowsProgressOperation = UpdateShowsProgressOperation(shows: shows, previousShows: shows)
+        let updateShowsProgressOperation = UpdateShowsProgressOperation(shows: shows,
+                                                                        previousShows: shows,
+                                                                        currentMediaModels: mediaModels)
+        updateShowsProgressOperation.onPreview = { [weak self] mediaModels in
+            guard let self = self else { return }
+            self.showPreview(mediaModels, showsInList: nil)
+        }
         updateShowsProgressOperation.completionBlock = { [weak self] in
             DispatchQueue.main.async { [weak self] in
                 guard let self = self, !updateShowsProgressOperation.isCancelled else { return }
                 self.progressRefreshFailed = updateShowsProgressOperation.progressFetchFailed
+                self.clearPreview()
                 self.mediaModels = updateShowsProgressOperation.mediaModels
                 self.futureMediaModels = updateShowsProgressOperation.futureMediaModels
                 self.fallbackRetryDetection(generation: fallbackRetryGeneration)
+                self.checkProgressChangedWhileLoading(answeredProgress: updateShowsProgressOperation.answeredProgress)
                 print("EpisodeToWatchManager.refreshProgress STOP")
             }
         }
@@ -782,6 +852,11 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
     private let shows: Set<Show>
     private let previousShows: Set<Show>
     private var showProgressMap = [Show: ShowProgress]()
+    /// Every show's progress this refresh used, including caught-up shows that get no row.
+    var answeredProgress: [Show: ShowProgress] {
+        showProgressMap
+    }
+
     private var sourceFetchFailed = false
     /// A show's progress failed to load, so it is missing from `mediaModels`. Upcoming calendar failures don't count.
     private(set) var progressFetchFailed = false
@@ -789,14 +864,24 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
     private(set) var mediaModels = [MediaModel]()
     private(set) var futureMediaModels = [MediaModel]()
 
+    /// Called on the main thread with To Watch so far, at most once a second while answers come in.
+    var onPreview: (([MediaModel]) -> Void)?
+    private var previewProgressMap = [Show: ShowProgress]()
+    private var isPreviewScheduled = false
+    private var hasPreviewChanges = false
+
     var completedSuccessfully: Bool {
         !isCancelled && !sourceFetchFailed
     }
 
-    /// `previousShows` is a snapshot taken by the caller: the manager's `shows` changes on the main thread while this runs.
-    init(shows: Set<Show>, previousShows: Set<Show>) {
+    /// `previousShows` and `currentMediaModels` are snapshots taken by the caller: the manager's state changes on the main thread while this runs.
+    init(shows: Set<Show>, previousShows: Set<Show>, currentMediaModels: [MediaModel]) {
         self.shows = shows
         self.previousShows = previousShows
+        // Shows still waiting for their answer keep their current row in previews.
+        for case .showProgress(let show, let showProgress) in currentMediaModels where shows.contains(show) {
+            previewProgressMap[show] = showProgress
+        }
     }
 
     override func execute() {
@@ -805,6 +890,11 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
         let shows = shows.filter { !$0.isCompleted && !$0.isDropped && !$0.isHiddenFromProgress }
 
         print("EpisodeToWatchManager.forceRefresh shows after filter \(shows.count)")
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.previewProgressMap = self.previewProgressMap.filter { shows.contains($0.key) }
+        }
 
         // Reset the cache for shows that have new episodes
         for show in shows {
@@ -828,6 +918,7 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
                         return
                     }
                     self.showProgressMap[show] = showProgress
+                    self.previewAnswer(showProgress, for: show)
                 }
             }
         }
@@ -839,6 +930,24 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
                 self.mediaModels = self.showProgressMap.sortedForToWatch()
                 self.finish()
             }
+        }
+    }
+
+    /// Main thread.
+    private func previewAnswer(_ showProgress: ShowProgress, for show: Show) {
+        if let previous = previewProgressMap[show], previous.hasSameDisplayedProgress(as: showProgress) {
+            return
+        }
+        previewProgressMap[show] = showProgress
+        hasPreviewChanges = true
+        guard !isPreviewScheduled else { return }
+        isPreviewScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self = self else { return }
+            self.isPreviewScheduled = false
+            guard self.hasPreviewChanges, !self.isCancelled, !self.isFinished else { return }
+            self.hasPreviewChanges = false
+            self.onPreview?(self.previewProgressMap.sortedForToWatch())
         }
     }
 

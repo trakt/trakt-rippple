@@ -138,7 +138,7 @@ final class EpisodesToWatchViewController: UITableViewController {
 
         if models.isEmpty {
             snapshot.appendItems(statsEnabled ? [.caughtUp, .footer] : [.caughtUp], toSection: Section.footer)
-        } else if let allShowsInList = EpisodeToWatchManager.shared.showsInList,
+        } else if let allShowsInList = EpisodeToWatchManager.shared.displayedShowsInList,
                   EpisodeToWatchGroupMode.currentValue() == .byLists {
             let hideDuplicates = EpisodeToWatchSettings.shared.hideDuplicates
             var includedShows = Set<Show>()
@@ -162,7 +162,7 @@ final class EpisodesToWatchViewController: UITableViewController {
             }
         } else {
             var remainingModels = models
-            if let allShowsInList = EpisodeToWatchManager.shared.showsInList,
+            if let allShowsInList = EpisodeToWatchManager.shared.displayedShowsInList,
                let pinned = allShowsInList.first(where: { $0.name == "Pinned" && $0.order == 0 }) {
                 let section = Section.content(pinned.name, pinned.order)
                 let items = models.filter { pinned.shows.contains($0.show!) }
@@ -185,7 +185,25 @@ final class EpisodesToWatchViewController: UITableViewController {
             }
         }
 
+        reconfigureChangedRows(in: &snapshot)
         dataSource.apply(snapshot, animatingDifferences: animatingDifferences)
+    }
+
+    /// A row keeps its identity while its show and next episode stay the same, so a new "N behind" alone would not redraw it.
+    private func reconfigureChangedRows(in snapshot: inout NSDiffableDataSourceSnapshot<Section, Wrapper>) {
+        var currentRows = [Wrapper: Wrapper]()
+        for row in dataSource.snapshot().itemIdentifiers {
+            currentRows[row] = row
+        }
+        let changedRows = snapshot.itemIdentifiers.filter { row in
+            guard case .content(.showProgress(_, let progress), _) = row,
+                  let currentRow = currentRows[row],
+                  case .content(.showProgress(_, let currentProgress), _) = currentRow else { return false }
+            return !progress.hasSameDisplayedProgress(as: currentProgress)
+        }
+        if !changedRows.isEmpty {
+            snapshot.reconfigureItems(changedRows)
+        }
     }
 
     private func applySearchSnapshot(_ snapshot: NSDiffableDataSourceSnapshot<Section, Wrapper>, animated: Bool) {
@@ -328,9 +346,9 @@ final class EpisodesToWatchViewController: UITableViewController {
         }.disposed(by: disposeBag)
 
         var animate = false
-        onEpisodeToWatchChangedReceiver.listen { [weak self] models in
-            guard let self = self else { return }
-            DispatchQueue.main.async {
+        let showModels: ([MediaModel]) -> Void = { [weak self] models in
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
                 // Switching to or from the empty state swaps the whole screen, which reads better as a cut.
                 let involvesEmptyState = self.models.isEmpty || models.isEmpty
                 self.models = models
@@ -339,7 +357,9 @@ final class EpisodesToWatchViewController: UITableViewController {
                     animate = true
                 }
             }
-        }.disposed(by: disposeBag)
+        }
+        onEpisodeToWatchChangedReceiver.listen(to: showModels).disposed(by: disposeBag)
+        onEpisodeToWatchPreviewChangedReceiver.listen(to: showModels).disposed(by: disposeBag)
 
         #if !targetEnvironment(macCatalyst)
         refreshControl = UIRefreshControl()
