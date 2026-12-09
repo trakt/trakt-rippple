@@ -21,6 +21,8 @@ let (onRewatchingShowsChangedTransmitter, onRewatchingShowsChangedReceiver) = Re
 final class HiddenMediaManager {
     private let disposeBag = DisposeBag()
 
+    private var lastRefreshedUser: User?
+
     private init() {}
 
     private var lastShowsCheck: Date = .now
@@ -57,6 +59,8 @@ final class HiddenMediaManager {
     }
 
     func setup() {
+        // Settings load at every launch; only a different signed-in user needs a new fetch.
+        lastRefreshedUser = UserManager.shared.currentUser
         loadCachedItems()
 
         onUserLoggedOutReceiver.listen { [weak self] _ in
@@ -116,7 +120,9 @@ final class HiddenMediaManager {
             }
         }.disposed(by: disposeBag)
 
-        onSettingsChangedReceiver.listen { _ in
+        onSettingsChangedReceiver.listen { settings in
+            guard settings?.user != self.lastRefreshedUser else { return }
+            self.lastRefreshedUser = settings?.user
             self.refresh()
         }.disposed(by: disposeBag)
 

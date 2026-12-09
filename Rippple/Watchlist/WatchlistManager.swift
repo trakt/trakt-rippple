@@ -21,9 +21,13 @@ final class WatchlistManager {
     private let disposeBag = DisposeBag()
     private var lastWatchlistCheck: Date = .now
 
+    private var lastRefreshedUser: User?
+
     private init() {}
 
     func setup() {
+        // Settings load at every launch; only a different signed-in user needs a new fetch.
+        lastRefreshedUser = UserManager.shared.currentUser
         applicationLifecycleReceiver.listen { applicationLifecycle in
             switch applicationLifecycle {
             case .didFinishLaunching:
@@ -37,7 +41,9 @@ final class WatchlistManager {
             }
         }.disposed(by: disposeBag)
 
-        onSettingsChangedReceiver.listen { _ in
+        onSettingsChangedReceiver.listen { settings in
+            guard settings?.user != self.lastRefreshedUser else { return }
+            self.lastRefreshedUser = settings?.user
             self.refreshWatchlist()
         }.disposed(by: disposeBag)
 

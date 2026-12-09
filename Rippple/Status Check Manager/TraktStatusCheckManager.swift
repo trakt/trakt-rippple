@@ -46,7 +46,7 @@ final class TraktStatusCheckManager {
 
     static let shared = TraktStatusCheckManager()
 
-    private var lastActivities: LastActivities? {
+    private(set) var lastActivities: LastActivities? {
         didSet {
             if let lastEpisodeActivities = lastActivities?.episodes, oldValue?.episodes.watchedAt != lastEpisodeActivities.watchedAt {
                 onLastWatchedEpisodeActivitiesChangedTransmitter.broadcast(lastEpisodeActivities)

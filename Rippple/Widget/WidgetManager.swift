@@ -42,7 +42,6 @@ final class WidgetManager {
             guard let self = self else { return }
             WatchingControlWidgetStorage.publishProfileAvatarURL(settings?.user.images?.avatar.full)
             self.updateLastWatched()
-            self.updateTrendingMedia()
             self.refreshActivityPunchcard()
             WidgetCenter.shared.reloadTimelines(ofKind: WatchingControlWidgetStorage.kind)
         }.disposed(by: disposeBag)

@@ -13,6 +13,8 @@ import TinyStorage
 final class FollowManager {
     private let disposeBag = DisposeBag()
 
+    private var lastRefreshedUser: User?
+
     private init() {}
 
     /// Values restored at launch already match the cache, so they skip re-storing it.
@@ -30,12 +32,14 @@ final class FollowManager {
     }
 
     func setup() {
+        // Settings load at every launch; only a different signed-in user needs a new fetch.
+        lastRefreshedUser = UserManager.shared.currentUser
         loadCachedFollowing()
 
         applicationLifecycleReceiver.listen { applicationLifecycle in
             switch applicationLifecycle {
             case .didFinishLaunching:
-                self.refreshFollowing()
+                break
             case .didBecomeActive(let time):
                 if time > 3600 {
                     self.refreshFollowing()
@@ -45,7 +49,9 @@ final class FollowManager {
             }
         }.disposed(by: disposeBag)
 
-        onSettingsChangedReceiver.listen { _ in
+        onSettingsChangedReceiver.listen { settings in
+            guard settings?.user != self.lastRefreshedUser else { return }
+            self.lastRefreshedUser = settings?.user
             self.refreshFollowing()
         }.disposed(by: disposeBag)
 

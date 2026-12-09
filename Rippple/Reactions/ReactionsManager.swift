@@ -25,7 +25,11 @@ final class ReactionsManager {
                              ReactionType(type: "spoiler", emoji: "🫣")]
     fileprivate var userReactions = [UserReaction]()
 
+    private var lastRefreshedUser: User?
+
     private init() {
+        // Settings load at every launch; only a different signed-in user needs a new fetch.
+        lastRefreshedUser = UserManager.shared.currentUser
         applicationLifecycleReceiver.listen { applicationLifecycle in
             switch applicationLifecycle {
             case .didFinishLaunching:
@@ -41,7 +45,9 @@ final class ReactionsManager {
             }
         }.disposed(by: disposeBag)
 
-        onSettingsChangedReceiver.listen { _ in
+        onSettingsChangedReceiver.listen { settings in
+            guard settings?.user != self.lastRefreshedUser else { return }
+            self.lastRefreshedUser = settings?.user
             self.refreshUserCommentsReactions()
         }.disposed(by: disposeBag)
 

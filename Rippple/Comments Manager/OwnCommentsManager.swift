@@ -14,13 +14,17 @@ let (onOwnCommentsChangedTransmitter, onOwnCommentsChangedReceiver) = Receiver<[
 final class OwnCommentsManager {
     private let disposeBag = DisposeBag()
 
+    private var lastRefreshedUser: User?
+
     private init() {}
 
     func setup() {
+        // Settings load at every launch; only a different signed-in user needs a new fetch.
+        lastRefreshedUser = UserManager.shared.currentUser
         applicationLifecycleReceiver.listen { applicationLifecycle in
             switch applicationLifecycle {
             case .didFinishLaunching:
-                self.refreshOwnComments()
+                break
             case .didBecomeActive(let time):
                 if time > 3600 {
                     self.refreshOwnComments()
@@ -31,6 +35,8 @@ final class OwnCommentsManager {
         }.disposed(by: disposeBag)
 
         onSettingsChangedReceiver.listen { settings in
+            guard settings?.user != self.lastRefreshedUser else { return }
+            self.lastRefreshedUser = settings?.user
             if settings != nil {
                 self.refreshOwnComments()
             } else {
@@ -65,7 +71,7 @@ final class OwnCommentsManager {
 }
 
 private extension OwnCommentsManager {
-    private func refreshOwnComments(pageInfo: PageInfo = PageInfo.firstPage(with: 10),
+    private func refreshOwnComments(pageInfo: PageInfo = PageInfo.firstPage(with: 100),
                                     latestOwnComments: [CommentItem] = [CommentItem]()) {
         if SessionManager.shared.isLoggedOut { return }
         guard let slug = UserManager.shared.currentUser?.slug else { return }
@@ -86,7 +92,7 @@ private extension OwnCommentsManager {
                        let pageInfo = PageInfo(headers: response.allHeaderFields)?.nextPage {
                         DispatchQueue.main.async {
                             if pageInfo.page <= pageInfo.pageCount {
-                                self.refreshOwnComments(pageInfo: pageInfo.nextPage,
+                                self.refreshOwnComments(pageInfo: pageInfo,
                                                         latestOwnComments: latestOwnComments + commentItems)
                             } else {
                                 self.latestOwnComments = latestOwnComments + commentItems

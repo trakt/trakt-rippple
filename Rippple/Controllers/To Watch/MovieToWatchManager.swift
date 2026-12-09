@@ -27,6 +27,7 @@ private struct MovieToWatchRelease: Codable {
     let releaseDate: Date
     let note: String?
     let countryCode: String
+    var fetchedAt: Date?
 
     func displayText(relativeTo referenceDate: Date = .now) -> String {
         let releaseText = "\(releaseType.localizedCapitalized), \(CalendarRelativeDateFormatter.string(for: releaseDate, relativeTo: referenceDate))"
@@ -421,7 +422,7 @@ final class MovieToWatchManager {
 
         status = .loading
 
-        let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies)
+        let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies, knownReleases: releaseInfoCache)
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             updateMoviesWatchedOperation.completionBlock = {
                 continuation.resume()
@@ -457,6 +458,7 @@ final class MovieToWatchManager {
 
         print("MovieToWatchManager.forceRefresh START")
 
+        let knownReleases = releaseInfoCache
         let sourcesOperation = ToWatchSourcesOperation(sources: toWatchSources(), lastKnownGroups: moviesInList ?? [])
         sourcesOperation.completionBlock = { [weak self] in
             guard let self = self, !sourcesOperation.isCancelled else {
@@ -464,7 +466,7 @@ final class MovieToWatchManager {
                 return
             }
             let movies = sourcesOperation.media
-            let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies)
+            let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies, knownReleases: knownReleases)
             updateMoviesWatchedOperation.completionBlock = { [weak self] in
                 if updateMoviesWatchedOperation.isCancelled {
                     completion?(false)
@@ -527,7 +529,7 @@ final class MovieToWatchManager {
 
         print("MovieToWatchManager.refreshProgress for all movies \(movies.count) START")
 
-        let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies)
+        let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies, knownReleases: releaseInfoCache)
         updateMoviesWatchedOperation.completionBlock = { [weak self] in
             DispatchQueue.main.async { [weak self] in
                 guard let self = self, !updateMoviesWatchedOperation.isCancelled else { return }
@@ -571,8 +573,13 @@ private final class UpdateMoviesWatchedOperation: ToWatchAsyncOperation, @unchec
         !isCancelled && !sourceFetchFailed
     }
 
-    init(movies: Set<Movie>) {
+    /// Release dates rarely move: one fetched less than a day ago is reused.
+    private let knownReleases: [Int64: MovieToWatchRelease]
+    private static let releaseLifetime: TimeInterval = 24 * 60 * 60
+
+    init(movies: Set<Movie>, knownReleases: [Int64: MovieToWatchRelease]) {
         self.movies = movies
+        self.knownReleases = knownReleases
     }
 
     override func execute() {
@@ -604,6 +611,14 @@ private final class UpdateMoviesWatchedOperation: ToWatchAsyncOperation, @unchec
     private func fetchReleaseInfo(for movies: Set<Movie>, in dispatchGroup: DispatchGroup) {
         for movie in CalendarManager.shared.movieWithReleases(in: movies) {
             guard let traktId = movie.identifiers.trakt else { continue }
+            if let known = knownReleases[traktId],
+               let fetchedAt = known.fetchedAt,
+               Date().timeIntervalSince(fetchedAt) < UpdateMoviesWatchedOperation.releaseLifetime {
+                releaseCallbackQueue.sync {
+                    releaseInfoByMovieId[traktId] = known
+                }
+                continue
+            }
 
             dispatchGroup.enter()
             track(TraktAPIProvider.provider.request(.movieReleases(id: traktId),
@@ -696,7 +711,8 @@ private final class UpdateMoviesWatchedOperation: ToWatchAsyncOperation, @unchec
             MovieToWatchRelease(releaseType: $0.releaseType,
                                 releaseDate: $0.releaseDate,
                                 note: $0.note,
-                                countryCode: $0.country)
+                                countryCode: $0.country,
+                                fetchedAt: Date())
         }
     }
 }

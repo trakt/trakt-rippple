@@ -55,6 +55,8 @@ final class WatchedManager {
     private var debouncedRefreshWatchedShows: Debouncer!
     private var debouncedRefreshWatchedEpisodes: Debouncer!
 
+    private var lastRefreshedUser: User?
+
     private init() {
         debouncedRefreshWatchedMovies = Debouncer(delay: 1.0) { [weak self] in
             guard let self = self else { return }
@@ -96,6 +98,8 @@ final class WatchedManager {
     }
 
     func setup() {
+        // Settings load at every launch; only a different signed-in user needs a new fetch.
+        lastRefreshedUser = UserManager.shared.currentUser
         loadCachedItems()
 
         onUserLoggedOutReceiver.listen { [weak self] _ in
@@ -111,6 +115,8 @@ final class WatchedManager {
             TinyStorage.cache.remove(key: "WatchedManager.showsHistoryItems")
             TinyStorage.cache.remove(key: "WatchedManager.moviesHistoryItems")
             TinyStorage.cache.remove(key: "WatchedManager.episodeHistoryItems")
+            TinyStorage.cache.remove(key: "WatchedManager.lastShowsAndEpisodesCheck")
+            TinyStorage.cache.remove(key: "WatchedManager.lastMoviesCheck")
             onWatchedMoviesChangedTransmitter.broadcast([])
         }.disposed(by: disposeBag)
 
@@ -147,6 +153,8 @@ final class WatchedManager {
         }.disposed(by: disposeBag)
 
         onSettingsChangedReceiver.hotOnly().listen { settings in
+            guard settings?.user != self.lastRefreshedUser else { return }
+            self.lastRefreshedUser = settings?.user
             if settings != nil {
                 self.lastShowsAndEpisodesCheck = .now
                 self.lastMoviesCheck = .now
@@ -213,15 +221,30 @@ final class WatchedManager {
             self.refreshWatchedShows()
         }.disposed(by: disposeBag)
 
-        onRewatchingShowsChangedReceiver.listen { _ in
+        // The replay is the rewatching list restored at launch, which the saved history already reflects.
+        onRewatchingShowsChangedReceiver.hotOnly().listen { _ in
             self.refreshWatchedShows()
         }.disposed(by: disposeBag)
 
-        lastShowsAndEpisodesCheck = .now
-        lastMoviesCheck = .now
-        refreshWatchedEpisodes()
-        refreshWatchedMovies()
-        refreshWatchedShows()
+        // A saved check date comes with the history it fetched: the first activity poll asks again if anything was watched since.
+        // The poll's saved activity can already be newer, when a fetch it started failed or the app quit first.
+        let lastActivities = TraktStatusCheckManager.shared.lastActivities
+        if !showsHistoryItems.isEmpty || !episodeHistoryItems.isEmpty,
+           let lastCheck = TinyStorage.cache.retrieve(type: Date.self, forKey: "WatchedManager.lastShowsAndEpisodesCheck"),
+           lastCheck >= lastActivities?.episodes.watchedAt ?? .distantPast {
+            lastShowsAndEpisodesCheck = lastCheck
+        } else {
+            lastShowsAndEpisodesCheck = .now
+            refreshWatchedEpisodes()
+            refreshWatchedShows()
+        }
+        if let lastCheck = TinyStorage.cache.retrieve(type: Date.self, forKey: "WatchedManager.lastMoviesCheck"),
+           lastCheck >= lastActivities?.movies.watchedAt ?? .distantPast {
+            lastMoviesCheck = lastCheck
+        } else {
+            lastMoviesCheck = .now
+            refreshWatchedMovies()
+        }
     }
 
     static let shared = WatchedManager()
@@ -276,6 +299,7 @@ final class WatchedManager {
             watchedMovies = Set(moviesHistoryItems.compactMap { $0.movie?.identifiers.trakt })
             if !isRestoringFromCache {
                 TinyStorage.cache.store(moviesHistoryItems, forKey: "WatchedManager.moviesHistoryItems")
+                TinyStorage.cache.store(lastMoviesCheck, forKey: "WatchedManager.lastMoviesCheck")
             }
             onWatchedMoviesChangedTransmitter.broadcast(watchedMovies)
             transmitSearchableDataSource()
@@ -286,6 +310,7 @@ final class WatchedManager {
         didSet {
             guard !isRestoringFromCache else { return }
             TinyStorage.cache.store(episodeHistoryItems, forKey: "WatchedManager.episodeHistoryItems")
+            TinyStorage.cache.store(lastShowsAndEpisodesCheck, forKey: "WatchedManager.lastShowsAndEpisodesCheck")
         }
     }
 

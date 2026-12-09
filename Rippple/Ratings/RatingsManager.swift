@@ -12,11 +12,15 @@ import Receiver
 final class RatingsManager {
     private let disposeBag = DisposeBag()
 
+    private var lastRefreshedUser: User?
+
     private init() {
+        // Settings load at every launch; only a different signed-in user needs a new fetch.
+        lastRefreshedUser = UserManager.shared.currentUser
         applicationLifecycleReceiver.listen { applicationLifecycle in
             switch applicationLifecycle {
             case .didFinishLaunching:
-                self.refreshRatings {}
+                break
             case .didBecomeActive(let time):
                 if time > 3600 {
                     self.refreshRatings {}
@@ -27,6 +31,8 @@ final class RatingsManager {
         }.disposed(by: disposeBag)
 
         onSettingsChangedReceiver.listen { settings in
+            guard settings?.user != self.lastRefreshedUser else { return }
+            self.lastRefreshedUser = settings?.user
             if settings != nil {
                 self.refreshRatings {}
             } else {
