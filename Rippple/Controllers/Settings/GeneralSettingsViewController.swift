@@ -10,7 +10,7 @@ import Receiver
 import SwiftUI
 import UIKit
 
-let (toWatchDroppedEnabledTransmitter, toWatchDroppedEnabledReceiver) = Receiver<Bool>.make(with: .hot)
+let (toWatchDroppedPeriodChangedTransmitter, toWatchDroppedPeriodChangedReceiver) = Receiver<Int>.make(with: .hot)
 let (dragEnabledTransmitter, dragEnabledReceiver) = Receiver<Bool>.make(with: .hot)
 let (onCommentsDisplayTransmitter, onCommentsDisplayReceiver) = Receiver<Bool>.make(with: .hot)
 let (onCommentsCountDisplayTransmitter, onCommentsCountDisplayReceiver) = Receiver<Int>.make(with: .hot)
@@ -28,7 +28,7 @@ final class GeneralSettingsViewController: UITableViewController {
         } else if section == 3 {
             return "Configure how images are cached on your device. You can favor offline usage or always-fresh artwork."
         } else {
-            return "Disable Dropped TV Shows only if you manage your To Watch manually. Let's keep the list of TV Shows' progress manageable to ensure the smooth operation of Rippple and Trakt's servers 🙏"
+            return "Only shows you stopped in the middle of a season are dropped: nothing watched for this long, and the next episode aired as long ago. Shows waiting for a new season or a season premiere always stay in To Watch.\n\nWant to keep one? Pin it, or watch an episode and it comes right back. Dropped shows stay in the Dropped list, and To Watch search still finds them."
         }
     }
 
@@ -89,11 +89,7 @@ final class GeneralSettingsViewController: UITableViewController {
             cell.detailTextLabel?.text = ImagesManager.shared.cacheMode.name
         } else {
             cell.textLabel?.text = "Dropped TV Shows"
-            if UserDefaults.standard.bool(forKey: "GeneralSettings.droppedshows") == true {
-                cell.detailTextLabel?.text = "Drop Shows after 6 month"
-            } else {
-                cell.detailTextLabel?.text = "Never Drop Shows"
-            }
+            cell.detailTextLabel?.text = "Drop shows after \(DroppedShowsManager.droppedShowsMonths) months"
         }
 
         return cell
@@ -163,16 +159,21 @@ final class GeneralSettingsViewController: UITableViewController {
             let controller = RipppleHostingController(rootView: view)
             navigationController?.pushViewController(controller, animated: true)
         } else {
-            if UserDefaults.standard.bool(forKey: "GeneralSettings.droppedshows") == true {
-                UserDefaults.standard.setValue(false, forKey: "GeneralSettings.droppedshows")
-                UserDefaults.standard.synchronize()
-                toWatchDroppedEnabledTransmitter.broadcast(false)
-            } else {
-                UserDefaults.standard.setValue(true, forKey: "GeneralSettings.droppedshows")
-                UserDefaults.standard.synchronize()
-                toWatchDroppedEnabledTransmitter.broadcast(true)
+            let alertController = UIAlertController(title: "Drop TV shows after…",
+                                                    message: "Only shows you stopped mid-season are dropped. New seasons, premieres and pinned shows always stay in To Watch.",
+                                                    preferredStyle: .alert)
+            alertController.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+            for months in DroppedShowsManager.droppedShowsMonthsChoices {
+                let action = UIAlertAction(title: "\(months) months", style: .default) { [weak self] _ in
+                    guard let self = self else { return }
+                    guard months != DroppedShowsManager.droppedShowsMonths else { return }
+                    UserDefaults.standard.set(months, forKey: DroppedShowsManager.droppedShowsMonthsKey)
+                    toWatchDroppedPeriodChangedTransmitter.broadcast(months)
+                    self.tableView.reloadData()
+                }
+                alertController.addAction(action)
             }
-            tableView.reloadData()
+            present(alertController, animated: true)
         }
         tableView.deselectRow(at: indexPath, animated: true)
     }

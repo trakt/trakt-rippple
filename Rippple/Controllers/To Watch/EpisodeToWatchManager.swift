@@ -885,6 +885,26 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
     }
 
     override func execute() {
+        _Concurrency.Task { [weak self] in
+            await ProgressManager.shared.waitForUpNext()
+            guard let self = self, !self.isCancelled else { return }
+            self.applyUpNextVerdicts()
+            self.fetchProgress()
+        }
+    }
+
+    /// Completed first: the dropped rule skips completed shows.
+    private func applyUpNextVerdicts() {
+        for show in shows {
+            guard let showId = show.identifiers.trakt,
+                  let summary = ProgressManager.shared.upNextSummary(showId: showId),
+                  summary.isNewer(than: ProgressManager.shared.knownProgress(showId: showId)) else { continue }
+            CompletedShowsManager.shared.checkCompleted(show: show, upNext: summary)
+            DroppedShowsManager.shared.checkDropped(show: show, upNext: summary)
+        }
+    }
+
+    private func fetchProgress() {
         print("EpisodeToWatchManager.forceRefresh shows found \(shows.count)")
 
         let shows = shows.filter { !$0.isCompleted && !$0.isDropped && !$0.isHiddenFromProgress }

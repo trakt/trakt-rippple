@@ -775,6 +775,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
                                         "GeneralSettings.detailepisodetitle",
                                         "GeneralSettings.dragging",
                                         "GeneralSettings.droppedshows",
+                                        "GeneralSettings.droppedShowsMonths",
                                         "GeneralSettings.listsepisodetitle",
                                         "GeneralSettings.towatchepisodetitle",
                                         "GeneralSettings.watchlistaddback",
@@ -881,6 +882,15 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             // Handle dynamic ListViewController keys (currentFilter/currentSorting)
             if isDynamicListViewControllerKey {
                 handleListViewControllerKey(key: key, valueString: valueString)
+                continue
+            }
+
+            // The old on/off drop toggle: off becomes 12 months, on the 6-month default, unless the link also has the new key.
+            if key == "GeneralSettings.droppedshows" {
+                guard queryItems.contains(where: { $0.name == DroppedShowsManager.droppedShowsMonthsKey }) == false else { continue }
+                let enabled = valueString == "1" || valueString.lowercased() == "true"
+                UserDefaults.standard.set(enabled ? 6 : 12, forKey: DroppedShowsManager.droppedShowsMonthsKey)
+                print("[Migration Deeplink] \(key): \(enabled) (Bool), stored as \(enabled ? 6 : 12) drop months")
                 continue
             }
 

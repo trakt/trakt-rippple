@@ -101,6 +101,35 @@ final class CompletedShowsManager {
         }
     }
 
+    /// Decides from up_next before To Watch asks for progress, so a finished show never costs a /progress call.
+    /// Shows it can't judge (unknown status, a started rewatch, a skipped episode, odd counts) are left to full progress.
+    func checkCompleted(show: Show, upNext: UpNextProgress) {
+        guard let lastWatchedAt = upNext.lastWatchedAt else {
+            removeCompletedShow(show)
+            return
+        }
+        guard let status = show.status, upNext.resetAt == nil, !upNext.nextEpisodeIsBeforeLastWatched else { return }
+
+        guard status == "canceled" || status == "ended", upNext.nextEpisode == nil else {
+            removeCompletedShow(show)
+            return
+        }
+        // A next episode that failed to decode also reads as nil: only trust it when the counts agree.
+        guard upNext.aired > 0, upNext.completed >= upNext.aired else { return }
+        updateCompletedShows { completedShows in
+            if completedShows.contains(where: { $0.show == show }) == false {
+                completedShows.append(CompletedShow(show: show,
+                                                    lastWatchedAt: lastWatchedAt))
+            }
+        }
+    }
+
+    private func removeCompletedShow(_ show: Show) {
+        updateCompletedShows { completedShows in
+            completedShows.removeAll(where: { $0.show == show })
+        }
+    }
+
     static let shared = CompletedShowsManager()
 
     private var completedShowSet = Set<Int64>()

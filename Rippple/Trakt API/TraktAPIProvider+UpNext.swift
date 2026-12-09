@@ -16,6 +16,13 @@ struct UpNextProgress {
     let lastWatchedAt: Date?
     let resetAt: Date?
     let nextEpisode: Episode?
+    let lastEpisode: Episode?
+
+    /// up_next points back to a skipped episode, where /progress looks after the last one watched: the two disagree on what's next.
+    var nextEpisodeIsBeforeLastWatched: Bool {
+        guard let nextEpisode = nextEpisode, let lastEpisode = lastEpisode else { return false }
+        return (nextEpisode.season, nextEpisode.number) < (lastEpisode.season, lastEpisode.number)
+    }
 }
 
 struct UpNextEntry: Decodable {
@@ -37,6 +44,7 @@ struct UpNextEntry: Decodable {
         case lastWatchedAt = "last_watched_at"
         case resetAt = "reset_at"
         case nextEpisode = "next_episode"
+        case lastEpisode = "last_episode"
     }
 
     init(from decoder: Decoder) throws {
@@ -53,7 +61,8 @@ struct UpNextEntry: Decodable {
                                            completed: progress.decode(Int.self, forKey: .completed),
                                            lastWatchedAt: try? progress.decodeIfPresent(Date.self, forKey: .lastWatchedAt),
                                            resetAt: try? progress.decodeIfPresent(Date.self, forKey: .resetAt),
-                                           nextEpisode: try? progress.decodeIfPresent(Episode.self, forKey: .nextEpisode))
+                                           nextEpisode: try? progress.decodeIfPresent(Episode.self, forKey: .nextEpisode),
+                                           lastEpisode: try? progress.decodeIfPresent(Episode.self, forKey: .lastEpisode))
     }
 }
 

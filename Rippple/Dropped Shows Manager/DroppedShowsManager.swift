@@ -18,6 +18,13 @@ private struct DroppedShow: Codable, Hashable {
     let droppedDate: Date
 }
 
+private enum DropVerdict {
+    case dropped(since: Date)
+    case notDropped
+    /// The data at hand can't tell: keep the current state until full progress decides.
+    case undecided
+}
+
 final class DroppedShowsManager {
     private let disposeBag = DisposeBag()
     private let stateLock = NSLock()
@@ -25,6 +32,30 @@ final class DroppedShowsManager {
     private init() {}
 
     static let shared = DroppedShowsManager()
+
+    static let droppedShowsMonthsKey = "GeneralSettings.droppedShowsMonths"
+    static let droppedShowsMonthsChoices = [3, 6, 12]
+    private static let legacyDroppedShowsKey = "GeneralSettings.droppedshows"
+    /// A sixth of the 15,780,000 s that six months used to be, so the 6-month list doesn't move.
+    private static let secondsPerMonth: TimeInterval = 2630000
+
+    static var droppedShowsMonths: Int {
+        let months = UserDefaults.standard.integer(forKey: droppedShowsMonthsKey)
+        return droppedShowsMonthsChoices.contains(months) ? months : 6
+    }
+
+    private var dropInterval: TimeInterval {
+        TimeInterval(DroppedShowsManager.droppedShowsMonths) * DroppedShowsManager.secondsPerMonth
+    }
+
+    /// The old on/off toggle: off becomes 12 months, on stays on the 6-month default.
+    static func migrateLegacySetting() {
+        guard let enabled = UserDefaults.standard.object(forKey: legacyDroppedShowsKey) as? Bool else { return }
+        if !enabled {
+            UserDefaults.standard.set(12, forKey: droppedShowsMonthsKey)
+        }
+        UserDefaults.standard.removeObject(forKey: legacyDroppedShowsKey)
+    }
 
     private var debouncedTransmit: Debouncer!
 
@@ -34,6 +65,8 @@ final class DroppedShowsManager {
     private var droppedShowsSet = Set<Show>()
 
     func setup() {
+        DroppedShowsManager.migrateLegacySetting()
+
         debouncedTransmit = Debouncer(delay: 0.3) { [weak self] in
             guard let self = self else { return }
             self.rebuildDroppedShowsSet()
@@ -88,60 +121,92 @@ final class DroppedShowsManager {
             self.checkDropped(progress: showShowProgress)
         }.disposed(by: disposeBag)
 
-        toWatchDroppedEnabledReceiver.listen { [weak self] _ in
+        toWatchDroppedPeriodChangedReceiver.listen { [weak self] _ in
             guard let self = self else { return }
-            self.debouncedTransmit.fireNow()
+            self.recheckToWatchShows()
         }.disposed(by: disposeBag)
     }
 
+    private var hasRequiredState: Bool {
+        withStateLock { hiddenShows != nil && manuallyDroppedShows != nil }
+    }
+
     private func checkDropped(progress: ShowShowProgress) {
-        let hasRequiredState = withStateLock {
-            hiddenShows != nil && manuallyDroppedShows != nil
-        }
         guard hasRequiredState else { return }
+        apply(verdict(for: progress.show, progress: progress.showProgress), to: progress.show)
+    }
 
-        let show = progress.show
+    /// Decides from up_next before To Watch asks for progress, so a dropped show never costs a /progress call.
+    func checkDropped(show: Show, upNext: UpNextProgress) {
+        guard hasRequiredState else { return }
+        apply(verdict(for: show, upNext: upNext), to: show)
+    }
 
-        // if it's not in watched, don't try to check if it's dropped
-        guard let lastWatchedAt = progress.showProgress.lastWatchedAt else {
-            removeDroppedShow(show)
-            return
-        }
-
-        // if it's completed, it's not dropped
-        if show.isCompleted {
-            removeDroppedShow(show)
-            return
-        }
-
-        // if it's pinned, don't drop it!!
-        if show.isPinned {
-            removeDroppedShow(show)
-            return
-        }
-
-        // if it's hidden or manually dropped, don't auto-drop it
-        if show.isHiddenFromProgress || show.isManuallyDropped {
-            removeDroppedShow(show)
-            return
-        }
-
-        // if the show hasn't been watched for 6 month
-        if lastWatchedAt < .now.addingTimeInterval(-15780000) {
-            // if I'm rewatching, it's not going in the dropped
-            if progress.showProgress.nextToRewatch != nil {
-                removeDroppedShow(show)
-            } else if let nextEpisode = progress.showProgress.nextEpisodeToWatch,
-                      nextEpisode.number > 1, // Next episode is not a premiere
-                      nextEpisode.episodeType != .midSeasonPremiere, // Next episode is not a mid-season
-                      let firstAired = nextEpisode.firstAired, // Next episode first aired at least 6 month ago
-                      firstAired < .now.addingTimeInterval(-15780000) {
-                addDroppedShow(show, droppedDate: lastWatchedAt)
-            } else {
-                removeDroppedShow(show)
+    /// After a period change: decides again from up_next or progress already known, without any request.
+    private func recheckToWatchShows() {
+        guard hasRequiredState, let shows = EpisodeToWatchManager.shared.shows else { return }
+        for show in shows {
+            guard let showId = show.identifiers.trakt else { continue }
+            let knownProgress = ProgressManager.shared.knownProgress(showId: showId)
+            var showVerdict = DropVerdict.undecided
+            if let summary = ProgressManager.shared.upNextSummary(showId: showId), summary.isNewer(than: knownProgress) {
+                showVerdict = verdict(for: show, upNext: summary)
             }
-        } else {
+            if case .undecided = showVerdict, let knownProgress = knownProgress {
+                showVerdict = verdict(for: show, progress: knownProgress)
+            }
+            apply(showVerdict, to: show)
+        }
+    }
+
+    private func verdict(for show: Show, progress: ShowProgress) -> DropVerdict {
+        return verdict(for: show,
+                       lastWatchedAt: progress.lastWatchedAt,
+                       isRewatching: progress.nextToRewatch != nil,
+                       nextEpisode: progress.nextEpisodeToWatch)
+    }
+
+    private func verdict(for show: Show, upNext: UpNextProgress) -> DropVerdict {
+        guard !upNext.nextEpisodeIsBeforeLastWatched else { return .undecided }
+        // up_next has no rewatch episode: a started rewatch is left to /progress.
+        return verdict(for: show,
+                       lastWatchedAt: upNext.lastWatchedAt,
+                       isRewatching: upNext.resetAt == nil ? false : nil,
+                       nextEpisode: upNext.nextEpisode)
+    }
+
+    /// `isRewatching` is nil when the source can't tell.
+    private func verdict(for show: Show, lastWatchedAt: Date?, isRewatching: Bool?, nextEpisode: Episode?) -> DropVerdict {
+        guard let lastWatchedAt = lastWatchedAt else { return .notDropped }
+
+        if show.isCompleted || show.isPinned || show.isHiddenFromProgress || show.isManuallyDropped {
+            return .notDropped
+        }
+
+        let cutoff = Date.now.addingTimeInterval(-dropInterval)
+        guard lastWatchedAt < cutoff else { return .notDropped }
+
+        guard let isRewatching = isRewatching else { return .undecided }
+        if isRewatching { return .notDropped }
+
+        if let nextEpisode = nextEpisode,
+           nextEpisode.number > 1, // not a premiere
+           nextEpisode.episodeType != .midSeasonPremiere,
+           let firstAired = nextEpisode.firstAired,
+           firstAired < cutoff {
+            return .dropped(since: lastWatchedAt)
+        }
+        return .notDropped
+    }
+
+    private func apply(_ verdict: DropVerdict, to show: Show) {
+        switch verdict {
+        case .dropped(let since):
+            addDroppedShow(show, droppedDate: since)
+        case .notDropped:
             removeDroppedShow(show)
+        case .undecided:
+            break
         }
     }
 
@@ -178,6 +243,8 @@ final class DroppedShowsManager {
         if storesInCache {
             TinyStorage.cache.store(droppedShows, forKey: "DroppedShowsManager.droppedShows")
         }
+        // Right away, so To Watch's filter just after a verdict sees it; the broadcast stays debounced.
+        droppedShowsSet = makeDroppedShowsSet()
         debouncedTransmit.call()
     }
 
@@ -187,19 +254,19 @@ final class DroppedShowsManager {
 
     private func rebuildDroppedShowsSet() {
         withStateLock {
-            var set = Set<Show>()
-            if let manuallyDroppedShows = manuallyDroppedShows {
-                for item in manuallyDroppedShows {
-                    set.insert(item.show)
-                }
-            }
-            if UserDefaults.standard.bool(forKey: "GeneralSettings.droppedshows") == true {
-                for dropped in droppedShows {
-                    set.insert(dropped.show)
-                }
-            }
-            droppedShowsSet = set
+            droppedShowsSet = makeDroppedShowsSet()
         }
+    }
+
+    /// Must be called while holding `stateLock`.
+    private func makeDroppedShowsSet() -> Set<Show> {
+        var set = Set(droppedShows.map(\.show))
+        if let manuallyDroppedShows = manuallyDroppedShows {
+            for item in manuallyDroppedShows {
+                set.insert(item.show)
+            }
+        }
+        return set
     }
 
     func isDropped(show: Show) -> Bool {
@@ -216,9 +283,7 @@ final class DroppedShowsManager {
             allDropped = manuallyDroppedShows.compactMap { DroppedShow(show: $0.show,
                                                                        droppedDate: $0.hiddenAt) }
         }
-        if UserDefaults.standard.bool(forKey: "GeneralSettings.droppedshows") == true {
-            allDropped.append(contentsOf: droppedShows)
-        }
+        allDropped.append(contentsOf: droppedShows)
         return allDropped.sorted { $0.droppedDate > $1.droppedDate }.compactMap { $0.show.mediaModel }
     }
 

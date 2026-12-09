@@ -161,7 +161,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                                                   "GeneralSettings.episodeImageSpoilers": true,
                                                   "Stinger.alert.type": true,
                                                   "GeneralSettings.comments": true,
-                                                  "GeneralSettings.droppedshows": true,
+                                                  "GeneralSettings.droppedShowsMonths": 6,
                                                   "CalendarSettings.filtersShowToWatch": true,
                                                   "CalendarSettings.addTrendingShows": true,
                                                   "CalendarSettings.addAnticipatedShows": true,

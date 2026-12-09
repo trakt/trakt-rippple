@@ -223,6 +223,16 @@ final class ProgressManager {
     }
 }
 
+extension UpNextProgress {
+    /// up_next can lag behind /progress for a show just watched. It only decides for a show when the app has no full progress that is as recent.
+    func isNewer(than progress: ShowProgress?) -> Bool {
+        guard let progress = progress else { return true }
+        guard !progress.matches(self), let lastWatchedAt = lastWatchedAt else { return false }
+        guard let progressLastWatchedAt = progress.lastWatchedAt else { return true }
+        return lastWatchedAt.timeIntervalSince(progressLastWatchedAt) >= 1
+    }
+}
+
 extension SeasonProgress {
     var isWatched: Bool {
         return aired > 0 && completed >= aired
@@ -318,12 +328,28 @@ extension ProgressManager {
         syncUpNext(generation: generation)
     }
 
-    fileprivate func waitForUpNext() async {
+    func waitForUpNext() async {
         await withCheckedContinuation { continuation in
             waitForUpNext {
                 continuation.resume()
             }
         }
+    }
+
+    func upNextSummary(showId: Int64) -> UpNextProgress? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return upNextSummaries[showId]
+    }
+
+    /// Progress already in memory or saved on disk, without a request or a cache-hit broadcast.
+    func knownProgress(showId: Int64) -> ShowProgress? {
+        if let cached = cache.value(forKey: showId) {
+            return cached.showProgress
+        }
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return savedProgress[showId]?.showProgress
     }
 
     private func syncUpNext(generation: Int) {
@@ -477,10 +503,7 @@ private extension ProgressManager {
 
     /// A show up_next lists as never started gets its entry from up_next, plus the last aired episode that "bingeable only" needs.
     func neverStartedProgress(for show: Show, showId: Int64) async -> ShowProgress? {
-        stateLock.lock()
-        let summary = upNextSummaries[showId]
-        stateLock.unlock()
-        guard let summary = summary,
+        guard let summary = upNextSummary(showId: showId),
               summary.completed == 0,
               summary.aired > 0,
               summary.resetAt == nil,
