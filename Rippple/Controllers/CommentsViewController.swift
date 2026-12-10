@@ -1420,7 +1420,7 @@ extension CommentsViewController: CommentTableViewCellDelegate {
             case .presentAuthor:
                 let comment = commentModel.comment
                 let nextType = CommentsCoordinator.ListType.user(comment.user)
-                if nextType != coordinator.type {
+                if nextType != coordinator.type, UserManager.shared.canOpenProfiles() {
                     performSegue(withIdentifier: ViewControllerSegue.user.rawValue,
                                  sender: nextType)
                 }
@@ -1461,7 +1461,7 @@ extension CommentsViewController: CommentTableViewCellDelegate {
                 switch action {
                 case .presentAuthor:
                     let nextType = CommentsCoordinator.ListType.user(commentModel.comment.user)
-                    if nextType != coordinator.type {
+                    if nextType != coordinator.type, UserManager.shared.canOpenProfiles() {
                         performSegue(withIdentifier: ViewControllerSegue.user.rawValue,
                                      sender: nextType)
                     }
@@ -1515,7 +1515,7 @@ extension CommentsViewController: CommentTableViewCellDelegate {
                 switch action {
                 case .presentAuthor:
                     let nextType = CommentsCoordinator.ListType.user(commentModel.comment.user)
-                    if nextType != coordinator.type {
+                    if nextType != coordinator.type, UserManager.shared.canOpenProfiles() {
                         performSegue(withIdentifier: ViewControllerSegue.user.rawValue,
                                      sender: nextType)
                     }

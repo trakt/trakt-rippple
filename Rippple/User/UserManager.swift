@@ -292,6 +292,14 @@ final class UserManager {
         return currentUser.isVip ?? false || currentUser.isVipEp ?? false || currentUser.isVipOg ?? false
     }
 
+    /// Profiles need a signed-in viewer: without a token Trakt only returns the newest 25 items of each list.
+    /// Shows the login prompt when nobody is signed in.
+    func canOpenProfiles() -> Bool {
+        guard currentUser == nil else { return true }
+        onNeedsToShowLoginTransmitter.broadcast(true)
+        return false
+    }
+
     func canAccessStats(for user: User?) -> Bool {
         if isCurrentVIP { return true }
         guard let user = user else { return false }

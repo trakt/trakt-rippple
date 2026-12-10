@@ -229,10 +229,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     private func handleDeeplink(_ url: URL) {
-        if DeeplinkManager.shared.registerDeeplink(url: url),
-           SessionManager.shared.isLoggedIn,
-           DeeplinkManager.shared.shouldOpenDeeplink() {
-            UIApplication.shared.switchToDeeplink()
+        guard DeeplinkManager.shared.registerDeeplink(url: url) else { return }
+        if SessionManager.shared.isLoggedIn {
+            if DeeplinkManager.shared.shouldOpenDeeplink() {
+                UIApplication.shared.switchToDeeplink()
+            }
+        } else if case .user = DeeplinkParser.shared.parseDeepLink(url) {
+            // The link stays registered and opens once the user has signed in.
+            onNeedsToShowLoginTransmitter.broadcast(true)
         }
     }
 

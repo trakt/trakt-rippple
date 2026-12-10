@@ -743,7 +743,7 @@ extension CustomListsViewController: ListTableViewCellDelegate {
                 }
                 alert.addAction(okay)
                 present(alert, animated: true)
-            } else {
+            } else if UserManager.shared.canOpenProfiles() {
                 if let user = cell.user {
                     performSegue(withIdentifier: "user", sender: user)
                 } else {
