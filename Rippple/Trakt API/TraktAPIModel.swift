@@ -3345,8 +3345,8 @@ extension ReactionType {
     }
 }
 
-struct MediaReactionsTarget: Hashable {
-    enum MediaType: String {
+struct MediaReactionsTarget: Hashable, Codable {
+    enum MediaType: String, Codable {
         case movie
         case show
         case season

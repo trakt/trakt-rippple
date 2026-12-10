@@ -31,6 +31,10 @@ final class CommentCountLabel: UILabel {
                 if let media = self.media,
                    media == commentModel.media {
                     self.update(with: media)
+                    // Reactions mode shows no count, and the request would cancel the summary fetch.
+                    if self.mode == .alone || UserDefaults.standard.integer(forKey: "GeneralSettings.commentscount") != 4 {
+                        self.cancellable = self.fetchCommentCount(for: media)
+                    }
                 }
 
                 if let comment = self.comment,
@@ -75,6 +79,11 @@ final class CommentCountLabel: UILabel {
     }
 
     var media: MediaModel? {
+        willSet {
+            if newValue != media {
+                cancelCancellable()
+            }
+        }
         didSet {
             // Same media can arrive again with its full data, so a new rating still re-renders.
             if media == oldValue, media?.rating == oldValue?.rating { return }
@@ -118,23 +127,35 @@ final class CommentCountLabel: UILabel {
         switch media {
         case .movie(let movie):
             commentCount = movie.commentCount
-            cancellable = fetchCommentCount(type: .movie(movieId: movie.identifiers.trakt!))
         case .show(let show):
             commentCount = show.commentCount
-            cancellable = fetchCommentCount(type: .show(showId: show.identifiers.trakt!))
-        case .episode(let episode, let show):
+        case .episode(let episode, _):
             commentCount = episode.commentCount
-            cancellable = fetchCommentCount(type: .episode(showId: show.identifiers.trakt!,
-                                                           season: episode.season,
-                                                           episode: episode.number))
-        case .season(let season, let show):
+        case .season(let season, _):
             commentCount = season.commentCount
-            cancellable = fetchCommentCount(type: .season(showId: show.identifiers.trakt!,
-                                                          season: season.number))
         case .list:
             fatalError()
         case .showProgress:
             fatalError()
+        }
+    }
+
+    /// The count in the media payload doesn't include a comment just posted.
+    private func fetchCommentCount(for media: MediaModel) -> Cancellable? {
+        switch media {
+        case .movie(let movie):
+            return fetchCommentCount(type: .movie(movieId: movie.identifiers.trakt!))
+        case .show(let show):
+            return fetchCommentCount(type: .show(showId: show.identifiers.trakt!))
+        case .episode(let episode, let show):
+            return fetchCommentCount(type: .episode(showId: show.identifiers.trakt!,
+                                                    season: episode.season,
+                                                    episode: episode.number))
+        case .season(let season, let show):
+            return fetchCommentCount(type: .season(showId: show.identifiers.trakt!,
+                                                   season: season.number))
+        case .list, .showProgress:
+            return nil
         }
     }
 
@@ -206,7 +227,7 @@ final class CommentCountLabel: UILabel {
         renderReactions(MediaReactionsManager.shared.summary(for: target))
 
         let requestedMedia = media
-        cancellable = MediaReactionsManager.shared.fetchSummary(for: target) { [weak self] summary in
+        cancellable = MediaReactionsManager.shared.fetchListSummary(for: target) { [weak self] summary in
             guard let self = self, self.media == requestedMedia, let summary = summary else { return }
             self.renderReactions(summary)
         }
@@ -223,6 +244,8 @@ final class CommentCountLabel: UILabel {
     }
 
     private func fetchCommentCount(type: TraktObjectType) -> Cancellable {
+        let requestedMedia = media
+        let requestedComment = comment
         return TraktAPIProvider.provider.request(.commentCount(type: type), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
             switch result {
@@ -233,7 +256,8 @@ final class CommentCountLabel: UILabel {
                     if let response = response.response {
                         let allHTTPHeaders = response.allHeaderFields
                         if let itemCount = allHTTPHeaders["x-pagination-item-count"] as? String {
-                            DispatchQueue.main.async {
+                            DispatchQueue.main.async { [weak self] in
+                                guard let self = self, self.media == requestedMedia, self.comment == requestedComment else { return }
                                 self.commentCount = Int(itemCount)
                             }
                         }
