@@ -17,6 +17,7 @@ let (onLastHiddenShowActivitiesChangedTransmitter, onLastHiddenShowActivitiesCha
 let (onLastDroppedShowActivitiesChangedTransmitter, onLastDroppedShowActivitiesChangedReceiver) = Receiver<LastShowsActivities>.make(with: .hot)
 let (onLastHiddenUsersFromCommentsActivitiesChangedTransmitter, onLastHiddenUsersFromCommentsActivitiesChangedReceiver) = Receiver<LastCommentsActivities>.make(with: .hot)
 let (onLastWatchlistActivitiesChangedTransmitter, onLastWatchlistActivitiesChangedReceiver) = Receiver<LastWatchlistActivities>.make(with: .hot)
+let (onLastListsActivitiesChangedTransmitter, onLastListsActivitiesChangedReceiver) = Receiver<LastListsActivities>.make(with: .hot)
 
 final class TraktStatusCheckManager {
     private let disposeBag = DisposeBag()
@@ -75,6 +76,9 @@ final class TraktStatusCheckManager {
             }
             if let lastWatchlistActivities = lastActivities?.watchlist, oldValue?.watchlist != lastWatchlistActivities {
                 onLastWatchlistActivitiesChangedTransmitter.broadcast(lastWatchlistActivities)
+            }
+            if let lastListsActivities = lastActivities?.lists, oldValue?.lists != lastListsActivities {
+                onLastListsActivitiesChangedTransmitter.broadcast(lastListsActivities)
             }
             UserDefaults.standard.set(try? PropertyListEncoder().encode(lastActivities), forKey: "TraktStatusCheckManager.lastActivities")
             UserDefaults.standard.synchronize()

@@ -92,6 +92,12 @@ final class ListsManager {
             self.refreshLists()
         }.disposed(by: disposeBag)
 
+        // Lists edited on the web or another device.
+        onLastListsActivitiesChangedReceiver.listen { [weak self] _ in
+            guard let self = self else { return }
+            self.refreshLists()
+        }.disposed(by: disposeBag)
+
         refreshLists()
     }
 

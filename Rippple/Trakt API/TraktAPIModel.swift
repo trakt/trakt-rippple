@@ -386,6 +386,9 @@ struct List: Codable, Equatable, Hashable {
 
     let user: User
 
+    /// Bumped by Trakt when the list or its items change.
+    let updatedAt: Date?
+
     /// The definition of a Trakt smart list, `nil` for custom lists.
     private(set) var smartList: SmartList?
 
@@ -403,6 +406,7 @@ struct List: Codable, Equatable, Hashable {
         case type
         case shareLink = "share_link"
         case smartList = "smart_list"
+        case updatedAt = "updated_at"
     }
 
     init(smartList: SmartList, user: User) {
@@ -418,6 +422,7 @@ struct List: Codable, Equatable, Hashable {
         commentCount = nil
         shareLink = nil
         self.user = user
+        updatedAt = nil
         self.smartList = smartList
     }
 
@@ -2922,6 +2927,8 @@ struct LastActivities: Codable, Equatable, Hashable {
     let shows: LastShowsActivities
     let comments: LastCommentsActivities
     let watchlist: LastWatchlistActivities
+    /// Optional so activities saved by older builds still decode.
+    let lists: LastListsActivities?
 }
 
 struct LastEpisodesActivities: Codable, Equatable, Hashable {
@@ -2959,6 +2966,14 @@ struct LastCommentsActivities: Codable, Equatable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case blockedAt = "blocked_at"
+    }
+}
+
+struct LastListsActivities: Codable, Equatable, Hashable {
+    let updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case updatedAt = "updated_at"
     }
 }
 

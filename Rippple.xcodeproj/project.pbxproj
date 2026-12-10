@@ -202,6 +202,7 @@
 		3A2AAD2A2806CA570055FCD8 /* WatchedViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2AAD292806CA570055FCD8 /* WatchedViewController.swift */; };
 		3A2DF49722C75BB300D63877 /* CardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2DF49622C75BB300D63877 /* CardView.swift */; };
 		3A2E11E12896F92200BA1713 /* ListsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2E11E02896F92200BA1713 /* ListsManager.swift */; };
+		3A9F00A22B7D4E0100C0FFEE /* ListedItemsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A9F00A12B7D4E0100C0FFEE /* ListedItemsStore.swift */; };
 		3A2E11E42897C65E00BA1713 /* ProgressManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2E11E32897C65E00BA1713 /* ProgressManager.swift */; };
 		3A3012E11FE6A9A800F31D75 /* Markdown+Mention.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A3012E01FE6A9A800F31D75 /* Markdown+Mention.swift */; };
 		3A3125062D3293DB00FEEC5A /* PurchaseConfirmationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A3125052D3293CA00FEEC5A /* PurchaseConfirmationView.swift */; };
@@ -896,6 +897,7 @@
 		3A2AAD292806CA570055FCD8 /* WatchedViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchedViewController.swift; sourceTree = "<group>"; };
 		3A2DF49622C75BB300D63877 /* CardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardView.swift; sourceTree = "<group>"; };
 		3A2E11E02896F92200BA1713 /* ListsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListsManager.swift; sourceTree = "<group>"; };
+		3A9F00A12B7D4E0100C0FFEE /* ListedItemsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListedItemsStore.swift; sourceTree = "<group>"; };
 		3A2E11E32897C65E00BA1713 /* ProgressManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressManager.swift; sourceTree = "<group>"; };
 		3A3012E01FE6A9A800F31D75 /* Markdown+Mention.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Markdown+Mention.swift"; sourceTree = "<group>"; };
 		3A3125052D3293CA00FEEC5A /* PurchaseConfirmationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseConfirmationView.swift; sourceTree = "<group>"; };
@@ -1737,6 +1739,7 @@
 			isa = PBXGroup;
 			children = (
 				3A2E11E02896F92200BA1713 /* ListsManager.swift */,
+				3A9F00A12B7D4E0100C0FFEE /* ListedItemsStore.swift */,
 				3A510DE9292E26D2000BC1B7 /* CollaborationsManager.swift */,
 			);
 			path = "Lists Manager";
@@ -3709,6 +3712,7 @@
 				3A0551942567BFE300E12647 /* UserStatsTableViewCell.swift in Sources */,
 				3A77A85C29FC22CE0006177D /* NotificationCenterTableViewCell.swift in Sources */,
 				3A2E11E12896F92200BA1713 /* ListsManager.swift in Sources */,
+				3A9F00A22B7D4E0100C0FFEE /* ListedItemsStore.swift in Sources */,
 				3A24D5DA1FC82AC20066314C /* Color+Extension.swift in Sources */,
 				3AFDDDA12A63EFF70069840D /* BrowseConfigViewController.swift in Sources */,
 				3AC0FFEE2F1D000200A1B2C3 /* StreamingServicesManager.swift in Sources */,

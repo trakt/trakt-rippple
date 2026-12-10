@@ -292,6 +292,8 @@ private final class ListsCacheBuster: PluginType {
               case .success(let response) = result,
               (200..<300).contains(response.statusCode) else { return }
 
+        ListedItemsStore.shared.record(target)
+
         let key: Key
         switch target {
         case .addToList(_, let id, _), .removeFromList(_, let id, _), .addToListWithNotes(_, let id, _),
