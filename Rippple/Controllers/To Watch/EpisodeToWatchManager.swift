@@ -458,9 +458,14 @@ final class EpisodeToWatchManager {
             self.debouncedTransmit.call()
         }.disposed(by: disposeBag)
 
-        episodeToWatchBingeableOnlyReceiver.listen { [weak self] _ in
+        episodeToWatchBingeableOnlyReceiver.listen { [weak self] bingeableOnly in
             guard let self = self else { return }
-            self.debouncedTransmit.call()
+            // Rows only get their last aired episode while "bingeable only" is on.
+            if bingeableOnly {
+                self.refreshProgress()
+            } else {
+                self.debouncedTransmit.call()
+            }
         }.disposed(by: disposeBag)
 
         onProgressCacheChangedReceiver.listen { [weak self] showShowProgress in
@@ -485,8 +490,7 @@ final class EpisodeToWatchManager {
                     progress.nextEpisodeToWatch == showShowProgress.showProgress.nextEpisodeToWatch &&
                     progress.resetAt == showShowProgress.showProgress.resetAt &&
                     progress.seasons == showShowProgress.showProgress.seasons &&
-                    progress.lastWatchedEpisode == showShowProgress.showProgress.lastWatchedEpisode &&
-                    progress.lastAiredEpisode == showShowProgress.showProgress.lastAiredEpisode) {
+                    progress.lastWatchedEpisode == showShowProgress.showProgress.lastWatchedEpisode) {
                     print("EpisodeToWatchManager.refreshProgress because the progress cache changed and checked found diff")
                     refreshProgress(shows: [showShowProgress.show])
                     return
@@ -840,23 +844,31 @@ final class EpisodeToWatchManager {
 }
 
 private extension MediaModel {
+    /// `toWatchProgress()`, plus the last aired episode when "bingeable only" needs it to decide.
+    func toWatchRowProgress() async -> ShowProgress? {
+        guard let progress = await toWatchProgress() else { return nil }
+        guard EpisodeToWatchSettings.shared.bingeableOnly,
+              progress.hasAiredEpisodeToWatch,
+              let nextEpisode = progress.nextEpisodeToWatch,
+              let showId = show?.identifiers.trakt else { return progress }
+        if progress.isLastAired(nextEpisode) {
+            return progress.with(lastAiredEpisode: nextEpisode)
+        }
+        if let episode = LastAiredEpisodeStore.shared.episode(showId: showId, aired: progress.aired) {
+            return progress.with(lastAiredEpisode: episode)
+        }
+        guard let episode = await ProgressManager.shared.lastAiredEpisode(showId: showId) else { return progress }
+        LastAiredEpisodeStore.shared.store(episode, showId: showId, aired: progress.aired)
+        return progress.with(lastAiredEpisode: episode)
+    }
+
     func hasVisibleEpisodeToWatch() -> Bool {
         guard case .showProgress(let show, let showProgress) = self else { return false }
         if show.isHiddenFromProgress == true { return false }
         if show.isCompleted == true { return false }
         if show.isDropped == true { return false }
 
-        let hasVisibleEpisode: Bool
-        if showProgress.toRewatchCount > 0 {
-            hasVisibleEpisode = true
-        } else if let nextEpisodeToWatch = showProgress.nextEpisodeToWatch,
-                  let firstAired = nextEpisodeToWatch.firstAired {
-            hasVisibleEpisode = firstAired.distance(to: Date()) > 0
-        } else {
-            hasVisibleEpisode = false
-        }
-
-        guard hasVisibleEpisode else { return false }
+        guard showProgress.hasAiredEpisodeToWatch else { return false }
         if EpisodeToWatchSettings.shared.bingeableOnly {
             if showProgress.lastAiredEpisode?.isBingeableFinale == true {
                 return true
@@ -982,7 +994,7 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
         for show in shows {
             progressDispatchGroup.enter()
             _Concurrency.Task { [weak self] in
-                let showProgress = await show.mediaModel.toWatchProgress()
+                let showProgress = await show.mediaModel.toWatchRowProgress()
                 DispatchQueue.main.async { [weak self] in
                     defer { progressDispatchGroup.leave() }
                     guard let self = self, !self.isCancelled else { return }
@@ -1104,7 +1116,7 @@ private final class UpdateShowProgressOperation: ToWatchAsyncOperation, @uncheck
         for show in shows {
             progressDispatchGroup.enter()
             _Concurrency.Task { [weak self] in
-                let showProgress = await show.mediaModel.toWatchProgress()
+                let showProgress = await show.mediaModel.toWatchRowProgress()
                 DispatchQueue.main.async { [weak self] in
                     defer { progressDispatchGroup.leave() }
                     guard let self = self, !self.isCancelled, let showProgress = showProgress else { return }
@@ -1320,5 +1332,59 @@ extension Show {
         let v = Double(votes ?? 0)
         let R = rating ?? 0
         return (v / (v + m)) * R + (m / (v + m)) * C
+    }
+}
+
+private extension ShowProgress {
+    /// `/progress` lists every aired episode, so the last one listed is the last aired.
+    func isLastAired(_ episode: Episode) -> Bool {
+        guard let lastSeason = seasons.last(where: { $0.number != 0 }),
+              let lastEpisode = lastSeason.episodes.last else { return false }
+        return lastSeason.number == episode.season && lastEpisode.number == episode.number
+    }
+
+    var hasAiredEpisodeToWatch: Bool {
+        if toRewatchCount > 0 { return true }
+        guard let firstAired = nextEpisodeToWatch?.firstAired else { return false }
+        return firstAired.distance(to: Date()) > 0
+    }
+}
+
+// MARK: - Last aired episode
+
+private struct LastAiredEpisode: Codable {
+    let aired: Int
+    let episode: Episode
+    let fetchedAt: Date
+}
+
+/// An entry holds until the show's aired count moves, or a week passes: Trakt can mark a finale after it aired.
+private final class LastAiredEpisodeStore {
+    static let shared = LastAiredEpisodeStore()
+    private static let storageKey = "EpisodeToWatchManager.lastAiredEpisodes"
+    private static let maxAge: TimeInterval = 7 * 24 * 3600
+
+    private let lock = NSLock()
+    private var entries: [Int64: LastAiredEpisode]
+
+    private init() {
+        entries = TinyStorage.cache.retrieve(type: [Int64: LastAiredEpisode].self, forKey: LastAiredEpisodeStore.storageKey) ?? [:]
+    }
+
+    func episode(showId: Int64, aired: Int) -> Episode? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let entry = entries[showId],
+              entry.aired == aired,
+              Date().timeIntervalSince(entry.fetchedAt) < LastAiredEpisodeStore.maxAge else { return nil }
+        return entry.episode
+    }
+
+    func store(_ episode: Episode, showId: Int64, aired: Int) {
+        lock.lock()
+        entries[showId] = LastAiredEpisode(aired: aired, episode: episode, fetchedAt: Date())
+        let snapshot = entries
+        lock.unlock()
+        TinyStorage.cache.store(snapshot, forKey: LastAiredEpisodeStore.storageKey)
     }
 }

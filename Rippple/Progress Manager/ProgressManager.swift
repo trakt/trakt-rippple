@@ -155,49 +155,15 @@ final class ProgressManager {
         return cachedProgress.showProgress
     }
 
-    /// `/progress` and the last aired episode side by side, then the episode to rewatch if there is one.
+    /// `/progress`, then the episode to rewatch if there is one.
     private func fetchFullProgress(for show: Show, showId: Int64, completion: @escaping (ShowProgress?) -> Void) {
         let generation = currentAccountGeneration()
-        let dispatchGroup = DispatchGroup()
-        let resultLock = NSLock()
-        var progressResult: Result<Moya.Response, MoyaError>?
-        var lastAiredEpisode: Episode?
-
-        dispatchGroup.enter()
         TraktAPIProvider.noChacheProvider.request(.showProgress(id: showId, includesSpecials: false),
-                                                  callbackQueue: .global(qos: .utility)) { result in
-            resultLock.lock()
-            progressResult = result
-            resultLock.unlock()
-            dispatchGroup.leave()
-        }
-
-        dispatchGroup.enter()
-        TraktAPIProvider.provider.request(.lastEpisode(id: showId),
-                                          callbackQueue: .global(qos: .utility)) { result in
-            do {
-                let episode = try result.get().filterSuccessfulStatusCodes().map(Episode.self, using: TraktAPIProvider.decoder)
-                resultLock.lock()
-                lastAiredEpisode = episode
-                resultLock.unlock()
-            } catch {
-                print("Error fetching last aired episode for progress \(error)")
-            }
-            dispatchGroup.leave()
-        }
-
-        dispatchGroup.notify(queue: .global(qos: .utility)) { [weak self] in
+                                                  callbackQueue: .global(qos: .utility)) { [weak self] result in
             guard let self = self else { return }
-            resultLock.lock()
-            let result = progressResult
-            let lastAired = lastAiredEpisode
-            resultLock.unlock()
-
             let progress: ShowProgress
             do {
-                guard let result = result else { throw MoyaError.requestMapping("No /progress response") }
                 progress = try result.get().filterSuccessfulStatusCodes().map(ShowProgress.self, using: TraktAPIProvider.decoder)
-                    .with(lastAiredEpisode: lastAired)
             } catch {
                 print("Error Fetching Show progress \(error)")
                 completion(nil)
@@ -230,10 +196,7 @@ final class ProgressManager {
         guard generation == currentAccountGeneration() else { return nil }
         let showShowProgress = ShowShowProgress(show: show, showProgress: progress)
         cache.setValue(showShowProgress, forKey: showId)
-        // An entry missing its last aired episode would hide the show from "bingeable only" for as long as up_next matches it.
-        if progress.lastAiredEpisode != nil || progress.aired == 0 {
-            save(showShowProgress, showId: showId)
-        }
+        save(showShowProgress, showId: showId)
         onProgressCacheChangedTransmitter.broadcast(showShowProgress)
         return progress
     }
@@ -457,9 +420,7 @@ private extension ProgressManager {
             let dates = TinyStorage.cache.retrieve(type: [Int64: Date].self, forKey: ProgressManager.savedProgressDatesKey) ?? [:]
             var loaded = [Int64: ShowShowProgress]()
             for entry in entries {
-                // Older builds saved entries cut short before their last aired episode.
-                if let showId = entry.show.identifiers.trakt,
-                   entry.showProgress.lastAiredEpisode != nil || entry.showProgress.aired == 0 {
+                if let showId = entry.show.identifiers.trakt {
                     loaded[showId] = entry
                 }
             }
@@ -556,7 +517,7 @@ private extension ProgressManager {
         return saved.showProgress
     }
 
-    /// A show up_next lists as never started gets its entry from up_next, plus the last aired episode that "bingeable only" needs.
+    /// A show up_next lists as never started gets its entry from up_next alone.
     func neverStartedProgress(for show: Show, showId: Int64) async -> ShowProgress? {
         guard let summary = upNextSummary(showId: showId),
               summary.completed == 0,
@@ -572,8 +533,15 @@ private extension ProgressManager {
                                     seasons: [],
                                     lastWatchedEpisode: nil,
                                     lastAiredEpisode: nil)
-        let generation = currentAccountGeneration()
-        let lastAiredEpisode: Episode? = await withCheckedContinuation { continuation in
+        save(ShowShowProgress(show: show, showProgress: progress), showId: showId)
+        return progress
+    }
+}
+
+extension ProgressManager {
+    /// Waits its turn in the back lane with the progress fetches, so a burst of them can't trip Trakt's rate limit.
+    func lastAiredEpisode(showId: Int64) async -> Episode? {
+        await withCheckedContinuation { continuation in
             enqueueBack(showId: showId, lastWatchedAt: nil, cancel: { continuation.resume(returning: nil) }) { release in
                 TraktAPIProvider.provider.request(.lastEpisode(id: showId),
                                                   callbackQueue: .global(qos: .utility)) { result in
@@ -583,12 +551,6 @@ private extension ProgressManager {
                 }
             }
         }
-        let finalProgress = progress.with(lastAiredEpisode: lastAiredEpisode)
-        // Without the last aired episode "bingeable only" would hide the show until up_next changes, so only keep a complete entry.
-        if lastAiredEpisode != nil, generation == currentAccountGeneration() {
-            save(ShowShowProgress(show: show, showProgress: finalProgress), showId: showId)
-        }
-        return finalProgress
     }
 }
 
