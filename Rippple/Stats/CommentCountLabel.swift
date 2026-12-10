@@ -85,8 +85,10 @@ final class CommentCountLabel: UILabel {
             }
         }
         didSet {
-            // Same media can arrive again with its full data, so a new rating still re-renders.
-            if media == oldValue, media?.rating == oldValue?.rating { return }
+            // Same media can arrive again with its full data, so a new rating or count still re-renders.
+            if media == oldValue,
+               media?.rating == oldValue?.rating,
+               CommentCountLabel.payloadCommentCount(of: media) == CommentCountLabel.payloadCommentCount(of: oldValue) { return }
             update(with: media)
         }
     }
@@ -124,19 +126,24 @@ final class CommentCountLabel: UILabel {
             }
         }
 
+        commentCount = CommentCountLabel.payloadCommentCount(of: media)
+        if commentCount == nil {
+            cancellable = fetchCommentCount(for: media)
+        }
+    }
+
+    private static func payloadCommentCount(of media: MediaModel?) -> Int? {
         switch media {
         case .movie(let movie):
-            commentCount = movie.commentCount
+            return movie.commentCount
         case .show(let show):
-            commentCount = show.commentCount
+            return show.commentCount
         case .episode(let episode, _):
-            commentCount = episode.commentCount
+            return episode.commentCount
         case .season(let season, _):
-            commentCount = season.commentCount
-        case .list:
-            fatalError()
-        case .showProgress:
-            fatalError()
+            return season.commentCount
+        case .list, .showProgress, nil:
+            return nil
         }
     }
 
