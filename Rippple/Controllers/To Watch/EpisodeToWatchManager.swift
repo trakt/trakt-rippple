@@ -17,6 +17,7 @@ let (onShowsToWatchChangedTransmitter, onShowsToWatchChangedReceiver) = Receiver
 let (onEpisodeToWatchStatusChangedTransmitter, onEpisodeToWatchStatusChangedReceiver) = Receiver<EpisodeToWatchManager.Status>.make(with: .warm(upTo: 1))
 /// To Watch as it fills in during a refresh, for its own screen and Browse rails only. The rest of the app waits for `onEpisodeToWatchChanged`.
 let (onEpisodeToWatchPreviewChangedTransmitter, onEpisodeToWatchPreviewChangedReceiver) = Receiver<[MediaModel]>.make(with: .hot)
+let (onEpisodeToWatchShowsLeftToCheckChangedTransmitter, onEpisodeToWatchShowsLeftToCheckChangedReceiver) = Receiver<Void>.make(with: .hot)
 
 let (onRewatchingChangedTransmitter, onRewatchingChangedReceiver) = Receiver<Show>.make(with: .hot)
 
@@ -72,7 +73,7 @@ final class EpisodeToWatchManager {
         return queue
     }()
 
-    private var status = Status.content {
+    private(set) var status = Status.content {
         didSet {
             if status != oldValue {
                 onEpisodeToWatchStatusChangedTransmitter.broadcast(status)
@@ -123,6 +124,9 @@ final class EpisodeToWatchManager {
     /// What a running refresh has so far. Main thread only, cleared when the refresh lands.
     private var previewMediaModels: [MediaModel]?
     private var previewShowsInList: [ToWatchGroup<Show>]?
+    private var previewShows: Set<Show>?
+    /// Shows a running refresh still has to check. Main thread only.
+    private(set) var previewShowsLeftToCheck: Int?
     /// Progress that changed while a refresh was running, checked again once it lands.
     private var progressChangedWhileLoading = [Show: ShowShowProgress]()
     /// Completed or dropped shows changed while a refresh was running, mostly from its own up_next verdicts.
@@ -133,6 +137,11 @@ final class EpisodeToWatchManager {
     /// The groups to draw: a running refresh's, as soon as its sources are known.
     var displayedShowsInList: [ToWatchGroup<Show>]? {
         previewShowsInList ?? showsInList
+    }
+
+    /// The shows a running refresh checks, as soon as its sources are known.
+    var displayedShows: Set<Show>? {
+        previewShows ?? shows
     }
 
     private var timer: Timer?
@@ -201,9 +210,17 @@ final class EpisodeToWatchManager {
         onEpisodeToWatchPreviewChangedTransmitter.broadcast(visibleEpisodeToWatchMediaModels())
     }
 
+    private func showShowsLeftToCheck(_ showsLeftToCheck: Int, of shows: Set<Show>) {
+        previewShows = shows
+        previewShowsLeftToCheck = showsLeftToCheck
+        onEpisodeToWatchShowsLeftToCheckChangedTransmitter.broadcast(())
+    }
+
     private func clearPreview() {
         previewMediaModels = nil
         previewShowsInList = nil
+        previewShows = nil
+        previewShowsLeftToCheck = nil
     }
 
     private func updateAppIcon() {
@@ -638,6 +655,10 @@ final class EpisodeToWatchManager {
                 guard let self = self else { return }
                 self.showPreview(mediaModels, showsInList: sourcesOperation.groups)
             }
+            updateShowsProgressOperation.onShowsLeftToCheck = { [weak self] showsLeftToCheck in
+                guard let self = self else { return }
+                self.showShowsLeftToCheck(showsLeftToCheck, of: sourcesOperation.media)
+            }
             updateShowsProgressOperation.completionBlock = { [weak self] in
                 guard !updateShowsProgressOperation.isCancelled else {
                     completion?(false)
@@ -717,6 +738,10 @@ final class EpisodeToWatchManager {
         updateShowsProgressOperation.onPreview = { [weak self] mediaModels in
             guard let self = self else { return }
             self.showPreview(mediaModels, showsInList: nil)
+        }
+        updateShowsProgressOperation.onShowsLeftToCheck = { [weak self] showsLeftToCheck in
+            guard let self = self else { return }
+            self.showShowsLeftToCheck(showsLeftToCheck, of: shows)
         }
         updateShowsProgressOperation.completionBlock = { [weak self] in
             DispatchQueue.main.async { [weak self] in
@@ -934,6 +959,10 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
     private var previewProgressMap = [Show: ShowProgress]()
     private var isPreviewScheduled = false
     private var hasPreviewChanges = false
+    /// Called on the main thread with how many shows still need their progress: once when the fetch starts, then
+    /// with the previews.
+    var onShowsLeftToCheck: ((Int) -> Void)?
+    private var showsLeftToCheck = 0
 
     var completedSuccessfully: Bool {
         !isCancelled && !sourceFetchFailed
@@ -980,6 +1009,8 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             self.previewProgressMap = self.previewProgressMap.filter { shows.contains($0.key) }
+            self.showsLeftToCheck = shows.count
+            self.onShowsLeftToCheck?(shows.count)
         }
 
         // Reset the cache for shows that have new episodes
@@ -998,9 +1029,11 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
                 DispatchQueue.main.async { [weak self] in
                     defer { progressDispatchGroup.leave() }
                     guard let self = self, !self.isCancelled else { return }
+                    self.showsLeftToCheck -= 1
                     guard let showProgress = showProgress else {
                         self.sourceFetchFailed = true
                         self.progressFetchFailed = true
+                        self.schedulePreview()
                         return
                     }
                     self.showProgressMap[show] = showProgress
@@ -1021,17 +1054,23 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
 
     /// Main thread.
     private func previewAnswer(_ showProgress: ShowProgress, for show: Show) {
-        if let previous = previewProgressMap[show], previous.hasSameDisplayedProgress(as: showProgress) {
-            return
+        if previewProgressMap[show]?.hasSameDisplayedProgress(as: showProgress) != true {
+            previewProgressMap[show] = showProgress
+            hasPreviewChanges = true
         }
-        previewProgressMap[show] = showProgress
-        hasPreviewChanges = true
+        schedulePreview()
+    }
+
+    /// The count of shows left moves with every answer; the rows only when one changed.
+    private func schedulePreview() {
         guard !isPreviewScheduled else { return }
         isPreviewScheduled = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self = self else { return }
             self.isPreviewScheduled = false
-            guard self.hasPreviewChanges, !self.isCancelled, !self.isFinished else { return }
+            guard !self.isCancelled, !self.isFinished else { return }
+            self.onShowsLeftToCheck?(self.showsLeftToCheck)
+            guard self.hasPreviewChanges else { return }
             self.hasPreviewChanges = false
             self.onPreview?(self.previewProgressMap.sortedForToWatch())
         }

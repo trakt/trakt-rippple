@@ -73,11 +73,11 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                     calendar.locale = Locale(identifier: "en_US")
                     dateFormatter.calendar = calendar
 
-                    let totalShowsChecked = EpisodeToWatchManager.shared.shows?.count ?? 0
+                    let totalShowsChecked = EpisodeToWatchManager.shared.displayedShows?.count ?? 0
                     let hiddenShows = HiddenMediaManager.shared.showsHiddenFromProgressCount
                     let completedShows = CompletedShowsManager.shared.completedShowCount
                     let droppedShows = DroppedShowsManager.shared.droppedShowsCount
-                    let showsToWatchCount = EpisodeToWatchManager.shared.shows?.filter { show in
+                    let showsToWatchCount = EpisodeToWatchManager.shared.displayedShows?.filter { show in
                         show.isHiddenFromProgress != true &&
                             show.isCompleted != true &&
                             show.isDropped != true
@@ -87,7 +87,9 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                         .filter { models.isEmpty || $0.shows.isEmpty == false }
                         .map { $0.name.emojiUnescapedString } ?? []
 
-                    let checkedShows = Self.counted(totalShowsChecked, singular: "show")
+                    // Counts up while a refresh runs, ending on the total.
+                    let showsLeftToCheck = EpisodeToWatchManager.shared.previewShowsLeftToCheck ?? 0
+                    let checkedShows = Self.counted(max(totalShowsChecked - showsLeftToCheck, 0), singular: "show")
                     var lines = ["We checked \(checkedShows)\(Self.sourceSuffix(sourceNames))."]
                     var highlightedText = [checkedShows] + sourceNames
 
@@ -119,8 +121,11 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                     }
                     highlightedText.append(Self.counted(showsToWatchCount, singular: "show"))
 
+                    // While checking, the first line's count is still climbing, so it can't be what "those" refers to.
+                    let needsStandaloneAvailability = (repeatsCheckedShowCount && excludedShows.isEmpty == false) ||
+                        (showsLeftToCheck > 0 && availabilitySentences.isEmpty)
                     if models.isEmpty == false {
-                        if repeatsCheckedShowCount, excludedShows.isEmpty == false {
+                        if needsStandaloneAvailability {
                             availabilitySentences.append("\(Self.counted(showCount, singular: "show")) \(showCount == 1 ? "has" : "have") episodes ready to watch.")
                             highlightedText.append(Self.counted(showCount, singular: "show"))
                         } else if showsToWatchCount == 1, showCount == 1 {
@@ -154,6 +159,9 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                 }
                 onEpisodeToWatchChangedReceiver.listen(to: showStats).disposed(by: disposeBag)
                 onEpisodeToWatchPreviewChangedReceiver.listen(to: showStats).disposed(by: disposeBag)
+                onEpisodeToWatchShowsLeftToCheckChangedReceiver.listen { _ in
+                    showStats(EpisodeToWatchManager.shared.filteredMediaModels)
+                }.disposed(by: disposeBag)
             } else {
                 onMovieToWatchChangedReceiver.listen { [weak self] models in
                     guard let self = self else { return }

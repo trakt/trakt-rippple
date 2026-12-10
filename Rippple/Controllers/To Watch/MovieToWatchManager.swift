@@ -93,7 +93,7 @@ final class MovieToWatchManager {
         return queue
     }()
 
-    private var status = Status.content {
+    private(set) var status = Status.content {
         didSet {
             if status != oldValue {
                 onMovieToWatchStatusChangedTransmitter.broadcast(status)
