@@ -9,12 +9,18 @@
 import Receiver
 import UIKit
 
+struct WatchedEpisodesWithPerson {
+    let count: Int
+    let lastWatchedAt: Date?
+}
+
 final class MediaCollectionViewCell: UICollectionViewCell {
     @IBOutlet var posterImageView: PosterImageView!
     @IBOutlet var mediaTitleLabel: UILabel!
     @IBOutlet var additionalInfoLabel: RedactableLabel!
 
     var isRecentlyWatched = false
+    var watchedEpisodes: WatchedEpisodesWithPerson?
 
     private let dateComponentsFormatter = DateComponentsFormatter()
     private let disposeBag = DisposeBag()
@@ -74,12 +80,16 @@ final class MediaCollectionViewCell: UICollectionViewCell {
                 } else if let show = cast.show {
                     mediaTitleLabel.text = show.title
                     posterImageView.show = show
-                    if isRecentlyWatched, let lastWatchedDate = cast.recentlyWatchedAt {
+                    if isRecentlyWatched, let watchedEpisodes = watchedEpisodes {
+                        mediaTitleLabel.text = watchedEpisodes.count == 1 ? "1 episode" : "\(watchedEpisodes.count) episodes"
+                    }
+                    if isRecentlyWatched, let lastWatchedDate = watchedEpisodes?.lastWatchedAt ?? cast.recentlyWatchedAt {
                         additionalInfoLabel.isHidden = false
                         if lastWatchedDate > Date.now {
                             additionalInfoLabel.text = "Just now..."
                         } else {
-                            additionalInfoLabel.text = "\(dateComponentsFormatter.string(from: lastWatchedDate, to: Date.now) ?? "X") ago"
+                            let ago = "\(dateComponentsFormatter.string(from: lastWatchedDate, to: Date.now) ?? "X") ago"
+                            additionalInfoLabel.text = watchedEpisodes?.count == 1 ? ago : "~\(ago)"
                         }
                     } else if let episodeCount = cast.episodeCount {
                         displayActorEpisodeCount(episodeCount)

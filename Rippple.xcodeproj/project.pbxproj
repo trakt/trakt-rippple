@@ -81,6 +81,7 @@
 		09B899062F2A123400DC202D /* TraktAPIProvider+Collection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09B899052F2A123400DC202D /* TraktAPIProvider+Collection.swift */; };
 		09B8990B2F2A567800DC202D /* TraktAPIProvider+Watchlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09B8990A2F2A567800DC202D /* TraktAPIProvider+Watchlist.swift */; };
 		09B8990D2F2A568900DC202D /* TraktAPIProvider+Recommended.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09B8990C2F2A568900DC202D /* TraktAPIProvider+Recommended.swift */; };
+		09B899112F2A569A00DC202D /* TraktAPIProvider+People.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09B899102F2A569A00DC202D /* TraktAPIProvider+People.swift */; };
 		09B8990F2F2A568900DC202D /* TraktAPIProvider+UpNext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09B8990E2F2A568900DC202D /* TraktAPIProvider+UpNext.swift */; };
 		09B8990F2F9F000100DC202D /* TraktAPIProvider+Watched.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09B8990E2F9F000100DC202D /* TraktAPIProvider+Watched.swift */; };
 		09B899112FCC000100DC202D /* TraktAPIProvider+Social.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09B899102FCC000100DC202D /* TraktAPIProvider+Social.swift */; };
@@ -773,6 +774,7 @@
 		09B899052F2A123400DC202D /* TraktAPIProvider+Collection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TraktAPIProvider+Collection.swift"; sourceTree = "<group>"; };
 		09B8990A2F2A567800DC202D /* TraktAPIProvider+Watchlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TraktAPIProvider+Watchlist.swift"; sourceTree = "<group>"; };
 		09B8990C2F2A568900DC202D /* TraktAPIProvider+Recommended.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TraktAPIProvider+Recommended.swift"; sourceTree = "<group>"; };
+		09B899102F2A569A00DC202D /* TraktAPIProvider+People.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TraktAPIProvider+People.swift"; sourceTree = "<group>"; };
 		09B8990E2F2A568900DC202D /* TraktAPIProvider+UpNext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TraktAPIProvider+UpNext.swift"; sourceTree = "<group>"; };
 		09B8990E2F9F000100DC202D /* TraktAPIProvider+Watched.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TraktAPIProvider+Watched.swift"; sourceTree = "<group>"; };
 		09B899102FCC000100DC202D /* TraktAPIProvider+Social.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TraktAPIProvider+Social.swift"; sourceTree = "<group>"; };
@@ -2568,6 +2570,7 @@
 				09B899052F2A123400DC202D /* TraktAPIProvider+Collection.swift */,
 				09B8990A2F2A567800DC202D /* TraktAPIProvider+Watchlist.swift */,
 				09B8990C2F2A568900DC202D /* TraktAPIProvider+Recommended.swift */,
+				09B899102F2A569A00DC202D /* TraktAPIProvider+People.swift */,
 				09B8990E2F2A568900DC202D /* TraktAPIProvider+UpNext.swift */,
 				09B8990E2F9F000100DC202D /* TraktAPIProvider+Watched.swift */,
 				09B899102FCC000100DC202D /* TraktAPIProvider+Social.swift */,
@@ -3791,6 +3794,7 @@
 				09B899062F2A123400DC202D /* TraktAPIProvider+Collection.swift in Sources */,
 				09B8990B2F2A567800DC202D /* TraktAPIProvider+Watchlist.swift in Sources */,
 				09B8990D2F2A568900DC202D /* TraktAPIProvider+Recommended.swift in Sources */,
+				09B899112F2A569A00DC202D /* TraktAPIProvider+People.swift in Sources */,
 				09B8990F2F2A568900DC202D /* TraktAPIProvider+UpNext.swift in Sources */,
 				09B8990F2F9F000100DC202D /* TraktAPIProvider+Watched.swift in Sources */,
 				09B899112FCC000100DC202D /* TraktAPIProvider+Social.swift in Sources */,

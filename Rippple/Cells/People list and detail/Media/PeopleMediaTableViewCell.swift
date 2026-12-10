@@ -33,6 +33,7 @@ final class PeopleMediaTableViewCell: TintedCanvasTableViewCell {
     private let disposeBag = DisposeBag()
 
     var isRecentlyWatched = false
+    var watchedEpisodes = [Int64: WatchedEpisodesWithPerson]()
 
     var casts: [Cast]? {
         didSet {
@@ -140,6 +141,7 @@ extension PeopleMediaTableViewCell: UICollectionViewDataSource {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "media", for: indexPath) as! MediaCollectionViewCell
         if let casts = casts {
             cell.isRecentlyWatched = isRecentlyWatched
+            cell.watchedEpisodes = casts[indexPath.row].show?.identifiers.trakt.flatMap { watchedEpisodes[$0] }
             cell.cast = casts[indexPath.row]
         } else if let crews = crews {
             cell.crew = crews[indexPath.row]

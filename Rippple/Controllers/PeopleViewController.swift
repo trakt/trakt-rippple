@@ -68,7 +68,24 @@ final class PeopleViewController: UITableViewController {
 
     private var shows: People? {
         didSet {
+            historyEpisodes = nil
+            fetchHistoryEpisodes()
+        }
+    }
+
+    /// Watched acting episodes per show Trakt id, for the shows in the history rail. A show whose fetch failed has no entry.
+    private var historyEpisodes: [Int64: WatchedEpisodesWithPerson]? {
+        didSet {
             isFinished()
+        }
+    }
+
+    private var castInHistory: [Cast] {
+        guard let movies = movies, let shows = shows else { return [] }
+        return (movies.cast + shows.cast).filter { cast in
+            guard cast.isRencentlyWatched else { return false }
+            guard let showId = cast.show?.identifiers.trakt else { return true }
+            return historyEpisodes?[showId]?.count != 0
         }
     }
 
@@ -79,7 +96,7 @@ final class PeopleViewController: UITableViewController {
     }
 
     private func isFinished() {
-        if shows != nil, movies != nil, knownFor != nil {
+        if shows != nil, movies != nil, knownFor != nil, historyEpisodes != nil {
             buildPeopleView()
             isLoading = false
             configureFloatingButton()
@@ -210,9 +227,9 @@ final class PeopleViewController: UITableViewController {
 
         allJobs.sort { ($0.cast != nil ? $0.cast!.count : $0.crew!.count) > ($1.cast != nil ? $1.cast!.count : $1.crew!.count) }
 
-        let inHistory = (movies.cast + shows.cast).filter { $0.isRencentlyWatched }.sorted { $0.recentlyWatchedAt ?? Date.distantPast > $1.recentlyWatchedAt ?? Date.distantPast }
+        let inHistory = castInHistory.sorted { lastSeen($0) ?? Date.distantPast > lastSeen($1) ?? Date.distantPast }
         if !inHistory.isEmpty {
-            allJobs.insert(Jobs(title: "From your History",
+            allJobs.insert(Jobs(title: "You've last seen them in...",
                                 isRecentlyWatched: true,
                                 crew: nil,
                                 cast: inHistory,
@@ -523,6 +540,45 @@ final class PeopleViewController: UITableViewController {
         }
     }
 
+    private func lastSeen(_ cast: Cast) -> Date? {
+        guard let showId = cast.show?.identifiers.trakt, let lastWatchedAt = historyEpisodes?[showId]?.lastWatchedAt else {
+            return cast.recentlyWatchedAt
+        }
+        return lastWatchedAt
+    }
+
+    private func fetchHistoryEpisodes() {
+        guard let personId = person?.ids.trakt, let shows = shows else { return }
+        let showIds = Set(shows.cast.filter { $0.isRencentlyWatched }.compactMap { $0.show?.identifiers.trakt })
+
+        Task { [weak self] in
+            let actingEpisodeIds = await withTaskGroup(of: (Int64, [Int64]?).self) { group in
+                for showId in showIds {
+                    group.addTask {
+                        guard let credits = try? await TraktAPIProvider.fetchAllPersonShowEpisodes(personId: personId, showId: showId) else {
+                            return (showId, nil)
+                        }
+                        return (showId, credits.filter { !$0.characters.isEmpty }.compactMap { $0.episode.identifiers.trakt })
+                    }
+                }
+                var actingEpisodeIds = [Int64: [Int64]]()
+                for await(showId, episodeIds) in group {
+                    actingEpisodeIds[showId] = episodeIds
+                }
+                return actingEpisodeIds
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.historyEpisodes = actingEpisodeIds.mapValues { episodeIds in
+                    let watchedIds = episodeIds.filter { SyncWatchedManager.shared.isWatched(type: .episodes, traktId: $0) }
+                    return WatchedEpisodesWithPerson(count: watchedIds.count,
+                                                     lastWatchedAt: watchedIds.compactMap { SyncWatchedManager.shared.lastWatchedAt(for: .episodes, traktId: $0) }.max())
+                }
+            }
+        }
+    }
+
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         if let mediaViewController = segue.destination as? MediaViewController {
             if let movie = sender as? Movie {
@@ -606,6 +662,7 @@ extension PeopleViewController {
             let job = allJobs[indexPath.section - 2]
 
             cell.isRecentlyWatched = job.isRecentlyWatched
+            cell.watchedEpisodes = job.isRecentlyWatched ? historyEpisodes ?? [:] : [:]
             cell.title.text = job.title
             cell.casts = job.cast
             cell.crews = job.crew
@@ -664,8 +721,7 @@ extension PeopleViewController {
                 performSegue(withIdentifier: "chronology", sender: knownFor.map { MediaModel(item: $0) })
             }
             if job.isRecentlyWatched {
-                let inHistory = (movies!.cast + shows!.cast).filter { $0.isRencentlyWatched }
-                performSegue(withIdentifier: "chronology", sender: inHistory.compactMap { $0.movie?.mediaModel ?? $0.show?.mediaModel })
+                performSegue(withIdentifier: "chronology", sender: castInHistory.compactMap { $0.movie?.mediaModel ?? $0.show?.mediaModel })
             }
         }
 

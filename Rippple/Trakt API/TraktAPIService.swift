@@ -400,6 +400,7 @@ enum TraktAPIService {
 
     case peopleMovies(id: Int64)
     case peopleShows(id: Int64)
+    case personShowEpisodes(id: Int64, showId: Int64, pageInfo: PageInfo)
     case knownFor(id: Int64)
 
     case customLists(slug: String = "me", pageInfo: PageInfo = PageInfo.firstPage(with: 100))
@@ -927,6 +928,8 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/people/\(peopleId)/movies"
         case .peopleShows(let peopleId):
             return "/people/\(peopleId)/shows"
+        case .personShowEpisodes(let peopleId, let showId, _):
+            return "/people/\(peopleId)/shows/\(showId)/episodes"
         case .customLists(let slug, _):
             return "/users/\(slug)/lists"
         case .customList(let userSlug, let listSlug):
@@ -1303,7 +1306,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return .get
         case .boxoffice:
             return .get
-        case .peopleMovie, .peopleShow, .people, .peopleSlug, .peopleMovies, .peopleShows, .peopleEpisode:
+        case .peopleMovie, .peopleShow, .people, .peopleSlug, .peopleMovies, .peopleShows, .personShowEpisodes, .peopleEpisode:
             return .get
         case .customLists, .customList, .collaborations:
             return .get
@@ -1877,6 +1880,10 @@ extension TraktAPIService: AuthorizedTargetType {
         case .peopleSlug, .peopleShows, .peopleMovies:
             return .requestParameters(parameters: ["extended": "full"],
                                       encoding: URLEncoding.default)
+        case .personShowEpisodes(_, _, let pageInfo):
+            return .requestParameters(parameters: ["page": "\(pageInfo.page)",
+                                                   "limit": "\(pageInfo.limit)"],
+                                      encoding: URLEncoding.default)
         case .customLists(_, let pageInfo):
             return .requestParameters(parameters: ["page": "\(pageInfo.page)",
                                                    "limit": "\(pageInfo.limit)"],
@@ -2308,7 +2315,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return false
         case .savedFilter(_, let path, let query, _):
             return !StreamingServicesManager.shared.usesUSCatalogue(path: path, query: query)
-        case .token, .refresh, .revoke, .loginSettings, .commentLikesCount, .show, .movie, .comment, .episode, .commentMediaItem, .search, .searchExact, .searchTrending, .trendingLists, .popularLists, .seasons, .episodes, .ratings, .peopleMovie, .peopleShow, .peopleEpisode, .peopleSeason, .people, .peopleSlug, .peopleShows, .peopleMovies, .showsCalendar, .moviesCalendar, .dvdMoviesCalendar, .streamingMoviesCalendar, .tvGenres, .movieGenres, .movieLanguages, .tvLanguages, .movieCountries, .tvCountries, .movieCertifications, .tvCertifications, .networks, .watchNowSources, .movieLists, .showLists, .premiereCalendar, .certifications, .movieReleases, .lastEpisode, .nextEpisode, .showSentiments, .movieSentiments, .seasonSentiments, .episodeSentiments, .videos, .showTranslations, .movieTranslations, .seasonTranslations, .episodeTranslations, .knownFor, .reactions, .commentReactionsSummary, .mediaReactionTypes, .mediaReactionsSummary:
+        case .token, .refresh, .revoke, .loginSettings, .commentLikesCount, .show, .movie, .comment, .episode, .commentMediaItem, .search, .searchExact, .searchTrending, .trendingLists, .popularLists, .seasons, .episodes, .ratings, .peopleMovie, .peopleShow, .peopleEpisode, .peopleSeason, .people, .peopleSlug, .peopleShows, .personShowEpisodes, .peopleMovies, .showsCalendar, .moviesCalendar, .dvdMoviesCalendar, .streamingMoviesCalendar, .tvGenres, .movieGenres, .movieLanguages, .tvLanguages, .movieCountries, .tvCountries, .movieCertifications, .tvCertifications, .networks, .watchNowSources, .movieLists, .showLists, .premiereCalendar, .certifications, .movieReleases, .lastEpisode, .nextEpisode, .showSentiments, .movieSentiments, .seasonSentiments, .episodeSentiments, .videos, .showTranslations, .movieTranslations, .seasonTranslations, .episodeTranslations, .knownFor, .reactions, .commentReactionsSummary, .mediaReactionTypes, .mediaReactionsSummary:
             return false
         case .stats(let type):
             switch type {

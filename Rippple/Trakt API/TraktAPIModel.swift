@@ -2089,6 +2089,11 @@ struct Cast: Codable, Equatable, Hashable {
     }
 }
 
+struct PersonShowEpisode: Codable {
+    let characters: [String]
+    let episode: Episode
+}
+
 struct PersonItem: Codable, Equatable, Hashable {
     func hash(into hasher: inout Hasher) {
         hasher.combine(person)
