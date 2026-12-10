@@ -124,7 +124,7 @@ final class WatchingManager {
                                           callbackQueue: .global(qos: .utility)) { result in
             defer {
                 DispatchQueue.main.async {
-                    self.refreshWatching(after: 5)
+                    self.refreshWatching(after: 60)
                 }
             }
 

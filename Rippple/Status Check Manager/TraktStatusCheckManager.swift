@@ -27,6 +27,10 @@ final class TraktStatusCheckManager {
         }
     }
 
+    /// Changes made in the app ask for a poll right away, so this only paces changes made elsewhere.
+    private static let pollInterval: TimeInterval = 60
+    private static let outagePollInterval: TimeInterval = 120
+
     private(set) var refreshTimer: Timer?
     var lastSessionCheck: Date?
 
@@ -106,7 +110,7 @@ final class TraktStatusCheckManager {
                     DispatchQueue.main.async {
                         SwiftMessages.hideOutage()
                         self.lastActivities = lastActivities
-                        self.refreshTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: false) { _ in
+                        self.refreshTimer = Timer.scheduledTimer(withTimeInterval: TraktStatusCheckManager.pollInterval, repeats: false) { _ in
                             TraktStatusCheckManager.shared.refresh()
                         }
                     }
@@ -117,7 +121,7 @@ final class TraktStatusCheckManager {
                         if moyaResponse.statusCode == 401 {
                             self.checkSessionAfterUnauthorized()
                         }
-                        self.refreshTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: false) { _ in
+                        self.refreshTimer = Timer.scheduledTimer(withTimeInterval: TraktStatusCheckManager.pollInterval, repeats: false) { _ in
                             TraktStatusCheckManager.shared.refresh()
                         }
                     }
@@ -132,7 +136,7 @@ final class TraktStatusCheckManager {
                     } else {
                         SwiftMessages.hideOutage()
                     }
-                    self.refreshTimer = Timer.scheduledTimer(withTimeInterval: isTraktDown ? 30.0 : 5.0, repeats: false) { _ in
+                    self.refreshTimer = Timer.scheduledTimer(withTimeInterval: isTraktDown ? TraktStatusCheckManager.outagePollInterval : TraktStatusCheckManager.pollInterval, repeats: false) { _ in
                         TraktStatusCheckManager.shared.refresh()
                     }
                 }
