@@ -12,7 +12,7 @@ import Testing
 import UIKit
 
 extension TraktUserSessionTests {
-    /// The poll that runs every 5 seconds while the app is open. It is always about the signed-in user, so its 401
+    /// The poll that runs every minute while the app is open. It is always about the signed-in user, so its 401
     /// starts a session check, and its 50x says Trakt may be down.
     @Suite("Activity poll")
     @MainActor
@@ -106,7 +106,7 @@ extension TraktUserSessionTests {
 
         // MARK: - Trakt is down
 
-        @Test("A 503 shows the outage toast and slows the poll to 30 seconds")
+        @Test("A 503 shows the outage toast and slows the poll to 2 minutes")
         func outage() async {
             TraktStub.on(.activityPoll) { _, _ in .status(503) }
 
@@ -114,7 +114,7 @@ extension TraktUserSessionTests {
 
             #expect(await SessionTestBench.eventually { SessionTestBench.toastCount(ActivityPoll.outageMessage) == 1 })
             #expect(TraktStub.calls(to: .activityPoll).count == 3)
-            #expect(nextPollIn.map { $0 > 20 && $0 <= 30 } == true)
+            #expect(nextPollIn.map { $0 > 100 && $0 <= 120 } == true)
             #expect(SessionManager.shared.token?.accessToken == accessToken)
         }
 
@@ -131,10 +131,10 @@ extension TraktUserSessionTests {
 
             #expect(SessionTestBench.toasts(ActivityPoll.outageMessage).count == 1)
             #expect(SessionTestBench.toasts(ActivityPoll.outageMessage).first === toast)
-            #expect(nextPollIn.map { $0 > 20 && $0 <= 30 } == true)
+            #expect(nextPollIn.map { $0 > 100 && $0 <= 120 } == true)
         }
 
-        @Test("The first good answer removes the toast and the poll is back to 5 seconds")
+        @Test("The first good answer removes the toast and the poll is back to once a minute")
         func recovery() async {
             TraktStub.on(.activityPoll) { _, _ in .status(503) }
             poll.refresh()
@@ -144,10 +144,10 @@ extension TraktUserSessionTests {
             poll.refresh()
 
             #expect(await SessionTestBench.eventually { SessionTestBench.toastCount(ActivityPoll.outageMessage) == 0 })
-            #expect(nextPollIn.map { $0 > 0 && $0 <= 5 } == true)
+            #expect(nextPollIn.map { $0 > 40 && $0 <= 60 } == true)
         }
 
-        @Test("No connection shows no toast and keeps the poll at 5 seconds")
+        @Test("No connection shows no toast and keeps polling once a minute")
         func offline() async {
             TraktStub.on(.activityPoll) { _, _ in .noAnswer(.notConnectedToInternet) }
 
@@ -156,7 +156,7 @@ extension TraktUserSessionTests {
             await SessionTestBench.quiet()
 
             #expect(SessionTestBench.toastCount(ActivityPoll.outageMessage) == 0)
-            #expect(nextPollIn.map { $0 > 0 && $0 <= 5 } == true)
+            #expect(nextPollIn.map { $0 > 40 && $0 <= 60 } == true)
         }
 
         @Test("Signing out removes the toast at once, and a 503 that arrives later can't bring it back")
@@ -170,8 +170,8 @@ extension TraktUserSessionTests {
             UIApplication.shared.switchToLogin()
 
             #expect(await SessionTestBench.eventually(within: 1) { SessionTestBench.toastCount(ActivityPoll.outageMessage) == 0 })
-            // The late 503 has been handled once its 30 seconds are on the clock.
-            #expect(await SessionTestBench.eventually(within: 8) { nextPollIn.map { $0 > 20 } == true })
+            // The late 503 has been handled once its 2 minutes are on the clock.
+            #expect(await SessionTestBench.eventually(within: 8) { nextPollIn.map { $0 > 100 } == true })
             #expect(TraktStub.calls(to: .activityPoll).count == 6)
             await SessionTestBench.settle()
             #expect(SessionTestBench.toastCount(ActivityPoll.outageMessage) == 0)
