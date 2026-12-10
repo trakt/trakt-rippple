@@ -30,6 +30,8 @@ class CommentsBrowseTableViewCell: TintedCanvasTableViewCell {
 
     private var items: [HistoryItem]? {
         didSet {
+            // Browse asks for the items on every table update, and the cache answers with the same ones.
+            guard items != oldValue else { return }
             collectionView.reloadData()
         }
     }
