@@ -293,15 +293,31 @@ final class RipppleRetryPolicy: RequestInterceptor {
 
     private static let traktAPIHost = URL(string: TraktAPIConfiguration.baseURL)?.host
 
-    /// Holds Trakt API requests while the token is being refreshed. Moya adds the token after this step, so held
-    /// requests leave with the new one.
-    func adapt(_ urlRequest: URLRequest, for session: Session, completion: @escaping (Result<URLRequest, Error>) -> Void) {
+    /// Paces Trakt API requests, then holds them while the token is being refreshed. Moya adds the token after this
+    /// step, so held requests leave with the new one.
+    func adapt(_ urlRequest: URLRequest, using state: RequestAdapterState, completion: @escaping @Sendable (Result<URLRequest, Error>) -> Void) {
         guard urlRequest.url?.host == RipppleRetryPolicy.traktAPIHost else {
             completion(.success(urlRequest))
             return
         }
-        TraktAPIProvider.source.afterRefresh {
-            completion(.success(urlRequest))
+        state.session.withAllRequests { requests in
+            let request = requests.first { $0.id == state.requestID }
+            RipppleRetryPolicy.send(urlRequest, isCancelled: { request?.isCancelled ?? true }, completion: completion)
+        }
+    }
+
+    /// A request parked by a token refresh goes back through the limiter, so a pause that began meanwhile still holds it.
+    private static func send(_ urlRequest: URLRequest, isCancelled: @escaping () -> Bool, completion: @escaping @Sendable (Result<URLRequest, Error>) -> Void) {
+        TraktRequestLimiter.shared.send(needsToken: { !isCancelled() && !TraktAPIProvider.source.isRefreshing }) { spentToken in
+            // Only a request that spent a token may leave live; one released without a token is cancelled or parked.
+            let canLeave = spentToken ? !TraktAPIProvider.source.isRefreshing : isCancelled()
+            guard !canLeave else {
+                completion(.success(urlRequest))
+                return
+            }
+            TraktAPIProvider.source.afterRefresh {
+                RipppleRetryPolicy.send(urlRequest, isCancelled: isCancelled, completion: completion)
+            }
         }
     }
 
@@ -328,6 +344,11 @@ final class RipppleRetryPolicy: RequestInterceptor {
             // Rate Limit Exceeded
             // Case-insensitive, like the toast. retry-after may also be an HTTP date: anything but seconds falls back to the backoff.
             if let retryAfter = request.response?.value(forHTTPHeaderField: "retry-after").flatMap({ Int($0) }) {
+                // Trakt's own write limit is per user, not Cloudflare's per IP, so it must not hold every request.
+                let isWriteLimit = (request.response?.value(forHTTPHeaderField: "x-ratelimit"))?.localizedStandardContains("API_POST_LIMIT") ?? false
+                if request.request?.url?.host == RipppleRetryPolicy.traktAPIHost, !isWriteLimit {
+                    TraktRequestLimiter.shared.pause(for: TimeInterval(retryAfter))
+                }
                 completion(.retryWithDelay(TimeInterval(retryAfter)))
             } else if request.retryCount < retryLimit {
                 completion(.retryWithDelay(pow(Double(exponentialBackoffBase), Double(request.retryCount)) * exponentialBackoffScale))
@@ -399,6 +420,77 @@ final class RipppleRetryPolicy: RequestInterceptor {
             guard let code = errorCode ?? afErrorCode else { return false }
 
             return retryableURLErrorCodes.contains(code)
+        }
+    }
+}
+
+// MARK: - TraktRequestLimiter
+
+/// Cloudflare blocks the IP for 5 minutes past 500 requests in 5 minutes. This bucket lets out at most 150 + 300 in any 5 minutes.
+final class TraktRequestLimiter {
+    static let shared = TraktRequestLimiter()
+
+    private let burst: Double = 150
+    private let refillPerSecond: Double = 1
+    private let queue = DispatchQueue(label: "tv.trakt.rippple.request-limiter")
+    private var tokens: Double
+    private var lastRefill = ProcessInfo.processInfo.systemUptime
+    private var pausedUntil: TimeInterval = 0
+    private var waitingRequests = [(needsToken: () -> Bool, send: (Bool) -> Void)]()
+    private var isDrainScheduled = false
+
+    private init() {
+        tokens = burst
+    }
+
+    func send(needsToken: @escaping () -> Bool, _ request: @escaping (_ spentToken: Bool) -> Void) {
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            self.waitingRequests.append((needsToken, request))
+            self.drain()
+        }
+    }
+
+    func pause(for seconds: TimeInterval) {
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            self.pausedUntil = max(self.pausedUntil, ProcessInfo.processInfo.systemUptime + seconds)
+            self.drain()
+        }
+    }
+
+    private func drain() {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now >= pausedUntil else {
+            tokens = 0
+            lastRefill = now
+            scheduleDrain(after: pausedUntil - now)
+            return
+        }
+        tokens = min(burst, tokens + (now - lastRefill) * refillPerSecond)
+        lastRefill = now
+        while let request = waitingRequests.first {
+            // Cancelled requests never reach Trakt, and requests parked by a token refresh come back through here.
+            let needsToken = request.needsToken()
+            if needsToken {
+                guard tokens >= 1 else { break }
+                tokens -= 1
+            }
+            waitingRequests.removeFirst()
+            request.send(needsToken)
+        }
+        if !waitingRequests.isEmpty {
+            scheduleDrain(after: (1 - tokens) / refillPerSecond)
+        }
+    }
+
+    private func scheduleDrain(after delay: TimeInterval) {
+        guard !isDrainScheduled else { return }
+        isDrainScheduled = true
+        queue.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self = self else { return }
+            self.isDrainScheduled = false
+            self.drain()
         }
     }
 }
