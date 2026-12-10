@@ -105,7 +105,7 @@ final class CollectionManager: @unchecked Sendable {
     // MARK: - Library items
 
     private static let storedLibraryTypes: [ListMediaType] = [.movies, .shows, .episodes]
-    private static let incrementalPageLimit = 50
+    private static let incrementalPageLimit = 250
     /// Ratings, votes and other details change without the collected dates changing, so saved items are fully reloaded after this.
     private static let libraryMaxAge: TimeInterval = 7 * 24 * 3600
 

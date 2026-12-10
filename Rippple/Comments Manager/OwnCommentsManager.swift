@@ -71,7 +71,7 @@ final class OwnCommentsManager {
 }
 
 private extension OwnCommentsManager {
-    private func refreshOwnComments(pageInfo: PageInfo = PageInfo.firstPage(with: 100),
+    private func refreshOwnComments(pageInfo: PageInfo = PageInfo.firstPage(with: 250),
                                     latestOwnComments: [CommentItem] = [CommentItem]()) {
         if SessionManager.shared.isLoggedOut { return }
         guard let slug = UserManager.shared.currentUser?.slug else { return }

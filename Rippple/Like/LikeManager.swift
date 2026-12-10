@@ -119,7 +119,7 @@ final class LikeManager {
 }
 
 private extension LikeManager {
-    private func refreshListLikes(pageInfo: PageInfo = PageInfo.firstPage(with: 50),
+    private func refreshListLikes(pageInfo: PageInfo = PageInfo.firstPage(with: 250),
                                   likes: [ListLike] = [ListLike]()) {
         if SessionManager.shared.isLoggedOut {
             return

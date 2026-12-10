@@ -238,7 +238,7 @@ final class HiddenMediaManager {
 }
 
 private extension HiddenMediaManager {
-    private func refreshHiddenShowsFromProgress(pageInfo: PageInfo = PageInfo.firstPage(with: 50), hiddenMedia: [MediaItem] = [MediaItem]()) {
+    private func refreshHiddenShowsFromProgress(pageInfo: PageInfo = PageInfo.firstPage(with: 250), hiddenMedia: [MediaItem] = [MediaItem]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
@@ -275,7 +275,7 @@ private extension HiddenMediaManager {
         }
     }
 
-    private func refreshRewatchingShows(pageInfo: PageInfo = PageInfo.firstPage(with: 50), rewatchingMedia: [MediaItem] = [MediaItem]()) {
+    private func refreshRewatchingShows(pageInfo: PageInfo = PageInfo.firstPage(with: 250), rewatchingMedia: [MediaItem] = [MediaItem]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
@@ -312,7 +312,7 @@ private extension HiddenMediaManager {
         }
     }
 
-    private func refreshDroppedShows(pageInfo: PageInfo = PageInfo.firstPage(with: 50), droppedMedia: [HiddenShow] = [HiddenShow]()) {
+    private func refreshDroppedShows(pageInfo: PageInfo = PageInfo.firstPage(with: 250), droppedMedia: [HiddenShow] = [HiddenShow]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
@@ -347,7 +347,7 @@ private extension HiddenMediaManager {
         }
     }
 
-    private func refreshHiddenShowsFromCalendar(pageInfo: PageInfo = PageInfo.firstPage(with: 50), hiddenMedia: [MediaModel] = [MediaModel]()) {
+    private func refreshHiddenShowsFromCalendar(pageInfo: PageInfo = PageInfo.firstPage(with: 250), hiddenMedia: [MediaModel] = [MediaModel]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
@@ -382,7 +382,7 @@ private extension HiddenMediaManager {
         }
     }
 
-    private func refreshHiddenMoviesFromCalendar(pageInfo: PageInfo = PageInfo.firstPage(with: 50), hiddenMedia: [MediaModel] = [MediaModel]()) {
+    private func refreshHiddenMoviesFromCalendar(pageInfo: PageInfo = PageInfo.firstPage(with: 250), hiddenMedia: [MediaModel] = [MediaModel]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
@@ -417,7 +417,7 @@ private extension HiddenMediaManager {
         }
     }
 
-    private func refreshHiddenUsersFromComments(pageInfo: PageInfo = PageInfo.firstPage(with: 50), hiddenMedia: [User] = [User]()) {
+    private func refreshHiddenUsersFromComments(pageInfo: PageInfo = PageInfo.firstPage(with: 250), hiddenMedia: [User] = [User]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
