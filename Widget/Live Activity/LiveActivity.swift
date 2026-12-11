@@ -23,7 +23,7 @@ struct RipppleLiveActivityWidget: Widget {
                     HStack(alignment: .bottom) {
                         if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
                             if let deeplink = context.state.entry.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
-                                Link(destination: deeplink.deletingLastPathComponent().deletingLastPathComponent()) {
+                                Link(destination: deeplink.showDeeplink) {
                                     Image(uiImage: uiImage)
                                         .resizable()
                                         .aspectRatio(contentMode: .fill)
@@ -133,7 +133,7 @@ struct MediumLiveActivityView: View {
             HStack(alignment: .bottom) {
                 if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
                     if let deeplink = progress.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
-                        Link(destination: deeplink.deletingLastPathComponent().deletingLastPathComponent()) {
+                        Link(destination: deeplink.showDeeplink) {
                             Image(uiImage: uiImage)
                                 .resizable()
                                 .aspectRatio(contentMode: .fill)
@@ -189,7 +189,7 @@ struct SmallLiveActivityView: View {
             HStack(alignment: .bottom, spacing: 6.0) {
                 if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
                     if let deeplink = progress.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
-                        Link(destination: deeplink.deletingLastPathComponent().deletingLastPathComponent()) {
+                        Link(destination: deeplink.showDeeplink) {
                             Image(uiImage: uiImage)
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
@@ -247,7 +247,7 @@ struct ActivityWidgetEntryViewLegacy: View {
             HStack(alignment: .bottom) {
                 if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
                     if let deeplink = progress.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
-                        Link(destination: deeplink.deletingLastPathComponent().deletingLastPathComponent()) {
+                        Link(destination: deeplink.showDeeplink) {
                             Image(uiImage: uiImage)
                                 .resizable()
                                 .aspectRatio(contentMode: .fill)
@@ -314,6 +314,13 @@ extension RipppleLiveActivityAttributes.ContentState {
     return RipppleLiveActivityWidget()
 } contentStates: {
     RipppleLiveActivityAttributes.ContentState.theRoom
+}
+
+private extension URL {
+    var showDeeplink: URL {
+        guard pathComponents.count > 1, let url = URL(string: "ripl://shows/\(pathComponents[1])") else { return self }
+        return url
+    }
 }
 
 #endif
