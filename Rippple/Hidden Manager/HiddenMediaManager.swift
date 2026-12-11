@@ -70,11 +70,14 @@ final class HiddenMediaManager {
             self.seasonsHiddenFromProgressSet.removeAll()
             self.rewatchingShowsSet.removeAll()
 
-            self.showsHiddenFromProgressMediaList = []
+            // Nil, not empty: the next account's lists must count as new even when empty, or the drop check never hears they loaded.
+            self.showsHiddenFromProgressMediaList = nil
+            onShowsHiddenFromProgressMediaChangedTransmitter.broadcast([])
             self.showsHiddenFromCalendarMediaList = []
             self.moviesHiddenFromCalendarMediaList = []
             self.usersHiddenFromCommentsList = []
-            self.showsDroppedList = []
+            self.showsDroppedList = nil
+            onShowsDroppedMediaChangedTransmitter.broadcast([])
             self.rewatchingShowsMediaList = []
 
             TinyStorage.cache.remove(key: "HiddenMediaManager.hiddenMediaList")
