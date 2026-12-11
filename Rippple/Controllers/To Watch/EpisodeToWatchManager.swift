@@ -1006,19 +1006,25 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
 
         print("EpisodeToWatchManager.forceRefresh shows after filter \(shows.count)")
 
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            self.previewProgressMap = self.previewProgressMap.filter { shows.contains($0.key) }
-            self.showsLeftToCheck = shows.count
-            self.onShowsLeftToCheck?(shows.count)
-        }
-
         // Reset the cache for shows that have new episodes
         for show in shows {
             if let index = previousShows.firstIndex(of: show), previousShows[index].airedEpisodes != show.airedEpisodes {
                 print("EpisodeToWatchManager reseting cache for \(show.title) because number of aired episode is different")
                 ProgressManager.shared.resetCache(for: show)
             }
+        }
+
+        // Only shows that need a request count as left to check: the others answer at once from what's known.
+        let showsToAsk = shows.filter { show in
+            guard let showId = show.identifiers.trakt else { return true }
+            return !ProgressManager.shared.hasLocalToWatchProgress(showId: showId)
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.previewProgressMap = self.previewProgressMap.filter { shows.contains($0.key) }
+            self.showsLeftToCheck = showsToAsk.count
+            self.onShowsLeftToCheck?(showsToAsk.count)
         }
 
         let progressDispatchGroup = DispatchGroup()
@@ -1029,7 +1035,9 @@ private final class UpdateShowsProgressOperation: ToWatchAsyncOperation, @unchec
                 DispatchQueue.main.async { [weak self] in
                     defer { progressDispatchGroup.leave() }
                     guard let self = self, !self.isCancelled else { return }
-                    self.showsLeftToCheck -= 1
+                    if showsToAsk.contains(show) {
+                        self.showsLeftToCheck -= 1
+                    }
                     guard let showProgress = showProgress else {
                         self.sourceFetchFailed = true
                         self.progressFetchFailed = true

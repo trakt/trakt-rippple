@@ -378,6 +378,27 @@ extension ProgressManager {
         return upNextSummaries[showId]
     }
 
+    /// Whether `toWatchProgress()` will answer without asking Trakt. Same checks, without their cache writes or broadcasts.
+    func hasLocalToWatchProgress(showId: Int64) -> Bool {
+        if cache.value(forKey: showId) != nil {
+            return true
+        }
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        let summary = upNextSummaries[showId]
+        if let saved = savedProgress[showId] {
+            if let summary = summary, saved.showProgress.matches(summary) {
+                return true
+            }
+            if summary == nil, let fetchedAt = savedProgressDates[showId],
+               Date().timeIntervalSince(fetchedAt) < ProgressManager.recentProgressLifetime {
+                return true
+            }
+        }
+        guard let summary = summary else { return false }
+        return summary.completed == 0 && summary.aired > 0 && summary.resetAt == nil && summary.nextEpisode != nil
+    }
+
     /// Progress already in memory or saved on disk, without a request or a cache-hit broadcast.
     func knownProgress(showId: Int64) -> ShowProgress? {
         if let cached = cache.value(forKey: showId) {
