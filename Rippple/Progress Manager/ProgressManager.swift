@@ -52,6 +52,16 @@ final class ProgressManager {
     private static let upNextWaitTimeout: TimeInterval = 10
     private static let upNextLifetime: TimeInterval = 30 * 60
     private static let upNextRetryDelay: TimeInterval = 5 * 60
+    /// A show whose /progress gave the same answer this many times within `repeatWindow` is answered from that answer
+    /// until the window ends: a refresh loop then stops instead of hitting Trakt's rate limit.
+    private static let repeatLimit = 3
+    private static let repeatWindow: TimeInterval = 60
+
+    private struct RepeatedAnswer {
+        let showShowProgress: ShowShowProgress
+        let since: Date
+        var count: Int
+    }
 
     private enum UpNextState {
         case idle
@@ -75,6 +85,7 @@ final class ProgressManager {
     /// Callers waiting on a show's fetch, queued or running: they all get the same answer.
     private var progressFetchesInFlight = [Int64: [(ShowProgress?) -> Void]]()
     private var runningShowFetches = Set<Int64>()
+    private var repeatedAnswers = [Int64: RepeatedAnswer]()
     private var showsInFlight = 0
     /// User actions and the show page.
     private var frontLaneFetches = [QueuedShowFetch]()
@@ -157,6 +168,12 @@ final class ProgressManager {
 
     /// `/progress`, then the episode to rewatch if there is one.
     private func fetchFullProgress(for show: Show, showId: Int64, completion: @escaping (ShowProgress?) -> Void) {
+        if let repeated = repeatedAnswer(showId: showId) {
+            print("ProgressCache - \(show.title) gave the same progress \(ProgressManager.repeatLimit) times in a minute, not asking again yet")
+            cache.setValue(repeated, forKey: showId)
+            completion(repeated.showProgress)
+            return
+        }
         let generation = currentAccountGeneration()
         TraktAPIProvider.noChacheProvider.request(.showProgress(id: showId, includesSpecials: false),
                                                   callbackQueue: .global(qos: .utility)) { [weak self] result in
@@ -195,10 +212,41 @@ final class ProgressManager {
     private func cacheProgress(_ progress: ShowProgress, for show: Show, showId: Int64, generation: Int) -> ShowProgress? {
         guard generation == currentAccountGeneration() else { return nil }
         let showShowProgress = ShowShowProgress(show: show, showProgress: progress)
+        recordAnswer(showShowProgress, showId: showId)
         cache.setValue(showShowProgress, forKey: showId)
         save(showShowProgress, showId: showId)
         onProgressCacheChangedTransmitter.broadcast(showShowProgress)
         return progress
+    }
+
+    private func repeatedAnswer(showId: Int64) -> ShowShowProgress? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        guard let repeated = repeatedAnswers[showId] else { return nil }
+        guard Date().timeIntervalSince(repeated.since) < ProgressManager.repeatWindow else {
+            repeatedAnswers[showId] = nil
+            return nil
+        }
+        return repeated.count >= ProgressManager.repeatLimit ? repeated.showShowProgress : nil
+    }
+
+    private func recordAnswer(_ showShowProgress: ShowShowProgress, showId: Int64) {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        if var repeated = repeatedAnswers[showId],
+           Date().timeIntervalSince(repeated.since) < ProgressManager.repeatWindow,
+           repeated.showShowProgress.showProgress.hasSameDisplayedProgress(as: showShowProgress.showProgress) {
+            repeated.count += 1
+            repeatedAnswers[showId] = repeated
+        } else {
+            repeatedAnswers[showId] = RepeatedAnswer(showShowProgress: showShowProgress, since: Date(), count: 1)
+        }
+    }
+
+    private func forgetRepeatedAnswer(showId: Int64) {
+        stateLock.lock()
+        repeatedAnswers[showId] = nil
+        stateLock.unlock()
     }
 
     private func currentAccountGeneration() -> Int {
@@ -392,6 +440,7 @@ extension ProgressManager {
         upNextState = .idle
         upNextSummaries.removeAll()
         savedProgress.removeAll()
+        repeatedAnswers.removeAll()
         savedProgressDates.removeAll()
         let waiters = upNextWaiters
         upNextWaiters.removeAll()
@@ -601,6 +650,8 @@ private extension ProgressManager {
 
     /// Front lane, after a user action: the answer must come from after the action, so a fetch already running doesn't count.
     func forceFetchProgress(for show: Show, showId: Int64, completion: @escaping (ShowProgress?) -> Void) {
+        // The answer must come from Trakt, even for a show the repeat guard is holding back.
+        forgetRepeatedAnswer(showId: showId)
         stateLock.lock()
         if progressFetchesInFlight[showId] != nil, !runningShowFetches.contains(showId) {
             progressFetchesInFlight[showId]?.append(completion)
