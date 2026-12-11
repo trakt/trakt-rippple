@@ -95,8 +95,8 @@ struct NotificationSettingsView: View {
                           footer: "Get progress and success notifications for widget actions. Failures are always reported so you can open Rippple to try again. Delivered locally on this device.",
                           settings: [.widgetActionUpdates])
 
-            toggleSection(title: "🧪 Beta",
-                          footer: "Show the artwork of the movie or show in its notifications. This is still being tested.",
+            toggleSection(title: "🖼️ Artwork",
+                          footer: "Show the artwork of the movie or show in its notifications.",
                           settings: [.attachArtwork])
         }
         .navigationTitle("Notifications")

@@ -10,10 +10,10 @@ import UIKit
 import UserNotifications
 
 enum NotificationArtwork {
-    /// Opt-in, and kept where the notification service extension can read it.
+    /// On unless turned off, and kept where the notification service extension can read it.
     static var isEnabled: Bool {
         get {
-            return UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.bool(forKey: "NotificationArtwork.isEnabled") ?? false
+            return UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.object(forKey: "NotificationArtwork.isEnabled") as? Bool ?? true
         }
         set {
             UserDefaults(suiteName: "group.tv.trakt.rippple.notificationservice")?.set(newValue, forKey: "NotificationArtwork.isEnabled")
