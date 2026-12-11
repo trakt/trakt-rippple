@@ -285,6 +285,10 @@ class SidebarViewController: UIViewController {
     private func addNavigationButtons() {
         let profileButton = ProfileButton()
         #if targetEnvironment(macCatalyst)
+        // With the size constraints alone, macOS 27.3 drew the avatar at about a third of its size.
+        profileButton.frame = CGRect(x: 0, y: 0, width: 24, height: 24)
+        profileButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        profileButton.setContentCompressionResistancePriority(.required, for: .vertical)
         profileButton.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             profileButton.widthAnchor.constraint(equalToConstant: 24),
