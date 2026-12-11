@@ -11,43 +11,49 @@
         <placeholder placeholderIdentifier="IBFilesOwner" id="-1" userLabel="File's Owner"/>
         <placeholder placeholderIdentifier="IBFirstResponder" id="-2" customClass="UIResponder"/>
         <collectionViewCell opaque="NO" multipleTouchEnabled="YES" contentMode="center" reuseIdentifier="media" id="QxJ-1G-vS1" customClass="MediaCollectionViewCell" customModule="Rippple" customModuleProvider="target">
-            <rect key="frame" x="0.0" y="0.0" width="95" height="164"/>
+            <rect key="frame" x="0.0" y="0.0" width="100" height="186"/>
             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
             <view key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" insetsLayoutMarginsFromSafeArea="NO">
-                <rect key="frame" x="0.0" y="0.0" width="95" height="164"/>
+                <rect key="frame" x="0.0" y="0.0" width="100" height="186"/>
                 <autoresizingMask key="autoresizingMask"/>
                 <subviews>
                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="5eg-VV-MOA">
-                        <rect key="frame" x="0.0" y="0.0" width="95" height="164"/>
+                        <rect key="frame" x="0.0" y="0.0" width="100" height="186"/>
                         <subviews>
                             <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="top" spacing="2" translatesAutoresizingMaskIntoConstraints="NO" id="baD-qg-KYG">
-                                <rect key="frame" x="0.0" y="0.0" width="95" height="164"/>
+                                <rect key="frame" x="0.0" y="0.0" width="100" height="186"/>
                                 <subviews>
                                     <imageView userInteractionEnabled="NO" contentMode="scaleToFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" translatesAutoresizingMaskIntoConstraints="NO" id="Zgw-m4-pnf" customClass="PosterImageView" customModule="Rippple" customModuleProvider="target">
-                                        <rect key="frame" x="0.0" y="0.0" width="85.5" height="128"/>
+                                        <rect key="frame" x="0.0" y="0.0" width="100" height="150"/>
                                         <color key="backgroundColor" systemColor="tertiarySystemBackgroundColor"/>
                                         <constraints>
                                             <constraint firstAttribute="width" secondItem="Zgw-m4-pnf" secondAttribute="height" multiplier="1:1.5" id="3Jg-az-8TA"/>
                                         </constraints>
                                     </imageView>
-                                    <view alpha="0.0" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="dkL-Cg-me2">
-                                        <rect key="frame" x="0.0" y="130" width="95" height="2"/>
-                                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                                        <constraints>
-                                            <constraint firstAttribute="height" constant="2" id="l0b-3J-kOt"/>
-                                        </constraints>
-                                    </view>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" verticalCompressionResistancePriority="1000" text="This is atevdlkv fkl" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="TDN-zz-sAa">
-                                        <rect key="frame" x="0.0" y="134" width="95" height="14.5"/>
-                                        <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>
-                                        <nil key="highlightedColor"/>
-                                    </label>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalCompressionResistancePriority="1000" verticalCompressionResistancePriority="999" text="Label" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="4S0-y7-9Hq" customClass="RedactableLabel" customModule="Rippple" customModuleProvider="target">
-                                        <rect key="frame" x="0.0" y="150.5" width="28.5" height="13.5"/>
-                                        <fontDescription key="fontDescription" style="UICTFontTextStyleCaption2"/>
-                                        <color key="textColor" systemColor="secondaryLabelColor"/>
-                                        <nil key="highlightedColor"/>
-                                    </label>
+                                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="top" spacing="2" layoutMarginsRelativeArrangement="YES" translatesAutoresizingMaskIntoConstraints="NO" id="cap-St-Vw1">
+                                        <rect key="frame" x="0.0" y="152" width="100" height="34"/>
+                                        <subviews>
+                                            <view alpha="0.0" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="dkL-Cg-me2">
+                                                <rect key="frame" x="3" y="0.0" width="97" height="2"/>
+                                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                                                <constraints>
+                                                    <constraint firstAttribute="height" constant="2" id="l0b-3J-kOt"/>
+                                                </constraints>
+                                            </view>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" verticalCompressionResistancePriority="1000" text="This is atevdlkv fkl" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="TDN-zz-sAa">
+                                                <rect key="frame" x="3" y="4" width="97" height="14.5"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalCompressionResistancePriority="1000" verticalCompressionResistancePriority="999" text="Label" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="4S0-y7-9Hq" customClass="RedactableLabel" customModule="Rippple" customModuleProvider="target">
+                                                <rect key="frame" x="3" y="20.5" width="28.5" height="13.5"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleCaption2"/>
+                                                <color key="textColor" systemColor="secondaryLabelColor"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                        </subviews>
+                                        <directionalEdgeInsets key="directionalLayoutMargins" top="0.0" leading="3" bottom="0.0" trailing="0.0"/>
+                                    </stackView>
                                 </subviews>
                             </stackView>
                         </subviews>
@@ -55,7 +61,9 @@
                         <constraints>
                             <constraint firstItem="baD-qg-KYG" firstAttribute="top" secondItem="5eg-VV-MOA" secondAttribute="top" id="7Db-Ho-yB6"/>
                             <constraint firstItem="baD-qg-KYG" firstAttribute="leading" secondItem="5eg-VV-MOA" secondAttribute="leading" id="Jed-S1-qGA"/>
-                            <constraint firstAttribute="bottom" secondItem="baD-qg-KYG" secondAttribute="bottom" id="LuF-Af-lbF"/>
+                            <constraint firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="baD-qg-KYG" secondAttribute="bottom" id="LuF-Af-lbF"/>
+                            <constraint firstItem="Zgw-m4-pnf" firstAttribute="width" secondItem="baD-qg-KYG" secondAttribute="width" id="pWd-Fl-Cel"/>
+                            <constraint firstItem="cap-St-Vw1" firstAttribute="width" secondItem="baD-qg-KYG" secondAttribute="width" id="cap-Wd-Eq1"/>
                             <constraint firstAttribute="trailing" secondItem="baD-qg-KYG" secondAttribute="trailing" id="NOA-Mq-yUq"/>
                         </constraints>
                     </view>
@@ -71,6 +79,7 @@
             <size key="customSize" width="153" height="191"/>
             <connections>
                 <outlet property="additionalInfoLabel" destination="4S0-y7-9Hq" id="P1k-e1-Yxt"/>
+                <outlet property="captionStackView" destination="cap-St-Vw1" id="cap-Ot-Lt1"/>
                 <outlet property="mediaTitleLabel" destination="TDN-zz-sAa" id="hcv-pL-lMW"/>
                 <outlet property="posterImageView" destination="Zgw-m4-pnf" id="qVa-Ok-pzH"/>
             </connections>

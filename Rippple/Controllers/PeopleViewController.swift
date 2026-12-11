@@ -743,7 +743,7 @@ extension PeopleViewController {
 
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         if indexPath.section >= 2 && indexPath.section < 2 + allJobs.count {
-            return 200 + 30
+            return allJobs[indexPath.section - 2].knownFor == nil ? PeopleMediaTableViewCell.captionedHeight : PeopleMediaTableViewCell.posterOnlyHeight
         }
 
         if indexPath.section == 1,

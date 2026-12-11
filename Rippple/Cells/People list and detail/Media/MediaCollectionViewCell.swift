@@ -18,6 +18,24 @@ final class MediaCollectionViewCell: UICollectionViewCell {
     @IBOutlet var posterImageView: PosterImageView!
     @IBOutlet var mediaTitleLabel: UILabel!
     @IBOutlet var additionalInfoLabel: RedactableLabel!
+    @IBOutlet private var captionStackView: UIStackView!
+
+    /// Browse-sized poster with the title and info lines under it: 8 pt is the spacer plus the stack spacing.
+    static var captionedSize: CGSize {
+        CGSize(width: 100, height: 150 + 8 + captionHeight(for: .caption1) + captionHeight(for: .caption2))
+    }
+
+    /// A label rounds its height its own way, which can be taller than the font's rounded line height on Mac Catalyst.
+    private static func captionHeight(for textStyle: UIFont.TextStyle) -> CGFloat {
+        let label = UILabel()
+        label.font = UIFont.preferredFont(forTextStyle: textStyle)
+        label.text = " "
+        return label.intrinsicContentSize.height
+    }
+
+    /// A 120 × 180 poster with 3 pt left under it, so the space to the card's edge matches the space below the
+    /// last caption baseline in captioned rails.
+    static let posterOnlySize = CGSize(width: 120, height: 183)
 
     var isRecentlyWatched = false
     var watchedEpisodes: WatchedEpisodesWithPerson?
@@ -58,6 +76,7 @@ final class MediaCollectionViewCell: UICollectionViewCell {
                 crew = nil
                 mediaItem = nil
 
+                captionStackView.isHidden = false
                 additionalInfoLabel.isHidden = true
                 mediaTitleLabel.isHidden = false
 
@@ -106,6 +125,7 @@ final class MediaCollectionViewCell: UICollectionViewCell {
                 mediaItem = nil
                 clearAdditionalInfo()
 
+                captionStackView.isHidden = false
                 mediaTitleLabel.isHidden = false
                 additionalInfoLabel.isHidden = false
                 additionalInfoLabel.text = crew.jobs.joined(separator: ", ")
@@ -132,8 +152,7 @@ final class MediaCollectionViewCell: UICollectionViewCell {
                 crew = nil
                 clearAdditionalInfo()
 
-                additionalInfoLabel.isHidden = true
-                mediaTitleLabel.isHidden = true
+                showPosterOnly()
 
                 if let movie = mediaItem.movie {
                     posterImageView.movie = movie
@@ -142,6 +161,10 @@ final class MediaCollectionViewCell: UICollectionViewCell {
                 }
             }
         }
+    }
+
+    func showPosterOnly() {
+        captionStackView.isHidden = true
     }
 
     private func clearAdditionalInfo() {
