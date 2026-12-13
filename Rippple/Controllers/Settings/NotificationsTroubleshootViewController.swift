@@ -13,13 +13,14 @@ import UIKit
 import UserNotifications
 
 struct NotificationsTroubleshootView: View {
+    var onShowPendingNotifications: () -> Void = {}
     var onShowRebuildLog: () -> Void = {}
 
     @StateObject private var viewModel = NotificationsTroubleshootViewModel()
 
     var body: some View {
         RipppleForm {
-            Section("Status") {
+            Section {
                 TroubleshootStatusRow(title: "Rippple Settings",
                                       status: viewModel.appSettingsStatus)
                 TroubleshootStatusRow(title: "Device Settings",
@@ -38,6 +39,10 @@ struct NotificationsTroubleshootView: View {
                                       actionAccessibilityLabel: "Send test notification") {
                     viewModel.sendTestNotification()
                 }
+            } header: {
+                Text("Status")
+            } footer: {
+                Text("Make sure you're not in a Focus mode that can \"hide\" Rippple's notifications.")
             }
 
             Section("Push Identifiers") {
@@ -57,32 +62,12 @@ struct NotificationsTroubleshootView: View {
             }
 
             Section {
-                if viewModel.scheduledNotifications.isEmpty {
-                    ScheduledNotificationEmptyCellView()
-                } else {
-                    ForEach(viewModel.scheduledNotifications) { notification in
-                        ScheduledNotificationCellView(notification: notification)
-                    }
-                }
+                TroubleshootNavigationRow(title: "Pending Notifications", action: onShowPendingNotifications)
+                TroubleshootNavigationRow(title: "Rebuild Log", action: onShowRebuildLog)
             } header: {
                 Text("Scheduled Notifications")
             } footer: {
-                Text("Pending local notifications currently scheduled on this device.")
-            }
-
-            Section {
-                Button(action: onShowRebuildLog) {
-                    HStack {
-                        Text("Rebuild Log")
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-                .foregroundStyle(.primary)
-            } footer: {
-                Text("What each rebuild of the local notifications added, skipped and removed on this device.")
+                Text("The local notifications waiting on this device, and what each rebuild added, skipped and removed.")
             }
         }
         .navigationTitle("Troubleshooting")
@@ -106,12 +91,36 @@ final class NotificationsTroubleshootViewController: RipppleHostingController<No
         title = "Troubleshooting"
     }
 
+    private lazy var iOSSettingsBarButtonItem: UIBarButtonItem = {
+        let item = UIBarButtonItem(image: UIImage(systemName: "gear"),
+                                   style: .plain,
+                                   target: self,
+                                   action: #selector(openIOSSettings))
+        item.accessibilityLabel = "Open iOS Notification Settings"
+        return item
+    }()
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        setRootView(NotificationsTroubleshootView(onShowRebuildLog: { [weak self] in
+        navigationItem.rightBarButtonItem = iOSSettingsBarButtonItem
+        setRootView(NotificationsTroubleshootView(onShowPendingNotifications: { [weak self] in
+            guard let self = self else { return }
+            self.showPendingNotifications()
+        }, onShowRebuildLog: { [weak self] in
             guard let self = self else { return }
             self.showRebuildLog()
         }))
+    }
+
+    @objc private func openIOSSettings() {
+        guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
+
+    private func showPendingNotifications() {
+        let controller = RipppleHostingController(rootView: PendingNotificationsView())
+        controller.title = "Pending Notifications"
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     private func showRebuildLog() {
@@ -129,7 +138,6 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
     @Published private(set) var testNotificationStatus: TroubleshootStatus = .waiting
     @Published private(set) var remoteNotificationsDebugItems = [RemoteNotificationsDebugItem]()
     @Published private(set) var pushDataDebugItems = [PushDataDebugItem]()
-    @Published private(set) var scheduledNotifications = [ScheduledNotification]()
 
     private let disposeBag = DisposeBag()
     private let testNotificationIdentifier = "TestNotification"
@@ -141,18 +149,10 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
     private var serverPushInformation: PushInformationModel?
     private var testNotificationTimer: Timer?
 
-    private lazy var scheduledNotificationDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter
-    }()
-
     init() {
         setupReceivers()
         refreshRemoteNotificationsDebugItems()
         refreshPushDataDebugItems()
-        refreshScheduledNotifications()
     }
 
     deinit {
@@ -165,7 +165,6 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
         refreshNotificationSettings()
         refreshRemoteNotificationsDebugItems()
         refreshPushDataDebugItems()
-        refreshScheduledNotifications()
 
         guard didRunInitialChecks == false else { return }
         didRunInitialChecks = true
@@ -229,7 +228,6 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
         }
 
         refreshRemoteNotificationsDebugItems()
-        refreshScheduledNotifications()
     }
 
     private func refreshAppSettingsStatus() {
@@ -254,6 +252,8 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
             EpisodeNotificationsManager.shared.toWatchShowFinale == false &&
             EpisodeNotificationsManager.shared.toWatchSeasonFinale == false &&
             ActivityNotificationsManager.shared.activityNewFollower == false &&
+            ActivityNotificationsManager.shared.activityNewFollowRequest == false &&
+            ActivityNotificationsManager.shared.activityNewCollaboration == false &&
             ActivityNotificationsManager.shared.commentNewLikes == false &&
             ActivityNotificationsManager.shared.commentNewMention == false &&
             ActivityNotificationsManager.shared.commentNewReply == false
@@ -273,7 +273,7 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
             deviceSettingsStatus = .warning
         case .denied:
             deviceSettingsStatus = .failure
-            tokenRegistrationStatus = .blocked
+            refreshTokenRegistrationStatus()
         case .authorized, .provisional, .ephemeral:
             deviceSettingsStatus = .success
             refreshTokenRegistrationStatus()
@@ -403,7 +403,6 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
                     self.testNotificationTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
                         self?.validateTestNotificationDelivery()
                     }
-                    self.refreshScheduledNotifications()
                 }
             }
         }
@@ -427,7 +426,6 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
         testNotificationTimer = nil
         updateTestNotificationReceived(true)
         refreshRemoteNotificationsDebugItems()
-        refreshScheduledNotifications()
     }
 
     private func updateTestNotificationReceived(_ testNotificationReceived: Bool?) {
@@ -441,6 +439,8 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
     private func refreshRemoteNotificationsDebugItems() {
         let endpoint = UserDefaults.standard.string(forKey: "Rippple.endpointArnForSNS")
         let token = UserDefaults.standard.string(forKey: "Rippple.pushToken")
+        let liveActivityStartEndpoint = UserDefaults.standard.string(forKey: "LiveActivityManager.pushToStartEndpointARN")
+        let liveActivityStartToken = UserDefaults.standard.string(forKey: "LiveActivityManager.pushToStartToken")
 
         remoteNotificationsDebugItems = [
             RemoteNotificationsDebugItem(subtitle: "Endpoint ARN",
@@ -448,7 +448,13 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
                                          copyValue: endpoint),
             RemoteNotificationsDebugItem(subtitle: "Push token",
                                          body: token ?? "none",
-                                         copyValue: token)
+                                         copyValue: token),
+            RemoteNotificationsDebugItem(subtitle: "Live Activity start endpoint ARN",
+                                         body: liveActivityStartEndpoint ?? "none",
+                                         copyValue: liveActivityStartEndpoint),
+            RemoteNotificationsDebugItem(subtitle: "Live Activity start token",
+                                         body: liveActivityStartToken ?? "none",
+                                         copyValue: liveActivityStartToken)
         ]
     }
 
@@ -508,7 +514,11 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
             PushDataDebugItem(property: "commentNewLikes", localValue: String(local.commentNewLikes), serverValue: server.map { String($0.commentNewLikes) } ?? unavailableServerValue),
             PushDataDebugItem(property: "commentNewReply", localValue: String(local.commentNewReply), serverValue: server.map { String($0.commentNewReply) } ?? unavailableServerValue),
             PushDataDebugItem(property: "commentNewMention", localValue: String(local.commentNewMention), serverValue: server.map { String($0.commentNewMention) } ?? unavailableServerValue),
-            PushDataDebugItem(property: "activityNewFollower", localValue: String(local.activityNewFollower), serverValue: server.map { String($0.activityNewFollower) } ?? unavailableServerValue)
+            PushDataDebugItem(property: "activityNewFollower", localValue: String(local.activityNewFollower), serverValue: server.map { String($0.activityNewFollower) } ?? unavailableServerValue),
+            PushDataDebugItem(property: "activityNewFollowRequest", localValue: String(local.activityNewFollowRequest), serverValue: server.map { String($0.activityNewFollowRequest) } ?? unavailableServerValue),
+            PushDataDebugItem(property: "activityNewCollaboration", localValue: String(local.activityNewCollaboration), serverValue: server.map { String($0.activityNewCollaboration) } ?? unavailableServerValue),
+            PushDataDebugItem(property: "backgroundRefresh", localValue: String(local.backgroundRefresh), serverValue: server.map { String($0.backgroundRefresh) } ?? unavailableServerValue),
+            PushDataDebugItem(property: "liveActivityStartEndpointARN", localValue: local.liveActivityStartEndpointARN ?? "none", serverValue: server.map { $0.liveActivityStartEndpointARN ?? "none" } ?? unavailableServerValue)
         ]
     }
 
@@ -520,61 +530,11 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
                                     commentNewLikes: ActivityNotificationsManager.shared.commentNewLikes,
                                     commentNewReply: ActivityNotificationsManager.shared.commentNewReply,
                                     commentNewMention: ActivityNotificationsManager.shared.commentNewMention,
-                                    activityNewFollower: ActivityNotificationsManager.shared.activityNewFollower)
-    }
-
-    private func refreshScheduledNotifications() {
-        UNUserNotificationCenter.current().getPendingNotificationRequests { [weak self] pendingNotificationRequests in
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                self.scheduledNotifications = pendingNotificationRequests
-                    .sorted(by: self.scheduledNotificationSort)
-                    .map { self.scheduledNotification(from: $0) }
-            }
-        }
-    }
-
-    private func scheduledNotification(from request: UNNotificationRequest) -> ScheduledNotification {
-        let content = request.content
-
-        return ScheduledNotification(identifier: request.identifier,
-                                     title: content.title.isEmpty ? "New Notification" : content.title,
-                                     subtitle: content.subtitle,
-                                     body: content.body,
-                                     date: scheduledNotificationDateDescription(for: request))
-    }
-
-    private func scheduledNotificationSort(_ lhs: UNNotificationRequest, _ rhs: UNNotificationRequest) -> Bool {
-        let lhsDate = nextTriggerDate(for: lhs) ?? .distantFuture
-        let rhsDate = nextTriggerDate(for: rhs) ?? .distantFuture
-
-        if lhsDate != rhsDate {
-            return lhsDate < rhsDate
-        }
-
-        return lhs.identifier < rhs.identifier
-    }
-
-    private func scheduledNotificationDateDescription(for request: UNNotificationRequest) -> String {
-        guard let date = nextTriggerDate(for: request) else {
-            if request.trigger == nil {
-                return "Immediate"
-            } else {
-                return "Unknown"
-            }
-        }
-
-        return scheduledNotificationDateFormatter.string(from: date)
-    }
-
-    private func nextTriggerDate(for request: UNNotificationRequest) -> Date? {
-        if let trigger = request.trigger as? UNCalendarNotificationTrigger {
-            return trigger.nextTriggerDate()
-        } else if let trigger = request.trigger as? UNTimeIntervalNotificationTrigger {
-            return trigger.nextTriggerDate()
-        } else {
-            return nil
-        }
+                                    activityNewFollower: ActivityNotificationsManager.shared.activityNewFollower,
+                                    activityNewFollowRequest: ActivityNotificationsManager.shared.activityNewFollowRequest,
+                                    activityNewCollaboration: ActivityNotificationsManager.shared.activityNewCollaboration,
+                                    backgroundRefresh: ActivityNotificationsManager.shared.backgroundRefresh,
+                                    liveActivityStartEndpointARN: ActivityNotificationsManager.shared.liveActivityStartEndpointARN)
     }
 
     private func topicDisplayName(_ topic: RemoteNotificationTopic) -> String {
@@ -649,6 +609,24 @@ private struct TroubleshootStatusRow: View {
             .font(.title3)
             .foregroundStyle(status.tint)
             .imageScale(.medium)
+    }
+}
+
+private struct TroubleshootNavigationRow: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(title)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .foregroundStyle(.primary)
     }
 }
 
@@ -731,20 +709,42 @@ private struct PushDataDebugItemCell: View {
                     .accessibilityLabel(item.valuesMatch ? "Values match" : "Values differ")
             }
 
-            LabeledContent("Device") {
-                Text(item.localValue)
-                    .multilineTextAlignment(.trailing)
-                    .textSelection(.enabled)
-            }
-            .font(.footnote)
-
-            LabeledContent("Server") {
-                Text(item.serverValue)
-                    .multilineTextAlignment(.trailing)
-                    .textSelection(.enabled)
-            }
-            .font(.footnote)
+            PushDataValueRow(title: "Device", value: item.localValue)
+            PushDataValueRow(title: "Server", value: item.serverValue)
         }
+    }
+}
+
+/// A short value sits on the title's line. One too long for that, like an ARN, goes under the title and wraps
+/// from the leading edge.
+private struct PushDataValueRow: View {
+    let title: String
+    let value: String
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                Text(title)
+                Spacer(minLength: 12)
+                valueText
+                    .lineLimit(1)
+            }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                valueText
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(.footnote)
+    }
+
+    private var valueText: some View {
+        Text(value)
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
     }
 }
 
@@ -791,63 +791,6 @@ private enum TroubleshootStatus: Equatable {
 
     var isRunning: Bool {
         return self == .running
-    }
-}
-
-private struct ScheduledNotification: Hashable, Identifiable {
-    let identifier: String
-    let title: String
-    let subtitle: String
-    let body: String
-    let date: String
-
-    var id: String {
-        identifier
-    }
-}
-
-private struct ScheduledNotificationCellView: View {
-    let notification: ScheduledNotification
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(notification.title)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(nil)
-
-            if notification.subtitle.isEmpty == false {
-                Text(notification.subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(nil)
-            }
-
-            if notification.body.isEmpty == false {
-                Text(notification.body)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
-                    .lineLimit(nil)
-            }
-
-            Text(notification.date)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .lineLimit(nil)
-        }
-    }
-}
-
-private struct ScheduledNotificationEmptyCellView: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("No Scheduled Notifications")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.primary)
-            Text("There are currently no pending local notifications scheduled on this device.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
     }
 }
 

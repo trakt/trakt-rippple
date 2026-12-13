@@ -540,6 +540,7 @@
 		3ADC5E35287EABFB00D68EF1 /* WidgetModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD15D0A287D9A2000FD0B2F /* WidgetModel.swift */; };
 		3ADE1DAB2492A15A0066F85D /* NotificationsTroubleshootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ADE1DAA2492A15A0066F85D /* NotificationsTroubleshootViewController.swift */; };
 		3AD0C0DE2EE7000100000004 /* NotificationRebuildLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD0C0DE2EE7000100000003 /* NotificationRebuildLogView.swift */; };
+		3AD0C0DE2EE7000100000006 /* PendingNotificationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD0C0DE2EE7000100000005 /* PendingNotificationsView.swift */; };
 		3ADED0FC28576604008C7AB1 /* ShowProgressBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ADED0FB28576604008C7AB1 /* ShowProgressBar.swift */; };
 		3ADFA0B023365C1500D8DD79 /* CastCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ADFA0AF23365C1500D8DD79 /* CastCollectionViewCell.swift */; };
 		3ADFA0B223365C6900D8DD79 /* CastCollectionViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3ADFA0B123365C6900D8DD79 /* CastCollectionViewCell.xib */; };
@@ -1234,6 +1235,7 @@
 		3ADB6F17218B66F300465658 /* RatingsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingsManager.swift; sourceTree = "<group>"; };
 		3ADE1DAA2492A15A0066F85D /* NotificationsTroubleshootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsTroubleshootViewController.swift; sourceTree = "<group>"; };
 		3AD0C0DE2EE7000100000003 /* NotificationRebuildLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRebuildLogView.swift; sourceTree = "<group>"; };
+		3AD0C0DE2EE7000100000005 /* PendingNotificationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingNotificationsView.swift; sourceTree = "<group>"; };
 		3ADED0FB28576604008C7AB1 /* ShowProgressBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowProgressBar.swift; sourceTree = "<group>"; };
 		3ADFA0AF23365C1500D8DD79 /* CastCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastCollectionViewCell.swift; sourceTree = "<group>"; };
 		3ADFA0B123365C6900D8DD79 /* CastCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = CastCollectionViewCell.xib; sourceTree = "<group>"; };
@@ -2149,6 +2151,7 @@
 				3A0C992B247FFFA2000E1419 /* NotificationSettingsViewController.swift */,
 				3ADE1DAA2492A15A0066F85D /* NotificationsTroubleshootViewController.swift */,
 				3AD0C0DE2EE7000100000003 /* NotificationRebuildLogView.swift */,
+				3AD0C0DE2EE7000100000005 /* PendingNotificationsView.swift */,
 				3A588DCF25CD3E4A008A2896 /* CountryWhereToWatchTableViewController.swift */,
 				3AEAA8FD2BDA78DE0054653A /* WhereToWatchSettingsView.swift */,
 				3A6F58B6264FC0900087345C /* AppearanceViewController.swift */,
@@ -3926,6 +3929,7 @@
 				3A1878A5283B9B7800E54540 /* PinnedImageView.swift in Sources */,
 				3ADE1DAB2492A15A0066F85D /* NotificationsTroubleshootViewController.swift in Sources */,
 				3AD0C0DE2EE7000100000004 /* NotificationRebuildLogView.swift in Sources */,
+				3AD0C0DE2EE7000100000006 /* PendingNotificationsView.swift in Sources */,
 				3A0C7EBB26F509B400FD1F27 /* LinkTableViewCell.swift in Sources */,
 				0A0B0C0D0E0F10111213141D /* OpenActionsTableViewCell.swift in Sources */,
 				0A0B0C0D0E0F101112131417 /* OpenActionManager.swift in Sources */,

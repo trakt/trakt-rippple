@@ -21,7 +21,7 @@ struct RipppleLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.center) {
                     let progress = context.state.entry
                     HStack(alignment: .bottom) {
-                        if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
+                        if let uiImage = context.state.entry.storedImage(forKey: "LiveActivityManager.poster") {
                             if let deeplink = context.state.entry.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
                                 Link(destination: deeplink.showDeeplink) {
                                     Image(uiImage: uiImage)
@@ -55,8 +55,8 @@ struct RipppleLiveActivityWidget: Widget {
                             }
                         }
                         Spacer()
-                        if context.isStale == false {
-                            ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
+                        if context.isStale == false, let watchingInterval = progress.watchingInterval {
+                            ProgressView(timerInterval: watchingInterval,
                                          countsDown: false,
                                          label: { EmptyView() },
                                          currentValueLabel: { EmptyView() })
@@ -68,7 +68,7 @@ struct RipppleLiveActivityWidget: Widget {
                     }.padding([.leading, .trailing, .bottom], 5)
                 }
             } compactLeading: {
-                if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.thumb"), let uiImage = UIImage(data: data) {
+                if let uiImage = context.state.entry.storedImage(forKey: "LiveActivityManager.thumb") {
                     Image(uiImage: uiImage)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
@@ -76,9 +76,8 @@ struct RipppleLiveActivityWidget: Widget {
                         .clipShape(Circle())
                 }
             } compactTrailing: {
-                let progress = context.state.entry
-                if context.isStale == false {
-                    ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
+                if context.isStale == false, let watchingInterval = context.state.entry.watchingInterval {
+                    ProgressView(timerInterval: watchingInterval,
                                  countsDown: false,
                                  label: { EmptyView() },
                                  currentValueLabel: { EmptyView() })
@@ -87,18 +86,20 @@ struct RipppleLiveActivityWidget: Widget {
                         .tint(WidgetTint.color)
                 }
             } minimal: {
-                let progress = context.state.entry
                 if context.isStale {
                     Image(systemName: "checkmark")
                         .accessibilityLabel("Last Watched")
-                } else {
-                    ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
+                } else if let watchingInterval = context.state.entry.watchingInterval {
+                    ProgressView(timerInterval: watchingInterval,
                                  countsDown: false,
                                  label: { EmptyView() },
                                  currentValueLabel: { EmptyView() })
                         .progressViewStyle(.circular)
                         .frame(width: 22, height: 22)
                         .tint(WidgetTint.color)
+                } else {
+                    Image(systemName: "play.fill")
+                        .accessibilityLabel("Now Watching")
                 }
             }.widgetURL(context.state.entry.deeplink)
         }.supplementalActivityFamilies([.small])
@@ -131,7 +132,7 @@ struct MediumLiveActivityView: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             HStack(alignment: .bottom) {
-                if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
+                if let uiImage = progress.storedImage(forKey: "LiveActivityManager.poster") {
                     if let deeplink = progress.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
                         Link(destination: deeplink.showDeeplink) {
                             Image(uiImage: uiImage)
@@ -165,8 +166,8 @@ struct MediumLiveActivityView: View {
                     }
                 }
                 Spacer()
-                if isStale == false {
-                    ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
+                if isStale == false, let watchingInterval = progress.watchingInterval {
+                    ProgressView(timerInterval: watchingInterval,
                                  countsDown: false,
                                  label: { EmptyView() },
                                  currentValueLabel: { EmptyView() })
@@ -187,7 +188,7 @@ struct SmallLiveActivityView: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             HStack(alignment: .bottom, spacing: 6.0) {
-                if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
+                if let uiImage = progress.storedImage(forKey: "LiveActivityManager.poster") {
                     if let deeplink = progress.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
                         Link(destination: deeplink.showDeeplink) {
                             Image(uiImage: uiImage)
@@ -221,8 +222,8 @@ struct SmallLiveActivityView: View {
                                 .fontWeight(.light)
                         }
                         Spacer(minLength: 0)
-                        if isStale == false {
-                            ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
+                        if isStale == false, let watchingInterval = progress.watchingInterval {
+                            ProgressView(timerInterval: watchingInterval,
                                          countsDown: false,
                                          label: { EmptyView() },
                                          currentValueLabel: { EmptyView() })
@@ -245,7 +246,7 @@ struct ActivityWidgetEntryViewLegacy: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             HStack(alignment: .bottom) {
-                if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
+                if let uiImage = progress.storedImage(forKey: "LiveActivityManager.poster") {
                     if let deeplink = progress.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
                         Link(destination: deeplink.showDeeplink) {
                             Image(uiImage: uiImage)
@@ -279,13 +280,15 @@ struct ActivityWidgetEntryViewLegacy: View {
                     }
                 }
                 Spacer()
-                ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
-                             countsDown: false,
-                             label: { EmptyView() },
-                             currentValueLabel: { EmptyView() })
-                    .progressViewStyle(.circular)
-                    .frame(width: 30, height: 30)
-                    .tint(.primary)
+                if let watchingInterval = progress.watchingInterval {
+                    ProgressView(timerInterval: watchingInterval,
+                                 countsDown: false,
+                                 label: { EmptyView() },
+                                 currentValueLabel: { EmptyView() })
+                        .progressViewStyle(.circular)
+                        .frame(width: 30, height: 30)
+                        .tint(.primary)
+                }
             }.padding()
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
             .widgetURL(progress.deeplink)
@@ -314,6 +317,23 @@ extension RipppleLiveActivityAttributes.ContentState {
     return RipppleLiveActivityWidget()
 } contentStates: {
     RipppleLiveActivityAttributes.ContentState.theRoom
+}
+
+/// A Live Activity started by a push shows what the push carried, before the app has run: fields can be missing,
+/// and the poster in shared storage can belong to something watched earlier.
+private extension WidgetModel {
+    var watchingInterval: ClosedRange<Date>? {
+        guard let endDate = endDate, let runtime = runtime, runtime > 0 else { return nil }
+        return endDate.addingTimeInterval(Double(-runtime))...endDate
+    }
+
+    func storedImage(forKey key: String) -> UIImage? {
+        guard let defaults = UserDefaults(suiteName: "group.tv.trakt.rippple"),
+              let deeplink = deeplink?.absoluteString,
+              defaults.string(forKey: "LiveActivityManager.imageDeeplink") == deeplink,
+              let data = defaults.data(forKey: key) else { return nil }
+        return UIImage(data: data)
+    }
 }
 
 private extension URL {

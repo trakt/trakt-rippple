@@ -44,9 +44,7 @@ final class TraktStatusCheckManager {
             UserDefaults.standard.synchronize()
         }.disposed(by: disposeBag)
 
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: false) { _ in
-            TraktStatusCheckManager.shared.refresh()
-        }
+        scheduleRefresh(after: 5.0)
     }
 
     static let shared = TraktStatusCheckManager()
@@ -85,6 +83,29 @@ final class TraktStatusCheckManager {
         }
     }
 
+    /// Last activities pushed by Trakt, instead of polled. A silent push can arrive late, so one older than what
+    /// is already known is dropped. One that is applied is as fresh as a poll, so the next poll starts its full
+    /// wait again.
+    func apply(pushedLastActivities: LastActivities) {
+        guard SessionManager.shared.isLoggedIn, apply(pushedLastActivities) else { return }
+        scheduleRefresh(after: TraktStatusCheckManager.pollInterval)
+    }
+
+    /// A poll and a push can cross, so whichever answer is older than what is already known is dropped.
+    @discardableResult
+    private func apply(_ receivedLastActivities: LastActivities) -> Bool {
+        if let knownActivities = lastActivities, knownActivities.all > receivedLastActivities.all { return false }
+        lastActivities = receivedLastActivities
+        return true
+    }
+
+    private func scheduleRefresh(after interval: TimeInterval) {
+        refreshTimer?.invalidate()
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { _ in
+            TraktStatusCheckManager.shared.refresh()
+        }
+    }
+
     /// This poll is always about the signed-in user, so a 401 means Trakt refuses the token while the app is in
     /// use. The settings refresh decides what to do about it. Once a minute is enough while it can't.
     private func checkSessionAfterUnauthorized() {
@@ -97,9 +118,7 @@ final class TraktStatusCheckManager {
     func refresh() {
         refreshTimer?.invalidate()
         if SessionManager.shared.isLoggedOut {
-            refreshTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: false) { _ in
-                TraktStatusCheckManager.shared.refresh()
-            }
+            scheduleRefresh(after: 5.0)
             return
         }
         TraktAPIProvider.provider.request(.lastActivities,
@@ -113,10 +132,8 @@ final class TraktStatusCheckManager {
 
                     DispatchQueue.main.async {
                         SwiftMessages.hideOutage()
-                        self.lastActivities = lastActivities
-                        self.refreshTimer = Timer.scheduledTimer(withTimeInterval: TraktStatusCheckManager.pollInterval, repeats: false) { _ in
-                            TraktStatusCheckManager.shared.refresh()
-                        }
+                        self.apply(lastActivities)
+                        self.scheduleRefresh(after: TraktStatusCheckManager.pollInterval)
                     }
                 } catch {
                     print("LastActivities request JSON mapping failed! \(error)")
@@ -125,9 +142,7 @@ final class TraktStatusCheckManager {
                         if moyaResponse.statusCode == 401 {
                             self.checkSessionAfterUnauthorized()
                         }
-                        self.refreshTimer = Timer.scheduledTimer(withTimeInterval: TraktStatusCheckManager.pollInterval, repeats: false) { _ in
-                            TraktStatusCheckManager.shared.refresh()
-                        }
+                        self.scheduleRefresh(after: TraktStatusCheckManager.pollInterval)
                     }
                 }
             case .failure(let error):
@@ -140,9 +155,7 @@ final class TraktStatusCheckManager {
                     } else {
                         SwiftMessages.hideOutage()
                     }
-                    self.refreshTimer = Timer.scheduledTimer(withTimeInterval: isTraktDown ? TraktStatusCheckManager.outagePollInterval : TraktStatusCheckManager.pollInterval, repeats: false) { _ in
-                        TraktStatusCheckManager.shared.refresh()
-                    }
+                    self.scheduleRefresh(after: isTraktDown ? TraktStatusCheckManager.outagePollInterval : TraktStatusCheckManager.pollInterval)
                 }
             }
         }

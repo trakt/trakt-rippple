@@ -192,6 +192,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                                                   "ActivityNotificationsManager.commentNewReply": true,
                                                   "ActivityNotificationsManager.commentNewMention": true,
                                                   "ActivityNotificationsManager.activityNewFollower": true,
+                                                  "ActivityNotificationsManager.activityNewFollowRequest": true,
+                                                  "ActivityNotificationsManager.activityNewCollaboration": true,
+                                                  "ActivityNotificationsManager.backgroundRefresh": true,
                                                   "DVDMovieNotificationsManager.watchlistMovieRelease": true,
                                                   "DVDMovieNotificationsManager.toWatchMovieRelease": true,
                                                   "StreamingMovieNotificationsManager.watchlistMovieRelease": true,
@@ -355,6 +358,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 case .forced:
                     guard SessionManager.shared.isLoggedIn, let endpointARN = endpointARN else { return }
                     self.updatePushInformation(endpointARN: endpointARN, force: true, syncTopics: true)
+                }
+            }.disposed(by: disposeBag)
+
+            onLiveActivityStartTokenChangedReceiver.listen { [weak self] in
+                guard let self = self else { return }
+                let customUserData = self.endpointCustomUserData()
+                Task { [weak self] in
+                    await self?.registerLiveActivityStartEndpoint(customUserData: customUserData)
+                    await MainActor.run {
+                        self?.debouncedUpdatePushInformation.call()
+                    }
                 }
             }.disposed(by: disposeBag)
         }
@@ -521,6 +535,7 @@ extension AppDelegate {
                 // Re-enables an endpoint that SNS disabled after a failed delivery.
                 try await RemoteNotificationsManager.shared.updateEndpoint(endpointARN: registeredEndpointARN,
                                                                            customUserData: customUserData)
+                await self?.registerLiveActivityStartEndpoint(customUserData: customUserData)
                 await MainActor.run {
                     guard let self = self else { return }
                     if endpointARN != registeredEndpointARN {
@@ -540,6 +555,25 @@ extension AppDelegate {
         }
     }
 
+    /// The Live Activity's push-to-start token gets its own SNS endpoint, created like the device's one. A failure
+    /// keeps the endpoint saved before and never blocks the device's registration.
+    private func registerLiveActivityStartEndpoint(customUserData: String) async {
+        guard RemoteNotificationsManager.shared.isConfigured, SessionManager.shared.isLoggedIn,
+              let startToken = UserDefaults.standard.string(forKey: "LiveActivityManager.pushToStartToken") else { return }
+
+        do {
+            let startEndpointARN = try await RemoteNotificationsManager.shared.createEndpoint(
+                token: startToken,
+                customUserData: customUserData
+            )
+            try await RemoteNotificationsManager.shared.updateEndpoint(endpointARN: startEndpointARN,
+                                                                       customUserData: customUserData)
+            UserDefaults.standard.set(startEndpointARN, forKey: "LiveActivityManager.pushToStartEndpointARN")
+        } catch {
+            print("💀 Live Activity start endpoint registration Error: \(error)")
+        }
+    }
+
     private func updatePushInformation(endpointARN: String,
                                        force: Bool = false,
                                        deduplicateRegistration: Bool = false,
@@ -553,7 +587,11 @@ extension AppDelegate {
                                             commentNewLikes: ActivityNotificationsManager.shared.commentNewLikes,
                                             commentNewReply: ActivityNotificationsManager.shared.commentNewReply,
                                             commentNewMention: ActivityNotificationsManager.shared.commentNewMention,
-                                            activityNewFollower: ActivityNotificationsManager.shared.activityNewFollower)
+                                            activityNewFollower: ActivityNotificationsManager.shared.activityNewFollower,
+                                            activityNewFollowRequest: ActivityNotificationsManager.shared.activityNewFollowRequest,
+                                            activityNewCollaboration: ActivityNotificationsManager.shared.activityNewCollaboration,
+                                            backgroundRefresh: ActivityNotificationsManager.shared.backgroundRefresh,
+                                            liveActivityStartEndpointARN: ActivityNotificationsManager.shared.liveActivityStartEndpointARN)
 
         if deduplicateRegistration {
             guard lastRegisteredPushInformation != pushInfo else { return }
@@ -601,6 +639,53 @@ extension AppDelegate {
     }
 }
 
+// MARK: - Silent pushes
+
+extension AppDelegate {
+    /// Trakt tells Rippple's push server when the user starts or stops watching, or when their activity changes.
+    /// The server relays it as a silent push: `type` names the event, and the Trakt API body rides along when
+    /// it fits in a push.
+    func application(_ application: UIApplication,
+                     didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard ActivityNotificationsManager.shared.backgroundRefresh,
+              SessionManager.shared.isLoggedIn,
+              let type = userInfo["type"] as? String else {
+            completionHandler(.noData)
+            return
+        }
+
+        switch type {
+        case "watching.started", "watching.stopped":
+            // The pushed item has no extended info, which the watching views need. And a stop can arrive after
+            // the start of what is watched next, so neither is applied as is.
+            WatchingManager.shared.refreshWatching()
+        case "activities.updated":
+            if let lastActivities = pushedLastActivities(in: userInfo) {
+                TraktStatusCheckManager.shared.apply(pushedLastActivities: lastActivities)
+            } else {
+                TraktStatusCheckManager.shared.refresh()
+            }
+        default:
+            completionHandler(.noData)
+            return
+        }
+
+        // In the background, iOS suspends the app again once the handler is called: the requests started above
+        // need a moment to finish first.
+        let delay: TimeInterval = application.applicationState == .background ? 10 : 0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            completionHandler(.newData)
+        }
+    }
+
+    private func pushedLastActivities(in userInfo: [AnyHashable: Any]) -> LastActivities? {
+        guard let body = userInfo["last_activities"], JSONSerialization.isValidJSONObject(body),
+              let data = try? JSONSerialization.data(withJSONObject: body) else { return nil }
+        return try? TraktAPIProvider.decoder.decode(LastActivities.self, from: data)
+    }
+}
+
 extension Bundle {
     func isSimulator() -> Bool {
         #if targetEnvironment(simulator)
@@ -616,15 +701,8 @@ extension AppDelegate {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge, .providesAppNotificationSettings]) { granted, _ in
             print("Permission granted: \(granted)")
 
-            guard granted else { return }
-            self.getNotificationSettings()
-        }
-    }
-
-    func getNotificationSettings() {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            print("Notification settings: \(settings)")
-            guard settings.authorizationStatus == .authorized else { return }
+            // Silent pushes and Live Activity starts only need the device token: iOS delivers them to someone
+            // who refused visible notifications.
             DispatchQueue.main.async {
                 UIApplication.shared.registerForRemoteNotifications()
             }
