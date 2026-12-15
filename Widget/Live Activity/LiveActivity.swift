@@ -71,8 +71,15 @@ struct RipppleLiveActivityWidget: Widget {
                     Image(uiImage: uiImage)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
+                        #if targetEnvironment(macCatalyst)
+                        .frame(width: 20, height: 20)
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                        .padding(.leading, 2)
+                        .padding(.trailing, 4)
+                        #else
                         .frame(width: 26, height: 26)
                         .clipShape(Circle())
+                        #endif
                 }
             } compactTrailing: {
                 if context.isStale == false, let watchingInterval = context.state.entry.watchingInterval {
@@ -81,8 +88,15 @@ struct RipppleLiveActivityWidget: Widget {
                                  label: { EmptyView() },
                                  currentValueLabel: { EmptyView() })
                         .progressViewStyle(.circular)
+                        #if targetEnvironment(macCatalyst)
+                        .frame(width: 18, height: 18)
+                        .padding(.leading, 4)
+                        .padding(.trailing, 2)
+                        .tint(.primary)
+                        #else
                         .frame(width: 24, height: 24)
                         .tint(WidgetTint.color)
+                        #endif
                 }
             } minimal: {
                 if context.isStale {
@@ -128,15 +142,6 @@ struct MediumLiveActivityView: View {
     var progress: WidgetModel
     var isStale: Bool
 
-    /// On the Mac, this view opens right under the menu bar's ring, which uses the app's tint.
-    private var ringTint: Color {
-        #if targetEnvironment(macCatalyst)
-        return WidgetTint.color
-        #else
-        return .primary
-        #endif
-    }
-
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             HStack(alignment: .bottom) {
@@ -181,7 +186,7 @@ struct MediumLiveActivityView: View {
                                  currentValueLabel: { EmptyView() })
                         .progressViewStyle(.circular)
                         .frame(width: 30, height: 30)
-                        .tint(ringTint)
+                        .tint(.primary)
                 }
             }.padding()
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
