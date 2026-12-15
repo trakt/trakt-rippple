@@ -63,6 +63,7 @@
 	<true/>
 	<key>NSUserActivityTypes</key>
 	<array>
+		<string>INSendMessageIntent</string>
 		<string>MediaTypeIntent</string>
 		<string>tv.trakt.rippple.viewing-media</string>
 	</array>

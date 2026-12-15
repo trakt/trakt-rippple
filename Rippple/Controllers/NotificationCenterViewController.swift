@@ -44,14 +44,11 @@ final class NotificationCenterViewController: UITableViewController {
         switch wrapper {
         case .notification(let notification):
             let cell = tableView.dequeueReusableCell(withIdentifier: "notification") as! NotificationCenterTableViewCell
-            if notification.title == "" {
-                cell.title.text = "New Notification"
-            } else {
-                cell.title.text = notification.title
-            }
+            cell.title.text = notification.displayTitle
             cell.subtitle.text = notification.subtitle
             cell.body.text = notification.body
             cell.date.text = dateFormatter.string(from: notification.date)
+            cell.showAvatar(of: notification.sender)
             cell.showArtwork(notification.image)
             return cell
         case .header(let date):
@@ -187,7 +184,7 @@ extension NotificationCenterViewController {
 
     override func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
         guard case .notification(let notification) = dataSource.itemIdentifier(for: indexPath) else { return nil }
-        let width = min(tableView.bounds.width - 32, 480)
+        let width = min(tableView.safeAreaLayoutGuide.layoutFrame.width - 32, 480)
         let date = dateFormatter.string(from: notification.date)
         return UIContextMenuConfiguration(identifier: notification.identifier as NSString, previewProvider: {
             NotificationPreviewViewController(notification: notification, date: date, width: width)
@@ -261,7 +258,7 @@ private final class NotificationPreviewViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .ripppleViewBackground
 
-        let title = label(notification.title == "" ? "New Notification" : notification.title, style: .headline)
+        let title = label(notification.displayTitle, style: .headline)
         let date = label(date, style: .caption1)
         date.textColor = .secondaryLabel
         date.setContentHuggingPriority(.required, for: .horizontal)
@@ -274,8 +271,6 @@ private final class NotificationPreviewViewController: UIViewController {
         let text = UIStackView(arrangedSubviews: [header])
         text.axis = .vertical
         text.spacing = 2
-        text.isLayoutMarginsRelativeArrangement = true
-        text.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
         if notification.subtitle.isEmpty == false {
             text.addArrangedSubview(label(notification.subtitle, style: .headline))
         }
@@ -283,7 +278,13 @@ private final class NotificationPreviewViewController: UIViewController {
             text.addArrangedSubview(label(notification.body, style: .body))
         }
 
-        let content = UIStackView(arrangedSubviews: [text])
+        let details = UIStackView(arrangedSubviews: [text])
+        details.alignment = .center
+        details.spacing = 12
+        details.isLayoutMarginsRelativeArrangement = true
+        details.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
+
+        let content = UIStackView(arrangedSubviews: [details])
         content.axis = .vertical
         content.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(content)
@@ -292,6 +293,20 @@ private final class NotificationPreviewViewController: UIViewController {
                                      content.trailingAnchor.constraint(equalTo: view.trailingAnchor),
                                      content.bottomAnchor.constraint(lessThanOrEqualTo: view.bottomAnchor)])
 
+        if let avatarURL = notification.sender?.avatarURL {
+            let avatar = UIImageView()
+            avatar.contentMode = .scaleAspectFill
+            avatar.clipsToBounds = true
+            avatar.layer.cornerRadius = 19
+            avatar.layer.borderWidth = 1
+            avatar.layer.borderColor = UIColor.tertiarySystemFill.cgColor
+            avatar.backgroundColor = .tertiarySystemFill
+            avatar.widthAnchor.constraint(equalToConstant: 38).isActive = true
+            avatar.heightAnchor.constraint(equalToConstant: 38).isActive = true
+            details.insertArrangedSubview(avatar, at: 0)
+            show(avatarURL, in: avatar, size: CGSize(width: 38, height: 38), fitting: content)
+        }
+
         if let imageURL = notification.image.flatMap({ URL(string: $0) }) {
             let artwork = UIImageView()
             artwork.contentMode = .scaleAspectFill
@@ -299,19 +314,23 @@ private final class NotificationPreviewViewController: UIViewController {
             artwork.backgroundColor = .tertiarySystemFill
             artwork.heightAnchor.constraint(equalTo: artwork.widthAnchor, multiplier: 9 / 16).isActive = true
             content.addArrangedSubview(artwork)
-            artwork.kf.setImage(with: imageURL,
-                                options: ImagesManager.shared.options(adding: [.scaleFactor(traitCollection.displayScale),
-                                                                               .processor(DownsamplingImageProcessor(size: CGSize(width: width, height: width * 9 / 16)))])) { [weak self] result in
-                guard let self = self,
-                      case .failure(let error) = result,
-                      error.isTaskCancelled == false,
-                      error.isNotCurrentTask == false else { return }
-                artwork.removeFromSuperview()
-                self.fit(content)
-            }
+            show(imageURL, in: artwork, size: CGSize(width: width, height: width * 9 / 16), fitting: content)
         }
 
         fit(content)
+    }
+
+    private func show(_ imageURL: URL, in imageView: UIImageView, size: CGSize, fitting content: UIView) {
+        imageView.kf.setImage(with: imageURL,
+                              options: ImagesManager.shared.options(adding: [.scaleFactor(traitCollection.displayScale),
+                                                                             .processor(DownsamplingImageProcessor(size: size))])) { [weak self] result in
+            guard let self = self,
+                  case .failure(let error) = result,
+                  error.isTaskCancelled == false,
+                  error.isNotCurrentTask == false else { return }
+            imageView.removeFromSuperview()
+            self.fit(content)
+        }
     }
 
     private func fit(_ content: UIView) {
