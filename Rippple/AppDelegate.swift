@@ -401,9 +401,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         FilterManager.shared.setup()
 
-        #if !targetEnvironment(macCatalyst)
-        LiveActivityManager.shared.setup()
-        #endif
+        if #available(macCatalyst 27.3, *) {
+            LiveActivityManager.shared.setup()
+        }
 
         CalendarManager.shared.setup()
 
@@ -697,6 +697,14 @@ extension Bundle {
 }
 
 extension AppDelegate {
+    #if targetEnvironment(macCatalyst)
+    func applicationWillTerminate(_ application: UIApplication) {
+        if #available(macCatalyst 27.3, *) {
+            LiveActivityManager.shared.stopActivityBeforeQuitting()
+        }
+    }
+    #endif
+
     func registerForPushNotifications() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge, .providesAppNotificationSettings]) { granted, _ in
             print("Permission granted: \(granted)")
@@ -765,9 +773,9 @@ private final class BackgroundRefresh {
 
         cleanupTask = Task { [weak self] in
             guard let self = self else { return }
-            #if !targetEnvironment(macCatalyst)
-            await LiveActivityManager.shared.stopActivityIfNeeded()
-            #endif
+            if #available(macCatalyst 27.3, *) {
+                await LiveActivityManager.shared.stopActivityIfNeeded()
+            }
             guard self.task != nil else { return }
 
             guard SessionManager.shared.isLoggedIn else {

@@ -6,14 +6,14 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
+import ActivityKit
 import BackgroundTasks
 import Foundation
 import Receiver
 import UIKit
-#if !targetEnvironment(macCatalyst)
-import ActivityKit
 import WidgetKit
 
+@available(macCatalyst 27.3, *)
 final class LiveActivityManager {
     private let disposeBag = DisposeBag()
     private var currentImageIdentifier: String?
@@ -21,10 +21,13 @@ final class LiveActivityManager {
     /// The Live Activities this run of the app wrote its own content to. Any other one was started by a push and
     /// still shows what the push carried.
     @MainActor private var filledActivityIDs = Set<String>()
+    /// Set only when the system refused a start, so a Live Activity the person dismissed doesn't come back.
+    @MainActor private var startRefusedInBackground = false
 
     private init() {}
 
     func setup() {
+        #if !targetEnvironment(macCatalyst)
         // The token Rippple's push server needs to start the Live Activity while the app is not on screen.
         Task {
             for await tokenData in Activity<RipppleLiveActivityAttributes>.pushToStartTokenUpdates {
@@ -36,6 +39,7 @@ final class LiveActivityManager {
                 }
             }
         }
+        #endif
 
         Task { [weak self] in
             for await activity in Activity<RipppleLiveActivityAttributes>.activityUpdates {
@@ -51,6 +55,7 @@ final class LiveActivityManager {
                 for activity in Activity<RipppleLiveActivityAttributes>.activities {
                     await self.adoptIfStartedByPush(activity, refreshingWatching: false)
                 }
+                await self.retryStartRefusedInBackground()
             }
         }.disposed(by: disposeBag)
 
@@ -278,6 +283,14 @@ final class LiveActivityManager {
     }
 
     @MainActor
+    private func retryStartRefusedInBackground() {
+        guard startRefusedInBackground else { return }
+        startRefusedInBackground = false
+        guard let watchingItem = WatchingManager.shared.watchingItem, watchingItem.expireDate > .now else { return }
+        display(watchingItem)
+    }
+
+    @MainActor
     private func ensureActivity(model: WidgetModel) async {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             print("Live Activities are disabled")
@@ -298,9 +311,12 @@ final class LiveActivityManager {
             let activity = try Activity.request(attributes: pizzaDeliveryAttributes,
                                                 content: content)
             filledActivityIDs.insert(activity.id)
+            startRefusedInBackground = false
 
             AppManager.shared.scheduleNewBackgroundRefresh()
             print("Live Activity started...")
+        } catch ActivityAuthorizationError.visibility {
+            startRefusedInBackground = true
         } catch {
             print("Error requesting Live Activity: \(error)")
         }
@@ -336,6 +352,19 @@ final class LiveActivityManager {
         }
     }
 
+    #if targetEnvironment(macCatalyst)
+    /// Once Rippple has quit, nothing can end the Live Activity: macOS would keep it in the menu bar for hours after
+    /// the movie or episode is over. Blocks so the request leaves before the app does.
+    func stopActivityBeforeQuitting() {
+        let semaphore = DispatchSemaphore(value: 0)
+        Task.detached { [weak self] in
+            await self?.stopActivity()
+            semaphore.signal()
+        }
+        _ = semaphore.wait(timeout: .now() + 2)
+    }
+    #endif
+
     func stopActivityIfNeeded() async {
         for activity in Activity<RipppleLiveActivityAttributes>.activities {
             if let endDate = activity.content.state.entry.endDate, endDate <= .now {
@@ -344,4 +373,3 @@ final class LiveActivityManager {
         }
     }
 }
-#endif

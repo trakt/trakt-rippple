@@ -6,6 +6,7 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
+import ActivityKit
 import AuthenticationServices
 import BackgroundTasks
 import Foundation
@@ -14,9 +15,6 @@ import StoreKit
 import Toast
 import UIKit
 import WidgetKit
-#if !targetEnvironment(macCatalyst)
-import ActivityKit
-#endif
 
 final class AppManager: NSObject, ASWebAuthenticationPresentationContextProviding {
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
@@ -216,16 +214,16 @@ final class AppManager: NSObject, ASWebAuthenticationPresentationContextProvidin
             // default earliestBeginDate = 1h
             var earliestBeginDate = Date(timeIntervalSinceNow: 60 * 60)
 
-            #if !targetEnvironment(macCatalyst)
-            for activity in Activity<RipppleLiveActivityAttributes>.activities {
-                if let endDate = activity.content.state.entry.endDate, endDate >= .now {
-                    // take the first enddate (should be less than the default anyway
-                    if endDate < earliestBeginDate {
-                        earliestBeginDate = endDate
+            if #available(macCatalyst 27.3, *) {
+                for activity in Activity<RipppleLiveActivityAttributes>.activities {
+                    if let endDate = activity.content.state.entry.endDate, endDate >= .now {
+                        // take the first enddate (should be less than the default anyway
+                        if endDate < earliestBeginDate {
+                            earliestBeginDate = endDate
+                        }
                     }
                 }
             }
-            #endif
 
             BGTaskScheduler.shared.cancelAllTaskRequests()
 

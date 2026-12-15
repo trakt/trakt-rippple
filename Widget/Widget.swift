@@ -73,6 +73,9 @@ struct WidgetsWithActivities: WidgetBundle {
     var body: some Widget {
         RipppleOpenControlWidget()
         RipppleOpenSearchControlWidget()
+        if #available(macCatalyst 27.3, *) {
+            RipppleLiveActivityWidget()
+        }
         SingleWidget()
         if #available(iOS 27.0, macOS 27.0, macCatalyst 27.0, visionOS 27.0, *) {
             ToWatchWidget()

@@ -6,12 +6,11 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
-#if !targetEnvironment(macCatalyst)
 import ActivityKit
 import SwiftUI
 import WidgetKit
 
-@available(iOS 18.0, *)
+@available(iOS 18.0, macCatalyst 27.3, *)
 struct RipppleLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RipppleLiveActivityAttributes.self) { context in
@@ -106,7 +105,7 @@ struct RipppleLiveActivityWidget: Widget {
     }
 }
 
-@available(iOS 18.0, *)
+@available(iOS 18.0, macCatalyst 27.3, *)
 struct ActivityWidgetEntryView: View {
     @Environment(\.activityFamily) var activityFamily
 
@@ -128,6 +127,15 @@ struct ActivityWidgetEntryView: View {
 struct MediumLiveActivityView: View {
     var progress: WidgetModel
     var isStale: Bool
+
+    /// On the Mac, this view opens right under the menu bar's ring, which uses the app's tint.
+    private var ringTint: Color {
+        #if targetEnvironment(macCatalyst)
+        return WidgetTint.color
+        #else
+        return .primary
+        #endif
+    }
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -173,7 +181,7 @@ struct MediumLiveActivityView: View {
                                  currentValueLabel: { EmptyView() })
                         .progressViewStyle(.circular)
                         .frame(width: 30, height: 30)
-                        .tint(.primary)
+                        .tint(ringTint)
                 }
             }.padding()
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -295,6 +303,7 @@ struct ActivityWidgetEntryViewLegacy: View {
     }
 }
 
+@available(macCatalyst 27.3, *)
 extension RipppleLiveActivityAttributes.ContentState {
     static var theRoom: RipppleLiveActivityAttributes.ContentState {
         .init(entry: WidgetModel(label: "Now Watching",
@@ -310,6 +319,7 @@ extension RipppleLiveActivityAttributes.ContentState {
     }
 }
 
+#if !targetEnvironment(macCatalyst)
 @available(iOS 18.0, *)
 #Preview("Content",
          as: .content,
@@ -318,6 +328,7 @@ extension RipppleLiveActivityAttributes.ContentState {
 } contentStates: {
     RipppleLiveActivityAttributes.ContentState.theRoom
 }
+#endif
 
 /// A Live Activity started by a push shows what the push carried, before the app has run: fields can be missing,
 /// and the poster in shared storage can belong to something watched earlier.
@@ -342,5 +353,3 @@ private extension URL {
         return url
     }
 }
-
-#endif

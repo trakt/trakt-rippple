@@ -6,13 +6,11 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
+import ActivityKit
 import Receiver
 import SwiftUI
 import UIKit
 import UserNotifications
-#if !targetEnvironment(macCatalyst)
-import ActivityKit
-#endif
 
 enum NotificationSettingsUpdate {
     case changed
@@ -156,7 +154,13 @@ private struct NotificationsAboutSection: View {
                 row(isOn: backgroundRefreshIsOn,
                     on: "**Background refresh** is on. Rippple stays in sync with Trakt, with or without alerts.",
                     off: "**Background refresh** is off. Rippple syncs when you open it.")
-                #if !targetEnvironment(macCatalyst)
+                #if targetEnvironment(macCatalyst)
+                if #available(macCatalyst 27.3, *) {
+                    row(isOn: liveActivitiesAreOn,
+                        on: "**Live Activities** are on. One starts when you start watching.",
+                        off: "**Live Activities** are off. Nothing shows in your menu bar.")
+                }
+                #else
                 row(isOn: liveActivitiesAreOn,
                     on: "**Live Activities** are on. One starts when you start watching.",
                     off: "**Live Activities** are off. Nothing shows on your Lock Screen.")
@@ -215,11 +219,8 @@ private struct NotificationsAboutSection: View {
     }
 
     private static var liveActivitiesAreOn: Bool {
-        #if targetEnvironment(macCatalyst)
-        return false
-        #else
+        guard #available(macCatalyst 27.3, *) else { return false }
         return ActivityAuthorizationInfo().areActivitiesEnabled
-        #endif
     }
 }
 
