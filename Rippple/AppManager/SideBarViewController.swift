@@ -17,7 +17,7 @@ class SidebarViewController: UIViewController {
     private var collectionView: UICollectionView!
     private var secondaryViewControllers = [UIViewController]()
 
-    private let checkinView = CheckinView()
+    private let profileView = SidebarProfileView()
 
     private func subtitle(for list: List) -> String {
         return "\(list.itemCount ?? 0) \((list.itemCount ?? 0) <= 1 ? "item" : "items")"
@@ -129,7 +129,7 @@ class SidebarViewController: UIViewController {
 
         configureHierarchy()
         configureDataSource()
-        addNavigationButtons()
+        configureProfileView()
 
         PurchaseManager.shared.onPurchasedChangedReceiver.hotOnly().listen { [weak self] _ in
             DispatchQueue.main.async {
@@ -165,36 +165,6 @@ class SidebarViewController: UIViewController {
         collectionView.reloadData()
 
         DeeplinkManager.shared.register(responder: self)
-
-        checkinView.isHidden = true
-
-        WatchingManager.shared.onWatchingItemChangedReceiver.listen { [weak self] watchingItem, _ in
-            guard let self = self else { return }
-            if watchingItem != nil {
-                checkinView.interactions.removeAll()
-
-                let interaction = UIScrollEdgeElementContainerInteraction()
-                interaction.scrollView = collectionView
-                interaction.edge = .bottom
-                checkinView.addInteraction(interaction)
-
-                collectionView.bottomEdgeEffect.style = .soft
-                collectionView.bottomEdgeEffect.isHidden = false
-
-                checkinView.isHidden = false
-
-                collectionView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: 48, right: 0)
-                collectionView.scrollIndicatorInsets = UIEdgeInsets(top: 0, left: 0, bottom: 48, right: 0)
-            } else {
-                checkinView.interactions.removeAll()
-                collectionView.bottomEdgeEffect.isHidden = true
-
-                checkinView.isHidden = true
-
-                collectionView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
-                collectionView.scrollIndicatorInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
-            }
-        }.disposed(by: disposeBag)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -282,36 +252,30 @@ class SidebarViewController: UIViewController {
         }
     }
 
-    private func addNavigationButtons() {
-        let profileButton = ProfileButton()
-        #if targetEnvironment(macCatalyst)
-        // With the size constraints alone, macOS 27.3 drew the avatar at about a third of its size.
-        profileButton.frame = CGRect(x: 0, y: 0, width: 24, height: 24)
-        profileButton.setContentCompressionResistancePriority(.required, for: .horizontal)
-        profileButton.setContentCompressionResistancePriority(.required, for: .vertical)
-        profileButton.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            profileButton.widthAnchor.constraint(equalToConstant: 24),
-            profileButton.heightAnchor.constraint(equalToConstant: 24)
-        ])
-        #endif
+    private func configureProfileView() {
+        let interaction = UIScrollEdgeElementContainerInteraction()
+        interaction.scrollView = collectionView
+        interaction.edge = .bottom
+        profileView.addInteraction(interaction)
+
+        collectionView.bottomEdgeEffect.style = .hard
+        collectionView.contentInset.bottom = SidebarProfileView.height
+        collectionView.verticalScrollIndicatorInsets.bottom = SidebarProfileView.height
+
         let profileAction = UIAction(handler: { [weak self] _ in
             guard let self = self else { return }
             let profileViewController = UIStoryboard(name: "Profile", bundle: nil).instantiateInitialViewController()!
             self.present(profileViewController, animated: true)
             UISelectionFeedbackGenerator().selectionChanged()
         })
-        profileButton.addAction(profileAction, for: .touchUpInside)
+        profileView.profileButton.addAction(profileAction, for: .touchUpInside)
         if UIApplication.shared.supportsMultipleScenes {
-            profileButton.menu = UIMenu(children: [UIAction(title: "Open in New Window", image: UIImage(systemName: "macwindow.badge.plus")) { [weak self] _ in
+            profileView.profileButton.menu = UIMenu(children: [UIAction(title: "Open in New Window", image: UIImage(systemName: "macwindow.badge.plus")) { [weak self] _ in
                 guard let self = self else { return }
                 guard SessionManager.shared.isLoggedIn else { return }
                 SceneDelegate.openWindow(.profile, title: "Your Profile", from: self.view.window)
             }])
         }
-        let profileBarButtonItem = UIBarButtonItem(customView: profileButton)
-        profileBarButtonItem.hidesSharedBackground = true
-        navigationItem.leftBarButtonItem = profileBarButtonItem
     }
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
@@ -355,13 +319,10 @@ extension SidebarViewController {
         collectionView.dropDelegate = self
 
         collectionView.translatesAutoresizingMaskIntoConstraints = false
-        checkinView.translatesAutoresizingMaskIntoConstraints = false
+        profileView.translatesAutoresizingMaskIntoConstraints = false
 
         view.addSubview(collectionView)
-        collectionView.addSubview(checkinView)
-
-        // Fixed height for the checkinView; adjust if you prefer a different height
-        let checkinHeight: CGFloat = 48
+        view.addSubview(profileView)
 
         NSLayoutConstraint.activate([
             // Collection view constraints
@@ -370,11 +331,11 @@ extension SidebarViewController {
             collectionView.topAnchor.constraint(equalTo: view.topAnchor),
             collectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-            // Checkin view constraints
-            checkinView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
-            checkinView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -8),
-            checkinView.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -8),
-            checkinView.heightAnchor.constraint(equalToConstant: checkinHeight)
+            // Profile view constraints
+            profileView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: SidebarProfileView.horizontalMargin),
+            profileView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -SidebarProfileView.horizontalMargin),
+            profileView.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -8),
+            profileView.heightAnchor.constraint(equalToConstant: SidebarProfileView.height)
         ])
     }
 

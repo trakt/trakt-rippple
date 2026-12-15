@@ -486,6 +486,7 @@
 		3ABBA4A324A8916F0063ACD7 /* MediaCommentsCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ABBA4A124A8916E0063ACD7 /* MediaCommentsCollectionViewCell.swift */; };
 		3ABBA4A424A892EC0063ACD7 /* MediaCommentsCollectionViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3ABBA4A224A8916F0063ACD7 /* MediaCommentsCollectionViewCell.xib */; };
 		3ABC59C221D5253300E957ED /* ProfileButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ABC59C121D5253300E957ED /* ProfileButton.swift */; };
+		3ABC59C321D5253300E957ED /* SidebarProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ABC59C421D5253300E957ED /* SidebarProfileView.swift */; };
 		3ABF28B02A55696D00469836 /* L3BrowseTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 3ABF28AF2A55696D00469836 /* L3BrowseTableViewCell.xib */; };
 		3ABF28BF2A58300E00469836 /* AppIconPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ABF28BE2A58300D00469836 /* AppIconPreviewView.swift */; };
 		3AC0DE022DFE000100000001 /* SyncWatchedManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC0DE012DFE000100000001 /* SyncWatchedManager.swift */; };
@@ -1182,6 +1183,7 @@
 		3ABBA4A124A8916E0063ACD7 /* MediaCommentsCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaCommentsCollectionViewCell.swift; sourceTree = "<group>"; };
 		3ABBA4A224A8916F0063ACD7 /* MediaCommentsCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MediaCommentsCollectionViewCell.xib; sourceTree = "<group>"; };
 		3ABC59C121D5253300E957ED /* ProfileButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileButton.swift; sourceTree = "<group>"; };
+		3ABC59C421D5253300E957ED /* SidebarProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarProfileView.swift; sourceTree = "<group>"; };
 		3ABF28AF2A55696D00469836 /* L3BrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = L3BrowseTableViewCell.xib; sourceTree = "<group>"; };
 		3ABF28BE2A58300D00469836 /* AppIconPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconPreviewView.swift; sourceTree = "<group>"; };
 		3AC0DE012DFE000100000001 /* SyncWatchedManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncWatchedManager.swift; sourceTree = "<group>"; };
@@ -2747,6 +2749,7 @@
 			isa = PBXGroup;
 			children = (
 				3ABC59C121D5253300E957ED /* ProfileButton.swift */,
+				3ABC59C421D5253300E957ED /* SidebarProfileView.swift */,
 			);
 			path = ProfileButton;
 			sourceTree = "<group>";
@@ -3955,6 +3958,7 @@
 				3AF138D125D701BA00910ED8 /* CommentedImageView.swift in Sources */,
 				3AB973252C85B21D0068BCDF /* ShelfConfigView.swift in Sources */,
 				3ABC59C221D5253300E957ED /* ProfileButton.swift in Sources */,
+				3ABC59C321D5253300E957ED /* SidebarProfileView.swift in Sources */,
 				3A7FD5982519FE85001D428E /* StandardListTableViewCell.swift in Sources */,
 				3AB30A4D2A87816100EB672D /* ServiceBrowseCollectionViewCell.swift in Sources */,
 				3AD80E1121295AAB00C70E7F /* SeasonTableViewCell.swift in Sources */,
