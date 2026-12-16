@@ -83,6 +83,13 @@ final class NotificationCenterManager: NSObject {
                 break
             }
         }.disposed(by: disposeBag)
+
+        // Asks iOS again: a notification that came while the app was in the background is not in the list yet.
+        onUsersHiddenFromCommentsChangedReceiver.hotOnly().listen { [weak self] blockedUsers in
+            // Logging out empties the list, right after the notifications were cleared.
+            guard let self = self, blockedUsers.isEmpty == false else { return }
+            self.getNotifications()
+        }.disposed(by: disposeBag)
     }
 
     func delete(notification: RipppleNotification) {
@@ -91,8 +98,12 @@ final class NotificationCenterManager: NSObject {
     }
 
     private func getNotifications() {
-        UNUserNotificationCenter.current().getDeliveredNotifications { deliveredNotifications in
-            self.save(latestNotifications: deliveredNotifications)
+        UNUserNotificationCenter.current().getDeliveredNotifications { [weak self] deliveredNotifications in
+            // The blocked users the cleanup reads are kept on the main thread.
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.save(latestNotifications: deliveredNotifications)
+            }
         }
     }
 
@@ -116,7 +127,7 @@ final class NotificationCenterManager: NSObject {
                                        type: notification.request.content.userInfo["type"] as? String)
         }
         guard var notifications = notifications else {
-            notifications = newNotifications
+            notifications = removingNotificationsFromBlockedUsers(newNotifications)
             return
         }
         notifications.removeAll {
@@ -133,7 +144,20 @@ final class NotificationCenterManager: NSObject {
         }
         let oneMonthsAgo = Calendar.current.date(byAdding: .month, value: -1, to: Date.now)!
         notifications.removeAll { $0.date < oneMonthsAgo }
-        self.notifications = notifications
+        self.notifications = removingNotificationsFromBlockedUsers(notifications)
+    }
+
+    /// `notifications` without what blocked users sent, which iOS's Notification Center loses too.
+    private func removingNotificationsFromBlockedUsers(_ notifications: [RipppleNotification]) -> [RipppleNotification] {
+        let blockedUserIds = Set((HiddenMediaManager.shared.usersHiddenFromCommentsList ?? []).compactMap(\.identifiers.trakt))
+        let blockedNotifications = notifications.filter { notification in
+            guard let sender = notification.sender else { return false }
+            return blockedUserIds.contains(sender.traktId)
+        }
+        guard blockedNotifications.isEmpty == false else { return notifications }
+
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: blockedNotifications.map(\.identifier))
+        return notifications.filter { blockedNotifications.contains($0) == false }
     }
 }
 
