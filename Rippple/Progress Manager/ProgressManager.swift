@@ -29,9 +29,9 @@ final class ProgressManager {
 
     static let shared = ProgressManager()
 
-    /// A cold launch asks for every To Watch show at once, which trips Cloudflare's per-IP rate limit: shows are fetched one at a time instead.
-    /// Two at a time still tripped it (about 350 requests in 20 s), and a 429 then holds the queue for minutes.
-    private static let maxShowsInFlight = 1
+    /// A cold launch asks for every To Watch show at once. `TraktRequestLimiter` keeps that under Cloudflare's per-IP limit;
+    /// this only keeps the shows from spending its burst so fast that the rest of the app waits behind them.
+    private static let maxShowsInFlight = 3
 
     fileprivate struct QueuedShowFetch {
         let showId: Int64
