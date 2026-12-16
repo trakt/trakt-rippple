@@ -240,7 +240,8 @@ extension NotificationCenterViewController {
 private final class NotificationPreviewViewController: UIViewController {
     private let notification: RipppleNotification
     private let date: String
-    private let width: CGFloat
+    private var width: CGFloat
+    private let content = UIStackView()
 
     init(notification: RipppleNotification, date: String, width: CGFloat) {
         self.notification = notification
@@ -284,7 +285,7 @@ private final class NotificationPreviewViewController: UIViewController {
         details.isLayoutMarginsRelativeArrangement = true
         details.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
 
-        let content = UIStackView(arrangedSubviews: [details])
+        content.addArrangedSubview(details)
         content.axis = .vertical
         content.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(content)
@@ -304,7 +305,7 @@ private final class NotificationPreviewViewController: UIViewController {
             avatar.widthAnchor.constraint(equalToConstant: 38).isActive = true
             avatar.heightAnchor.constraint(equalToConstant: 38).isActive = true
             details.insertArrangedSubview(avatar, at: 0)
-            show(avatarURL, in: avatar, size: CGSize(width: 38, height: 38), fitting: content)
+            show(avatarURL, in: avatar, size: CGSize(width: 38, height: 38))
         }
 
         if let imageURL = notification.image.flatMap({ URL(string: $0) }) {
@@ -314,13 +315,21 @@ private final class NotificationPreviewViewController: UIViewController {
             artwork.backgroundColor = .tertiarySystemFill
             artwork.heightAnchor.constraint(equalTo: artwork.widthAnchor, multiplier: 9 / 16).isActive = true
             content.addArrangedSubview(artwork)
-            show(imageURL, in: artwork, size: CGSize(width: width, height: width * 9 / 16), fitting: content)
+            show(imageURL, in: artwork, size: CGSize(width: width, height: width * 9 / 16))
         }
 
-        fit(content)
+        fit()
     }
 
-    private func show(_ imageURL: URL, in imageView: UIImageView, size: CGSize, fitting content: UIView) {
+    /// iOS shows a preview wider than it allows at a smaller width and shrinks its height to match, which leaves no room for the text.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard view.bounds.width > 0, view.bounds.width < width else { return }
+        width = view.bounds.width
+        fit()
+    }
+
+    private func show(_ imageURL: URL, in imageView: UIImageView, size: CGSize) {
         imageView.kf.setImage(with: imageURL,
                               options: ImagesManager.shared.options(adding: [.scaleFactor(traitCollection.displayScale),
                                                                              .processor(DownsamplingImageProcessor(size: size))])) { [weak self] result in
@@ -329,11 +338,11 @@ private final class NotificationPreviewViewController: UIViewController {
                   error.isTaskCancelled == false,
                   error.isNotCurrentTask == false else { return }
             imageView.removeFromSuperview()
-            self.fit(content)
+            self.fit()
         }
     }
 
-    private func fit(_ content: UIView) {
+    private func fit() {
         preferredContentSize = content.systemLayoutSizeFitting(CGSize(width: width, height: 0),
                                                                withHorizontalFittingPriority: .required,
                                                                verticalFittingPriority: .fittingSizeLevel)
