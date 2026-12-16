@@ -6,7 +6,7 @@ This file applies to the whole repository. Keep changes simple, focused, and con
 
 - Rippple is a native Trakt client for iPhone, iPad, and Mac Catalyst. The deployment target is iOS 26 and the project uses Swift 5 language mode without strict concurrency checking.
 - Open and build `Rippple.xcodeproj` (`*.xcworkspace` is gitignored). Dependencies are managed with Swift Package Manager through the project.
-- Targets and their folders: `Rippple/` (app), `Widget/` (`WidgetExtension`), `WidgetIntent/`, and `NotificationService/`. The app target embeds the three extensions, and shared schemes exist for all four. `SmartListAssistantTests/`, `AppIntentsTests/` and `TraktUserSessionTests/` hold the only tests, described below.
+- Targets and their folders: `Rippple/` (app), `Widget/` (`WidgetExtension`), `WidgetIntent/`, `NotificationService/`, and `NotificationContent/` (the comment preview a reply, reaction or mention push expands into). The app target embeds the four extensions, and shared schemes exist for all five. `SmartListAssistantTests/`, `AppIntentsTests/` and `TraktUserSessionTests/` hold the only tests, described below.
 - The codebase is UIKit-first and still uses storyboards and XIBs. SwiftUI is used for suitable standalone, configuration, widget, and live-activity views, and is hosted in UIKit through `RipppleHostingController`.
 - `Rippple/MCP` is a Mac Catalyst-only local MCP server (`#if targetEnvironment(macCatalyst)`) that exposes Trakt tools over the Network framework and talks to Trakt through `mcpProvider`.
 - Every build runs three script phases: a lenient SwiftFormat lint on changed files, `Scripts/check-secrets.sh`, and a version script. The build fails if `Rippple/Secrets.swift` is missing or still contains template placeholders.

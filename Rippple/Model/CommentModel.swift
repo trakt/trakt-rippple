@@ -13,12 +13,6 @@ import NaturalLanguage
 import Receiver
 import UIKit
 
-enum SpoilerStrategy {
-    case hideAllSpoilers
-    case hideInlineSpoilers
-    case showAllSpoilers
-}
-
 let (commentFilteredTransmitter, commentFilteredReceiver) = Receiver<Comment>.make(with: .hot)
 let (userBlockedTransmitter, userBlockedReceiver) = Receiver<User>.make(with: .hot)
 let (commentModelRefreshedTransmitter, commentModelRefreshedReceiver) = Receiver<CommentModel>.make(with: .hot)

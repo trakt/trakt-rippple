@@ -60,6 +60,10 @@ class NotificationService: UNNotificationServiceExtension {
         }
         self.bestAttemptContent = bestAttemptContent
 
+        if CommentNotification(userInfo: bestAttemptContent.userInfo) != nil {
+            bestAttemptContent.categoryIdentifier = CommentNotification.categoryIdentifier
+        }
+
         do {
             if let link = bestAttemptContent.userInfo["image"] as? String,
                let url = URL(string: link),
@@ -104,7 +108,8 @@ class NotificationService: UNNotificationServiceExtension {
                                                       link: (bestAttemptContent.userInfo["link"] as? String) ?? nil,
                                                       image: bestAttemptContent.attachments.isEmpty ? nil : bestAttemptContent.userInfo["image"] as? String,
                                                       versionToCheck: (bestAttemptContent.userInfo["version-check"] as? Int) ?? nil,
-                                                      sender: sender)
+                                                      sender: sender,
+                                                      type: bestAttemptContent.userInfo["type"] as? String)
 
             if notifications.contains(newNotification) {
                 notifications.removeAll { $0.identifier == newNotification.identifier }

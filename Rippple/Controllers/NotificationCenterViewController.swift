@@ -308,7 +308,9 @@ private final class NotificationPreviewViewController: UIViewController {
             show(avatarURL, in: avatar, size: CGSize(width: 38, height: 38))
         }
 
-        if let imageURL = notification.image.flatMap({ URL(string: $0) }) {
+        if let commentNotification = CommentNotification(notification: notification) {
+            showCommentPreview(of: commentNotification)
+        } else if let imageURL = notification.image.flatMap({ URL(string: $0) }) {
             let artwork = UIImageView()
             artwork.contentMode = .scaleAspectFill
             artwork.clipsToBounds = true
@@ -327,6 +329,18 @@ private final class NotificationPreviewViewController: UIViewController {
         guard view.bounds.width > 0, view.bounds.width < width else { return }
         width = view.bounds.width
         fit()
+    }
+
+    /// The comment the notification is about, as the push itself previews it.
+    private func showCommentPreview(of commentNotification: CommentNotification) {
+        Task { [weak self] in
+            let preview = await CommentPreview.load(commentId: commentNotification.commentId)
+            guard let self = self, let preview = preview else { return }
+            let previewView = CommentPreviewView()
+            previewView.show(preview, kind: commentNotification.kind)
+            self.content.addArrangedSubview(previewView)
+            self.fit()
+        }
     }
 
     private func show(_ imageURL: URL, in imageView: UIImageView, size: CGSize) {

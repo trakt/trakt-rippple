@@ -31,6 +31,42 @@ struct NotificationSender: Codable {
     }
 }
 
+/// A push about a comment: a reply to it, a reaction to it, or a mention in it.
+struct CommentNotification {
+    enum Kind: String {
+        case reply = "notification.reply"
+        case reaction = "notification.reaction"
+        case mention = "notification.mention"
+    }
+
+    /// Notifications of this category expand into a preview of the comment.
+    static let categoryIdentifier = "comment-preview"
+
+    let kind: Kind
+    let commentId: Int64
+
+    init?(userInfo: [AnyHashable: Any]) {
+        self.init(type: userInfo["type"] as? String, link: userInfo["link"] as? String)
+    }
+
+    init?(notification: RipppleNotification) {
+        self.init(type: notification.type, link: notification.link)
+    }
+
+    private init?(type: String?, link: String?) {
+        guard let kind = type.flatMap(Kind.init(rawValue:)), let link = link else { return nil }
+
+        // A web or `ripl://` address of the comment, `…/comments/<id>`.
+        let components = link.split(separator: "/")
+        guard let index = components.firstIndex(of: "comments"),
+              components.indices.contains(index + 1),
+              let commentId = Int64(components[index + 1].prefix { ("0"..."9").contains($0) }) else { return nil }
+
+        self.kind = kind
+        self.commentId = commentId
+    }
+}
+
 struct RipppleNotification: Encodable, Decodable, Hashable, Equatable {
     let identifier: String
     let title: String
@@ -41,6 +77,8 @@ struct RipppleNotification: Encodable, Decodable, Hashable, Equatable {
     let image: String?
     let versionToCheck: Int?
     let sender: NotificationSender?
+    /// Trakt's name for what happened, `notification.reply` for one. Notifications kept before it was stored have none.
+    let type: String?
 
     /// iOS puts the sender's name in place of the title.
     var displayTitle: String {

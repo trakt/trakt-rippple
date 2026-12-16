@@ -112,7 +112,8 @@ final class NotificationCenterManager: NSObject {
                                        link: (notification.request.content.userInfo["link"] as? String) ?? nil,
                                        image: notification.request.content.attachments.isEmpty ? nil : notification.request.content.userInfo["image"] as? String,
                                        versionToCheck: (notification.request.content.userInfo["version-check"] as? Int) ?? nil,
-                                       sender: NotificationSender(userInfo: notification.request.content.userInfo))
+                                       sender: NotificationSender(userInfo: notification.request.content.userInfo),
+                                       type: notification.request.content.userInfo["type"] as? String)
         }
         guard var notifications = notifications else {
             notifications = newNotifications

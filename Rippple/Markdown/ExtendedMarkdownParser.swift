@@ -9,6 +9,12 @@
 import Haring
 import UIKit
 
+enum SpoilerStrategy {
+    case hideAllSpoilers
+    case hideInlineSpoilers
+    case showAllSpoilers
+}
+
 final class SpoilerMarkdownParser: MarkdownParser {
     let highlight = MarkdownHighlight(font: UIFont.preferredFont(forTextStyle: .body), color: .label)
     let mention = MarkdownMention(font: UIFont.preferredFont(forTextStyle: .headline), color: .label)
