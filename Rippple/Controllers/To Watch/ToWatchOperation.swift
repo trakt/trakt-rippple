@@ -8,12 +8,44 @@
 
 import Foundation
 import Moya
+import UIKit
 
 struct ToWatchGroup<Media: Codable & Hashable>: Codable {
     let name: String
     let order: Int
     let shows: Set<Media>
     let source: String?
+
+    /// Groups cached before sources were stored carry none: the built-in Pinned group is then told apart by its name and order.
+    var sourceIdentifier: String? {
+        source ?? (name == "Pinned" && order == 0 ? "pinned" : nil)
+    }
+
+    /// Keeps the rows of two groups with the same name apart; name and order stand in for groups cached without a source.
+    var rowIdentifier: String {
+        source ?? "\(name)-\(order)"
+    }
+}
+
+// MARK: - Background time
+
+/// Keeps the app running after a watch so the To Watch refresh still reaches the widgets when the user leaves right away.
+final class ToWatchBackgroundTask {
+    private var identifier = UIBackgroundTaskIdentifier.invalid
+
+    func begin() {
+        guard identifier == .invalid else { return }
+        identifier = UIApplication.shared.beginBackgroundTask(withName: "To Watch refresh") { [weak self] in
+            guard let self = self else { return }
+            self.end()
+        }
+    }
+
+    func end() {
+        guard identifier != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(identifier)
+        identifier = .invalid
+    }
 }
 
 // MARK: - Asynchronous operation
@@ -206,6 +238,8 @@ final class ToWatchSourcesOperation<Media: Codable & Hashable>: ToWatchAsyncOper
     private(set) var media = Set<Media>()
     private(set) var groups = [ToWatchGroup<Media>]()
     private var sourceFetchFailed = false
+    /// A source failed with no last known media to fall back on, so `media` may be missing items.
+    private(set) var hasUnrecoveredFailure = false
 
     var completedSuccessfully: Bool {
         !isCancelled && !sourceFetchFailed
@@ -244,6 +278,8 @@ final class ToWatchSourcesOperation<Media: Codable & Hashable>: ToWatchAsyncOper
             if let lastKnownGroup = lastKnownGroups.first(where: { $0.matches(source) }) {
                 print("ToWatchSourcesOperation reusing the last known media for \(source.name)")
                 append(lastKnownGroup.shows, from: source)
+            } else {
+                hasUnrecoveredFailure = true
             }
         }
     }

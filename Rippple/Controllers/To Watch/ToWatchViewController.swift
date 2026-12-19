@@ -69,7 +69,18 @@ final class ToWatchViewController: UIViewController {
     private func updateNavigationTitle() {
         navigationItem.style = .browser
         navigationItem.title = "To Watch"
-        navigationItem.subtitle = currentType == .movies ? "Movies" : "Episodes"
+        navigationItem.subtitle = currentSubtitle()
+    }
+
+    /// Read from the managers, so reappearing or switching type mid-refresh keeps the progress instead of a flash
+    /// of "Movies" or "Episodes".
+    private func currentSubtitle() -> String {
+        switch currentType {
+        case .movies:
+            return MovieToWatchManager.shared.status == .loading ? "Checking for new Movies..." : "Movies"
+        case .episodes:
+            return EpisodeToWatchManager.shared.status == .loading ? ToWatchViewController.episodesLoadingSubtitle() : "Episodes"
+        }
     }
 
     override func viewDidLoad() {
@@ -98,9 +109,9 @@ final class ToWatchViewController: UIViewController {
                 switch status {
                 case .loading:
                     // self.loadingView.alpha = 1.0
-                    self.navigationItem.subtitle = "Checking for new Movies..."
+                    self.crossfadeSubtitle(to: "Checking for new Movies...")
                 case .content:
-                    self.navigationItem.subtitle = "Movies"
+                    self.crossfadeSubtitle(to: "Movies")
                 }
             }
         }.disposed(by: disposeBag)
@@ -112,12 +123,46 @@ final class ToWatchViewController: UIViewController {
                 switch status {
                 case .loading:
                     // self.loadingView.alpha = 1.0
-                    self.navigationItem.subtitle = "Checking for new Episodes..."
+                    self.crossfadeSubtitle(to: ToWatchViewController.episodesLoadingSubtitle())
                 case .content:
-                    self.navigationItem.subtitle = "Episodes"
+                    self.crossfadeSubtitle(to: "Episodes")
                 }
             }
         }.disposed(by: disposeBag)
+
+        onEpisodeToWatchShowsLeftToCheckChangedReceiver.listen { [weak self] _ in
+            guard let self = self else { return }
+            DispatchQueue.main.async {
+                guard self.currentType == .episodes,
+                      EpisodeToWatchManager.shared.previewShowsLeftToCheck != nil else { return }
+                self.crossfadeSubtitle(to: ToWatchViewController.episodesLoadingSubtitle())
+            }
+        }.disposed(by: disposeBag)
+    }
+
+    /// A quick crossfade, so a changing count doesn't jump. A layer transition rather than a UIView one, which would
+    /// also animate the subtitle label's resize and stretch its text.
+    private func crossfadeSubtitle(to subtitle: String) {
+        guard navigationItem.subtitle != subtitle else { return }
+        // The bar is shared: don't fade it under a pushed screen.
+        if navigationController?.topViewController === self {
+            let fade = CATransition()
+            fade.type = .fade
+            fade.duration = 0.2
+            navigationController?.navigationBar.layer.add(fade, forKey: "subtitleFade")
+        }
+        navigationItem.subtitle = subtitle
+    }
+
+    /// The shows left to check once they are known; the upcoming episodes are fetched after the last one.
+    private static func episodesLoadingSubtitle() -> String {
+        guard let showsLeftToCheck = EpisodeToWatchManager.shared.previewShowsLeftToCheck else {
+            return "Checking for new episodes…"
+        }
+        guard showsLeftToCheck > 0 else {
+            return "Checking upcoming episodes…"
+        }
+        return "Checking \(showsLeftToCheck) \(showsLeftToCheck == 1 ? "show" : "shows")…"
     }
 
     private func updateBarButtonItems() {
@@ -211,4 +256,26 @@ extension ToWatchViewController: UISearchResultsUpdating {
 
 protocol ToWatchSearchable: AnyObject {
     func updateSearchQuery(_ query: String)
+}
+
+extension ToWatchViewController {
+    /// Switches to the list the deeplink asks for. Returns false when it isn't a To Watch deeplink.
+    @discardableResult
+    func open(deeplink: DeeplinkType) -> Bool {
+        switch deeplink {
+        case .toWatch:
+            break
+        case .toWatchMovies:
+            if currentType != .movies {
+                currentType = .movies
+            }
+        case .toWatchEpisodes:
+            if currentType != .episodes {
+                currentType = .episodes
+            }
+        default:
+            return false
+        }
+        return true
+    }
 }

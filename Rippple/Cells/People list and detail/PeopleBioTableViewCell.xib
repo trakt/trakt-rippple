@@ -19,13 +19,13 @@
                         <rect key="frame" x="12" y="4" width="351" height="92"/>
                         <color key="backgroundColor" systemColor="systemBackgroundColor" cocoaTouchSystemColor="whiteColor"/>
                     </view>
-                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="fillProportionally" spacing="10" translatesAutoresizingMaskIntoConstraints="NO" id="Ose-v0-zlF">
+                    <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" spacing="10" translatesAutoresizingMaskIntoConstraints="NO" id="Ose-v0-zlF">
                         <rect key="frame" x="25" y="21" width="325" height="56"/>
                         <subviews>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" horizontalCompressionResistancePriority="1000" verticalCompressionResistancePriority="1000" text="Overview" textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="IUJ-BR-BD0" customClass="LinkEnabledLabel" customModule="Rippple" customModuleProvider="target">
                                 <rect key="frame" x="0.0" y="0.0" width="325" height="56"/>
                                 <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
-                                <color key="textColor" systemColor="secondaryLabelColor" red="0.23529411759999999" green="0.23529411759999999" blue="0.26274509800000001" alpha="0.59999999999999998" colorSpace="custom" customColorSpace="sRGB"/>
+                                <color key="textColor" systemColor="labelColor" cocoaTouchSystemColor="darkTextColor"/>
                                 <nil key="highlightedColor"/>
                             </label>
                         </subviews>
@@ -38,12 +38,14 @@
                     <constraint firstItem="dIu-9q-MMf" firstAttribute="leading" secondItem="sUs-qn-Yfb" secondAttribute="leading" constant="12" id="Ra3-oR-haG"/>
                     <constraint firstItem="Ose-v0-zlF" firstAttribute="leading" secondItem="dIu-9q-MMf" secondAttribute="leading" constant="12" id="Vsb-yA-bCH"/>
                     <constraint firstItem="dIu-9q-MMf" firstAttribute="top" secondItem="sUs-qn-Yfb" secondAttribute="top" constant="4" id="f4o-eD-DuU"/>
-                    <constraint firstItem="dIu-9q-MMf" firstAttribute="bottom" secondItem="Ose-v0-zlF" secondAttribute="bottom" constant="16" id="gQw-ff-rBo"/>
+                    <constraint firstItem="dIu-9q-MMf" firstAttribute="bottom" secondItem="Ose-v0-zlF" secondAttribute="bottom" priority="999" constant="16" id="gQw-ff-rBo"/>
                     <constraint firstItem="dIu-9q-MMf" firstAttribute="trailing" secondItem="Ose-v0-zlF" secondAttribute="trailing" constant="12" id="ixq-t9-wfW"/>
                 </constraints>
             </tableViewCellContentView>
             <connections>
                 <outlet property="biography" destination="IUJ-BR-BD0" id="ORA-ST-p4I"/>
+                <outlet property="card" destination="dIu-9q-MMf" id="Bio-Cd-a01"/>
+                <outlet property="cardBottomConstraint" destination="CcD-fB-jCY" id="Bio-Cb-a02"/>
             </connections>
             <point key="canvasLocation" x="138" y="154"/>
         </tableViewCell>

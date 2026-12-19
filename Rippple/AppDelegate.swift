@@ -154,12 +154,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         UserDefaults.standard.register(defaults: ["MovieToWatchSettings.upcoming": true,
                                                   "EpisodeToWatchSettings.upcoming": true,
+                                                  "MovieToWatchSettings.stats": true,
+                                                  "EpisodeToWatchSettings.stats": true,
                                                   "GeneralSettings.dragging": true,
                                                   "GeneralSettings.actorEpisodeCountSpoilers": true,
                                                   "GeneralSettings.episodeImageSpoilers": true,
                                                   "Stinger.alert.type": true,
                                                   "GeneralSettings.comments": true,
-                                                  "GeneralSettings.droppedshows": true,
+                                                  "GeneralSettings.droppedShowsMonths": 6,
                                                   "CalendarSettings.filtersShowToWatch": true,
                                                   "CalendarSettings.addTrendingShows": true,
                                                   "CalendarSettings.addAnticipatedShows": true,
@@ -190,6 +192,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                                                   "ActivityNotificationsManager.commentNewReply": true,
                                                   "ActivityNotificationsManager.commentNewMention": true,
                                                   "ActivityNotificationsManager.activityNewFollower": true,
+                                                  "ActivityNotificationsManager.activityNewFollowRequest": true,
+                                                  "ActivityNotificationsManager.activityNewCollaboration": true,
+                                                  "ActivityNotificationsManager.backgroundRefresh": true,
                                                   "DVDMovieNotificationsManager.watchlistMovieRelease": true,
                                                   "DVDMovieNotificationsManager.toWatchMovieRelease": true,
                                                   "StreamingMovieNotificationsManager.watchlistMovieRelease": true,
@@ -207,12 +212,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                                                   "EmojiReactionsSettings.enabled": true,
                                                   "EmojiReactionsSettings.shower": true])
 
-        let dispatchGroup = DispatchGroup()
-        dispatchGroup.enter()
-        SessionManager.shared.wakeUp { _ in
-            dispatchGroup.leave()
+        #if DEBUG
+        // The session tests drive the session themselves, with no manager reacting on the side. A run that was stopped
+        // midway may have left its token behind.
+        if KeychainStore.usesTestStore {
+            KeychainStore.removeToken()
+            return true
         }
-        dispatchGroup.wait()
+        #endif
+
+        SessionManager.shared.wakeUp { _ in }
 
         let existingVersion = UserDefaults.standard.object(forKey: "CurrentVersionNumber") as? String
         let appVersionNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as! String
@@ -279,8 +288,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         view.tintColor = UIColor(asset: .globalTint)
         #endif
         AppManager.shared.setup()
+        LibrarySyncLock.shared.setup()
         #if targetEnvironment(macCatalyst)
         MCPServerManager.shared.setup()
+        LibrarySyncManager.shared.setup()
         #endif
 
         UISwitch.appearance().onTintColor = RipppleAppearance.switchTintColor
@@ -288,6 +299,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         UserManager.shared.startManaging()
 
+        LivingPosterManager.shared.setup()
         ImagesManager.shared.setup()
 
         NetworkActivityIndicatorManager.shared.isEnabled = true
@@ -313,6 +325,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ = BrowseConfigManager.shared.shelfConfig
         ShelfManager.shared.setup()
 
+        NotificationRebuildLog.shared.setup()
         AnticipatedNotificationsManager.shared.setup()
         EpisodeNotificationsManager.shared.setup()
         MovieNotificationsManager.shared.setup()
@@ -347,6 +360,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                     self.updatePushInformation(endpointARN: endpointARN, force: true, syncTopics: true)
                 }
             }.disposed(by: disposeBag)
+
+            onLiveActivityStartTokenChangedReceiver.listen { [weak self] in
+                guard let self = self else { return }
+                let customUserData = self.endpointCustomUserData()
+                Task { [weak self] in
+                    await self?.registerLiveActivityStartEndpoint(customUserData: customUserData)
+                    await MainActor.run {
+                        self?.debouncedUpdatePushInformation.call()
+                    }
+                }
+            }.disposed(by: disposeBag)
         }
 
         // End remote push stuff
@@ -359,6 +383,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         OpenActionManager.shared.setup()
 
         WatchlistManager.shared.setup()
+        SpotlightManager.shared.setup()
         CompletedShowsManager.shared.setup()
         DroppedShowsManager.shared.setup()
         WatchedManager.shared.setup()
@@ -366,6 +391,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         UserFavoritesManager.shared.setup()
         CollectionManager.shared.setup()
         FollowManager.shared.setup()
+        FollowingActivityManager.shared.setup()
+        ForYouRailManager.shared.setup()
         OwnCommentsManager.shared.setup()
         ListsManager.shared.setup()
         CollaborationsManager.shared.setup()
@@ -374,9 +401,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         FilterManager.shared.setup()
 
-        #if !targetEnvironment(macCatalyst)
-        LiveActivityManager.shared.setup()
-        #endif
+        if #available(macCatalyst 27.3, *) {
+            LiveActivityManager.shared.setup()
+        }
 
         CalendarManager.shared.setup()
 
@@ -508,6 +535,7 @@ extension AppDelegate {
                 // Re-enables an endpoint that SNS disabled after a failed delivery.
                 try await RemoteNotificationsManager.shared.updateEndpoint(endpointARN: registeredEndpointARN,
                                                                            customUserData: customUserData)
+                await self?.registerLiveActivityStartEndpoint(customUserData: customUserData)
                 await MainActor.run {
                     guard let self = self else { return }
                     if endpointARN != registeredEndpointARN {
@@ -527,6 +555,25 @@ extension AppDelegate {
         }
     }
 
+    /// The Live Activity's push-to-start token gets its own SNS endpoint, created like the device's one. A failure
+    /// keeps the endpoint saved before and never blocks the device's registration.
+    private func registerLiveActivityStartEndpoint(customUserData: String) async {
+        guard RemoteNotificationsManager.shared.isConfigured, SessionManager.shared.isLoggedIn,
+              let startToken = UserDefaults.standard.string(forKey: "LiveActivityManager.pushToStartToken") else { return }
+
+        do {
+            let startEndpointARN = try await RemoteNotificationsManager.shared.createEndpoint(
+                token: startToken,
+                customUserData: customUserData
+            )
+            try await RemoteNotificationsManager.shared.updateEndpoint(endpointARN: startEndpointARN,
+                                                                       customUserData: customUserData)
+            UserDefaults.standard.set(startEndpointARN, forKey: "LiveActivityManager.pushToStartEndpointARN")
+        } catch {
+            print("💀 Live Activity start endpoint registration Error: \(error)")
+        }
+    }
+
     private func updatePushInformation(endpointARN: String,
                                        force: Bool = false,
                                        deduplicateRegistration: Bool = false,
@@ -540,7 +587,11 @@ extension AppDelegate {
                                             commentNewLikes: ActivityNotificationsManager.shared.commentNewLikes,
                                             commentNewReply: ActivityNotificationsManager.shared.commentNewReply,
                                             commentNewMention: ActivityNotificationsManager.shared.commentNewMention,
-                                            activityNewFollower: ActivityNotificationsManager.shared.activityNewFollower)
+                                            activityNewFollower: ActivityNotificationsManager.shared.activityNewFollower,
+                                            activityNewFollowRequest: ActivityNotificationsManager.shared.activityNewFollowRequest,
+                                            activityNewCollaboration: ActivityNotificationsManager.shared.activityNewCollaboration,
+                                            backgroundRefresh: ActivityNotificationsManager.shared.backgroundRefresh,
+                                            liveActivityStartEndpointARN: ActivityNotificationsManager.shared.liveActivityStartEndpointARN)
 
         if deduplicateRegistration {
             guard lastRegisteredPushInformation != pushInfo else { return }
@@ -588,6 +639,53 @@ extension AppDelegate {
     }
 }
 
+// MARK: - Silent pushes
+
+extension AppDelegate {
+    /// Trakt tells Rippple's push server when the user starts or stops watching, or when their activity changes.
+    /// The server relays it as a silent push: `type` names the event, and the Trakt API body rides along when
+    /// it fits in a push.
+    func application(_ application: UIApplication,
+                     didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard ActivityNotificationsManager.shared.backgroundRefresh,
+              SessionManager.shared.isLoggedIn,
+              let type = userInfo["type"] as? String else {
+            completionHandler(.noData)
+            return
+        }
+
+        switch type {
+        case "watching.started", "watching.stopped":
+            // The pushed item has no extended info, which the watching views need. And a stop can arrive after
+            // the start of what is watched next, so neither is applied as is.
+            WatchingManager.shared.refreshWatching()
+        case "activities.updated":
+            if let lastActivities = pushedLastActivities(in: userInfo) {
+                TraktStatusCheckManager.shared.apply(pushedLastActivities: lastActivities)
+            } else {
+                TraktStatusCheckManager.shared.refresh()
+            }
+        default:
+            completionHandler(.noData)
+            return
+        }
+
+        // In the background, iOS suspends the app again once the handler is called: the requests started above
+        // need a moment to finish first.
+        let delay: TimeInterval = application.applicationState == .background ? 10 : 0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            completionHandler(.newData)
+        }
+    }
+
+    private func pushedLastActivities(in userInfo: [AnyHashable: Any]) -> LastActivities? {
+        guard let body = userInfo["last_activities"], JSONSerialization.isValidJSONObject(body),
+              let data = try? JSONSerialization.data(withJSONObject: body) else { return nil }
+        return try? TraktAPIProvider.decoder.decode(LastActivities.self, from: data)
+    }
+}
+
 extension Bundle {
     func isSimulator() -> Bool {
         #if targetEnvironment(simulator)
@@ -599,19 +697,20 @@ extension Bundle {
 }
 
 extension AppDelegate {
+    #if targetEnvironment(macCatalyst)
+    func applicationWillTerminate(_ application: UIApplication) {
+        if #available(macCatalyst 27.3, *) {
+            LiveActivityManager.shared.stopActivityBeforeQuitting()
+        }
+    }
+    #endif
+
     func registerForPushNotifications() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge, .providesAppNotificationSettings]) { granted, _ in
             print("Permission granted: \(granted)")
 
-            guard granted else { return }
-            self.getNotificationSettings()
-        }
-    }
-
-    func getNotificationSettings() {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            print("Notification settings: \(settings)")
-            guard settings.authorizationStatus == .authorized else { return }
+            // Silent pushes and Live Activity starts only need the device token: iOS delivers them to someone
+            // who refused visible notifications.
             DispatchQueue.main.async {
                 UIApplication.shared.registerForRemoteNotifications()
             }
@@ -654,7 +753,8 @@ extension AppDelegate {
 private final class BackgroundRefresh {
     private var task: BGTask?
     private var cleanupTask: Task<Void, Never>?
-    private var remainingRefreshes = 2
+    private var rebuildNotificationsTask: Task<Void, Never>?
+    private var remainingRefreshes = 3
     private var refreshSucceeded = true
 
     init(task: BGTask) {
@@ -662,26 +762,33 @@ private final class BackgroundRefresh {
     }
 
     func start() {
+        NotificationRebuildLog.shared.backgroundRefreshStarted()
         task?.expirationHandler = { [weak self] in
             DispatchQueue.main.async { [weak self] in
-                guard let self = self else { return }
+                guard let self = self, self.task != nil else { return }
+                NotificationRebuildLog.shared.record(NotificationRebuildRun(scheduler: "Background Refresh", note: "Ran out of time before every rebuild finished"))
                 self.finish(success: false)
             }
         }
 
         cleanupTask = Task { [weak self] in
             guard let self = self else { return }
-            #if !targetEnvironment(macCatalyst)
-            await LiveActivityManager.shared.stopActivityIfNeeded()
-            #endif
+            if #available(macCatalyst 27.3, *) {
+                await LiveActivityManager.shared.stopActivityIfNeeded()
+            }
             guard self.task != nil else { return }
 
-            guard SessionManager.shared.isLoggedIn,
-                  UserDefaults.standard.integer(forKey: "Badge.mode") >= 1 else {
+            guard SessionManager.shared.isLoggedIn else {
                 self.finish(success: true)
                 return
             }
 
+            WatchlistManager.shared.refreshForBackgroundTask { [weak self] success in
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    self.refreshCompleted(success: success)
+                }
+            }
             MovieToWatchManager.shared.refreshForBackgroundTask { [weak self] success in
                 DispatchQueue.main.async { [weak self] in
                     guard let self = self else { return }
@@ -702,7 +809,21 @@ private final class BackgroundRefresh {
         refreshSucceeded = refreshSucceeded && success
         remainingRefreshes -= 1
         if remainingRefreshes == 0 {
-            finish(success: refreshSucceeded)
+            rebuildNotificationsThenFinish()
+        }
+    }
+
+    private func rebuildNotificationsThenFinish() {
+        rebuildNotificationsTask = Task { @MainActor [weak self] in
+            async let episodes: Void = EpisodeNotificationsManager.shared.rebuildForBackgroundRefresh()
+            async let movies: Void = MovieNotificationsManager.shared.rebuildForBackgroundRefresh()
+            async let dvdMovies: Void = DVDMovieNotificationsManager.shared.rebuildForBackgroundRefresh()
+            async let streamingMovies: Void = StreamingMovieNotificationsManager.shared.rebuildForBackgroundRefresh()
+            async let anticipated: Void = AnticipatedNotificationsManager.shared.rebuildForBackgroundRefresh()
+            _ = await(episodes, movies, dvdMovies, streamingMovies, anticipated)
+
+            guard let self = self, Task.isCancelled == false else { return }
+            self.finish(success: self.refreshSucceeded)
         }
     }
 
@@ -712,6 +833,9 @@ private final class BackgroundRefresh {
         task.expirationHandler = nil
         cleanupTask?.cancel()
         cleanupTask = nil
+        rebuildNotificationsTask?.cancel()
+        rebuildNotificationsTask = nil
+        NotificationRebuildLog.shared.backgroundRefreshFinished()
         AppManager.shared.scheduleNewBackgroundRefresh()
         task.setTaskCompleted(success: success)
     }

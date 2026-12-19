@@ -58,6 +58,7 @@
                 </constraints>
             </tableViewCellContentView>
             <connections>
+                <outlet property="card" destination="Rz6-Av-2ph" id="cRd-0u-tLt"/>
                 <outlet property="emoji" destination="mYU-e5-7hK" id="bsa-d6-lvQ"/>
                 <outlet property="label" destination="IAp-2j-t3H" id="V3W-uo-JiF"/>
                 <outlet property="title" destination="vFa-6S-HfV" id="9Sd-cj-vB4"/>

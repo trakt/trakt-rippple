@@ -14,8 +14,16 @@ struct TrailersView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var mediaModel: MediaModel
+    var filter: VideoTypeFilter
 
     @State private var videos = [Video]()
+
+    private var visibleVideos: [Video] {
+        videos.filter { video in
+            guard let type = video.type else { return true }
+            return !filter.hiddenTypes.contains(type)
+        }
+    }
 
     @State private var lastRefreshDate: Date?
     @State private var error: Error?
@@ -63,67 +71,88 @@ struct TrailersView: View {
                             .padding(.top, 100)
                             .padding()
                     }
+                } else if visibleVideos.isEmpty {
+                    VStack(alignment: .center, spacing: 10) {
+                        Text("No videos match your filters.")
+                            .multilineTextAlignment(.center)
+                    }.frame(maxWidth: .infinity)
+                        .padding(.top, 100)
+                        .padding()
                 } else {
-                    ForEach($videos, id: \.self) { $video in
-                        ZStack {
-                            if colorScheme == .dark {
-                                RoundedRectangle(cornerRadius: ViewRadius.large.rawValue)
-                                    .fill(Color(UIColor.ripppleCardBackground))
-                                    .stroke(Color(UIColor.clear), lineWidth: 0.0)
-                            } else {
-                                RoundedRectangle(cornerRadius: ViewRadius.large.rawValue)
-                                    .fill(Color(UIColor.ripppleCardBackground))
-                                    .stroke(Color(UIColor.lightGray.lighter().withAlphaComponent(0.5)), lineWidth: 0.3)
-                                    .shadow(color: Color(UIColor.lightGray.lighter().withAlphaComponent(0.8)),
-                                            radius: 3)
-                            }
-                            VStack(alignment: .leading, spacing: 4) {
-                                Button {
-                                    UIApplication.shared.open(video.url)
-                                } label: {
-                                    Color(UIColor.tertiarySystemFill)
-                                        .aspectRatio(16 / 9, contentMode: .fit)
-                                        .frame(maxWidth: .infinity)
-                                        .overlay {
-                                            KFImage(video.youTubeThumbnailURL)
-                                                .resizable()
-                                                .aspectRatio(contentMode: .fill)
-                                        }
-                                        .clipped()
-                                        .overlay {
-                                            Image(systemName: "play.circle.fill")
-                                                .font(.system(size: 48))
-                                                .symbolRenderingMode(.palette)
-                                                .foregroundStyle(.white, .black.opacity(0.4))
-                                                .shadow(radius: 5)
-                                        }
-                                        .clipShape(RoundedRectangle(cornerRadius: ViewRadius.large.rawValue))
-                                }.buttonStyle(.plain)
-                                    .accessibilityLabel("Play \(video.title) on YouTube")
-                                    .padding([.top, .trailing, .leading], 6)
-                                VStack(alignment: .leading) {
-                                    HStack {
-                                        Text(video.title)
-                                            .font(.callout)
-                                            .fontWeight(.bold)
-                                        Spacer(minLength: 8)
-                                        ShareLink(item: video.url) {
-                                            Image(systemName: "square.and.arrow.up")
-                                                .symbolRenderingMode(.hierarchical)
-                                                .foregroundStyle(Color(UIColor(asset: .globalTint)))
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 12)], spacing: 12) {
+                        ForEach(visibleVideos) { video in
+                            ZStack {
+                                if colorScheme == .dark {
+                                    RoundedRectangle(cornerRadius: ViewRadius.large.rawValue)
+                                        .fill(Color(UIColor.ripppleCardBackground))
+                                        .stroke(Color(UIColor.clear), lineWidth: 0.0)
+                                } else {
+                                    RoundedRectangle(cornerRadius: ViewRadius.large.rawValue)
+                                        .fill(Color(UIColor.ripppleCardBackground))
+                                        .stroke(Color(UIColor.lightGray.lighter().withAlphaComponent(0.5)), lineWidth: 0.3)
+                                        .shadow(color: Color(UIColor.lightGray.lighter().withAlphaComponent(0.8)),
+                                                radius: 3)
+                                }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Button {
+                                        UIApplication.shared.open(video.url)
+                                    } label: {
+                                        Color(UIColor.tertiarySystemFill)
+                                            .aspectRatio(16 / 9, contentMode: .fit)
+                                            .frame(maxWidth: .infinity)
+                                            .overlay {
+                                                KFImage(video.youTubeThumbnailURL)
+                                                    .resizable()
+                                                    .aspectRatio(contentMode: .fill)
+                                            }
+                                            .clipped()
+                                            .overlay {
+                                                Image(systemName: "play.circle.fill")
+                                                    .font(.system(size: 48))
+                                                    .symbolRenderingMode(.palette)
+                                                    .foregroundStyle(.white, .black.opacity(0.4))
+                                                    .shadow(radius: 5)
+                                            }
+                                            .clipShape(RoundedRectangle(cornerRadius: ViewRadius.large.rawValue))
+                                    }.buttonStyle(.plain)
+                                        .accessibilityLabel("Play \(video.title) on YouTube")
+                                        .padding([.top, .trailing, .leading], 6)
+                                    // Reserves two title lines so cards in a row match while short titles stay centered.
+                                    ZStack(alignment: .leading) {
+                                        VStack(alignment: .leading) {
+                                            Text(" ")
+                                                .font(.callout)
                                                 .fontWeight(.bold)
-                                        }.buttonStyle(.plain)
-                                    }
-                                    video.metaText
-                                        .font(.callout.uppercaseSmallCaps())
-                                        .foregroundStyle(.secondary)
-                                }.onTapGesture {
-                                    UIApplication.shared.open(video.url)
-                                }.padding(10)
-                                    .padding([.leading, .trailing], 4)
+                                                .lineLimit(2, reservesSpace: true)
+                                            Text(" ")
+                                                .font(.callout.uppercaseSmallCaps())
+                                        }.hidden()
+                                        VStack(alignment: .leading) {
+                                            HStack {
+                                                Text(video.title)
+                                                    .font(.callout)
+                                                    .fontWeight(.bold)
+                                                    .lineLimit(2)
+                                                Spacer(minLength: 8)
+                                                ShareLink(item: video.url) {
+                                                    Image(systemName: "square.and.arrow.up")
+                                                        .symbolRenderingMode(.hierarchical)
+                                                        .foregroundStyle(Color(UIColor(asset: .globalTint)))
+                                                        .fontWeight(.bold)
+                                                }.buttonStyle(.plain)
+                                            }
+                                            video.metaText
+                                                .font(.callout.uppercaseSmallCaps())
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }.contentShape(Rectangle())
+                                        .onTapGesture {
+                                            UIApplication.shared.open(video.url)
+                                        }.padding(10)
+                                        .padding([.leading, .trailing], 4)
+                                }
                             }
                         }
-                        Spacer(minLength: 2)
                     }
                 }
             }.padding(12)
@@ -134,6 +163,7 @@ struct TrailersView: View {
     }
 
     private func refreshData() async {
+        filter.startLoading()
         do {
             switch mediaModel {
             case .movie(let movie):
@@ -154,8 +184,11 @@ struct TrailersView: View {
             default:
                 fatalError("Media type not supported")
             }
+            videos = videos.sortedForDisplay()
             lastRefreshDate = .now
+            filter.finishLoading(with: videos)
         } catch {
+            filter.failLoading()
             withAnimation {
                 self.error = error
             }
@@ -181,6 +214,77 @@ struct TrailersView: View {
                 }
             }
         }
+    }
+}
+
+@Observable
+final class VideoTypeFilter {
+    enum LoadState {
+        case loading
+        case loaded
+        case failed
+    }
+
+    private(set) var loadState = LoadState.loading {
+        didSet {
+            onChange?()
+        }
+    }
+
+    private(set) var hiddenTypes = Set<String>()
+    private(set) var types = [(name: String, count: Int)]()
+    private(set) var untypedCount = 0
+
+    @ObservationIgnored var onChange: (() -> Void)?
+
+    var visibleTypes: [(name: String, count: Int)] {
+        types.filter { !hiddenTypes.contains($0.name) }
+    }
+
+    func startLoading() {
+        loadState = .loading
+    }
+
+    func failLoading() {
+        loadState = .failed
+    }
+
+    func finishLoading(with videos: [Video]) {
+        untypedCount = videos.count(where: { $0.type == nil })
+        let counts = Dictionary(grouping: videos.compactMap(\.type), by: { $0 }).mapValues(\.count)
+        types = counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
+            .map { (name: $0.key, count: $0.value) }
+        hiddenTypes = types.count > 1 ? hiddenTypes.intersection(counts.keys) : []
+        loadState = .loaded
+    }
+
+    func toggle(_ type: String) {
+        if hiddenTypes.contains(type) {
+            hiddenTypes.remove(type)
+        } else {
+            hiddenTypes.insert(type)
+        }
+    }
+}
+
+extension [Video] {
+    /// Trailers first, then everything else, each oldest to newest; undated videos close their group.
+    func sortedForDisplay() -> [Video] {
+        enumerated().sorted { lhs, rhs in
+            let lhsIsTrailer = lhs.element.type == "trailer"
+            let rhsIsTrailer = rhs.element.type == "trailer"
+            if lhsIsTrailer != rhsIsTrailer { return lhsIsTrailer }
+            switch (lhs.element.publishedDate, rhs.element.publishedDate) {
+            case (let lhsDate?, let rhsDate?) where lhsDate != rhsDate:
+                return lhsDate < rhsDate
+            case (.some, .none):
+                return true
+            case (.none, .some):
+                return false
+            default:
+                return lhs.offset < rhs.offset
+            }
+        }.map(\.element)
     }
 }
 

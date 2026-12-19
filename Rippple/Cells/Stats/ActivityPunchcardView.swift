@@ -75,9 +75,10 @@ struct ActivityPunchcardView: View {
             .frame(width: gridLength(for: columnCount, punchSize: resolvedPunchSize.width),
                    height: gridLength(for: rowCount, punchSize: resolvedPunchSize.height))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            .opacity(isLoading ? 0.1 : isEmpty ? 0.2 : 1)
-            .animation(isLoading ? .easeInOut(duration: 1).repeatForever() : .default,
-                       value: isLoading)
+            // Only the opacity animates: a reload that also changes the layout would slide every punch into place.
+            .animation(isLoading ? .easeInOut(duration: 1).repeatForever() : .default) { content in
+                content.opacity(isLoading ? 0.1 : isEmpty ? 0.2 : 1)
+            }
             .overlay {
                 if !isLoading, isEmpty {
                     Text("No recent activity")

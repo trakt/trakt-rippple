@@ -7,6 +7,7 @@
 //
 
 import AppIntents
+import CoreSpotlight
 import CoreTransferable
 import Foundation
 import Moya
@@ -847,6 +848,15 @@ struct MediaEntity: AppEntity {
     @Property(title: "Type")
     var type: MediaEntityType
 
+    @Property(title: "Title", indexingKey: \.title)
+    var title: String
+
+    @Property(title: "Year")
+    var year: Int?
+
+    var spotlightDescription: String?
+    var spotlightThumbnailURL: URL?
+
     static func movie(_ movie: MovieEntity) -> MediaEntity {
         MediaEntity(value: .movie(movie), type: .movie)
     }
@@ -866,6 +876,20 @@ struct MediaEntity: AppEntity {
     private init(value: Value, type: MediaEntityType) {
         self.value = value
         self.type = type
+        switch value {
+        case .movie(let movie):
+            title = movie.title
+            year = movie.year
+        case .show(let show):
+            title = show.title
+            year = nil
+        case .season(let season):
+            title = "\(season.show.title), season \(season.number)"
+            year = nil
+        case .episode(let episode):
+            title = "\(episode.show.title), \(episode.localizedEpisodeNumber): \(episode.title)"
+            year = nil
+        }
     }
 
     init?(mediaModel: MediaModel) {
@@ -930,22 +954,58 @@ struct MediaEntity: AppEntity {
     }
 
     fileprivate var transferableText: String {
-        switch value {
-        case .movie(let movie):
-            return movie.year.map { "\(movie.title) (\($0))" } ?? movie.title
-        case .show(let show):
-            return show.title
-        case .season(let season):
-            return "\(season.show.title), season \(season.number)"
-        case .episode(let episode):
-            return "\(episode.show.title), \(episode.localizedEpisodeNumber): \(episode.title)"
-        }
+        year.map { "\(title) (\($0))" } ?? title
     }
 }
 
 extension MediaEntity: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         ProxyRepresentation(exporting: \.transferableText)
+    }
+}
+
+extension MediaEntity: IndexedEntity {
+    var attributeSet: CSSearchableItemAttributeSet {
+        let attributeSet = defaultAttributeSet
+        attributeSet.contentDescription = spotlightDescription
+        attributeSet.thumbnailURL = spotlightThumbnailURL
+        return attributeSet
+    }
+}
+
+// MARK: - Donations
+
+enum RipppleIntentDonation {
+    case addToWatchlist
+    case markWatched
+    case checkIn
+    case cancelCheckIn
+    case rate(Int)
+}
+
+extension MediaModel {
+    /// Tells the system about an action the user performed in the app's own UI. Actions run through an intent are donated by the system.
+    func donate(_ donation: RipppleIntentDonation) {
+        guard let media = MediaEntity(mediaModel: self) else { return }
+        switch (donation, media.type) {
+        case (.addToWatchlist, .movie), (.addToWatchlist, .show):
+            let intent = AddToWatchlistIntent()
+            intent.media = media
+            IntentDonationManager.shared.donate(intent: intent)
+        case (.markWatched, .movie), (.markWatched, .episode):
+            IntentDonationManager.shared.donate(intent: MarkWatchedIntent(media: media))
+        case (.checkIn, .movie), (.checkIn, .show), (.checkIn, .episode):
+            IntentDonationManager.shared.donate(intent: CheckInIntent(media: media))
+        case (.cancelCheckIn, _):
+            IntentDonationManager.shared.donate(intent: CancelCheckInIntent())
+        case (.rate(let rating), _):
+            let intent = RateMediaIntent()
+            intent.media = media
+            intent.rating = rating
+            IntentDonationManager.shared.donate(intent: intent)
+        case (.addToWatchlist, _), (.markWatched, _), (.checkIn, _):
+            break
+        }
     }
 }
 
@@ -972,6 +1032,13 @@ extension UIViewController {
         view.appEntityIdentifier = EntityIdentifier(for: entity)
         view.userActivity = activity
         activity.becomeCurrent()
+    }
+}
+
+extension UIView {
+    /// Lets the system know which media this view shows, so "this" and "the second one" can be resolved on screen.
+    func annotate(with media: MediaModel?) {
+        appEntityIdentifier = media.flatMap(MediaEntity.init(mediaModel:)).map { EntityIdentifier(for: $0) }
     }
 }
 
@@ -1497,8 +1564,9 @@ extension ToWatchWidgetActionHandler {
         case .markWatched:
             _ = try await MarkWatchedIntent(media: media).callAsFunction(donate: false)
         }
-    } refreshEpisode: { showTraktIdentifier in
-        await EpisodeToWatchManager.shared.refreshProgress(forShowWithTraktIdentifier: Int64(showTraktIdentifier))
+    } refreshEpisode: { showTraktIdentifier, watchedEpisodeTraktIdentifier in
+        await EpisodeToWatchManager.shared.refreshProgress(forShowWithTraktIdentifier: Int64(showTraktIdentifier),
+                                                           watchedEpisodeTraktIdentifier: Int64(watchedEpisodeTraktIdentifier))
     } refreshMovies: {
         await MovieToWatchManager.shared.refreshProgressAfterWidgetAction()
     }

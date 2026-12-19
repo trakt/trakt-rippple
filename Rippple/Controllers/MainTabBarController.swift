@@ -167,6 +167,8 @@ final class MainTabBarController: UITabBarController {
             self.updateTabBar(animated: false)
         }.disposed(by: disposeBag)
 
+        // The settings only come once Trakt has answered. The user kept from the last launch has the avatar now.
+        updateProfileTabImage(for: UserManager.shared.currentUser)
         onSettingsChangedReceiver.listen { [weak self] settings in
             guard let self = self else { return }
             self.updateProfileTabImage(for: settings?.user)
@@ -185,6 +187,8 @@ final class MainTabBarController: UITabBarController {
         }.disposed(by: disposeBag)
 
         delegate = self
+
+        DeeplinkManager.shared.register(responder: self)
     }
 
     private func updateProfileTabImage(for user: User?) {
@@ -203,7 +207,7 @@ final class MainTabBarController: UITabBarController {
         let processor = RoundCornerImageProcessor(cornerRadius: size.height / 2.0,
                                                   targetSize: size)
         profileAvatarDownloadTask = KingfisherManager.shared.retrieveImage(with: profileAvatarURL,
-                                                                           options: [.scaleFactor(traitCollection.displayScale), .processor(processor)]) { [weak self] result in
+                                                                           options: ImagesManager.shared.avatarOptions(for: profileAvatarURL, adding: [.scaleFactor(traitCollection.displayScale), .processor(processor)])) { [weak self] result in
             guard case .success(let imageResult) = result else { return }
 
             DispatchQueue.main.async { [weak self] in
@@ -980,5 +984,32 @@ private final class TabBarContextMenuInteractionDelegate: NSObject, UIContextMen
 
         let parameters = UIPreviewParameters()
         return UITargetedPreview(view: view, parameters: parameters)
+    }
+}
+
+extension MainTabBarController: DeeplinkResponder {
+    /// Deeplinks to a screen that is one of the tabs select that tab, unless a modal covers the tab bar.
+    func handle(deeplink: DeeplinkType, in window: UIWindow) -> Bool {
+        guard viewIfLoaded?.window == window, presentedViewController == nil else { return false }
+
+        let deeplinkTab: Tab
+        switch deeplink {
+        case .toWatch, .toWatchMovies, .toWatchEpisodes:
+            deeplinkTab = .toWatch
+        case .history:
+            deeplinkTab = .history
+        case .calendar:
+            deeplinkTab = .calendar
+        default:
+            return false
+        }
+        guard let tab = tabs.first(where: { $0.identifier == deeplinkTab.rawValue }) else { return false }
+
+        selectedTab = tab
+        if let navigationController = tab.viewController as? UINavigationController {
+            navigationController.popToRootViewController(animated: false)
+            (navigationController.viewControllers.first as? ToWatchViewController)?.open(deeplink: deeplink)
+        }
+        return true
     }
 }

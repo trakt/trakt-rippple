@@ -105,3 +105,10 @@ If you update dependencies, update their requirements, resolved files, and the v
   - **Description**: Toast-style notifications for iOS.
   - **Source**: https://github.com/BastiaanJansen/toast-swift
   - **Pinned version**: `2.1.3`
+
+## Ported code
+
+- **parse-torrent-name**
+  - **Description**: File name patterns behind Library Sync's parser (`Rippple/Library Sync/LibrarySyncFileNameParser.swift`), rewritten in Swift.
+  - **Source**: https://github.com/divijbindlish/parse-torrent-name
+  - **License**: MIT © Divij Bindlish

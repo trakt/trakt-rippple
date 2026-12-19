@@ -40,9 +40,8 @@ final class AboutViewController: UITableViewController {
         case automations
         case deeplinks
         case openIn
-        #if targetEnvironment(macCatalyst)
         case mcp
-        #endif
+        case librarySync
     }
 
     @IBOutlet var barButtonItem: UIBarButtonItem!
@@ -60,9 +59,10 @@ final class AboutViewController: UITableViewController {
             }
         }.disposed(by: disposeBag)
 
-        onSettingsRefreshedReceiver.listen { _ in
-            DispatchQueue.main.async {
-                SwiftMessages.show(message: "✅ Settings refreshed")
+        onLibrarySyncOwnerChangedReceiver.listen { [weak self] _ in
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.tableView.reloadData()
             }
         }.disposed(by: disposeBag)
 
@@ -111,7 +111,7 @@ final class AboutViewController: UITableViewController {
         }
 
         let refreshTraktSettings = UIAction(title: "Refresh Trakt Settings", image: UIImage(systemName: "arrow.trianglehead.2.clockwise.rotate.90")) { _ in
-            UserManager.shared.reloadSettings(transmitRefreshed: true)
+            AboutViewController.refreshTraktSettings()
         }
 
         barButtonItem.primaryAction = nil
@@ -124,6 +124,16 @@ final class AboutViewController: UITableViewController {
 
     @objc private func done() {
         dismiss(animated: true, completion: nil)
+    }
+
+    private static func refreshTraktSettings() {
+        UserManager.shared.refreshSettings { error in
+            if let error = error {
+                SwiftMessages.show(message: "😓 Settings not refreshed", style: .error(error))
+            } else {
+                SwiftMessages.show(message: "✅ Settings refreshed")
+            }
+        }
     }
 
     private func reloadData() {
@@ -183,7 +193,12 @@ final class AboutViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch AboutSection(rawValue: section)! {
         case .settings:
+            #if targetEnvironment(macCatalyst)
             return SettingsSection.allCases.count
+            #else
+            // The Mac-only rows end the section: without a Mac syncing, it stops before them so its last cell is drawn as one.
+            return LibrarySyncLock.shared.otherOwner == nil ? SettingsSection.mcp.rawValue : SettingsSection.allCases.count
+            #endif
         case .account:
             return 4
         case .premium:
@@ -211,6 +226,22 @@ final class AboutViewController: UITableViewController {
                 let view = MCPSettingsView(navigationController: navigationController)
                 let controller = RipppleHostingController(rootView: view)
                 controller.title = "Local MCP Server"
+                navigationController?.pushViewController(controller, animated: true)
+                tableView.deselectRow(at: indexPath, animated: true)
+                return
+            }
+            if indexPath.row == SettingsSection.librarySync.rawValue {
+                let view = LibrarySyncSettingsView(navigationController: navigationController)
+                let controller = RipppleHostingController(rootView: view)
+                controller.title = "Library Sync"
+                navigationController?.pushViewController(controller, animated: true)
+                tableView.deselectRow(at: indexPath, animated: true)
+                return
+            }
+            #else
+            if indexPath.row == SettingsSection.librarySync.rawValue {
+                let controller = RipppleHostingController(rootView: LibrarySyncOwnerView())
+                controller.title = "Library Sync"
                 navigationController?.pushViewController(controller, animated: true)
                 tableView.deselectRow(at: indexPath, animated: true)
                 return
@@ -375,6 +406,10 @@ final class AboutViewController: UITableViewController {
         if AboutSection(rawValue: indexPath.section) == .settings, indexPath.row == SettingsSection.tabBar.rawValue {
             cell.isHidden = true
         }
+        #else
+        if AboutSection(rawValue: indexPath.section) == .settings {
+            cell.isHidden = isHiddenSetting(indexPath.row)
+        }
         #endif
         if case .premium = AboutSection(rawValue: indexPath.section) {
             cell.contentConfiguration = UIHostingConfiguration { [weak self] in
@@ -433,7 +468,7 @@ final class AboutViewController: UITableViewController {
                     if UserManager.shared.isCurrentVIP == false {
                         if PurchaseManager.shared.traktVIPIAP {
                             Button("Refresh Trakt VIP Status") {
-                                UserManager.shared.reloadSettings(transmitRefreshed: true)
+                                AboutViewController.refreshTraktSettings()
                             }.bold()
                         } else {
                             Button("Upgrade to VIP →") { [weak self] in
@@ -489,6 +524,17 @@ final class AboutViewController: UITableViewController {
             }
         }
         return 44.0
+    }
+    #else
+    private func isHiddenSetting(_ row: Int) -> Bool {
+        row == SettingsSection.mcp.rawValue
+    }
+
+    override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        if AboutSection(rawValue: indexPath.section) == .settings, isHiddenSetting(indexPath.row) {
+            return 0
+        }
+        return super.tableView(tableView, heightForRowAt: indexPath)
     }
     #endif
 

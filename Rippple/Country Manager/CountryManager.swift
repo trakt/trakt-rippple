@@ -172,6 +172,9 @@ final class CountryManager {
             favoriteProviders = [ProviderType]()
         }
         displayInLists = UserDefaults.standard.bool(forKey: "CountryManager.displayInLists")
+        showStream = UserDefaults.standard.object(forKey: "CountryManager.showStream") as? Bool ?? true
+        showRentOrBuy = UserDefaults.standard.object(forKey: "CountryManager.showRentOrBuy") as? Bool ?? true
+        showFree = UserDefaults.standard.object(forKey: "CountryManager.showFree") as? Bool ?? true
     }
 
     static let shared = CountryManager()
@@ -195,6 +198,30 @@ final class CountryManager {
     var favoritesOnly: Bool {
         didSet {
             UserDefaults.standard.set(favoritesOnly, forKey: "CountryManager.favoritesOnly")
+            UserDefaults.standard.synchronize()
+            onCountryChangedTransmitter.broadcast(CountryManager.userCountry)
+        }
+    }
+
+    var showStream: Bool {
+        didSet {
+            UserDefaults.standard.set(showStream, forKey: "CountryManager.showStream")
+            UserDefaults.standard.synchronize()
+            onCountryChangedTransmitter.broadcast(CountryManager.userCountry)
+        }
+    }
+
+    var showRentOrBuy: Bool {
+        didSet {
+            UserDefaults.standard.set(showRentOrBuy, forKey: "CountryManager.showRentOrBuy")
+            UserDefaults.standard.synchronize()
+            onCountryChangedTransmitter.broadcast(CountryManager.userCountry)
+        }
+    }
+
+    var showFree: Bool {
+        didSet {
+            UserDefaults.standard.set(showFree, forKey: "CountryManager.showFree")
             UserDefaults.standard.synchronize()
             onCountryChangedTransmitter.broadcast(CountryManager.userCountry)
         }
@@ -249,6 +276,32 @@ extension Array where Element == ProviderType {
 
         return sorted {
             $0.isOrderedBefore($1, favoriteProviders: favoriteProviders)
+        }
+    }
+}
+
+extension Array where Element == ProviderType {
+    func filteredByShownOffers() -> [ProviderType] {
+        let showStream = CountryManager.shared.showStream
+        let showRentOrBuy = CountryManager.shared.showRentOrBuy
+        let showFree = CountryManager.shared.showFree
+        if showStream, showRentOrBuy, showFree { return self }
+
+        return compactMap { provider in
+            var provider = provider
+            provider.type = provider.type?.filter { type in
+                switch type {
+                case "Stream":
+                    return showStream
+                case "Rent", "Buy":
+                    return showRentOrBuy
+                case "Free", "Ads":
+                    return showFree
+                default:
+                    return false
+                }
+            }
+            return provider.type?.isEmpty == false ? provider : nil
         }
     }
 }

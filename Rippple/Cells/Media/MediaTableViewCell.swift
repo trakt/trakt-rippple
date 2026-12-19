@@ -72,6 +72,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
     var dimmedIfWatched = true
     var media: MediaModel! {
         didSet {
+            annotate(with: media)
             subtitle.isRedactedByDefault = false
             episodeTitleLabel?.isRedactedByDefault = false
             episodeTitleLabel?.text = nil
@@ -485,7 +486,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
 
         if toWatchMode {
             userFavoriteStatus?.isHiddenInStackView = true
-            collectedStatus?.isHiddenInStackView = true
+            collectedStatus?.media = media
             watchlistedStatus?.isHiddenInStackView = true
             watchedStatus?.isHiddenInStackView = true
             toWatchStatus?.isHiddenInStackView = true
@@ -580,32 +581,33 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
         if let episode = episode {
             title.text = show.title
 
-            subtitle.text = "\(episode.localizedEpisodeNumber)"
+            var subtitleText = episode.localizedEpisodeNumber
             if let runtime = episode.runtime {
-                subtitle.text = "\(subtitle.text!) · \(runtime)′"
+                subtitleText = "\(subtitleText) · \(runtime)′"
             } else if let runtime = show.runtime {
-                subtitle.text = "\(subtitle.text!) · \(runtime)′"
+                subtitleText = "\(subtitleText) · \(runtime)′"
             }
             if let episodeType = episode.episodeType {
                 switch episodeType {
                 case .standard:
                     break
                 case .seriesPremiere:
-                    subtitle.text = "\(subtitle.text!) · Series Premiere"
+                    subtitleText = "\(subtitleText) · Series Premiere"
                 case .seasonPremiere:
-                    subtitle.text = "\(subtitle.text!) · Season Premiere"
+                    subtitleText = "\(subtitleText) · Season Premiere"
                 case .midSeasonFinale:
-                    subtitle.text = "\(subtitle.text!) · Mid Season Finale"
+                    subtitleText = "\(subtitleText) · Mid Season Finale"
                 case .midSeasonPremiere:
-                    subtitle.text = "\(subtitle.text!) · Mid Season Premiere"
+                    subtitleText = "\(subtitleText) · Mid Season Premiere"
                 case .seasonFinale:
-                    subtitle.text = "\(subtitle.text!) · Season Finale"
+                    subtitleText = "\(subtitleText) · Season Finale"
                 case .seriesFinale:
-                    subtitle.text = "\(subtitle.text!) · Series Finale"
+                    subtitleText = "\(subtitleText) · Series Finale"
                 case .unknown:
                     break
                 }
             }
+            subtitle.setText(subtitleText, flaggingFinaleOf: episode, redacting: nil)
 
             submeta?.isHiddenInStackView = true
             if let episodeTitle = episode.title {
@@ -618,9 +620,14 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
 
             if progress.toRewatchCount > 0 {
                 meta?.text = "\(progress.toRewatchCount) to rewatch"
+            } else if progress.isNeverStartedSummary {
+                meta?.text = "\(progress.aired) aired"
             } else {
                 let behind = progress.behind
-                if behind > 0 {
+                let leftToWatch = progress.leftToWatch
+                if behind > 0, leftToWatch > behind {
+                    meta?.text = "\(behind) behind, \(leftToWatch) left"
+                } else if behind > 0 {
                     meta?.text = "\(behind) behind"
                 } else {
                     meta?.text = "At least one behind"
@@ -628,7 +635,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
             }
 
             userFavoriteStatus?.isHiddenInStackView = true
-            collectedStatus?.isHiddenInStackView = true
+            collectedStatus?.media = .episode(episode, show)
             watchlistedStatus?.isHiddenInStackView = true
             watchedStatus?.isHiddenInStackView = true
             toWatchStatus?.isHiddenInStackView = true
@@ -663,14 +670,14 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
             subtitle.isRedactedByDefault =
                 episode.isWatched == false &&
                 UserDefaults.standard.bool(forKey: "GeneralSettings.listsepisodetitle") == false
-            subtitle.setText(episodeText, redacting: episodeTitleRange)
+            subtitle.setText(episodeText, flaggingFinaleOf: episode, redacting: episodeTitleRange)
         } else if usesEventLabelFallback,
                   let eventLabel = episodeEventLabel(for: episode) {
             subtitle.isRedactedByDefault = false
-            subtitle.text = episode.localizedEpisodeNumber + " · \(eventLabel)"
+            subtitle.setText(episode.localizedEpisodeNumber + " · \(eventLabel)", flaggingFinaleOf: episode, redacting: nil)
         } else {
             subtitle.isRedactedByDefault = false
-            subtitle.text = episode.localizedEpisodeNumber
+            subtitle.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
         }
     }
 

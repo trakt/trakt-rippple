@@ -10,6 +10,7 @@ import Foundation
 import LRUCache
 import Moya
 import Receiver
+import TinyStorage
 
 let (onMediaReactionsChangedTransmitter, onMediaReactionsChangedReceiver) = Receiver<MediaReactionsTarget>.make(with: .hot)
 let (onEmojiReactionsDisplayTransmitter, onEmojiReactionsDisplayReceiver) = Receiver<Bool>.make(with: .hot)
@@ -36,12 +37,17 @@ final class MediaReactionsManager {
 
     private let disposeBag = DisposeBag()
 
-    private struct CachedSummary {
+    private struct CachedSummary: Codable {
         let summary: MediaReactionsSummary
         let date: Date
     }
 
-    private let summaries = LRUCache<MediaReactionsTarget, CachedSummary>(countLimit: 100)
+    private static let summariesKey = "MediaReactionsManager.summaries"
+    /// List cells show one summary each, so while scrolling they accept an older one than the media page does.
+    private static let listSummaryMaxAge: TimeInterval = 3600
+
+    /// Main thread confined. Saved when the app goes to the background, so list cells reuse it after a relaunch.
+    private var summaries = [MediaReactionsTarget: CachedSummary]()
     private let heldReactions = LRUCache<MediaReactionsTarget, [UserMediaReaction]>(countLimit: 100)
 
     /// Picker order, refreshed from the API. Main thread confined.
@@ -83,6 +89,9 @@ final class MediaReactionsManager {
                                           ReactionType(type: "monocle", emoji: "🧐")]
 
     private init() {
+        let saved = TinyStorage.cache.retrieve(type: [MediaReactionsTarget: CachedSummary].self, forKey: MediaReactionsManager.summariesKey) ?? [:]
+        summaries = saved.filter { $0.value.date.timeIntervalSinceNow > -MediaReactionsManager.listSummaryMaxAge }
+
         applicationLifecycleReceiver.listen { [weak self] applicationLifecycle in
             guard let self = self else { return }
             switch applicationLifecycle {
@@ -93,7 +102,7 @@ final class MediaReactionsManager {
                     self.refreshPossibleReactions()
                 }
             case .didEnterBackground:
-                break
+                self.saveSummaries()
             }
         }.disposed(by: disposeBag)
 
@@ -108,7 +117,13 @@ final class MediaReactionsManager {
     // MARK: - Cache
 
     func summary(for target: MediaReactionsTarget) -> MediaReactionsSummary? {
-        return summaries.value(forKey: target)?.summary
+        return summaries[target]?.summary
+    }
+
+    private func saveSummaries() {
+        let recent = summaries.filter { $0.value.date.timeIntervalSinceNow > -MediaReactionsManager.listSummaryMaxAge }
+        summaries = recent
+        TinyStorage.cache.store(recent, forKey: MediaReactionsManager.summariesKey)
     }
 
     func heldReactions(for target: MediaReactionsTarget) -> [UserMediaReaction]? {
@@ -136,7 +151,7 @@ final class MediaReactionsManager {
     func fetchSummary(for target: MediaReactionsTarget,
                       ignoringCache: Bool = false,
                       completion: @escaping (MediaReactionsSummary?) -> Void) -> Cancellable? {
-        if !ignoringCache, let cached = summaries.value(forKey: target), cached.date.timeIntervalSinceNow > -300 {
+        if !ignoringCache, let cached = summaries[target], cached.date.timeIntervalSinceNow > -300 {
             DispatchQueue.main.async {
                 completion(cached.summary)
             }
@@ -150,16 +165,29 @@ final class MediaReactionsManager {
             DispatchQueue.main.async { [weak self] in
                 guard let self = self else { return }
                 // A refetch started later, after a reaction, already landed: keep it.
-                if !ignoringCache, let cached = self.summaries.value(forKey: target), cached.date > requestDate {
+                if !ignoringCache, let cached = self.summaries[target], cached.date > requestDate {
                     completion(cached.summary)
                     return
                 }
                 if let summary = summary {
-                    self.summaries.setValue(CachedSummary(summary: summary, date: Date()), forKey: target)
+                    self.summaries[target] = CachedSummary(summary: summary, date: Date())
                 }
                 completion(summary)
             }
         }
+    }
+
+    /// Like `fetchSummary(for:)`, from the cache when it is less than an hour old.
+    @discardableResult
+    func fetchListSummary(for target: MediaReactionsTarget,
+                          completion: @escaping (MediaReactionsSummary?) -> Void) -> Cancellable? {
+        if let cached = summaries[target], cached.date.timeIntervalSinceNow > -MediaReactionsManager.listSummaryMaxAge {
+            DispatchQueue.main.async {
+                completion(cached.summary)
+            }
+            return nil
+        }
+        return fetchSummary(for: target, completion: completion)
     }
 
     /// Completes on the main thread, without a request and with no reactions when logged out.

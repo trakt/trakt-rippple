@@ -197,7 +197,6 @@ struct ToWatchWidget: Widget {
 private struct ToWatchWidgetEntryView: View {
     @Environment(\.showsWidgetContainerBackground) private var showsWidgetContainerBackground
     @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetRenderingMode) private var widgetRenderingMode
 
     let entry: ToWatchWidgetEntry
 
@@ -238,7 +237,7 @@ private struct ToWatchWidgetEntryView: View {
         HStack(spacing: 10) {
             Image(systemName: entry.emptyState.systemImage)
                 .font(.title3)
-                .foregroundStyle(usesSystemRendering ? Color.primary : WidgetTint.color)
+                .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.emptyState.title)
@@ -253,10 +252,6 @@ private struct ToWatchWidgetEntryView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Open Rippple")
-    }
-
-    private var usesSystemRendering: Bool {
-        widgetRenderingMode != .fullColor
     }
 }
 
@@ -284,7 +279,7 @@ private struct ToWatchWidgetRow: View {
                         .foregroundStyle(.primary)
                         .lineLimit(2)
                     if let primaryDetails {
-                        Text(primaryDetails)
+                        Text(primaryDetails, flaggingFinale: isFinale)
                             .font(.caption.bold())
                             .foregroundStyle(Color.primary.opacity(0.9))
                     }
@@ -382,6 +377,11 @@ private struct ToWatchWidgetRow: View {
         }
     }
 
+    private var isFinale: Bool? {
+        guard case .episode(let episode) = item else { return nil }
+        return episode.isFinale
+    }
+
     private var secondaryDetails: String? {
         guard case .episode(let episode) = item else { return nil }
         return episode.behind
@@ -408,31 +408,24 @@ private struct ToWatchWidgetRow: View {
     @ViewBuilder
     private var actionButton: some View {
         if let systemImage = action.systemImage {
+            // A toggle because the system turns it on at the tap, the only change a widget shows while its action runs.
+            let toggleStyle = ToWatchWidgetActionToggleStyle(color: actionColor,
+                                                             backgroundOpacity: usesSystemRendering ? 0.12 : 0.16)
             switch item {
             case .episode(let episode):
-                Button(intent: EpisodesToWatchRefreshWidgetActionIntent(action: action, episode: episode)) {
-                    actionButtonLabel(systemImage: systemImage)
+                Toggle(isOn: false, intent: EpisodesToWatchRefreshWidgetActionIntent(action: action, episode: episode)) {
+                    Image(systemName: systemImage)
                 }
-                .buttonStyle(.plain)
+                .toggleStyle(toggleStyle)
                 .accessibilityLabel(actionAccessibilityLabel)
             case .movie(let movie):
-                Button(intent: MoviesToWatchRefreshWidgetActionIntent(action: action, movie: movie)) {
-                    actionButtonLabel(systemImage: systemImage)
+                Toggle(isOn: false, intent: MoviesToWatchRefreshWidgetActionIntent(action: action, movie: movie)) {
+                    Image(systemName: systemImage)
                 }
-                .buttonStyle(.plain)
+                .toggleStyle(toggleStyle)
                 .accessibilityLabel(actionAccessibilityLabel)
             }
         }
-    }
-
-    private func actionButtonLabel(systemImage: String) -> some View {
-        Image(systemName: systemImage)
-            .font(.caption.weight(.bold))
-            .foregroundStyle(actionColor)
-            .frame(width: actionCircleSize, height: actionCircleSize)
-            .background(actionColor.opacity(usesSystemRendering ? 0.12 : 0.16), in: Circle())
-            .frame(width: actionTargetSize, height: actionTargetSize)
-            .contentShape(Rectangle())
     }
 
     private var posterShape: UnevenRoundedRectangle {
@@ -441,6 +434,23 @@ private struct ToWatchWidgetRow: View {
                                bottomTrailingRadius: posterCornerRadius,
                                topTrailingRadius: posterCornerRadius,
                                style: .continuous)
+    }
+}
+
+/// Draws the action as a button that fades once tapped, until the widget reloads.
+private struct ToWatchWidgetActionToggleStyle: ToggleStyle {
+    let color: Color
+    let backgroundOpacity: Double
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.caption.weight(.bold))
+            .foregroundStyle(color)
+            .frame(width: actionCircleSize, height: actionCircleSize)
+            .background(color.opacity(backgroundOpacity), in: Circle())
+            .opacity(configuration.isOn ? 0.5 : 1)
+            .frame(width: actionTargetSize, height: actionTargetSize)
+            .contentShape(Rectangle())
     }
 }
 

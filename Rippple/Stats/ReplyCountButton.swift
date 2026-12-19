@@ -11,6 +11,9 @@ import Receiver
 import UIKit
 
 final class ReplyCountButton: UIButton {
+    /// Comments whose payload count is stale after a reply was posted here. Main thread only.
+    private static var changedCommentIds = Set<Int64>()
+
     private let disposeBag = DisposeBag()
 
     override func awakeFromNib() {
@@ -26,8 +29,13 @@ final class ReplyCountButton: UIButton {
                     self.update(with: media)
                 }
 
+                let postedComment = commentModel.comment
+                if postedComment.parentIdentifier != 0 {
+                    ReplyCountButton.changedCommentIds.insert(postedComment.parentIdentifier)
+                }
+
                 if let comment = self.comment,
-                   comment == commentModel.comment {
+                   comment == postedComment || comment.identifier == postedComment.parentIdentifier {
                     self.cancellable = self.fetchCommentCount(type: .comment(commentId: comment.identifier))
                 }
             }
@@ -52,7 +60,9 @@ final class ReplyCountButton: UIButton {
         didSet {
             guard let comment = comment else { return }
             commentCount = comment.replies
-            cancellable = fetchCommentCount(type: .comment(commentId: comment.identifier))
+            if ReplyCountButton.changedCommentIds.contains(comment.identifier) {
+                cancellable = fetchCommentCount(type: .comment(commentId: comment.identifier))
+            }
         }
     }
 
@@ -119,8 +129,9 @@ final class ReplyCountButton: UIButton {
     }
 
     private func fetchCommentCount(type: TraktObjectType) -> Cancellable {
+        let requestedCommentId = comment?.identifier
+        let requestedMedia = media
         return TraktAPIProvider.provider.request(.commentCount(type: type), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
             switch result {
             case .success(let moyaResponse):
                 do {
@@ -129,7 +140,10 @@ final class ReplyCountButton: UIButton {
                     if let response = response.response {
                         let allHTTPHeaders = response.allHeaderFields
                         if let itemCount = allHTTPHeaders["x-pagination-item-count"] as? String {
-                            DispatchQueue.main.async {
+                            DispatchQueue.main.async { [weak self] in
+                                guard let self = self,
+                                      self.comment?.identifier == requestedCommentId,
+                                      self.media == requestedMedia else { return }
                                 self.commentCount = Int(itemCount)
                             }
                         }

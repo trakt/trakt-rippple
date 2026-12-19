@@ -293,7 +293,7 @@ final class ToWatchSearchManager {
             for (index, show) in unresolved {
                 group.addTask {
                     guard _Concurrency.Task.isCancelled == false else { return (index, nil) }
-                    let progress = await show.mediaModel.progress()
+                    let progress = await show.mediaModel.toWatchProgress()
                     guard _Concurrency.Task.isCancelled == false else { return (index, nil) }
 
                     let result = progress.map {

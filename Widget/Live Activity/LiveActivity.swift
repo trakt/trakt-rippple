@@ -6,12 +6,11 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
-#if !targetEnvironment(macCatalyst)
 import ActivityKit
 import SwiftUI
 import WidgetKit
 
-@available(iOS 18.0, *)
+@available(iOS 18.0, macCatalyst 27.3, *)
 struct RipppleLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RipppleLiveActivityAttributes.self) { context in
@@ -21,9 +20,9 @@ struct RipppleLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.center) {
                     let progress = context.state.entry
                     HStack(alignment: .bottom) {
-                        if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
+                        if let uiImage = context.state.entry.storedImage(forKey: "LiveActivityManager.poster") {
                             if let deeplink = context.state.entry.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
-                                Link(destination: deeplink.deletingLastPathComponent().deletingLastPathComponent()) {
+                                Link(destination: deeplink.showDeeplink) {
                                     Image(uiImage: uiImage)
                                         .resizable()
                                         .aspectRatio(contentMode: .fill)
@@ -49,14 +48,14 @@ struct RipppleLiveActivityWidget: Widget {
                                     .lineLimit(2)
                             }
                             if let subtitle = progress.subtitle {
-                                Text(subtitle)
+                                Text(subtitle, flaggingFinale: progress.isFinale)
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                             }
                         }
                         Spacer()
-                        if context.isStale == false {
-                            ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
+                        if context.isStale == false, let watchingInterval = progress.watchingInterval {
+                            ProgressView(timerInterval: watchingInterval,
                                          countsDown: false,
                                          label: { EmptyView() },
                                          currentValueLabel: { EmptyView() })
@@ -68,44 +67,59 @@ struct RipppleLiveActivityWidget: Widget {
                     }.padding([.leading, .trailing, .bottom], 5)
                 }
             } compactLeading: {
-                if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.thumb"), let uiImage = UIImage(data: data) {
+                if let uiImage = context.state.entry.storedImage(forKey: "LiveActivityManager.thumb") {
                     Image(uiImage: uiImage)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
+                        #if targetEnvironment(macCatalyst)
+                        .frame(width: 20, height: 20)
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                        .padding(.leading, 2)
+                        .padding(.trailing, 4)
+                        #else
                         .frame(width: 26, height: 26)
                         .clipShape(Circle())
+                        #endif
                 }
             } compactTrailing: {
-                let progress = context.state.entry
-                if context.isStale == false {
-                    ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
+                if context.isStale == false, let watchingInterval = context.state.entry.watchingInterval {
+                    ProgressView(timerInterval: watchingInterval,
                                  countsDown: false,
                                  label: { EmptyView() },
                                  currentValueLabel: { EmptyView() })
                         .progressViewStyle(.circular)
+                        #if targetEnvironment(macCatalyst)
+                        .frame(width: 18, height: 18)
+                        .padding(.leading, 4)
+                        .padding(.trailing, 2)
+                        .tint(.primary)
+                        #else
                         .frame(width: 24, height: 24)
                         .tint(WidgetTint.color)
+                        #endif
                 }
             } minimal: {
-                let progress = context.state.entry
                 if context.isStale {
                     Image(systemName: "checkmark")
                         .accessibilityLabel("Last Watched")
-                } else {
-                    ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
+                } else if let watchingInterval = context.state.entry.watchingInterval {
+                    ProgressView(timerInterval: watchingInterval,
                                  countsDown: false,
                                  label: { EmptyView() },
                                  currentValueLabel: { EmptyView() })
                         .progressViewStyle(.circular)
                         .frame(width: 22, height: 22)
                         .tint(WidgetTint.color)
+                } else {
+                    Image(systemName: "play.fill")
+                        .accessibilityLabel("Now Watching")
                 }
             }.widgetURL(context.state.entry.deeplink)
         }.supplementalActivityFamilies([.small])
     }
 }
 
-@available(iOS 18.0, *)
+@available(iOS 18.0, macCatalyst 27.3, *)
 struct ActivityWidgetEntryView: View {
     @Environment(\.activityFamily) var activityFamily
 
@@ -131,9 +145,9 @@ struct MediumLiveActivityView: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             HStack(alignment: .bottom) {
-                if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
+                if let uiImage = progress.storedImage(forKey: "LiveActivityManager.poster") {
                     if let deeplink = progress.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
-                        Link(destination: deeplink.deletingLastPathComponent().deletingLastPathComponent()) {
+                        Link(destination: deeplink.showDeeplink) {
                             Image(uiImage: uiImage)
                                 .resizable()
                                 .aspectRatio(contentMode: .fill)
@@ -159,14 +173,14 @@ struct MediumLiveActivityView: View {
                             .lineLimit(2)
                     }
                     if let subtitle = progress.subtitle {
-                        Text(subtitle)
+                        Text(subtitle, flaggingFinale: progress.isFinale)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     }
                 }
                 Spacer()
-                if isStale == false {
-                    ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
+                if isStale == false, let watchingInterval = progress.watchingInterval {
+                    ProgressView(timerInterval: watchingInterval,
                                  countsDown: false,
                                  label: { EmptyView() },
                                  currentValueLabel: { EmptyView() })
@@ -187,9 +201,9 @@ struct SmallLiveActivityView: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             HStack(alignment: .bottom, spacing: 6.0) {
-                if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
+                if let uiImage = progress.storedImage(forKey: "LiveActivityManager.poster") {
                     if let deeplink = progress.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
-                        Link(destination: deeplink.deletingLastPathComponent().deletingLastPathComponent()) {
+                        Link(destination: deeplink.showDeeplink) {
                             Image(uiImage: uiImage)
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
@@ -215,14 +229,14 @@ struct SmallLiveActivityView: View {
                     }
                     HStack {
                         if let subtitle = progress.subtitle {
-                            Text(subtitle)
+                            Text(subtitle, flaggingFinale: progress.isFinale)
                                 .foregroundColor(.secondary)
                                 .font(.body)
                                 .fontWeight(.light)
                         }
                         Spacer(minLength: 0)
-                        if isStale == false {
-                            ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
+                        if isStale == false, let watchingInterval = progress.watchingInterval {
+                            ProgressView(timerInterval: watchingInterval,
                                          countsDown: false,
                                          label: { EmptyView() },
                                          currentValueLabel: { EmptyView() })
@@ -245,9 +259,9 @@ struct ActivityWidgetEntryViewLegacy: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             HStack(alignment: .bottom) {
-                if let data = UserDefaults(suiteName: "group.tv.trakt.rippple")!.data(forKey: "LiveActivityManager.poster"), let uiImage = UIImage(data: data) {
+                if let uiImage = progress.storedImage(forKey: "LiveActivityManager.poster") {
                     if let deeplink = progress.deeplink, deeplink.path().localizedStandardContains("episodes") == true {
-                        Link(destination: deeplink.deletingLastPathComponent().deletingLastPathComponent()) {
+                        Link(destination: deeplink.showDeeplink) {
                             Image(uiImage: uiImage)
                                 .resizable()
                                 .aspectRatio(contentMode: .fill)
@@ -273,25 +287,28 @@ struct ActivityWidgetEntryViewLegacy: View {
                             .lineLimit(2)
                     }
                     if let subtitle = progress.subtitle {
-                        Text(subtitle)
+                        Text(subtitle, flaggingFinale: progress.isFinale)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     }
                 }
                 Spacer()
-                ProgressView(timerInterval: progress.endDate!.addingTimeInterval(Double(-progress.runtime!))...progress.endDate!,
-                             countsDown: false,
-                             label: { EmptyView() },
-                             currentValueLabel: { EmptyView() })
-                    .progressViewStyle(.circular)
-                    .frame(width: 30, height: 30)
-                    .tint(.primary)
+                if let watchingInterval = progress.watchingInterval {
+                    ProgressView(timerInterval: watchingInterval,
+                                 countsDown: false,
+                                 label: { EmptyView() },
+                                 currentValueLabel: { EmptyView() })
+                        .progressViewStyle(.circular)
+                        .frame(width: 30, height: 30)
+                        .tint(.primary)
+                }
             }.padding()
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
             .widgetURL(progress.deeplink)
     }
 }
 
+@available(macCatalyst 27.3, *)
 extension RipppleLiveActivityAttributes.ContentState {
     static var theRoom: RipppleLiveActivityAttributes.ContentState {
         .init(entry: WidgetModel(label: "Now Watching",
@@ -307,6 +324,7 @@ extension RipppleLiveActivityAttributes.ContentState {
     }
 }
 
+#if !targetEnvironment(macCatalyst)
 @available(iOS 18.0, *)
 #Preview("Content",
          as: .content,
@@ -315,5 +333,28 @@ extension RipppleLiveActivityAttributes.ContentState {
 } contentStates: {
     RipppleLiveActivityAttributes.ContentState.theRoom
 }
-
 #endif
+
+/// A Live Activity started by a push shows what the push carried, before the app has run: fields can be missing,
+/// and the poster in shared storage can belong to something watched earlier.
+private extension WidgetModel {
+    var watchingInterval: ClosedRange<Date>? {
+        guard let endDate = endDate, let runtime = runtime, runtime > 0 else { return nil }
+        return endDate.addingTimeInterval(Double(-runtime))...endDate
+    }
+
+    func storedImage(forKey key: String) -> UIImage? {
+        guard let defaults = UserDefaults(suiteName: "group.tv.trakt.rippple"),
+              let deeplink = deeplink?.absoluteString,
+              defaults.string(forKey: "LiveActivityManager.imageDeeplink") == deeplink,
+              let data = defaults.data(forKey: key) else { return nil }
+        return UIImage(data: data)
+    }
+}
+
+private extension URL {
+    var showDeeplink: URL {
+        guard pathComponents.count > 1, let url = URL(string: "ripl://shows/\(pathComponents[1])") else { return self }
+        return url
+    }
+}

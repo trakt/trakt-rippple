@@ -10,14 +10,14 @@
         <placeholder placeholderIdentifier="IBFilesOwner" id="-1" userLabel="File's Owner"/>
         <placeholder placeholderIdentifier="IBFirstResponder" id="-2" customClass="UIResponder"/>
         <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" reuseIdentifier="related" rowHeight="230" id="rel-table-cell" customClass="RelatedMediaTableViewCell" customModule="Rippple" customModuleProvider="target">
-            <rect key="frame" x="0.0" y="0.0" width="380" height="230"/>
+            <rect key="frame" x="0.0" y="0.0" width="380" height="232"/>
             <autoresizingMask key="autoresizingMask"/>
             <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" preservesSuperviewLayoutMargins="YES" insetsLayoutMarginsFromSafeArea="NO" tableViewCell="rel-table-cell" id="rel-content-view">
-                <rect key="frame" x="0.0" y="0.0" width="380" height="230"/>
+                <rect key="frame" x="0.0" y="0.0" width="380" height="232"/>
                 <autoresizingMask key="autoresizingMask"/>
                 <subviews>
                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="rel-card-view" customClass="CardView" customModule="Rippple" customModuleProvider="target">
-                        <rect key="frame" x="12" y="4" width="356" height="222"/>
+                        <rect key="frame" x="12" y="4" width="356" height="224"/>
                         <subviews>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="You may also like" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="rel-title-label">
                                 <rect key="frame" x="13" y="10" width="135" height="20.5"/>
@@ -36,14 +36,14 @@
                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="rel-content-area">
                                 <rect key="frame" x="0.0" y="38.5" width="356" height="177.5"/>
                                 <subviews>
-                                    <collectionView clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" alwaysBounceHorizontal="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" bouncesZoom="NO" dataMode="none" prefetchingEnabled="NO" translatesAutoresizingMaskIntoConstraints="NO" id="rel-collection-view">
+                                    <collectionView multipleTouchEnabled="YES" contentMode="scaleToFill" alwaysBounceHorizontal="YES" showsHorizontalScrollIndicator="NO" showsVerticalScrollIndicator="NO" bouncesZoom="NO" dataMode="none" prefetchingEnabled="NO" translatesAutoresizingMaskIntoConstraints="NO" id="rel-collection-view">
                                         <rect key="frame" x="0.0" y="0.0" width="356" height="177.5"/>
                                         <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-                                        <collectionViewFlowLayout key="collectionViewLayout" scrollDirection="horizontal" minimumLineSpacing="6" minimumInteritemSpacing="6" id="rel-flow-layout">
-                                            <size key="itemSize" width="108" height="163"/>
+                                        <collectionViewFlowLayout key="collectionViewLayout" scrollDirection="horizontal" minimumLineSpacing="8" minimumInteritemSpacing="8" id="rel-flow-layout">
+                                            <size key="itemSize" width="120" height="183"/>
                                             <size key="headerReferenceSize" width="0.0" height="0.0"/>
                                             <size key="footerReferenceSize" width="0.0" height="0.0"/>
-                                            <inset key="sectionInset" minX="17" minY="0.0" maxX="14" maxY="0.0"/>
+                                            <inset key="sectionInset" minX="13" minY="0.0" maxX="13" maxY="0.0"/>
                                         </collectionViewFlowLayout>
                                         <connections>
                                             <outlet property="dataSource" destination="rel-table-cell" id="rel-data-source"/>
@@ -92,7 +92,7 @@
                         <constraints>
                             <constraint firstItem="rel-more-button" firstAttribute="centerY" secondItem="rel-title-label" secondAttribute="centerY" id="rel-button-center-y"/>
                             <constraint firstAttribute="trailing" secondItem="rel-more-button" secondAttribute="trailing" constant="12" id="rel-button-trailing"/>
-                            <constraint firstAttribute="bottom" secondItem="rel-content-area" secondAttribute="bottom" constant="6" id="rel-content-bottom"/>
+                            <constraint firstAttribute="bottom" secondItem="rel-content-area" secondAttribute="bottom" constant="8" id="rel-content-bottom"/>
                             <constraint firstItem="rel-content-area" firstAttribute="leading" secondItem="rel-card-view" secondAttribute="leading" id="rel-content-leading"/>
                             <constraint firstItem="rel-content-area" firstAttribute="top" secondItem="rel-title-label" secondAttribute="bottom" constant="8" id="rel-content-top"/>
                             <constraint firstAttribute="trailing" secondItem="rel-content-area" secondAttribute="trailing" id="rel-content-trailing"/>
@@ -112,6 +112,7 @@
             </tableViewCellContentView>
             <connections>
                 <outlet property="collectionView" destination="rel-collection-view" id="rel-collection-outlet"/>
+                <outlet property="contentHeightConstraint" destination="rel-content-height" id="rel-content-height-outlet"/>
                 <outlet property="moreButton" destination="rel-more-button" id="rel-more-outlet"/>
                 <outlet property="statusLabel" destination="rel-status-label" id="rel-status-label-outlet"/>
                 <outlet property="statusView" destination="rel-status-view" id="rel-status-view-outlet"/>

@@ -6,10 +6,10 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
-import Foundation
-#if !targetEnvironment(macCatalyst)
 import ActivityKit
+import Foundation
 
+@available(macCatalyst 27.3, *)
 struct RipppleLiveActivityAttributes: ActivityAttributes {
     typealias LiveActivityStatus = ContentState
 
@@ -17,4 +17,3 @@ struct RipppleLiveActivityAttributes: ActivityAttributes {
         var entry: WidgetModel
     }
 }
-#endif

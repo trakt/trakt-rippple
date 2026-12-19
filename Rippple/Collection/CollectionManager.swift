@@ -65,11 +65,22 @@ final class CollectionManager: @unchecked Sendable {
             self.refresh()
         }.disposed(by: disposeBag)
 
+        onLastCollectedMovieActivitiesChangedReceiver.listen { [weak self] lastActivities in
+            guard let self = self, let collectedAt = lastActivities.collectedAt, self.lastMovieCollectionCheck < collectedAt else { return }
+            self.refreshMovieCollection()
+        }.disposed(by: disposeBag)
+
+        onLastCollectedEpisodeActivitiesChangedReceiver.listen { [weak self] lastActivities in
+            guard let self = self, let collectedAt = lastActivities.collectedAt, self.lastShowCollectionCheck < collectedAt else { return }
+            self.refreshShowCollection()
+        }.disposed(by: disposeBag)
+
         onUserLoggedOutReceiver.listen { [weak self] _ in
             guard let self = self else { return }
             self.loadedCollectionTypes.removeAll()
             self.movieCollection.removeAll()
             self.showCollection.removeAll()
+            self.seasonCollection.removeAll()
             self.episodeCollection.removeAll()
             self.invalidateLibraryItems()
             self.lastRefreshedUser = nil
@@ -85,6 +96,8 @@ final class CollectionManager: @unchecked Sendable {
     static let shared = CollectionManager()
 
     private var lastRefreshedUser: User?
+    private var lastMovieCollectionCheck: Date = .now
+    private var lastShowCollectionCheck: Date = .now
 
     /// Types whose collected dates have loaded since launch or the last logout.
     private var loadedCollectionTypes = Set<ListMediaType>()
@@ -92,7 +105,7 @@ final class CollectionManager: @unchecked Sendable {
     // MARK: - Library items
 
     private static let storedLibraryTypes: [ListMediaType] = [.movies, .shows, .episodes]
-    private static let incrementalPageLimit = 50
+    private static let incrementalPageLimit = 250
     /// Ratings, votes and other details change without the collected dates changing, so saved items are fully reloaded after this.
     private static let libraryMaxAge: TimeInterval = 7 * 24 * 3600
 
@@ -236,6 +249,9 @@ final class CollectionManager: @unchecked Sendable {
         }
     }
 
+    /// Seasons use their latest collected episode. Changes are announced by the episode collection broadcast.
+    fileprivate var seasonCollection = [Int64: Date]()
+
     fileprivate var episodeCollection = [Int64: Date]() {
         didSet {
             if episodeCollection != oldValue {
@@ -376,6 +392,7 @@ private extension CollectionManager {
         if SessionManager.shared.isLoggedOut {
             return
         }
+        lastMovieCollectionCheck = .now
         TraktAPIProvider.fetchMinimalMovieCollection { [weak self] result in
             guard let self = self else { return }
             switch result {
@@ -394,24 +411,31 @@ private extension CollectionManager {
         if SessionManager.shared.isLoggedOut {
             return
         }
+        lastShowCollectionCheck = .now
         TraktAPIProvider.fetchMinimalShowCollection { [weak self] result in
             guard let self = self else { return }
             switch result {
             case .success(let shows):
                 var showCollection = [Int64: Date]()
+                var seasonCollection = [Int64: Date]()
                 var episodeCollection = [Int64: Date]()
                 for (showKey, seasons) in shows {
                     guard let showId = Int64(showKey) else { continue }
-                    for episodes in seasons.values {
+                    for (seasonKey, episodes) in seasons {
+                        let seasonId = Int64(seasonKey)
                         for (episodeKey, collectedAt) in episodes {
                             guard let episodeId = Int64(episodeKey) else { continue }
                             episodeCollection[episodeId] = collectedAt
                             showCollection[showId] = max(showCollection[showId] ?? collectedAt, collectedAt)
+                            if let seasonId = seasonId {
+                                seasonCollection[seasonId] = max(seasonCollection[seasonId] ?? collectedAt, collectedAt)
+                            }
                         }
                     }
                 }
 
                 DispatchQueue.main.async {
+                    self.seasonCollection = seasonCollection
                     self.setCollection(showCollection, for: .shows)
                     self.setCollection(episodeCollection, for: .episodes)
                 }
@@ -429,6 +453,8 @@ extension MediaModel {
             return movie.isInCollection
         case .show(let show):
             return show.isInCollection
+        case .season(let season, _):
+            return season.isInCollection
         case .episode(let episode, _):
             return episode.isInCollection
         default:
@@ -461,6 +487,13 @@ extension Show {
     var isInCollection: Bool {
         guard let traktId = identifiers.trakt else { return false }
         return CollectionManager.shared.showCollection[traktId] != nil
+    }
+}
+
+extension Season {
+    var isInCollection: Bool {
+        guard let traktId = identifiers.trakt else { return false }
+        return CollectionManager.shared.seasonCollection[traktId] != nil
     }
 }
 

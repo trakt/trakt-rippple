@@ -18,38 +18,52 @@ enum TraktAPIProvider {
     private static let listsCacheBuster = ListsCacheBuster()
     private static let mediaReactionsCacheBuster = MediaReactionsCacheBuster()
 
+    #if DEBUG
+    /// The session tests answer for Trakt themselves. It has to be set before the first request.
+    static var stubProtocolClass: AnyClass?
+    #endif
+
+    private static func makeSession(eventMonitors: [EventMonitor] = [AlamofireNotifications()]) -> Session {
+        let configuration = URLSessionConfiguration.af.default
+        #if DEBUG
+        if let stubProtocolClass = stubProtocolClass {
+            configuration.protocolClasses = [stubProtocolClass]
+        } else {
+            precondition(!KeychainStore.usesTestStore, "A Trakt provider was made before the session tests could answer for Trakt.")
+        }
+        #endif
+        return Session(configuration: configuration, interceptor: RipppleRetryPolicy(), eventMonitors: eventMonitors)
+    }
+
     static let networkLogger = NetworkLoggerPlugin(configuration: NetworkLoggerPlugin.Configuration(logOptions: .verbose))
 
-    static let debug_provider = MoyaProvider<TraktAPIService>(session: Session(interceptor: RipppleRetryPolicy()),
+    static let debug_provider = MoyaProvider<TraktAPIService>(session: makeSession(),
                                                               plugins: [networkLogger,
                                                                         AuthPlugin { source.token },
                                                                         commentsCacheBuster,
                                                                         listsCacheBuster,
                                                                         mediaReactionsCacheBuster])
 
-    static let provider = MoyaProvider<TraktAPIService>(session: Session(interceptor: RipppleRetryPolicy(),
-                                                                         eventMonitors: [checkRatingMonitor]),
+    static let provider = MoyaProvider<TraktAPIService>(session: makeSession(eventMonitors: [checkRatingMonitor]),
                                                         plugins: [AuthPlugin { source.token },
                                                                   commentsCacheBuster,
                                                                   listsCacheBuster,
                                                                   mediaReactionsCacheBuster])
 
-    static let noRatingProvider = MoyaProvider<TraktAPIService>(session: Session(interceptor: RipppleRetryPolicy()),
+    static let noRatingProvider = MoyaProvider<TraktAPIService>(session: makeSession(),
                                                                 plugins: [AuthPlugin { source.token },
                                                                           commentsCacheBuster,
                                                                           listsCacheBuster,
                                                                           mediaReactionsCacheBuster])
 
     static let noChacheProvider = MoyaProvider<TraktAPIService>(requestClosure: requestClosure,
-                                                                session: Session(interceptor: RipppleRetryPolicy(),
-                                                                                 eventMonitors: [checkRatingMonitor]),
+                                                                session: makeSession(eventMonitors: [checkRatingMonitor]),
                                                                 plugins: [AuthPlugin { source.token },
                                                                           commentsCacheBuster,
                                                                           listsCacheBuster,
                                                                           mediaReactionsCacheBuster])
     static let noChacheDebugProvider = MoyaProvider<TraktAPIService>(requestClosure: requestClosure,
-                                                                     session: Session(interceptor: RipppleRetryPolicy(),
-                                                                                      eventMonitors: [checkRatingMonitor]),
+                                                                     session: makeSession(eventMonitors: [checkRatingMonitor]),
                                                                      plugins: [networkLogger,
                                                                                AuthPlugin { source.token },
                                                                                commentsCacheBuster,
@@ -77,9 +91,13 @@ enum TraktAPIProvider {
     static let checkRatingMonitor: ClosureEventMonitor = {
         let monitor = ClosureEventMonitor()
         monitor.requestDidCompleteTaskWithError = { request, _, error in
-            // if it's a post call and the error is nil, check if we ask for a rating
             if request.request?.method == .post, error == nil {
-                AppManager.shared.checkRating()
+                // a rejected POST (4xx/5xx) still completes without error, so only 2xx counts toward a rating ask
+                if let statusCode = request.response?.statusCode, (200..<300).contains(statusCode) {
+                    DispatchQueue.main.async {
+                        AppManager.shared.checkRating()
+                    }
+                }
                 TraktStatusCheckManager.shared.refresh()
             }
         }
@@ -274,6 +292,8 @@ private final class ListsCacheBuster: PluginType {
               case .success(let response) = result,
               (200..<300).contains(response.statusCode) else { return }
 
+        ListedItemsStore.shared.record(target)
+
         let key: Key
         switch target {
         case .addToList(_, let id, _), .removeFromList(_, let id, _), .addToListWithNotes(_, let id, _),
@@ -375,7 +395,47 @@ private final class MediaReactionsCacheBuster: PluginType {
 
 final class TokenSource {
     var token: String?
+
+    private let lock = NSLock()
+    private var refreshing = false
+    private var waitingRequests = [() -> Void]()
+
     init() {}
+
+    var isRefreshing: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return refreshing
+    }
+
+    func beginRefresh() {
+        lock.lock()
+        refreshing = true
+        lock.unlock()
+    }
+
+    func endRefresh() {
+        lock.lock()
+        refreshing = false
+        let requests = waitingRequests
+        waitingRequests.removeAll()
+        lock.unlock()
+        for request in requests {
+            request()
+        }
+    }
+
+    /// Runs `request` right away, or once the token refresh in flight has ended.
+    func afterRefresh(_ request: @escaping () -> Void) {
+        lock.lock()
+        guard refreshing else {
+            lock.unlock()
+            request()
+            return
+        }
+        waitingRequests.append(request)
+        lock.unlock()
+    }
 }
 
 protocol AuthorizedTargetType: TargetType {

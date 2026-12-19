@@ -6,17 +6,16 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
+import Kingfisher
 import NVActivityIndicatorView
 import Receiver
 import UIKit
 
 protocol MediaArtworkViewDelegate: AnyObject {
     func artworkView(_ view: UIView, didRequestImageBrowserFor media: MediaModel, filter: ImageItem.ImageType?)
-    func artworkView(_ view: UIView, didRequestSaving image: UIImage)
-    func artworkView(_ view: UIView, didRequestSharing image: UIImage)
 }
 
-/// The poster with its loading steps, tap and image menu, shared by the compact poster row and the full-width media card.
+/// The poster with its loading steps, tap and tilt, shared by the compact poster row and the full-width media card.
 /// Both set it on the backdrop, so it has the edge and shadow of a card, and a card's background until it loads.
 final class MediaPosterView: UIView {
     let (loadResultTransmitter, loadResultReceiver) = Receiver<Bool>.make(with: .hot)
@@ -30,13 +29,25 @@ final class MediaPosterView: UIView {
     private let loadingIndicator = NVActivityIndicatorView(frame: CGRect(x: 0, y: 0, width: 80, height: 80),
                                                            type: .ballScaleMultiple)
     private lazy var tapRecognizer = UITapGestureRecognizer(target: self, action: #selector(openImageBrowser))
+    private lazy var livingPosterController = LivingPosterController(gestureView: self, cardView: posterImageView)
+    private let disposeBag = DisposeBag()
     private var needsImageLoad = false
+    private var livingPosterPath: String?
+
+    /// Whether the table currently shows this poster's row; only a displayed poster comes alive.
+    var isDisplayed = true {
+        didSet {
+            guard isDisplayed != oldValue else { return }
+            livingPosterController.setDisplayed(isDisplayed)
+        }
+    }
 
     var media: MediaModel? {
         didSet {
             guard media != oldValue else { return }
             tapRecognizer.isEnabled = false
             placeholderView.isHidden = false
+            livingPosterController.setMedia(media)
             needsImageLoad = true
             setNeedsLayout()
         }
@@ -59,32 +70,24 @@ final class MediaPosterView: UIView {
         // A cell is first laid out at a default size before the table sizes it, so wait until it's on screen.
         guard needsImageLoad, window != nil, bounds.width > 0, let media = media else { return }
         needsImageLoad = false
-        previewPosterImageView.showPoster(of: media)
+        livingPosterPath = LivingPosterManager.shared.entry(for: media)?.tmdbPoster
+        guard livingPosterController.holdPlainPosterIfLiving() == false else {
+            previewPosterImageView.clearPoster()
+            posterImageView.clearPoster()
+            return
+        }
+        showPlainPoster(of: media)
+    }
+
+    private func showPlainPoster(of media: MediaModel) {
+        previewPosterImageView.showPosterInMemory(of: media)
         posterImageView.showPoster(of: media)
     }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
         setNeedsLayout()
-    }
-
-    func makeContextMenuConfiguration(identifier: NSCopying) -> UIContextMenuConfiguration? {
-        guard let image = posterImageView.image else { return nil }
-
-        return UIContextMenuConfiguration(identifier: identifier, previewProvider: nil) { [weak self] _ in
-            let copyAction = UIAction(title: "Copy Image", image: UIImage(systemName: "doc.on.doc")) { _ in
-                UIPasteboard.general.image = image
-            }
-            let saveAction = UIAction(title: "Save Image", image: UIImage(systemName: "square.and.arrow.down")) { [weak self] _ in
-                guard let self = self else { return }
-                self.delegate?.artworkView(self, didRequestSaving: image)
-            }
-            let shareAction = UIAction(title: "Share Image", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
-                guard let self = self else { return }
-                self.delegate?.artworkView(self, didRequestSharing: image)
-            }
-            return UIMenu(children: [copyAction, saveAction, shareAction])
-        }
+        livingPosterController.update()
     }
 
     @objc private func applyBorder() {
@@ -116,9 +119,11 @@ final class MediaPosterView: UIView {
 
         for imageView in [previewPosterImageView, posterImageView] {
             imageView.translatesAutoresizingMaskIntoConstraints = false
+            imageView.playsLivingPosterPreview = false
             imageView.overrideBackgroundColor = .clear
             imageView.backgroundColor = .clear
             imageView.fadesCachedImages = false
+            imageView.loadsDiskImageSynchronously = true
             imageView.ignoresImageSize()
             imageView.layer.cornerRadius = ViewRadius.large.rawValue
             imageView.layer.cornerCurve = .continuous
@@ -151,16 +156,63 @@ final class MediaPosterView: UIView {
         tapRecognizer.isEnabled = false
         addGestureRecognizer(tapRecognizer)
 
+        onLivingPosterIndexChangedReceiver.listen { [weak self] _ in
+            guard let self = self else { return }
+            // The plain poster is the one the living poster was built from, so a title that got another one loads it
+            // before coming alive.
+            guard self.livingPosterController.isPlainPosterHeld == false,
+                  let path = LivingPosterManager.shared.entry(for: self.media)?.tmdbPoster, path != self.livingPosterPath else {
+                self.livingPosterController.update()
+                return
+            }
+            self.livingPosterPath = path
+            self.livingPosterController.posterDidLoad(false)
+            self.posterImageView.reload()
+        }.disposed(by: disposeBag)
+
+        livingPosterController.onLivingPosterShown = { [weak self] in
+            guard let self = self else { return }
+            self.tapRecognizer.isEnabled = true
+            self.placeholderView.isHidden = true
+            self.loadResultTransmitter.broadcast(true)
+        }
+        livingPosterController.onPlainPosterNeeded = { [weak self] in
+            guard let self = self, let media = self.media else { return }
+            self.showPlainPoster(of: media)
+        }
+
         posterImageView.completion = { [weak self] result in
             guard let self = self else { return }
             self.tapRecognizer.isEnabled = result
             self.placeholderView.isHidden = result
+            self.livingPosterController.posterDidLoad(result)
             self.loadResultTransmitter.broadcast(result)
         }
     }
 }
 
 extension PosterImageView {
+    /// Empties the view and drops any load still running, so a previous title's poster can't land in it.
+    func clearPoster() {
+        kf.cancelDownloadTask()
+        movie = nil
+        show = nil
+        season = nil
+        image = nil
+    }
+
+    /// Shows a poster of `media` that is in memory already, whatever its size, so there is one on the first frame.
+    /// Loads the poster when there is none.
+    func showPosterInMemory(of media: MediaModel) {
+        guard let poster = ImagesManager.shared.posterInMemory(of: media) else {
+            showPoster(of: media)
+            return
+        }
+        clearPoster()
+        contentMode = .scaleAspectFill
+        image = poster
+    }
+
     func showPoster(of media: MediaModel) {
         switch media {
         case .movie(let movie):

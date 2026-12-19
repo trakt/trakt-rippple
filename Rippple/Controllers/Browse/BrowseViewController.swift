@@ -16,22 +16,61 @@ final class BrowseViewController: UITableViewController {
         let module: String
         let filter: SavedFilter
         let buttonStyle: ShelfBrowseActionButtonStyle?
+        /// A row has its title unless it says it doesn't: only `false` is written.
+        let showsTitle: Bool?
+        /// A button style from a newer Rippple: the row shows the default button, but keeps the style as its own and writes it back.
+        private let unsupportedButtonStyle: String?
 
-        init(module: String, filter: SavedFilter, buttonStyle: ShelfBrowseActionButtonStyle? = nil) {
+        enum CodingKeys: String, CodingKey {
+            case module
+            case filter
+            case buttonStyle
+            case showsTitle
+        }
+
+        init(module: String, filter: SavedFilter, buttonStyle: ShelfBrowseActionButtonStyle? = nil, showsTitle: Bool? = nil) {
             self.module = module
             self.filter = filter
             self.buttonStyle = buttonStyle
+            self.showsTitle = showsTitle
+            unsupportedButtonStyle = nil
         }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            module = try container.decode(String.self, forKey: .module)
+            filter = try container.decode(SavedFilter.self, forKey: .filter)
+            let rawButtonStyle = try container.decodeIfPresent(String.self, forKey: .buttonStyle)
+            buttonStyle = rawButtonStyle.flatMap(ShelfBrowseActionButtonStyle.init(rawValue:))
+            unsupportedButtonStyle = buttonStyle == nil ? rawButtonStyle : nil
+            showsTitle = try container.decodeIfPresent(Bool.self, forKey: .showsTitle)
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(module, forKey: .module)
+            try container.encode(filter, forKey: .filter)
+            try container.encodeIfPresent(buttonStyle?.rawValue ?? unsupportedButtonStyle, forKey: .buttonStyle)
+            try container.encodeIfPresent(showsTitle, forKey: .showsTitle)
+        }
+
+        /// Every rail this version can draw; a Shelf row with another one was made by a newer Rippple.
+        static let knownModules: Set<String> = ["L1", "L2", "XL1", "L3", "C1", "T1", "G1", "List", "ToWatch", "History",
+                                                "Genres", "Comments", "Services", "Following", "In Review"]
     }
 
-    var model: String! = BrowseConfigManager.shared.currentConfig {
+    var model: String! = BrowseConfigManager.shared.startingConfig {
         didSet {
-            let scrollToTop = !onlyActionButtonStyleChanged(from: oldValue, to: model)
+            let scrollToTop = !onlyActionButtonStyleChanged(from: oldValue, to: model) &&
+                !onlySocialActivityChanged(from: oldValue, to: model)
             Task {
-                await reloadData(scrollToTop: scrollToTop)
+                reloadData(scrollToTop: scrollToTop)
             }
         }
     }
+
+    /// The service a service page shows, so its title and rail labels follow the current catalogue on every reload.
+    private var serviceFilter: SavedFilter?
 
     var followsShelfConfig = false {
         didSet {
@@ -59,6 +98,15 @@ final class BrowseViewController: UITableViewController {
 
     private var isDisplayingNewAndHot: Bool {
         displayedRootModule == "This Week"
+    }
+
+    /// Social Activity shows and hides on its own as people become active, which must not move the reader.
+    private func onlySocialActivityChanged(from oldModel: String?, to newModel: String?) -> Bool {
+        guard let oldModel, let newModel,
+              let oldModules = try? modules(from: oldModel),
+              let newModules = try? modules(from: newModel),
+              oldModules != newModules else { return false }
+        return oldModules.filter { $0.module != "Following" } == newModules.filter { $0.module != "Following" }
     }
 
     private func onlyActionButtonStyleChanged(from oldModel: String?, to newModel: String?) -> Bool {
@@ -94,6 +142,7 @@ final class BrowseViewController: UITableViewController {
     private let contextMenu = ContextMenuHelper()
 
     private let disposeBag = DisposeBag()
+    private static let untitledRowSpacing: CGFloat = 16
 
     @IBOutlet var loadingView: UIView!
     @IBOutlet var animationViewContainer: NVActivityIndicatorView!
@@ -111,6 +160,7 @@ final class BrowseViewController: UITableViewController {
         case loading
         case header(String, SavedFilter, ModuleType)
         case content(String, SavedFilter, ModuleType)
+        case spacing(ModuleType)
         case inReview
         case weeklyTrackerLink
     }
@@ -127,6 +177,8 @@ final class BrowseViewController: UITableViewController {
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! ActivityHeaderTableViewCell
             cell.title.text = title
             cell.title.textColor = .label
+            // A poster that grows under a long press reaches over the titles around its row, which would crop it.
+            cell.backgroundColor = .clear
 
             if (savedFilter.path.isEmpty ||
                 self.isDisplayingNewAndHot ||
@@ -153,6 +205,7 @@ final class BrowseViewController: UITableViewController {
             return cell
         case .empty:
             let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
+            cell.topSpacing.constant = 140
             cell.emoji.text = "🪴"
             cell.title.text = "Your Shelf is Empty"
             cell.subtitle.text = ""
@@ -176,14 +229,22 @@ final class BrowseViewController: UITableViewController {
                 return cell
             } else if let cell = tableView.dequeueReusableCell(withIdentifier: identifier) as? ServicesBrowseTableViewCell {
                 cell.presentingViewController = self
+                cell.loadItems()
+                return cell
+            } else if let cell = tableView.dequeueReusableCell(withIdentifier: identifier) as? FollowingBrowseTableViewCell {
+                cell.presentingViewController = self
+                cell.loadItems()
                 return cell
             } else {
                 let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
-                cell.emoji.text = "🚧"
-                cell.title.text = "This shouldn't happen"
+                cell.topSpacing.constant = 12
+                cell.emoji.text = "✨"
+                cell.title.text = "Update Rippple"
                 cell.subtitle.text = ""
                 cell.subtitle.isHidden = true
-                cell.body.text = "Your shelf is broken.\nIt's not you it's me.\nPlease contact by builder."
+                cell.body.text = filter.name.isEmpty
+                    ? "This row was made with a newer version of Rippple.\nUpdate Rippple to see it."
+                    : "“\(filter.name)” was made with a newer version of Rippple. Update Rippple to see it."
                 cell.action.isHidden = true
                 return cell
             }
@@ -196,6 +257,11 @@ final class BrowseViewController: UITableViewController {
                 InReviewView()
             }.margins(.vertical, 16)
                 .margins(.horizontal, 12)
+            return cell
+        case .spacing:
+            let cell = tableView.dequeueReusableCell(withIdentifier: "spacing") ?? UITableViewCell(style: .default, reuseIdentifier: "spacing")
+            cell.backgroundColor = .clear
+            cell.selectionStyle = .none
             return cell
         case .weeklyTrackerLink:
             return tableView.dequeueReusableCell(withIdentifier: "browse link")
@@ -239,6 +305,7 @@ final class BrowseViewController: UITableViewController {
         tableView.register(UINib(nibName: "EmptyTableViewCell", bundle: nil), forCellReuseIdentifier: "empty")
         tableView.register(UINib(nibName: "L1BrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "L1")
         tableView.register(UINib(nibName: "L2BrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "L2")
+        tableView.register(UINib(nibName: "XL1BrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "XL1")
         tableView.register(UINib(nibName: "L3BrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "L3")
         tableView.register(UINib(nibName: "CarouselBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "C1")
         tableView.register(UINib(nibName: "TopBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "T1")
@@ -248,38 +315,51 @@ final class BrowseViewController: UITableViewController {
         tableView.register(UINib(nibName: "GenresBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "Genres")
         tableView.register(UINib(nibName: "CommentsBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "Comments")
         tableView.register(UINib(nibName: "ServicesBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "Services")
+        tableView.register(FollowingBrowseTableViewCell.self, forCellReuseIdentifier: "Following")
         tableView.register(UINib(nibName: "BrowseLinkCardViewCell", bundle: nil), forCellReuseIdentifier: "browse link")
         tableView.register(UINib(nibName: "LandscapeBrowseTableViewCell", bundle: nil), forCellReuseIdentifier: "G1")
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "inReview")
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "spacing")
 
         tableView.dataSource = dataSource
         tableView.delegate = self
 
         tableView.separatorStyle = .none
 
-        Task {
-            await reloadData()
-        }
+        // The rows are in place for the first frame: loading them in a later pass shows an empty screen first.
+        reloadData()
 
         menuBarButtonItem?.primaryAction = nil
         menuBarButtonItem?.menu = menu()
 
+        // Configurations can change from iCloud or network callbacks, and the Mac toolbar menu must be set on the main thread.
         onBrowseConfigChangedReceiver.skipRepeats().listen { [weak self] model in
-            guard let self = self else { return }
-            if self.followsShelfConfig {
-                return
-            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                if self.followsShelfConfig {
+                    return
+                }
 
-            // Only change Browse config if it's the main browse, not if it's a sub browse
-            if menuBarButtonItem == nil { return }
-            self.model = model
-            self.menuBarButtonItem?.menu = menu()
+                // Only change Browse config if it's the main browse, not if it's a sub browse
+                if self.menuBarButtonItem == nil { return }
+                self.model = model
+                self.menuBarButtonItem?.menu = self.menu()
+            }
         }.disposed(by: disposeBag)
 
         onShelfConfigChangedReceiver.skipRepeats().listen { [weak self] model in
-            guard let self = self else { return }
-            if !self.followsShelfConfig { return }
-            self.model = model
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                if !self.followsShelfConfig { return }
+                self.model = model
+            }
+        }.disposed(by: disposeBag)
+
+        onStreamingServicesChangedReceiver.listen { [weak self] in
+            Task { [weak self] in
+                guard let self = self else { return }
+                self.reloadData(scrollToTop: false)
+            }
         }.disposed(by: disposeBag)
 
         onUserLoggedOutReceiver.listen { _ in
@@ -493,6 +573,11 @@ final class BrowseViewController: UITableViewController {
         guard let indexPath = tableView.indexPathForRow(at: location),
               case .header(_, _, let moduleType) = dataSource.itemIdentifier(for: indexPath) else { return }
 
+        if ShelfManager.shared.hasRowsFromNewerVersion {
+            SwiftMessages.show(message: "Update Rippple to edit this Shelf")
+            return
+        }
+
         let hosting = RipppleHostingController(rootView: ShelfRowQuickConfigView(row: moduleType))
         hosting.modalPresentationStyle = .formSheet
         present(hosting, animated: true, completion: nil)
@@ -503,6 +588,7 @@ final class BrowseViewController: UITableViewController {
         CommentsBrowseTableViewCell.removeAllCachedItems()
         GenresBrowseTableViewCell.removeAllCachedItems()
         InReviewBrowseCache.removeAll()
+        ForYouRailManager.shared.reload()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self = self else { return }
             self.dataSource.applySnapshotUsingReloadData(self.dataSource.snapshot()) {
@@ -536,22 +622,12 @@ final class BrowseViewController: UITableViewController {
                       children: [home, tv, movie, new, shelf])
     }
 
-    private func reloadData(scrollToTop: Bool = true) async {
+    private func reloadData(scrollToTop: Bool = true) {
         if scrollToTop {
             tableView.scrollRectToVisible(CGRect(x: 0, y: 0, width: 1, height: 1), animated: false)
         }
 
-        let firstLoad = dataSource.snapshot().numberOfItems == 0
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
-        if firstLoad {
-            snapshot.appendSections([.loading])
-            snapshot.appendItems([.loading])
-            DispatchQueue.main.async {
-                self.dataSource.apply(snapshot, animatingDifferences: false, completion: nil)
-            }
-        }
-
-        snapshot.deleteAllItems()
 
         do {
             // print("JSON browse: \n\(jsonString)")
@@ -563,8 +639,11 @@ final class BrowseViewController: UITableViewController {
                 navigationItem.title = "Shelf"
                 navigationItem.subtitle = nil
             } else {
-                navigationItem.subtitle = first.module == "Browse" ? "Home" : first.module
+                navigationItem.subtitle = serviceFilter.map { StreamingServicesManager.shared.displayName(of: $0) } ?? (first.module == "Browse" ? "Home" : first.module)
             }
+
+            // Home opens like a feed: the social activity, then a mix of titles, both without a title.
+            let opensWithSocialActivity = first.module == "Browse" && moduleTypes.first?.module == "Following"
 
             snapshot.appendSections([.content])
             for moduleType in moduleTypes {
@@ -573,17 +652,19 @@ final class BrowseViewController: UITableViewController {
                     snapshot.appendItems([.inReview])
                     continue
                 }
-                if moduleType.module == "C1" {
-                    if moduleTypes.first != moduleType {
-                        snapshot.appendItems([.header(filter.name, filter, moduleType)])
-                    }
+                if moduleType.module == "Following", opensWithSocialActivity, moduleTypes.first == moduleType {
                     snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
-                    if isDisplayingNewAndHot {
-                        snapshot.appendItems([.weeklyTrackerLink])
-                    }
-                } else {
-                    snapshot.appendItems([.header(filter.name, filter, moduleType)])
-                    snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
+                    continue
+                }
+                if moduleType.showsTitle != false {
+                    snapshot.appendItems([.header(headerTitle(for: filter), filter, moduleType)])
+                } else if moduleType != moduleTypes.first {
+                    // The title is what keeps two rows apart.
+                    snapshot.appendItems([.spacing(moduleType)])
+                }
+                snapshot.appendItems([.content(moduleType.module, filter, moduleType)])
+                if moduleType.module == "C1", isDisplayingNewAndHot {
+                    snapshot.appendItems([.weeklyTrackerLink])
                 }
             }
 
@@ -591,9 +672,7 @@ final class BrowseViewController: UITableViewController {
                 snapshot.appendItems([.empty])
             }
 
-            DispatchQueue.main.async {
-                self.dataSource.apply(snapshot, animatingDifferences: false)
-            }
+            dataSource.apply(snapshot, animatingDifferences: false)
         } catch {
             print("\(error)")
         }
@@ -739,7 +818,6 @@ final class BrowseViewController: UITableViewController {
             UISelectionFeedbackGenerator().selectionChanged()
         })
         profileButton.addAction(profileAction, for: .touchUpInside)
-        profileButton.setImage(UIImage(imageLiteralResourceName: "bg_placeholder_avatar_small"), for: .normal)
         navigationItem.leftBarButtonItem = UIBarButtonItem(customView: profileButton)
         #endif
     }
@@ -761,6 +839,7 @@ final class BrowseViewController: UITableViewController {
 
     func showBrowse(with filter: SavedFilter) {
         let browseViewController = UIStoryboard(name: "Browse", bundle: nil).instantiateViewController(identifier: "standalone browse") as! BrowseViewController
+        browseViewController.serviceFilter = filter.query.localizedStandardContains("watchnow") ? filter : nil
         browseViewController.model = browseModel(for: filter)
         show(browseViewController, sender: self)
     }
@@ -804,8 +883,14 @@ final class BrowseViewController: UITableViewController {
             commentsViewController.coordinator = CommentsCoordinator(type: .media(media))
         }
 
+        if let commentsViewController = segue.destination as? CommentsViewController,
+           let user = sender as? User {
+            commentsViewController.coordinator = CommentsCoordinator(type: .user(user))
+        }
+
         if let browseViewController = segue.destination as? BrowseViewController,
            let filter = sender as? SavedFilter {
+            browseViewController.serviceFilter = filter.query.localizedStandardContains("watchnow") ? filter : nil
             browseViewController.model = browseModel(for: filter)
         }
 
@@ -835,6 +920,13 @@ final class BrowseViewController: UITableViewController {
 }
 
 extension BrowseViewController {
+    override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        if case .spacing = dataSource.itemIdentifier(for: indexPath) {
+            return BrowseViewController.untitledRowSpacing
+        }
+        return UITableView.automaticDimension
+    }
+
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: false)
         if case .weeklyTrackerLink = dataSource.itemIdentifier(for: indexPath) {
@@ -862,6 +954,11 @@ extension BrowseViewController {
         if savedFilter.section == "movies,shows",
            !["/media/trending", "/all/trending"].contains(savedFilter.path) { return }
         performSegue(withIdentifier: "grid", sender: savedFilter)
+    }
+
+    /// A service page's title already marks the US catalogue, so its own rails aren't marked again.
+    private func headerTitle(for filter: SavedFilter) -> String {
+        serviceFilter != nil ? filter.name : StreamingServicesManager.shared.displayName(of: filter)
     }
 }
 

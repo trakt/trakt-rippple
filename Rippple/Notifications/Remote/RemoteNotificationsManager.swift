@@ -39,7 +39,8 @@ private struct RemoteNotificationTopicState {
 
 /// Remote push reaches the device through two paths, each with its own "off" switch.
 ///
-/// ACTIVITY (comment likes, replies, mentions, new followers)
+/// ACTIVITY (comment reactions, replies, mentions, new followers, follow requests, list collaboration invites)
+/// and BACKGROUND REFRESH (silent pushes when watching starts or stops, or the Trakt activity changes)
 ///
 ///   App ── PUT /push/registrations ──▶ registration (PushInformationModel flags)
 ///                                            │

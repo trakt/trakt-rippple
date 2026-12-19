@@ -59,11 +59,17 @@ final class TopBrowseCollectionViewCell: UICollectionViewCell {
             case .list, .showProgress:
                 fatalError("This type is not handled")
             }
+            hideLogoIfBackdropHasText()
         }
     }
 
     override func awakeFromNib() {
         super.awakeFromNib()
+
+        backdrop.completion = { [weak self] _ in
+            guard let self = self else { return }
+            self.hideLogoIfBackdropHasText()
+        }
 
         backdrop.addSubview(logo)
 
@@ -87,5 +93,10 @@ final class TopBrowseCollectionViewCell: UICollectionViewCell {
         }
 
         maximumContentSizeCategory = .extraExtraExtraLarge
+    }
+
+    /// A backdrop with text on it already shows the title, so a logo on top would write it twice.
+    private func hideLogoIfBackdropHasText() {
+        logo.isHidden = backdrop.imageLanguage != nil
     }
 }

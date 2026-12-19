@@ -77,6 +77,7 @@ private func updatedShelfQuery(from base: String,
 
 struct ShelfConfigView: View {
     @State var shelf = ShelfManager.shared.shelfModules
+    @State private var isLocked = ShelfManager.shared.hasRowsFromNewerVersion
 
     @Environment(\.dismiss) var dismiss
 
@@ -103,6 +104,10 @@ struct ShelfConfigView: View {
                                             .font(.caption)
                                     case "L2":
                                         Text("Bigger Style")
+                                            .foregroundStyle(.secondary)
+                                            .font(.caption)
+                                    case "XL1":
+                                        Text("Extra Large Style")
                                             .foregroundStyle(.secondary)
                                             .font(.caption)
                                     case "L3":
@@ -134,7 +139,7 @@ struct ShelfConfigView: View {
                                             .foregroundStyle(.secondary)
                                             .font(.caption)
                                     default:
-                                        Text("Custom Style")
+                                        Text(BrowseViewController.ModuleType.knownModules.contains(row.module) ? "Custom Style" : "Needs a Newer Rippple")
                                             .foregroundStyle(.secondary)
                                             .font(.caption)
                                     }
@@ -143,8 +148,10 @@ struct ShelfConfigView: View {
                                     router.navigate(to: .details(row))
                                 } label: {
                                     EmptyView()
-                                }
+                                }.disabled(isLocked)
                             }
+                            .deleteDisabled(isLocked)
+                            .moveDisabled(isLocked)
                         }.onMove { source, destination in
                             ShelfManager.shared.move(from: source, to: destination)
                         }.onDelete { indexSet in
@@ -152,7 +159,14 @@ struct ShelfConfigView: View {
                         }
                     } header: {
                         VStack(alignment: .leading) {
-                            if shelf.isEmpty {
+                            if isLocked {
+                                Text("Update Rippple")
+                                    .font(.largeTitle)
+                                    .bold()
+                                Text("Your Shelf was changed with a newer version of Rippple. Update Rippple to customize it here.")
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            } else if shelf.isEmpty {
                                 Text("Add Rows to Your Shelf")
                                     .font(.largeTitle)
                                     .bold()
@@ -173,17 +187,19 @@ struct ShelfConfigView: View {
                 }.listStyle(.grouped)
                     .headerProminence(.increased)
                     .contentMargins(.bottom, 100, for: .scrollContent)
-                Button {
-                    showingSheet.toggle()
-                } label: {
-                    Label("Add Rows", systemImage: "plus")
-                        .padding([.trailing, .leading], 50)
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(Color(uiColor: .ripppleTintContrastingLabel))
-                }.buttonStyle(.glassProminent)
-                    .controlSize(.extraLarge)
-                    .buttonBorderShape(.capsule)
-                    .padding(.bottom)
+                if !isLocked {
+                    Button {
+                        showingSheet.toggle()
+                    } label: {
+                        Label("Add Rows", systemImage: "plus")
+                            .padding([.trailing, .leading], 50)
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(Color(uiColor: .ripppleTintContrastingLabel))
+                    }.buttonStyle(.glassProminent)
+                        .controlSize(.extraLarge)
+                        .buttonBorderShape(.capsule)
+                        .padding(.bottom)
+                }
             }.toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(role: .close) {
@@ -204,6 +220,7 @@ struct ShelfConfigView: View {
             .onAppear {
                 onShelfChangedReceiver.listen { _ in
                     self.shelf = ShelfManager.shared.shelfModules
+                    self.isLocked = ShelfManager.shared.hasRowsFromNewerVersion
                 }.disposed(by: disposeBag)
             }
         }
@@ -219,6 +236,7 @@ struct ShelfRowConfigView: View {
     @State private var sortBy = ""
     @State private var sortHow = ""
     @State private var buttonStyle: ShelfBrowseActionButtonStyle = .none
+    @State private var showsTitle = true
 
     private var previewModule: BrowseViewController.ModuleType {
         let updatedName = name
@@ -234,7 +252,8 @@ struct ShelfRowConfigView: View {
         let moduleId = selectedStyle
         return BrowseViewController.ModuleType(module: moduleId,
                                                filter: updatedFilter,
-                                               buttonStyle: buttonStyle == .none ? nil : buttonStyle)
+                                               buttonStyle: buttonStyle == .none ? nil : buttonStyle,
+                                               showsTitle: showsTitle ? nil : false)
     }
 
     private var currentConfiguration: ShelfModuleEditConfiguration {
@@ -243,12 +262,13 @@ struct ShelfRowConfigView: View {
                                      ignoresWatched: ignoreWatched,
                                      sort: ShelfSortConfiguration(by: sortBy,
                                                                   how: sortHow),
-                                     buttonStyle: buttonStyle)
+                                     buttonStyle: buttonStyle,
+                                     showsTitle: showsTitle)
     }
 
     private func persistCurrentConfiguration() {
         let updatedModule = previewModule
-        ShelfManager.shared.edit(module: row, with: currentConfiguration)
+        guard ShelfManager.shared.edit(module: row, with: currentConfiguration) else { return }
         row = updatedModule
     }
 
@@ -257,6 +277,7 @@ struct ShelfRowConfigView: View {
             Section {
                 if row.filter.section != "in_review" {
                     TextField("Name", text: $name)
+                    Toggle("Show Title", isOn: $showsTitle)
                 }
                 if row.filter.section == "episodes_to_watch" || row.filter.section == "pinned_to_watch" || row.filter.section == "unpinned_to_watch" {
                     Picker("Style", selection: $selectedStyle) {
@@ -265,10 +286,11 @@ struct ShelfRowConfigView: View {
                         Text("List").tag("List")
                     }
                 } else {
-                    if selectedStyle == "L1" || selectedStyle == "L2" || selectedStyle == "L3" || selectedStyle == "T1" || selectedStyle == "C1" || selectedStyle == "G1" || selectedStyle == "List" {
+                    if selectedStyle == "L1" || selectedStyle == "L2" || selectedStyle == "XL1" || selectedStyle == "L3" || selectedStyle == "T1" || selectedStyle == "C1" || selectedStyle == "G1" || selectedStyle == "List" {
                         Picker("Style", selection: $selectedStyle) {
                             Text("Standard").tag("L1")
                             Text("Bigger").tag("L2")
+                            Text("Extra Large").tag("XL1")
                             Text("Two Lines").tag("L3")
                             Text("Top").tag("T1")
                             Text("Carousel").tag("C1")
@@ -309,15 +331,8 @@ struct ShelfRowConfigView: View {
                         .foregroundStyle(.secondary)
                 }.padding(.bottom)
                     .padding(.trailing, 50)
-            } footer: {
-                BrowseRowPreview(module: previewModule)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(height: BrowseRowPreview.height(for: previewModule))
-                    .ignoresSafeArea()
-                    .padding(.top, 20)
-                    .padding(.leading, -40)
-                    .padding(.trailing, -40)
             }
+            ShelfRowPreviewSection(module: previewModule)
         }.listStyle(.insetGrouped)
             .headerProminence(.increased)
             .onAppear {
@@ -328,6 +343,7 @@ struct ShelfRowConfigView: View {
                 sortBy = queryValues.sort.by
                 sortHow = queryValues.sort.how
                 buttonStyle = row.buttonStyle ?? .none
+                showsTitle = row.showsTitle != false
             }
             .onChange(of: sortBy) { _, newValue in
                 if newValue.isEmpty {
@@ -358,7 +374,8 @@ struct ShelfRowConfigView: View {
                     sortHow != originalQuery.sort.how
                 let rowChanged = name != row.filter.name ||
                     selectedStyle != row.module ||
-                    buttonStyle != originalButtonStyle
+                    buttonStyle != originalButtonStyle ||
+                    showsTitle != (row.showsTitle != false)
 
                 if rowChanged || queryChanged {
                     persistCurrentConfiguration()
@@ -379,6 +396,7 @@ struct ShelfRowQuickConfigView: View {
     @State private var sortBy = ""
     @State private var sortHow = ""
     @State private var buttonStyle: ShelfBrowseActionButtonStyle = .none
+    @State private var showsTitle = true
 
     private var previewModule: BrowseViewController.ModuleType {
         let updatedName = debouncedName
@@ -394,7 +412,8 @@ struct ShelfRowQuickConfigView: View {
         let moduleId = selectedStyle
         return BrowseViewController.ModuleType(module: moduleId,
                                                filter: updatedFilter,
-                                               buttonStyle: buttonStyle == .none ? nil : buttonStyle)
+                                               buttonStyle: buttonStyle == .none ? nil : buttonStyle,
+                                               showsTitle: showsTitle ? nil : false)
     }
 
     private var currentConfiguration: ShelfModuleEditConfiguration {
@@ -403,7 +422,8 @@ struct ShelfRowQuickConfigView: View {
                                      ignoresWatched: ignoreWatched,
                                      sort: ShelfSortConfiguration(by: sortBy,
                                                                   how: sortHow),
-                                     buttonStyle: buttonStyle)
+                                     buttonStyle: buttonStyle,
+                                     showsTitle: showsTitle)
     }
 
     private func persistCurrentConfiguration() {
@@ -416,8 +436,9 @@ struct ShelfRowQuickConfigView: View {
                                                                                                          sort: ShelfSortConfiguration(by: sortBy,
                                                                                                                                       how: sortHow)),
                                                                                 limit: row.filter.limit),
-                                                            buttonStyle: buttonStyle == .none ? nil : buttonStyle)
-        ShelfManager.shared.edit(module: row, with: currentConfiguration)
+                                                            buttonStyle: buttonStyle == .none ? nil : buttonStyle,
+                                                            showsTitle: showsTitle ? nil : false)
+        guard ShelfManager.shared.edit(module: row, with: currentConfiguration) else { return }
         row = updatedModule
     }
 
@@ -431,6 +452,7 @@ struct ShelfRowQuickConfigView: View {
                             guard !Task.isCancelled else { return }
                             debouncedName = name
                         }
+                    Toggle("Show Title", isOn: $showsTitle)
                     if row.filter.section == "episodes_to_watch" || row.filter.section == "pinned_to_watch" || row.filter.section == "unpinned_to_watch" {
                         Picker("Style", selection: $selectedStyle) {
                             Text("To Watch").tag("ToWatch")
@@ -438,10 +460,11 @@ struct ShelfRowQuickConfigView: View {
                             Text("List").tag("List")
                         }
                     } else {
-                        if selectedStyle == "L1" || selectedStyle == "L2" || selectedStyle == "L3" || selectedStyle == "T1" || selectedStyle == "C1" || selectedStyle == "G1" || selectedStyle == "List" {
+                        if selectedStyle == "L1" || selectedStyle == "L2" || selectedStyle == "XL1" || selectedStyle == "L3" || selectedStyle == "T1" || selectedStyle == "C1" || selectedStyle == "G1" || selectedStyle == "List" {
                             Picker("Style", selection: $selectedStyle) {
                                 Text("Standard").tag("L1")
                                 Text("Bigger").tag("L2")
+                                Text("Extra Large").tag("XL1")
                                 Text("Two Lines").tag("L3")
                                 Text("Top").tag("T1")
                                 Text("Carousel").tag("C1")
@@ -472,15 +495,8 @@ struct ShelfRowQuickConfigView: View {
                             }
                         }
                     }
-                } footer: {
-                    BrowseRowPreview(module: previewModule)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: BrowseRowPreview.height(for: previewModule))
-                        .ignoresSafeArea()
-                        .padding(.top, 20)
-                        .padding(.leading, -40)
-                        .padding(.trailing, -40)
                 }
+                ShelfRowPreviewSection(module: previewModule)
             }.listStyle(.insetGrouped)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
@@ -506,6 +522,7 @@ struct ShelfRowQuickConfigView: View {
             sortBy = queryValues.sort.by
             sortHow = queryValues.sort.how
             buttonStyle = row.buttonStyle ?? .none
+            showsTitle = row.showsTitle != false
         }
         .onChange(of: sortBy) { _, newValue in
             if newValue.isEmpty {
@@ -531,32 +548,43 @@ struct ShelfRowQuickConfigView: View {
     }
 }
 
+/// The row as the Shelf shows it: from edge to edge, as tall as the real one, and only to look at.
+private struct ShelfRowPreviewSection: View {
+    let module: BrowseViewController.ModuleType
+
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        Section {
+            // A row's content stops at the safe area and its background doesn't, so the rail is the background: it
+            // runs off the trailing edge as it does on the Shelf.
+            Color.clear
+                .frame(height: height)
+                .allowsHitTesting(false)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(BrowseRowPreview(module: module, height: $height)
+                    .ignoresSafeArea(.container, edges: .trailing))
+                .listRowSeparator(.hidden)
+        }.listSectionMargins(.horizontal, 0)
+            .listSectionSeparator(.hidden)
+    }
+}
+
 struct BrowseRowPreview: UIViewControllerRepresentable {
     @Environment(\.colorScheme) private var colorScheme
 
     var module: BrowseViewController.ModuleType
 
-    static func height(for module: BrowseViewController.ModuleType) -> CGFloat {
-        let contentHeight: CGFloat = switch module.module {
-        case "L1":
-            150
-        case "L2", "L3":
-            250
-        case "T1":
-            200
-        case "C1":
-            198
-        case "G1":
-            220
-        case "List":
-            240
-        case "ToWatch", "History":
-            171
-        default:
-            220
-        }
+    /// What the header and the rail measure together. Every style has its own height, and some follow the width or
+    /// the text size.
+    @Binding var height: CGFloat
 
-        return contentHeight + 50 // 50 to be safe
+    final class Coordinator {
+        var contentSizeObservation: NSKeyValueObservation?
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
     }
 
     func makeUIViewController(context: Context) -> BrowseViewController {
@@ -564,17 +592,29 @@ struct BrowseRowPreview: UIViewControllerRepresentable {
         viewController.view.isUserInteractionEnabled = false
         viewController.view.clipsToBounds = true
         viewController.tableView.isScrollEnabled = false
+        viewController.tableView.insetsContentViewsToSafeArea = false
         viewController.tableView.separatorStyle = .none
         viewController.view.backgroundColor = .clear
         viewController.tableView.backgroundColor = .clear
         applyAppearance(to: viewController)
         viewController.model = modelString(for: module)
+        context.coordinator.contentSizeObservation = viewController.tableView.observe(\.contentSize) { tableView, _ in
+            let contentHeight = tableView.contentSize.height
+            DispatchQueue.main.async {
+                if height != contentHeight {
+                    height = contentHeight
+                }
+            }
+        }
         return viewController
     }
 
     func updateUIViewController(_ uiViewController: BrowseViewController, context: Context) {
         applyAppearance(to: uiViewController)
-        uiViewController.model = modelString(for: module)
+        let model = modelString(for: module)
+        if uiViewController.model != model {
+            uiViewController.model = model
+        }
     }
 
     private func applyAppearance(to viewController: BrowseViewController) {
@@ -691,12 +731,26 @@ struct SheetView: View {
                                        query: "",
                                        limit: nil)
 
+    /// { "module": "Following", "filter": { "section": "following", "name": "Social Activity", "path": "", "query": "" } }
+    private let following = SavedFilter(section: "following",
+                                        name: "Social Activity",
+                                        path: "",
+                                        query: "",
+                                        limit: nil)
+
     /// { "module": "In Review", "filter": { "section": "in_review", "name": "In Review", "path": "", "query": "" } }
     private let inReview = SavedFilter(section: "in_review",
                                        name: "Rewind: Go Back in Time",
                                        path: "",
                                        query: "",
                                        limit: nil)
+
+    /// { "module": "XL1", "filter": { "section": "trending_and_recommended", "name": "For You", "path": "", "query": "" } }
+    private let forYou = SavedFilter(section: "trending_and_recommended",
+                                     name: "For You",
+                                     path: "",
+                                     query: "",
+                                     limit: nil)
 
     /// { "module": "Services", "filter": { "section": "services", "name": "Streaming On", "path": "", "query": "" } }
     private let streamingOn = SavedFilter(section: "services",
@@ -1147,6 +1201,29 @@ struct SheetView: View {
 
                 Section {
                     HStack {
+                        if forYou.isShelved {
+                            Button {
+                                forYou.unshelf()
+                            } label: {
+                                Label("Shelved", systemImage: "checkmark.circle.fill")
+                            }.labelStyle(.iconOnly)
+                                .font(.title2)
+                                .id(refreshView)
+                        } else {
+                            Button {
+                                forYou.shelf(onTop: false, module: "XL1")
+                            } label: {
+                                Label("Unshelved", systemImage: "circle")
+                            }.tint(.secondary)
+                                .labelStyle(.iconOnly)
+                                .font(.title2)
+                                .id(refreshView)
+                        }
+                        Text("For You")
+                            .lineLimit(1)
+                    }
+
+                    HStack {
                         if allTrending.isShelved {
                             Button {
                                 allTrending.unshelf()
@@ -1212,6 +1289,29 @@ struct SheetView: View {
                                 .id(refreshView)
                         }
                         Text("Comments")
+                            .lineLimit(1)
+                    }
+
+                    HStack {
+                        if following.isShelved {
+                            Button {
+                                following.unshelf()
+                            } label: {
+                                Label("Shelved", systemImage: "checkmark.circle.fill")
+                            }.labelStyle(.iconOnly)
+                                .font(.title2)
+                                .id(refreshView)
+                        } else {
+                            Button {
+                                following.shelf(onTop: false, module: "Following")
+                            } label: {
+                                Label("Unshelved", systemImage: "circle")
+                            }.tint(.secondary)
+                                .labelStyle(.iconOnly)
+                                .font(.title2)
+                                .id(refreshView)
+                        }
+                        Text("Social Activity")
                             .lineLimit(1)
                     }
 

@@ -13,6 +13,9 @@ struct WhereToWatchSettingsView: View {
     @State private var country = CountryManager.userCountry
     @State private var favorites = CountryManager.shared.favoriteProviders
     @State private var displayInLists = CountryManager.shared.displayInLists
+    @State private var showStream = CountryManager.shared.showStream
+    @State private var showRentOrBuy = CountryManager.shared.showRentOrBuy
+    @State private var showFree = CountryManager.shared.showFree
 
     @State private var providers = [ProviderType]()
 
@@ -63,6 +66,19 @@ struct WhereToWatchSettingsView: View {
                 }
             }
             if selectedMode != "Disabled" {
+                Section {
+                    Toggle("Stream", isOn: $showStream)
+                    Toggle("Rent or Buy", isOn: $showRentOrBuy)
+                    Toggle("Free", isOn: $showFree)
+                } header: {
+                    Text("Ways to Watch")
+                } footer: {
+                    if !showStream, !showRentOrBuy, !showFree {
+                        Text("⚠️ Turn on at least one way to watch, otherwise, providers won't be displayed.")
+                    } else {
+                        Text("Providers are only displayed when they offer a title in a way you turned on.")
+                    }
+                }
                 if !favorites.isEmpty {
                     Section("Your Favorites in \(country.localizedCountry)") {
                         ForEach(favorites) { provider in
@@ -152,6 +168,12 @@ struct WhereToWatchSettingsView: View {
             }
         }.onChange(of: displayInLists) { _, newValue in
             CountryManager.shared.displayInLists = newValue
+        }.onChange(of: showStream) { _, newValue in
+            CountryManager.shared.showStream = newValue
+        }.onChange(of: showRentOrBuy) { _, newValue in
+            CountryManager.shared.showRentOrBuy = newValue
+        }.onChange(of: showFree) { _, newValue in
+            CountryManager.shared.showFree = newValue
         }.onChange(of: selectedMode) { _, newValue in
             switch newValue {
             case "Display All":

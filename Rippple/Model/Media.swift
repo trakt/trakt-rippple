@@ -643,6 +643,7 @@ extension MediaModel {
                             WatchingManager.shared.refreshWatching()
                             AppManager.shared.isUserInteractionEnabled = true
                             SwiftMessages.show(message: "▶️ Checked in")
+                            self.donate(.checkIn)
                         }
                     }
                 } catch {
@@ -749,6 +750,7 @@ extension MediaModel {
                         WatchingManager.shared.refreshWatching(with: nil)
                         AppManager.shared.isUserInteractionEnabled = true
                         SwiftMessages.show(message: "▶️ Check-in canceled")
+                        self.donate(.cancelCheckIn)
                     }
                 } catch {
                     DispatchQueue.main.async {
@@ -808,6 +810,7 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         onMarkWatchedTransmitter.broadcast(self)
                         SwiftMessages.show(message: "✅ Added to watched history")
+                        self.donate(.markWatched)
                     }
                 } catch {
                     DispatchQueue.main.async {
@@ -841,6 +844,7 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         onMarkWatchedTransmitter.broadcast(self)
                         SwiftMessages.show(message: "✅ Added to watched history")
+                        self.donate(.markWatched)
                     }
                 } catch {
                     DispatchQueue.main.async {
@@ -891,6 +895,7 @@ extension MediaModel {
                         WatchlistManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
                         SwiftMessages.show(message: "🕒 Added to Watchlist")
+                        self.donate(.addToWatchlist)
                     }
 
                 } catch {
@@ -909,6 +914,7 @@ extension MediaModel {
     }
 
     func addToCollection() {
+        guard !LibrarySyncLock.shared.refusesManualChange() else { return }
         if show?.airedEpisodes == 0 {
             SwiftMessages.show(message: "🤨 No aired episode found")
             return
@@ -1056,6 +1062,7 @@ extension MediaModel {
     }
 
     func removeFromCollection() {
+        guard !LibrarySyncLock.shared.refusesManualChange() else { return }
         SwiftMessages.show(message: "Removing from Library...", style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.removeFromCollection(item: watchlistItem),
@@ -1799,10 +1806,14 @@ extension UIDragItem {
     }
 
     func setDragPreview(from view: UIView?) {
-        guard let view = view as? UIImageView, let sourceImage = view.image,
-              sourceImage.size.width > 0, sourceImage.size.height > 0 else { return }
-        let scale = UIDragItem.dragPreviewMaximumDimension / max(sourceImage.size.width, sourceImage.size.height)
-        let size = CGSize(width: sourceImage.size.width * scale, height: sourceImage.size.height * scale)
+        guard let view = view as? UIImageView else { return }
+        // A living poster shows over an image view that has no image, or over the button whose image view this is:
+        // the preview is what it shows.
+        let hostedViews = view.subviews + (view.superview?.subviews ?? [])
+        let livingPosterView = view.image == nil ? hostedViews.first { $0 is LivingPosterPreviewView && $0.isHidden == false } : nil
+        guard let sourceSize = view.image?.size ?? livingPosterView?.bounds.size, sourceSize.width > 0, sourceSize.height > 0 else { return }
+        let scale = UIDragItem.dragPreviewMaximumDimension / max(sourceSize.width, sourceSize.height)
+        let size = CGSize(width: sourceSize.width * scale, height: sourceSize.height * scale)
         let bounds = CGRect(origin: .zero, size: size)
         let path = UIBezierPath(roundedRect: bounds, cornerRadius: UIDragItem.dragPreviewCornerRadius)
         let format = UIGraphicsImageRendererFormat()
@@ -1810,7 +1821,8 @@ extension UIDragItem {
         format.scale = view.traitCollection.displayScale
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             path.addClip()
-            sourceImage.draw(in: bounds)
+            view.image?.draw(in: bounds)
+            livingPosterView?.drawHierarchy(in: bounds, afterScreenUpdates: false)
         }
         let parameters = UIDragPreviewParameters()
         parameters.backgroundColor = .clear
@@ -1870,5 +1882,91 @@ extension UIDragItem {
                 return models
             })
         }
+    }
+}
+
+// MARK: - Finale flag
+
+extension NSAttributedString {
+    static func finaleFlag(font: UIFont, color: UIColor) -> NSAttributedString? {
+        let configuration = UIImage.SymbolConfiguration(font: font.withSize(font.pointSize * 0.8))
+        guard let symbol = UIImage(systemName: "flag.fill", withConfiguration: configuration) else { return nil }
+
+        let image = symbol.withTintColor(color, renderingMode: .alwaysOriginal)
+        image.accessibilityLabel = "Finale"
+        let attachment = NSTextAttachment()
+        attachment.image = image
+        attachment.bounds = CGRect(x: 0,
+                                   y: (font.capHeight - symbol.size.height) / 2,
+                                   width: symbol.size.width,
+                                   height: symbol.size.height)
+        return NSAttributedString(attachment: attachment)
+    }
+}
+
+extension Episode {
+    /// `text` with a flag before this episode's number when it is a finale, or nil otherwise.
+    func finaleFlagged(_ text: String, font: UIFont, color: UIColor) -> (text: NSAttributedString, flagLength: Int, location: Int)? {
+        guard isBingeableFinale, let flag = NSAttributedString.finaleFlag(font: font, color: color) else { return nil }
+
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
+        let numberRange = (text as NSString).range(of: localizedEpisodeNumber)
+        let location = numberRange.location == NSNotFound ? 0 : numberRange.location
+
+        let prefix = NSMutableAttributedString(attributedString: flag)
+        prefix.append(NSAttributedString(string: " ", attributes: attributes))
+
+        let value = NSMutableAttributedString(string: text, attributes: attributes)
+        value.insert(prefix, at: location)
+        return (value, prefix.length, location)
+    }
+
+    /// `attributedText` with a flag before this episode's number when it is a finale, styled like that number.
+    func finaleFlagged(_ attributedText: NSAttributedString, fallbackColor: UIColor) -> NSAttributedString {
+        guard isBingeableFinale else { return attributedText }
+        let location = (attributedText.string as NSString).range(of: localizedEpisodeNumber).location
+        guard location != NSNotFound,
+              let font = attributedText.attribute(.font, at: location, effectiveRange: nil) as? UIFont else { return attributedText }
+
+        let color = attributedText.attribute(.foregroundColor, at: location, effectiveRange: nil) as? UIColor ?? fallbackColor
+        guard let flag = NSAttributedString.finaleFlag(font: font, color: color) else { return attributedText }
+
+        let prefix = NSMutableAttributedString(attributedString: flag)
+        prefix.append(NSAttributedString(string: " ", attributes: attributedText.attributes(at: location, effectiveRange: nil)))
+        let value = NSMutableAttributedString(attributedString: attributedText)
+        value.insert(prefix, at: location)
+        return value
+    }
+}
+
+extension UILabel {
+    func setText(_ text: String, flaggingFinaleOf episode: Episode) {
+        if let label = self as? RedactableLabel {
+            label.setText(text, flaggingFinaleOf: episode, redacting: nil)
+            return
+        }
+        guard let flagged = episode.finaleFlagged(text, font: font, color: textColor) else {
+            self.text = text
+            return
+        }
+        attributedText = flagged.text
+    }
+}
+
+extension RedactableLabel {
+    func setText(_ text: String, flaggingFinaleOf episode: Episode, redacting range: NSRange?) {
+        guard let flagged = episode.finaleFlagged(text, font: font, color: textColor) else {
+            setText(text, redacting: range)
+            return
+        }
+        let shiftedRange = range.map { range in
+            guard range.location != NSNotFound, range.length > 0 else {
+                return NSRange(location: 0, length: 0)
+            }
+            return range.location >= flagged.location
+                ? NSRange(location: range.location + flagged.flagLength, length: range.length)
+                : range
+        }
+        setAttributedText(flagged.text, redacting: shiftedRange)
     }
 }

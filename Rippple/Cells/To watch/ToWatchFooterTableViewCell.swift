@@ -13,21 +13,38 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
     @IBOutlet var emoji: UILabel!
     @IBOutlet var title: UILabel!
     @IBOutlet var label: UILabel!
+    @IBOutlet var card: UIView!
 
     private let disposeBag = DisposeBag()
+
+    private let linksButton = UIButton(type: .custom)
+
+    var linksMenu: UIMenu? {
+        get { linksButton.menu }
+        set { linksButton.menu = newValue }
+    }
 
     enum Mode {
         case episodes
         case movies
     }
 
+    private struct Content {
+        let title: String
+        let text: NSAttributedString
+    }
+
+    private var content: Content?
+
     var mode: Mode! {
         didSet {
+            guard mode != oldValue else { return }
             emoji.text = nil
+            emoji.isHidden = true
             label.text = nil
             title.text = nil
             if mode == .episodes {
-                onEpisodeToWatchChangedReceiver.listen { [weak self] models in
+                let showStats: ([MediaModel]) -> Void = { [weak self] models in
                     guard let self = self else { return }
 
                     let showCount = models.count
@@ -56,21 +73,23 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                     calendar.locale = Locale(identifier: "en_US")
                     dateFormatter.calendar = calendar
 
-                    let totalShowsChecked = EpisodeToWatchManager.shared.shows?.count ?? 0
+                    let totalShowsChecked = EpisodeToWatchManager.shared.displayedShows?.count ?? 0
                     let hiddenShows = HiddenMediaManager.shared.showsHiddenFromProgressCount
                     let completedShows = CompletedShowsManager.shared.completedShowCount
                     let droppedShows = DroppedShowsManager.shared.droppedShowsCount
-                    let showsToWatchCount = EpisodeToWatchManager.shared.shows?.filter { show in
+                    let showsToWatchCount = EpisodeToWatchManager.shared.displayedShows?.filter { show in
                         show.isHiddenFromProgress != true &&
                             show.isCompleted != true &&
                             show.isDropped != true
                     }.count ?? showCount
-                    let sourceNames = EpisodeToWatchManager.shared.showsInList?
+                    let sourceNames = EpisodeToWatchManager.shared.displayedShowsInList?
                         .filter { PinnedShowsManager.shared.pinnedShows.isEmpty == false || $0.name != "Pinned" }
-                        .filter { $0.shows.isEmpty == false }
+                        .filter { models.isEmpty || $0.shows.isEmpty == false }
                         .map { $0.name.emojiUnescapedString } ?? []
 
-                    let checkedShows = Self.counted(totalShowsChecked, singular: "show")
+                    // Counts up while a refresh runs, ending on the total.
+                    let showsLeftToCheck = EpisodeToWatchManager.shared.previewShowsLeftToCheck ?? 0
+                    let checkedShows = Self.counted(max(totalShowsChecked - showsLeftToCheck, 0), singular: "show")
                     var lines = ["We checked \(checkedShows)\(Self.sourceSuffix(sourceNames))."]
                     var highlightedText = [checkedShows] + sourceNames
 
@@ -102,20 +121,21 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                     }
                     highlightedText.append(Self.counted(showsToWatchCount, singular: "show"))
 
-                    if models.isEmpty {
-                        if showsToWatchCount > 0 {
-                            availabilitySentences.append("There are no episodes ready to watch right now.")
+                    // While checking, the first line's count is still climbing, so it can't be what "those" refers to.
+                    let needsStandaloneAvailability = (repeatsCheckedShowCount && excludedShows.isEmpty == false) ||
+                        (showsLeftToCheck > 0 && availabilitySentences.isEmpty)
+                    if models.isEmpty == false {
+                        if needsStandaloneAvailability {
+                            availabilitySentences.append("\(Self.counted(showCount, singular: "show")) \(showCount == 1 ? "has" : "have") episodes ready to watch.")
+                            highlightedText.append(Self.counted(showCount, singular: "show"))
+                        } else if showsToWatchCount == 1, showCount == 1 {
+                            availabilitySentences.append("It has episodes ready to watch.")
+                        } else if showCount == 1 {
+                            availabilitySentences.append("One of them has episodes ready to watch.")
+                        } else {
+                            availabilitySentences.append("Of those, \(showCount) have episodes ready to watch.")
+                            highlightedText.append("\(showCount)")
                         }
-                    } else if repeatsCheckedShowCount, excludedShows.isEmpty == false {
-                        availabilitySentences.append("\(Self.counted(showCount, singular: "show")) \(showCount == 1 ? "has" : "have") episodes ready to watch.")
-                        highlightedText.append(Self.counted(showCount, singular: "show"))
-                    } else if showsToWatchCount == 1, showCount == 1 {
-                        availabilitySentences.append("It has episodes ready to watch.")
-                    } else if showCount == 1 {
-                        availabilitySentences.append("One of them has episodes ready to watch.")
-                    } else {
-                        availabilitySentences.append("Of those, \(showCount) have episodes ready to watch.")
-                        highlightedText.append("\(showCount)")
                     }
                     if availabilitySentences.isEmpty == false {
                         lines.append(availabilitySentences.joined(separator: " "))
@@ -127,17 +147,20 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                         highlightedText.append(duration)
                     }
 
-                    let attributedString = Self.footerText(lines: lines, highlightedText: highlightedText)
+                    let attributedString = ToWatchFooterTableViewCell.footerText(lines: lines, highlightedText: highlightedText)
+
+                    let content = Content(title: "\(ToWatchFooterTableViewCell.counted(episodeCount, singular: "episode")) to watch",
+                                          text: attributedString)
 
                     DispatchQueue.main.async {
-                        UIView.performWithoutAnimation {
-                            self.emoji.text = models.isEmpty ? "🍃" : nil
-                            self.emoji.isHidden = models.isEmpty == false
-                            self.title.text = models.isEmpty ? "You're all caught up!" : "\(Self.counted(episodeCount, singular: "episode")) to watch"
-                            self.label.attributedText = attributedString
-                            self.invalidateIntrinsicContentSize()
-                        }
+                        self.content = content
+                        self.applyContent()
                     }
+                }
+                onEpisodeToWatchChangedReceiver.listen(to: showStats).disposed(by: disposeBag)
+                onEpisodeToWatchPreviewChangedReceiver.listen(to: showStats).disposed(by: disposeBag)
+                onEpisodeToWatchShowsLeftToCheckChangedReceiver.listen { _ in
+                    showStats(EpisodeToWatchManager.shared.filteredMediaModels)
                 }.disposed(by: disposeBag)
             } else {
                 onMovieToWatchChangedReceiver.listen { [weak self] models in
@@ -160,7 +183,7 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                     dateFormatter.calendar = calendar
 
                     let sourceNames = MovieToWatchManager.shared.moviesInList?
-                        .filter { $0.shows.isEmpty == false }
+                        .filter { $0.shows.isEmpty == false || (models.isEmpty && $0.source != "pinned") }
                         .map { $0.name.emojiUnescapedString } ?? []
                     var highlightedText = sourceNames
                     let lines: [String]
@@ -169,7 +192,7 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                         let checkedSources = sourceNames.isEmpty
                             ? "We checked for movies."
                             : "We checked your \(Self.joined(sourceNames)) \(Self.pluralized("list", count: sourceNames.count))."
-                        lines = [checkedSources, "There are no movies ready to watch right now."]
+                        lines = [checkedSources]
                     } else {
                         let movies = Self.counted(movieCount, singular: "movie")
                         var resultLines = ["We found \(movies)\(Self.sourceSuffix(sourceNames))."]
@@ -181,16 +204,14 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                         lines = resultLines
                     }
 
-                    let attributedString = Self.footerText(lines: lines, highlightedText: highlightedText)
+                    let attributedString = ToWatchFooterTableViewCell.footerText(lines: lines, highlightedText: highlightedText)
+
+                    let content = Content(title: "\(ToWatchFooterTableViewCell.counted(movieCount, singular: "movie")) to watch",
+                                          text: attributedString)
 
                     DispatchQueue.main.async {
-                        UIView.performWithoutAnimation {
-                            self.emoji.text = models.isEmpty ? "☕️" : nil
-                            self.emoji.isHidden = models.isEmpty == false
-                            self.title.text = models.isEmpty ? "You're all caught up!" : "\(Self.counted(movieCount, singular: "movie")) to watch"
-                            self.label.attributedText = attributedString
-                            self.invalidateIntrinsicContentSize()
-                        }
+                        self.content = content
+                        self.applyContent()
                     }
                 }.disposed(by: disposeBag)
             }
@@ -234,6 +255,28 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
         return " from your \(joined(sourceNames)) \(pluralized("list", count: sourceNames.count))"
     }
 
+    private func applyContent() {
+        guard let content = content else { return }
+        UIView.performWithoutAnimation {
+            title.text = content.title
+            label.attributedText = content.text
+            invalidateIntrinsicContentSize()
+            // The table animates self-sizing changes; laying out here applies the new height without that animation.
+            enclosingTableView?.layoutIfNeeded()
+        }
+    }
+
+    private var enclosingTableView: UITableView? {
+        var view = superview
+        while let current = view {
+            if let tableView = current as? UITableView {
+                return tableView
+            }
+            view = current.superview
+        }
+        return nil
+    }
+
     private static func footerText(lines: [String], highlightedText: [String]) -> NSAttributedString {
         let attributedString = NSMutableAttributedString(string: lines.joined(separator: "\n"))
         let fullRange = NSRange(location: 0, length: attributedString.length)
@@ -264,5 +307,32 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
         label.text = nil
         title.text = nil
         emoji.text = nil
+
+        var configuration = UIButton.Configuration.plain()
+        configuration.image = UIImage(systemName: "arrow.up.forward")
+        // At the cap height's point size the arrow is as tall as the title's capitals.
+        let symbolFont = title.font.withSize(title.font.capHeight)
+        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(font: symbolFont)
+        configuration.contentInsets = .zero
+        linksButton.configuration = configuration
+        linksButton.preferredBehavioralStyle = .pad
+        linksButton.showsMenuAsPrimaryAction = true
+        linksButton.isPointerInteractionEnabled = true
+        linksButton.accessibilityLabel = "Lists"
+        linksButton.accessibilityHint = "Shows links to the lists behind To Watch"
+        linksButton.addAction(UIAction { _ in
+            UISelectionFeedbackGenerator().selectionChanged()
+        }, for: .menuActionTriggered)
+        linksButton.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(linksButton)
+        NSLayoutConstraint.activate([
+            // Centers the symbol on the capitals of the title's first line.
+            linksButton.centerYAnchor.constraint(equalTo: title.firstBaselineAnchor, constant: -title.font.capHeight / 2),
+            // Puts the symbol on the same vertical axis as the menu button of MediaTableViewCell.
+            linksButton.centerXAnchor.constraint(equalTo: card.trailingAnchor, constant: -27),
+            linksButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            linksButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            title.trailingAnchor.constraint(lessThanOrEqualTo: linksButton.leadingAnchor)
+        ])
     }
 }

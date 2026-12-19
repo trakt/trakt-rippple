@@ -56,6 +56,7 @@ final class SmartListPromptViewController: UIViewController, UITextViewDelegate,
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in
             guard let self = self else { return }
             self.promptTask?.cancel()
+            self.view.window?.endEditing(true)
             self.dismiss(animated: true)
         })
         navigationItem.rightBarButtonItem = nextItem

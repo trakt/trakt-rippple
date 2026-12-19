@@ -21,6 +21,8 @@ let (onRewatchingShowsChangedTransmitter, onRewatchingShowsChangedReceiver) = Re
 final class HiddenMediaManager {
     private let disposeBag = DisposeBag()
 
+    private var lastRefreshedUser: User?
+
     private init() {}
 
     private var lastShowsCheck: Date = .now
@@ -57,6 +59,8 @@ final class HiddenMediaManager {
     }
 
     func setup() {
+        // Settings load at every launch; only a different signed-in user needs a new fetch.
+        lastRefreshedUser = UserManager.shared.currentUser
         loadCachedItems()
 
         onUserLoggedOutReceiver.listen { [weak self] _ in
@@ -66,11 +70,14 @@ final class HiddenMediaManager {
             self.seasonsHiddenFromProgressSet.removeAll()
             self.rewatchingShowsSet.removeAll()
 
-            self.showsHiddenFromProgressMediaList = []
+            // Nil, not empty: the next account's lists must count as new even when empty, or the drop check never hears they loaded.
+            self.showsHiddenFromProgressMediaList = nil
+            onShowsHiddenFromProgressMediaChangedTransmitter.broadcast([])
             self.showsHiddenFromCalendarMediaList = []
             self.moviesHiddenFromCalendarMediaList = []
             self.usersHiddenFromCommentsList = []
-            self.showsDroppedList = []
+            self.showsDroppedList = nil
+            onShowsDroppedMediaChangedTransmitter.broadcast([])
             self.rewatchingShowsMediaList = []
 
             TinyStorage.cache.remove(key: "HiddenMediaManager.hiddenMediaList")
@@ -116,7 +123,9 @@ final class HiddenMediaManager {
             }
         }.disposed(by: disposeBag)
 
-        onSettingsChangedReceiver.listen { _ in
+        onSettingsChangedReceiver.listen { settings in
+            guard settings?.user != self.lastRefreshedUser else { return }
+            self.lastRefreshedUser = settings?.user
             self.refresh()
         }.disposed(by: disposeBag)
 
@@ -232,7 +241,7 @@ final class HiddenMediaManager {
 }
 
 private extension HiddenMediaManager {
-    private func refreshHiddenShowsFromProgress(pageInfo: PageInfo = PageInfo.firstPage(with: 50), hiddenMedia: [MediaItem] = [MediaItem]()) {
+    private func refreshHiddenShowsFromProgress(pageInfo: PageInfo = PageInfo.firstPage(with: 250), hiddenMedia: [MediaItem] = [MediaItem]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
@@ -269,7 +278,7 @@ private extension HiddenMediaManager {
         }
     }
 
-    private func refreshRewatchingShows(pageInfo: PageInfo = PageInfo.firstPage(with: 50), rewatchingMedia: [MediaItem] = [MediaItem]()) {
+    private func refreshRewatchingShows(pageInfo: PageInfo = PageInfo.firstPage(with: 250), rewatchingMedia: [MediaItem] = [MediaItem]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
@@ -306,7 +315,7 @@ private extension HiddenMediaManager {
         }
     }
 
-    private func refreshDroppedShows(pageInfo: PageInfo = PageInfo.firstPage(with: 50), droppedMedia: [HiddenShow] = [HiddenShow]()) {
+    private func refreshDroppedShows(pageInfo: PageInfo = PageInfo.firstPage(with: 250), droppedMedia: [HiddenShow] = [HiddenShow]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
@@ -341,7 +350,7 @@ private extension HiddenMediaManager {
         }
     }
 
-    private func refreshHiddenShowsFromCalendar(pageInfo: PageInfo = PageInfo.firstPage(with: 50), hiddenMedia: [MediaModel] = [MediaModel]()) {
+    private func refreshHiddenShowsFromCalendar(pageInfo: PageInfo = PageInfo.firstPage(with: 250), hiddenMedia: [MediaModel] = [MediaModel]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
@@ -376,7 +385,7 @@ private extension HiddenMediaManager {
         }
     }
 
-    private func refreshHiddenMoviesFromCalendar(pageInfo: PageInfo = PageInfo.firstPage(with: 50), hiddenMedia: [MediaModel] = [MediaModel]()) {
+    private func refreshHiddenMoviesFromCalendar(pageInfo: PageInfo = PageInfo.firstPage(with: 250), hiddenMedia: [MediaModel] = [MediaModel]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }
@@ -411,7 +420,7 @@ private extension HiddenMediaManager {
         }
     }
 
-    private func refreshHiddenUsersFromComments(pageInfo: PageInfo = PageInfo.firstPage(with: 50), hiddenMedia: [User] = [User]()) {
+    private func refreshHiddenUsersFromComments(pageInfo: PageInfo = PageInfo.firstPage(with: 250), hiddenMedia: [User] = [User]()) {
         if SessionManager.shared.isLoggedOut {
             return
         }

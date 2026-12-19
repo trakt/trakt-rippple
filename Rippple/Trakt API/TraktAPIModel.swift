@@ -386,6 +386,9 @@ struct List: Codable, Equatable, Hashable {
 
     let user: User
 
+    /// Bumped by Trakt when the list or its items change.
+    let updatedAt: Date?
+
     /// The definition of a Trakt smart list, `nil` for custom lists.
     private(set) var smartList: SmartList?
 
@@ -403,6 +406,7 @@ struct List: Codable, Equatable, Hashable {
         case type
         case shareLink = "share_link"
         case smartList = "smart_list"
+        case updatedAt = "updated_at"
     }
 
     init(smartList: SmartList, user: User) {
@@ -418,6 +422,7 @@ struct List: Codable, Equatable, Hashable {
         commentCount = nil
         shareLink = nil
         self.user = user
+        updatedAt = nil
         self.smartList = smartList
     }
 
@@ -802,13 +807,6 @@ struct ImageSet: Codable {
 
 struct Images: Codable {
     let avatar: ImageSet
-}
-
-/// Artwork returned with `extended=images`, keyed by type (`poster`, `fanart`, `logo`, `screenshot`, `headshot`…).
-/// URLs come without a scheme. `number` identifies the season in a seasons list.
-struct TraktImages: Codable {
-    let number: Int?
-    let images: [String: [String]]?
 }
 
 // MARK: - Settings
@@ -1782,6 +1780,7 @@ struct ShowProgress: Codable, Hashable {
     }
 
     var behind: Int {
+        if isNeverStartedSummary { return aired }
         let toRewatchCount = toRewatchCount
         if toRewatchCount > 0 { return toRewatchCount }
 
@@ -1798,6 +1797,17 @@ struct ShowProgress: Codable, Hashable {
             }
         }
         return behind
+    }
+
+    var leftToWatch: Int {
+        if isNeverStartedSummary { return aired }
+        var leftToWatch = 0
+        for season in seasons where season.number != 0 {
+            for episode in season.episodes where !episode.completed {
+                leftToWatch += 1
+            }
+        }
+        return leftToWatch
     }
 }
 
@@ -1822,6 +1832,94 @@ struct EpisodeProgress: Codable, Hashable {
 }
 
 // Used to send stuff to trakt
+
+/// Library changes by Trakt id, for callers that hold ids and no full models.
+struct TitleAlias: Decodable {
+    let title: String
+}
+
+struct CollectionSyncItems: Encodable {
+    struct Item: Encodable {
+        struct Identifiers: Encodable {
+            let trakt: Int64
+        }
+
+        let ids: Identifiers
+        let collectedAt: String?
+        let mediaType: String?
+        let resolution: String?
+        let hdr: String?
+        let audio: String?
+        let audioChannels: String?
+        let is3D: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case ids
+            case collectedAt = "collected_at"
+            case mediaType = "media_type"
+            case resolution
+            case hdr
+            case audio
+            case audioChannels = "audio_channels"
+            case is3D = "3d"
+        }
+
+        /// `metadata` with no media type describes a file, so the item is sent as a digital copy.
+        init(traktID: Int64, collectedAt: Date? = nil, metadata: Metadata? = nil) {
+            ids = Identifiers(trakt: traktID)
+            self.collectedAt = collectedAt.map { ISO8601DateFormatter().string(from: $0) }
+            mediaType = metadata.map { $0.mediaType ?? "digital" }
+            resolution = metadata?.resolution
+            hdr = metadata?.hdr
+            audio = metadata?.audio
+            audioChannels = metadata?.audioChannels
+            is3D = metadata?.is3D
+        }
+    }
+
+    /// The quality of a collected copy, in the values Trakt names.
+    struct Metadata: Codable, Equatable {
+        var resolution: String?
+        var hdr: String?
+        var audio: String?
+        var audioChannels: String?
+        var mediaType: String?
+        var is3D: Bool?
+    }
+
+    let movies: [Item]
+    let episodes: [Item]
+}
+
+/// Trakt answers a collection change with 2xx even when it does not know some of the items.
+struct CollectionSyncResult: Decodable {
+    struct Item: Decodable {
+        struct Identifiers: Decodable {
+            let trakt: Int64?
+        }
+
+        let ids: Identifiers
+    }
+
+    struct NotFound: Decodable {
+        let movies: [Item]?
+        let episodes: [Item]?
+    }
+
+    let notFound: NotFound?
+
+    enum CodingKeys: String, CodingKey {
+        case notFound = "not_found"
+    }
+
+    var notFoundMovies: Set<Int64> {
+        Set(notFound?.movies?.compactMap { $0.ids.trakt } ?? [])
+    }
+
+    var notFoundEpisodes: Set<Int64> {
+        Set(notFound?.episodes?.compactMap { $0.ids.trakt } ?? [])
+    }
+}
 
 struct WatchlistedItem: Codable {
     let movies: [Movie]?
@@ -1989,6 +2087,11 @@ struct Cast: Codable, Equatable, Hashable {
         case movie
         case show
     }
+}
+
+struct PersonShowEpisode: Codable {
+    let characters: [String]
+    let episode: Episode
 }
 
 struct PersonItem: Codable, Equatable, Hashable {
@@ -2250,7 +2353,20 @@ struct SocialIdentifiers: Codable {
     let twitter: String?
     let facebook: String?
     let instagram: String?
+    let tiktok: String?
+    let youtube: String?
     let wikipedia: String?
+    let wikipediaLanguage: String?
+
+    enum CodingKeys: String, CodingKey {
+        case twitter
+        case facebook
+        case instagram
+        case tiktok
+        case youtube
+        case wikipedia
+        case wikipediaLanguage = "wikipedia_language"
+    }
 }
 
 struct Crew: Codable {
@@ -2614,16 +2730,23 @@ struct SavedFilter: Codable, Equatable, Hashable {
     }
 
     var normalized: SavedFilter {
-        if path != "/all/trending" { return self }
+        let normalizedPath = path == "/all/trending" ? "/media/trending" : path
+        let normalizedQuery = StreamingServicesManager.normalizedQuery(query)
+        if normalizedPath == path, normalizedQuery == query { return self }
         return SavedFilter(section: section,
                            name: name,
-                           path: "/media/trending",
-                           query: query,
+                           path: normalizedPath,
+                           query: normalizedQuery,
                            limit: limit)
     }
 
     private var isCombinedTrending: Bool {
         ["/media/trending", "/all/trending"].contains(path)
+    }
+
+    /// The list of the titles that have an animated poster.
+    var isAnimatedPosters: Bool {
+        return path == "/users/kcador/lists/animated-posters/items"
     }
 
     var canFilterWatched: Bool {
@@ -2809,21 +2932,27 @@ struct LastActivities: Codable, Equatable, Hashable {
     let shows: LastShowsActivities
     let comments: LastCommentsActivities
     let watchlist: LastWatchlistActivities
+    /// Optional so activities saved by older builds still decode.
+    let lists: LastListsActivities?
 }
 
 struct LastEpisodesActivities: Codable, Equatable, Hashable {
     let watchedAt: Date
+    let collectedAt: Date?
 
     enum CodingKeys: String, CodingKey {
         case watchedAt = "watched_at"
+        case collectedAt = "collected_at"
     }
 }
 
 struct LastMoviesActivities: Codable, Equatable, Hashable {
     let watchedAt: Date
+    let collectedAt: Date?
 
     enum CodingKeys: String, CodingKey {
         case watchedAt = "watched_at"
+        case collectedAt = "collected_at"
     }
 }
 
@@ -2842,6 +2971,14 @@ struct LastCommentsActivities: Codable, Equatable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case blockedAt = "blocked_at"
+    }
+}
+
+struct LastListsActivities: Codable, Equatable, Hashable {
+    let updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case updatedAt = "updated_at"
     }
 }
 
@@ -3121,69 +3258,6 @@ struct UserReactionCommentId: Codable {
     }
 }
 
-struct ReactionSummary: Codable {
-    let reactionCount: Int
-    let userCount: Int
-    let distribution: ReactionDistribution
-
-    enum CodingKeys: String, CodingKey {
-        case reactionCount = "reaction_count"
-        case userCount = "user_count"
-        case distribution
-    }
-}
-
-struct ReactionDistribution: Codable {
-    let like: Int
-    let dislike: Int
-    let love: Int
-    let laugh: Int
-    let shocked: Int
-    let bravo: Int
-    let spoiler: Int
-
-    var score: Int {
-        // dislike is negative = -1
-        // spoiler and shocked are neutral = 0
-        return like + love + laugh + bravo - dislike
-    }
-
-    /// Returns up to three emojis representing the most common reactions.
-    /// Order ties are broken using the fixed priority: 👍👎❤️😂😱👏🫣
-    var top3Emojis: String {
-        struct ReactionEntry {
-            let emoji: String
-            let count: Int
-            let tieOrder: Int
-        }
-
-        // Map each reaction to its emoji and count
-        let reactions: [ReactionEntry] = [
-            ReactionEntry(emoji: "👍", count: like, tieOrder: 0),
-            ReactionEntry(emoji: "👎", count: dislike, tieOrder: 1),
-            ReactionEntry(emoji: "❤️", count: love, tieOrder: 2),
-            ReactionEntry(emoji: "😂", count: laugh, tieOrder: 3),
-            ReactionEntry(emoji: "😱", count: shocked, tieOrder: 4),
-            ReactionEntry(emoji: "👏", count: bravo, tieOrder: 5),
-            ReactionEntry(emoji: "🫣", count: spoiler, tieOrder: 6)
-        ]
-
-        // Sort by count descending, then by fixed tie order
-        let sorted = reactions
-            .filter { $0.count > 0 }
-            .sorted {
-                if $0.count != $1.count {
-                    return $0.count > $1.count
-                } else {
-                    return $0.tieOrder < $1.tieOrder
-                }
-            }
-
-        // Take up to 3 and concatenate emojis
-        return sorted.prefix(3).map { $0.emoji }.joined()
-    }
-}
-
 struct CommentReaction: Codable, Equatable, Hashable {
     let reactedAt: Date
     let reaction: ReactionType
@@ -3228,8 +3302,8 @@ extension ReactionType {
     }
 }
 
-struct MediaReactionsTarget: Hashable {
-    enum MediaType: String {
+struct MediaReactionsTarget: Hashable, Codable {
+    enum MediaType: String, Codable {
         case movie
         case show
         case season

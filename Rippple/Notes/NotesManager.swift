@@ -116,7 +116,7 @@ final class NotesManager {
 }
 
 private extension NotesManager {
-    private func refreshNotes(pageInfo: PageInfo = PageInfo.firstPage(with: 50), notes: [NoteItem] = [NoteItem]()) {
+    private func refreshNotes(pageInfo: PageInfo = PageInfo.firstPage(with: 250), notes: [NoteItem] = [NoteItem]()) {
         if SessionManager.shared.isLoggedOut {
             refreshing = false
             return

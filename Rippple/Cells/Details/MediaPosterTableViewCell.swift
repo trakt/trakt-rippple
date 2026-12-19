@@ -90,13 +90,3 @@ final class MediaPosterTableViewCell: TintedCanvasTableViewCell {
         ])
     }
 }
-
-extension MediaPosterTableViewCell: MediaDragSource {
-    var dragMedia: MediaModel? {
-        return posterView.media
-    }
-
-    var dragPreviewView: UIView? {
-        return posterView.posterImageView
-    }
-}

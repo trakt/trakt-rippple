@@ -23,6 +23,7 @@ struct ShelfModuleEditConfiguration {
     let ignoresWatched: Bool
     let sort: ShelfSortConfiguration
     let buttonStyle: ShelfBrowseActionButtonStyle
+    let showsTitle: Bool
 }
 
 enum ShelfBrowseActionButtonStyle: String, Codable, CaseIterable, Equatable, Hashable {
@@ -114,31 +115,38 @@ final class ShelfManager {
     }
 
     func move(from source: IndexSet, to destination: Int) {
+        guard canRewriteShelf() else { return }
         var modules = shelfModules
         modules.move(fromOffsets: source, toOffset: destination)
         shelf = modules.map { $0.shelfLine }.joined(separator: "\n")
     }
 
     func delete(at indexSet: IndexSet) {
+        guard canRewriteShelf() else { return }
         var modules = shelfModules
         modules.remove(atOffsets: indexSet)
         shelf = modules.map { $0.shelfLine }.joined(separator: "\n")
     }
 
+    /// Returns false when nothing was saved, so an editor keeps the row the Shelf still holds.
     func edit(module: BrowseViewController.ModuleType,
-              with configuration: ShelfModuleEditConfiguration) {
-        shelf = shelfModules.map {
+              with configuration: ShelfModuleEditConfiguration) -> Bool {
+        let modules = shelfModules
+        guard modules.contains(module), canRewriteShelf() else { return false }
+        shelf = modules.map {
             if $0 == module {
                 let filter = $0.filter.updating(name: configuration.name,
                                                 ignoreWatched: configuration.ignoresWatched,
                                                 sort: configuration.sort)
                 return BrowseViewController.ModuleType(module: configuration.module,
                                                        filter: filter,
-                                                       buttonStyle: configuration.buttonStyle == .none ? nil : configuration.buttonStyle).shelfLine
+                                                       buttonStyle: configuration.buttonStyle == .none ? nil : configuration.buttonStyle,
+                                                       showsTitle: configuration.showsTitle ? nil : false).shelfLine
             } else {
                 return $0.shelfLine
             }
         }.joined(separator: "\n")
+        return true
     }
 
     var shelfModules: [BrowseViewController.ModuleType] {
@@ -150,6 +158,27 @@ final class ShelfManager {
             print("Couldn't set shelf modules! \(error)")
             return [BrowseViewController.ModuleType]()
         }
+    }
+
+    /// Saving re-writes every row as this version understands it, which would lose what a newer Rippple added.
+    var hasRowsFromNewerVersion: Bool {
+        shelf.removingAllExtraNewLines.components(separatedBy: .newlines).contains { line in
+            guard let data = line.data(using: .utf8),
+                  let row = try? JSONDecoder().decode(ShelfRowRequirements.self, from: data) else {
+                return false
+            }
+            let knowsStyle = row.buttonStyle.map { ShelfBrowseActionButtonStyle(rawValue: $0) != nil } ?? true
+            return !BrowseViewController.ModuleType.knownModules.contains(row.module) || !knowsStyle
+        }
+    }
+
+    /// An editor opened before iCloud brought rows from a newer Rippple must not save over them.
+    private func canRewriteShelf() -> Bool {
+        guard hasRowsFromNewerVersion else { return true }
+        DispatchQueue.main.async {
+            SwiftMessages.show(message: "Update Rippple to edit this Shelf")
+        }
+        return false
     }
 
     func setup() {
@@ -165,6 +194,14 @@ final class ShelfManager {
     }
 
     @objc func ubiquitousKeyValueStoreDidChange(_ notification: NSNotification) {
+        // iCloud posts this on a background queue, and Shelf listeners update UIKit, such as the Mac toolbar menu.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.ubiquitousKeyValueStoreDidChange(notification)
+            }
+            return
+        }
         if let keys = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String] {
             for key in keys where key == "ShelfManager.shelf" {
                 if let shelf = NSUbiquitousKeyValueStore.default.string(forKey: "ShelfManager.shelf") {
@@ -184,6 +221,11 @@ final class ShelfManager {
             }
         }
     }
+}
+
+private struct ShelfRowRequirements: Decodable {
+    let module: String
+    let buttonStyle: String?
 }
 
 private extension BrowseViewController.ModuleType {
@@ -270,15 +312,13 @@ extension SavedFilter {
         return [path]
     }
 
+    /// Rows edited on the Shelf are re-encoded as compact JSON, so lines are decoded rather than matched as text.
     private func matchesShelf(line: String) -> Bool {
-        let section = """
-        "section": "\(section)"
-        """
-        return line.localizedStandardContains(section) && shelfPaths.contains { shelfPath in
-            let pathAndQuery = """
-            "path": "\(shelfPath)", "query": "\(query)"
-            """
-            return line.localizedStandardContains(pathAndQuery)
+        guard let data = line.data(using: .utf8),
+              let module = try? JSONDecoder().decode(BrowseViewController.ModuleType.self, from: data) else {
+            return false
         }
+        return module.filter.section == section && shelfPaths.contains(module.filter.path) &&
+            StreamingServicesManager.normalizedQuery(module.filter.query) == StreamingServicesManager.normalizedQuery(query)
     }
 }

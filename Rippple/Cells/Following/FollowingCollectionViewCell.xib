@@ -20,24 +20,18 @@
                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="pWB-rr-GK9">
                         <rect key="frame" x="0.0" y="0.0" width="113" height="219"/>
                         <subviews>
-                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="fillProportionally" alignment="center" spacing="5" translatesAutoresizingMaskIntoConstraints="NO" id="5k9-3n-mNz">
+                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="fillProportionally" alignment="center" spacing="9" translatesAutoresizingMaskIntoConstraints="NO" id="5k9-3n-mNz">
                                 <rect key="frame" x="0.0" y="0.0" width="113" height="219"/>
                                 <subviews>
                                     <imageView userInteractionEnabled="NO" contentMode="scaleToFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="bg_placeholder_avatar_big" translatesAutoresizingMaskIntoConstraints="NO" id="Trv-AT-yHL">
-                                        <rect key="frame" x="31.5" y="28" width="50" height="50"/>
+                                        <rect key="frame" x="24.5" y="8" width="64" height="64"/>
                                         <constraints>
                                             <constraint firstAttribute="width" secondItem="Trv-AT-yHL" secondAttribute="height" multiplier="1:1" id="rRf-36-zsl"/>
-                                            <constraint firstAttribute="width" constant="50" id="vsn-Xe-jQ1"/>
+                                            <constraint firstAttribute="width" constant="64" id="vsn-Xe-jQ1"/>
                                         </constraints>
                                     </imageView>
-                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Label" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="52c-Qs-4Zu">
-                                        <rect key="frame" x="41" y="83" width="31" height="136"/>
-                                        <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>
-                                        <color key="textColor" systemColor="secondaryLabelColor"/>
-                                        <nil key="highlightedColor"/>
-                                    </label>
                                 </subviews>
-                                <edgeInsets key="layoutMargins" top="8" left="0.0" bottom="0.0" right="0.0"/>
+                                <edgeInsets key="layoutMargins" top="8" left="0.0" bottom="8" right="0.0"/>
                             </stackView>
                         </subviews>
                         <color key="backgroundColor" white="0.0" alpha="0.0" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
@@ -60,7 +54,6 @@
             <size key="customSize" width="171" height="247"/>
             <connections>
                 <outlet property="avatarImageView" destination="Trv-AT-yHL" id="C5j-mL-ncx"/>
-                <outlet property="usernameLabel" destination="52c-Qs-4Zu" id="MhM-zH-dAj"/>
             </connections>
             <point key="canvasLocation" x="-0.80000000000000004" y="-161.46926536731635"/>
         </collectionViewCell>

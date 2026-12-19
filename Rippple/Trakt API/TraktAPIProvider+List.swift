@@ -196,6 +196,17 @@ extension TraktAPIProvider {
 }
 
 extension List {
+    /// The franchise collection among a title's official lists. Trakt has no collection flag: collections are slugged
+    /// `*-collection` and the smallest is the closest franchise. The size cap skips "The Criterion Collection".
+    static func collection(in officialLists: [List]) -> List? {
+        return officialLists
+            .filter { list in
+                guard let slug = list.identifiers.slug, let itemCount = list.itemCount else { return false }
+                return slug.hasSuffix("-collection") && itemCount <= 100
+            }
+            .min { ($0.itemCount ?? 0) < ($1.itemCount ?? 0) }
+    }
+
     var smartListSlug: String? {
         return smartList?.identifiers.slug
     }

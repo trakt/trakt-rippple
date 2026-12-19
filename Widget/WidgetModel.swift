@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 enum WidgetType: String {
     case lastWatched = "widget.lastWatched"
@@ -41,6 +42,7 @@ struct WidgetModel: Identifiable, Codable, Equatable, Hashable {
     var progress: Double?
     var runtime: Int?
     var endDate: Date?
+    var isFinale: Bool?
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(title)
@@ -54,6 +56,7 @@ struct WidgetModel: Identifiable, Codable, Equatable, Hashable {
         hasher.combine(progress)
         hasher.combine(runtime)
         hasher.combine(endDate)
+        hasher.combine(isFinale)
     }
 
     var id: Int {
@@ -70,6 +73,7 @@ struct ToWatchWidgetEpisode: Identifiable, Codable, Equatable {
     let episodeNumber: Int
     let runtime: Int?
     let behind: String?
+    var isFinale: Bool?
 
     private static let numberFormatter: NumberFormatter = {
         let formatter = NumberFormatter()
@@ -129,6 +133,7 @@ struct UpcomingWidgetItem: Identifiable, Codable, Equatable {
     let metadata: String
     let releaseDate: Date
     let deeplink: URL
+    var isFinale: Bool?
 
     var id: String {
         "\(tmdbMediaType):\(traktIdentifier)"
@@ -411,5 +416,16 @@ enum CalendarRelativeDateFormatter {
         }
 
         return formatter.string(from: components) ?? "\(value)"
+    }
+}
+
+extension Text {
+    /// `text` led by a flag when it describes a finale.
+    init(_ text: String, flaggingFinale isFinale: Bool?) {
+        guard isFinale == true else {
+            self.init(text)
+            return
+        }
+        self = Text("\(Image(systemName: "flag.fill")) \(text)").accessibilityLabel("Finale, \(text)")
     }
 }

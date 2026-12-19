@@ -75,6 +75,8 @@ final class ListFormViewController: UITableViewController {
     }
 
     @IBAction func add(_ sender: Any) {
+        // On Mac Catalyst, dismissing while a field still has focus leaves UIKit tracking a freed text view, which crashes on the next scroll.
+        view.endEditing(true)
         if list != nil {
             updateList()
         } else {
@@ -184,6 +186,7 @@ final class ListFormViewController: UITableViewController {
     }
 
     @IBAction func cancel(_ sender: Any) {
+        view.endEditing(true)
         dismiss(animated: true, completion: nil)
     }
 }

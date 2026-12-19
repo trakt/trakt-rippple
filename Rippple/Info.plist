@@ -21,7 +21,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>27.2</string>
+	<string>27.3</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -36,7 +36,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>3256</string>
+	<string>3324</string>
 	<key>INAlternativeAppNames</key>
 	<array>
 		<dict>
@@ -63,6 +63,7 @@
 	<true/>
 	<key>NSUserActivityTypes</key>
 	<array>
+		<string>INSendMessageIntent</string>
 		<string>MediaTypeIntent</string>
 		<string>tv.trakt.rippple.viewing-media</string>
 	</array>
@@ -104,6 +105,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>remote-notification</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>

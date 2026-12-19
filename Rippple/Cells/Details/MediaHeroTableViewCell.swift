@@ -246,11 +246,12 @@ final class MediaHeroTableViewCell: TintedCanvasTableViewCell {
 }
 
 extension MediaHeroTableViewCell: MediaDragSource {
+    /// A poster tilts when held, so only a card without one can be dragged.
     var dragMedia: MediaModel? {
-        return media
+        return showsPoster ? nil : media
     }
 
     var dragPreviewView: UIView? {
-        return showsPoster ? posterView.posterImageView : backdropView.dragPreviewView
+        return backdropView.dragPreviewView
     }
 }

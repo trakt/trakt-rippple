@@ -6,67 +6,31 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
+import Receiver
 import UIKit
-
-private struct Service {
-    var logoName: String
-
-    var filter: SavedFilter
-}
 
 class ServicesBrowseTableViewCell: TintedCanvasTableViewCell {
     @IBOutlet var collectionView: UICollectionView!
 
     weak var presentingViewController: UIViewController?
 
-    private let items: [Service] = [Service(logoName: "Netflix",
-                                            filter: SavedFilter(section: "search",
-                                                                name: "On Netflix",
-                                                                path: "/search/movie,show",
-                                                                query: "watchnow=netflix",
-                                                                limit: nil)),
-                                    Service(logoName: "Disney+",
-                                            filter: SavedFilter(section: "search",
-                                                                name: "On Disney+",
-                                                                path: "/search/movie,show",
-                                                                query: "watchnow=disney_plus",
-                                                                limit: nil)),
-                                    Service(logoName: "Prime Video",
-                                            filter: SavedFilter(section: "search",
-                                                                name: "On Prime Video",
-                                                                path: "/search/movie,show",
-                                                                query: "watchnow=amazon_prime_video",
-                                                                limit: nil)),
-                                    Service(logoName: "Apple TV+",
-                                            filter: SavedFilter(section: "search",
-                                                                name: "On Apple TV",
-                                                                path: "/search/movie,show",
-                                                                query: "watchnow=apple_tv_plus",
-                                                                limit: nil)),
-                                    Service(logoName: "Max",
-                                            filter: SavedFilter(section: "search",
-                                                                name: "On HBO Max",
-                                                                path: "/search/movie,show",
-                                                                query: "watchnow=hbo_max",
-                                                                limit: nil)),
-                                    Service(logoName: "Paramount+",
-                                            filter: SavedFilter(section: "search",
-                                                                name: "On Paramount+",
-                                                                path: "/search/movie,show",
-                                                                query: "watchnow=paramountplusessential,paramount_plus_premium",
-                                                                limit: nil)),
-                                    Service(logoName: "Hulu",
-                                            filter: SavedFilter(section: "search",
-                                                                name: "On Hulu",
-                                                                path: "/search/movie,show",
-                                                                query: "watchnow=us-hulu",
-                                                                limit: nil)),
-                                    Service(logoName: "Crunchyroll",
-                                            filter: SavedFilter(section: "search",
-                                                                name: "On Crunchyroll",
-                                                                path: "/search/movie,show",
-                                                                query: "watchnow=crunchyroll",
-                                                                limit: nil))]
+    private let disposeBag = DisposeBag()
+
+    private var items = [StreamingService]() {
+        didSet {
+            collectionView.reloadData()
+        }
+    }
+
+    /// Stays empty until the services available in the user's country are known, so their labels don't change.
+    func loadItems() {
+        items = ServicesBrowseTableViewCell.loadedServices
+        StreamingServicesManager.shared.refresh()
+    }
+
+    private static var loadedServices: [StreamingService] {
+        StreamingServicesManager.shared.isLoaded ? StreamingServicesManager.services : []
+    }
 
     override func awakeFromNib() {
         super.awakeFromNib()
@@ -76,6 +40,13 @@ class ServicesBrowseTableViewCell: TintedCanvasTableViewCell {
         collectionView.delegate = self
 
         collectionView.register(UINib(nibName: "ServiceBrowseCollectionViewCell", bundle: nil), forCellWithReuseIdentifier: "cell")
+
+        onStreamingServicesChangedReceiver.listen { [weak self] in
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.items = ServicesBrowseTableViewCell.loadedServices
+            }
+        }.disposed(by: disposeBag)
     }
 }
 
@@ -102,7 +73,10 @@ extension ServicesBrowseTableViewCell: UICollectionViewDataSource, UICollectionV
             return
         }
 
-        let filter = items[indexPath.row].filter
+        let service = items[indexPath.row]
+        // Retries a failed lookup; open pages and rails refetch once the country's services are known.
+        StreamingServicesManager.shared.refresh()
+        let filter = SavedFilter(section: "movies,shows", name: "On \(service.name)", path: "/media/trending", query: service.query, limit: nil)
         if let browseViewController = presentingViewController as? BrowseViewController {
             browseViewController.showBrowse(with: filter)
         } else {

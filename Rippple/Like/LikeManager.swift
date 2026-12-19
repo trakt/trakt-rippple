@@ -15,7 +15,11 @@ let (onLikedListsChangedTransmitter, onLikedListsChangedReceiver) = Receiver<[Li
 final class LikeManager {
     private let disposeBag = DisposeBag()
 
+    private var lastRefreshedUser: User?
+
     private init() {
+        // Settings load at every launch; only a different signed-in user needs a new fetch.
+        lastRefreshedUser = UserManager.shared.currentUser
         applicationLifecycleReceiver.listen { applicationLifecycle in
             switch applicationLifecycle {
             case .didFinishLaunching:
@@ -29,7 +33,9 @@ final class LikeManager {
             }
         }.disposed(by: disposeBag)
 
-        onSettingsChangedReceiver.listen { _ in
+        onSettingsChangedReceiver.listen { settings in
+            guard settings?.user != self.lastRefreshedUser else { return }
+            self.lastRefreshedUser = settings?.user
             self.refreshListLikes()
         }.disposed(by: disposeBag)
 
@@ -113,7 +119,7 @@ final class LikeManager {
 }
 
 private extension LikeManager {
-    private func refreshListLikes(pageInfo: PageInfo = PageInfo.firstPage(with: 50),
+    private func refreshListLikes(pageInfo: PageInfo = PageInfo.firstPage(with: 250),
                                   likes: [ListLike] = [ListLike]()) {
         if SessionManager.shared.isLoggedOut {
             return

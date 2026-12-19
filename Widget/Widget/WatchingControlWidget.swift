@@ -175,10 +175,10 @@ private struct WatchingControlWidgetEntryView: View {
             VStack(spacing: 10) {
                 HStack(spacing: 10) {
                     mediaButton(controlSize: controlSize)
-                    actionButton(systemImage: "arrow.clockwise",
-                                 accessibilityLabel: "Refresh currently watching",
-                                 controlSize: controlSize,
-                                 intent: RefreshWatchingControlWidgetIntent())
+                    processingActionButton(systemImage: "arrow.clockwise",
+                                           accessibilityLabel: "Refresh currently watching",
+                                           controlSize: controlSize,
+                                           intent: RefreshWatchingControlWidgetIntent())
                 }
                 HStack(spacing: 10) {
                     cancelButton(controlSize: controlSize)
@@ -319,12 +319,12 @@ private struct WatchingControlWidgetEntryView: View {
     }
 
     private func cancelButton(controlSize: CGFloat) -> some View {
-        actionButton(systemImage: "xmark",
-                     accessibilityLabel: "Cancel current check-in",
-                     controlSize: controlSize,
-                     foregroundStyle: .red.opacity(cancelIsEnabled ? 0.9 : 0.35),
-                     backgroundStyle: .red.opacity(cancelIsEnabled ? 0.2 : 0.08),
-                     intent: CancelWatchingControlWidgetIntent(media: entry.item))
+        processingActionButton(systemImage: "xmark",
+                               accessibilityLabel: "Cancel current check-in",
+                               controlSize: controlSize,
+                               foregroundStyle: .red.opacity(cancelIsEnabled ? 0.9 : 0.35),
+                               backgroundStyle: .red.opacity(cancelIsEnabled ? 0.2 : 0.08),
+                               intent: CancelWatchingControlWidgetIntent(media: entry.item))
             .disabled(!cancelIsEnabled)
     }
 
@@ -340,6 +340,23 @@ private struct WatchingControlWidgetEntryView: View {
                         backgroundStyle: backgroundStyle)
         }
         .buttonStyle(.plain)
+        .frame(width: controlSize, height: controlSize)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private func processingActionButton<Intent: AppIntent>(systemImage: String,
+                                                           accessibilityLabel: String,
+                                                           controlSize: CGFloat,
+                                                           foregroundStyle: Color = .primary.opacity(0.75),
+                                                           backgroundStyle: Color = .primary.opacity(0.12),
+                                                           intent: Intent) -> some View {
+        // A toggle because the system turns it on at the tap, the only change a widget shows while its action runs.
+        Toggle(isOn: false, intent: intent) {
+            actionImage(systemImage: systemImage,
+                        foregroundStyle: foregroundStyle,
+                        backgroundStyle: backgroundStyle)
+        }
+        .toggleStyle(WatchingControlWidgetProcessingToggleStyle())
         .frame(width: controlSize, height: controlSize)
         .accessibilityLabel(accessibilityLabel)
     }
@@ -399,6 +416,14 @@ private struct WatchingControlWidgetEntryView: View {
         case .nextEpisode:
             return "Next episode \(item.title)\(details)"
         }
+    }
+}
+
+/// Draws the action as a button that fades once tapped, until the widget reloads.
+private struct WatchingControlWidgetProcessingToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isOn ? 0.5 : 1)
     }
 }
 

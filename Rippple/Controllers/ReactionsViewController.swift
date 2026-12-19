@@ -304,6 +304,7 @@ extension ReactionsViewController {
 
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
         guard case Wrapper.reaction(let like) = item else { return }
+        guard UserManager.shared.canOpenProfiles() else { return }
 
         let nextType = CommentsCoordinator.ListType.user(like.user)
 

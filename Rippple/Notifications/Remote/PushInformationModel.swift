@@ -18,4 +18,8 @@ struct PushInformationModel: Codable, Equatable {
     let commentNewReply: Bool
     let commentNewMention: Bool
     let activityNewFollower: Bool
+    let activityNewFollowRequest: Bool
+    let activityNewCollaboration: Bool
+    let backgroundRefresh: Bool
+    let liveActivityStartEndpointARN: String?
 }

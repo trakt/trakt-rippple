@@ -13,6 +13,7 @@ import UIKit
 let (episodeToWatchSettingsUpdatedTransmitter, episodeToWatchSettingsUpdatedReceiver) = Receiver<EpisodeToWatchSettings>.make(with: .hot)
 
 let (episodeUpcomingEnabledTransmitter, episodeUpcomingEnabledReceiver) = Receiver<Bool>.make(with: .hot)
+let (episodeToWatchStatsEnabledTransmitter, episodeToWatchStatsEnabledReceiver) = Receiver<Bool>.make(with: .hot)
 let (episodeToWatchGroupModeTransmitter, episodeToWatchGroupModeReceiver) = Receiver<EpisodeToWatchGroupMode>.make(with: .hot)
 let (episodeToWatchBingeableOnlyTransmitter, episodeToWatchBingeableOnlyReceiver) = Receiver<Bool>.make(with: .hot)
 let (episodeToWatchHideDuplicatesTransmitter, episodeToWatchHideDuplicatesReceiver) = Receiver<Bool>.make(with: .hot)
@@ -168,6 +169,7 @@ final class EpisodeToWatchSettingsViewModel: ObservableObject {
     @Published var bingeableOnly: Bool
     @Published var hideDuplicates: Bool
     @Published var upcomingEnabled: Bool
+    @Published var statsEnabled: Bool
     @Published var groupMode: EpisodeToWatchGroupMode
 
     @Published private(set) var shouldRefresh = false
@@ -185,6 +187,7 @@ final class EpisodeToWatchSettingsViewModel: ObservableObject {
         bingeableOnly = settings.bingeableOnly
         hideDuplicates = settings.hideDuplicates
         upcomingEnabled = UserDefaults.standard.bool(forKey: "EpisodeToWatchSettings.upcoming")
+        statsEnabled = UserDefaults.standard.bool(forKey: "EpisodeToWatchSettings.stats")
         groupMode = EpisodeToWatchGroupMode.currentValue()
 
         availableSmartSearches = SmartSearch.smartSearches(for: .show)
@@ -313,6 +316,12 @@ final class EpisodeToWatchSettingsViewModel: ObservableObject {
         UserDefaults.standard.setValue(newValue, forKey: "EpisodeToWatchSettings.upcoming")
         UserDefaults.standard.synchronize()
         episodeUpcomingEnabledTransmitter.broadcast(newValue)
+    }
+
+    func setStatsEnabled(_ newValue: Bool) {
+        statsEnabled = newValue
+        UserDefaults.standard.set(newValue, forKey: "EpisodeToWatchSettings.stats")
+        episodeToWatchStatsEnabledTransmitter.broadcast(newValue)
     }
 
     func setGroupMode(_ newValue: EpisodeToWatchGroupMode) {
@@ -519,6 +528,7 @@ final class EpisodeToWatchSettingsViewModel: ObservableObject {
         bingeableOnly = settings.bingeableOnly
         hideDuplicates = settings.hideDuplicates
         upcomingEnabled = UserDefaults.standard.bool(forKey: "EpisodeToWatchSettings.upcoming")
+        statsEnabled = UserDefaults.standard.bool(forKey: "EpisodeToWatchSettings.stats")
         groupMode = EpisodeToWatchGroupMode.currentValue()
         rebuildOtherListItems()
     }
@@ -578,6 +588,7 @@ struct EpisodeToWatchSettingsView: View {
                 upcomingRow
                 groupingRow
                 hideDuplicatesRow
+                statsRow
             } header: {
                 Text("Display options:")
             }
@@ -745,6 +756,11 @@ struct EpisodeToWatchSettingsView: View {
                 }
             }
         }
+    }
+
+    private var statsRow: some View {
+        Toggle("Stats", isOn: Binding(get: { viewModel.statsEnabled },
+                                      set: { viewModel.setStatsEnabled($0) }))
     }
 
     private var upcomingRow: some View {

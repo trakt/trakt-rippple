@@ -27,10 +27,10 @@
                                         <rect key="frame" x="0.0" y="0.0" width="80" height="80"/>
                                         <subviews>
                                             <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalCompressionResistancePriority="751" verticalCompressionResistancePriority="751" translatesAutoresizingMaskIntoConstraints="NO" id="nWg-V2-gI3" customClass="PosterImageView" customModule="Rippple" customModuleProvider="target">
-                                                <rect key="frame" x="5" y="5" width="70" height="70"/>
+                                                <rect key="frame" x="6" y="6" width="68" height="68"/>
                                                 <constraints>
                                                     <constraint firstAttribute="width" secondItem="nWg-V2-gI3" secondAttribute="height" multiplier="1:1" priority="999" id="7qw-R3-y2g"/>
-                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" priority="750" constant="70" id="CGp-Pi-eED"/>
+                                                    <constraint firstAttribute="height" relation="greaterThanOrEqual" priority="750" constant="68" id="CGp-Pi-eED"/>
                                                 </constraints>
                                             </imageView>
                                             <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="Rbo-yj-SQN" customClass="CircularProgressView" customModule="Rippple" customModuleProvider="target">
@@ -75,16 +75,16 @@
                                         <constraints>
                                             <constraint firstAttribute="bottom" secondItem="Rbo-yj-SQN" secondAttribute="bottom" id="0Vp-BG-uhE"/>
                                             <constraint firstAttribute="trailing" secondItem="XQL-rB-E88" secondAttribute="trailing" constant="8" id="2cQ-4b-WsA"/>
-                                            <constraint firstItem="nWg-V2-gI3" firstAttribute="top" secondItem="cJM-su-9Wn" secondAttribute="top" constant="5" id="AD5-13-EHq"/>
+                                            <constraint firstItem="nWg-V2-gI3" firstAttribute="top" secondItem="cJM-su-9Wn" secondAttribute="top" constant="6" id="AD5-13-EHq"/>
                                             <constraint firstItem="qeS-4K-795" firstAttribute="centerY" secondItem="nWg-V2-gI3" secondAttribute="centerY" id="FVk-L1-zn7"/>
                                             <constraint firstAttribute="bottom" secondItem="XQL-rB-E88" secondAttribute="bottom" constant="8" id="GM4-vZ-5bw"/>
                                             <constraint firstAttribute="trailing" secondItem="Rbo-yj-SQN" secondAttribute="trailing" id="Nq9-ML-G1K"/>
                                             <constraint firstItem="qeS-4K-795" firstAttribute="centerX" secondItem="nWg-V2-gI3" secondAttribute="centerX" id="OET-5V-ibP"/>
                                             <constraint firstItem="Rbo-yj-SQN" firstAttribute="leading" secondItem="cJM-su-9Wn" secondAttribute="leading" id="P2k-sF-ruB"/>
-                                            <constraint firstAttribute="bottom" secondItem="nWg-V2-gI3" secondAttribute="bottom" constant="5" id="Yhx-Rc-IxU"/>
-                                            <constraint firstItem="nWg-V2-gI3" firstAttribute="leading" secondItem="cJM-su-9Wn" secondAttribute="leading" constant="5" id="jek-ZJ-idA"/>
+                                            <constraint firstAttribute="bottom" secondItem="nWg-V2-gI3" secondAttribute="bottom" constant="6" id="Yhx-Rc-IxU"/>
+                                            <constraint firstItem="nWg-V2-gI3" firstAttribute="leading" secondItem="cJM-su-9Wn" secondAttribute="leading" constant="6" id="jek-ZJ-idA"/>
                                             <constraint firstItem="XQL-rB-E88" firstAttribute="top" secondItem="cJM-su-9Wn" secondAttribute="top" id="kqe-uZ-6ae"/>
-                                            <constraint firstAttribute="trailing" secondItem="nWg-V2-gI3" secondAttribute="trailing" constant="5" id="thh-ta-j1G"/>
+                                            <constraint firstAttribute="trailing" secondItem="nWg-V2-gI3" secondAttribute="trailing" constant="6" id="thh-ta-j1G"/>
                                             <constraint firstItem="Rbo-yj-SQN" firstAttribute="top" secondItem="cJM-su-9Wn" secondAttribute="top" id="xDo-Ds-RRh"/>
                                         </constraints>
                                     </view>

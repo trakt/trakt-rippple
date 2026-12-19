@@ -11,6 +11,9 @@ import Receiver
 import UIKit
 
 final class CommentReactionButton: UIButton {
+    /// Comments whose payload reactions are stale after a reaction here. Main thread only.
+    private static var changedCommentIds = Set<Int64>()
+
     private let disposeBag = DisposeBag()
 
     override func awakeFromNib() {
@@ -18,6 +21,7 @@ final class CommentReactionButton: UIButton {
 
         onCommentReactReceiver.listen { [weak self] commentId in
             guard let self = self else { return }
+            CommentReactionButton.changedCommentIds.insert(commentId)
             guard let comment = self.comment else { return }
             if comment.identifier != commentId { return }
             print("refreshing comment like count")
@@ -57,7 +61,10 @@ final class CommentReactionButton: UIButton {
         didSet {
             guard let comment = comment else { return }
             reactions = comment.reactions
-            cancellable = fetchReactions(commentId: comment.identifier)
+            // Comment lists ask for reactions; other payloads leave them out.
+            if comment.reactions == nil || CommentReactionButton.changedCommentIds.contains(comment.identifier) {
+                cancellable = fetchReactions(commentId: comment.identifier)
+            }
         }
     }
 
@@ -95,7 +102,6 @@ final class CommentReactionButton: UIButton {
 
     private func fetchReactions(commentId: Int64) -> Cancellable {
         return TraktAPIProvider.provider.request(.commentReactionsSummary(id: commentId), callbackQueue: DispatchQueue.global(qos: .utility)) { [weak self] result in
-            guard let self = self else { return }
             switch result {
             case .success(let moyaResponse):
                 do {
@@ -103,7 +109,8 @@ final class CommentReactionButton: UIButton {
 
                     let reactions = try response.map(ReactionSummary.self,
                                                      using: TraktAPIProvider.decoder)
-                    DispatchQueue.main.async {
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self = self, self.comment?.identifier == commentId else { return }
                         self.reactions = reactions
                     }
                 } catch {

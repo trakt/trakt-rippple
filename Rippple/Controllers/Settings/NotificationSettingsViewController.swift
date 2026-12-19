@@ -6,9 +6,11 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
+import ActivityKit
 import Receiver
 import SwiftUI
 import UIKit
+import UserNotifications
 
 enum NotificationSettingsUpdate {
     case changed
@@ -25,22 +27,7 @@ struct NotificationSettingsView: View {
 
     var body: some View {
         RipppleForm {
-            Section {
-                Button(action: onTroubleshoot) {
-                    HStack {
-                        Text("Troubleshoot Notifications")
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                }
-                .foregroundStyle(.primary)
-            } header: {
-                Text("🛠️ Troubleshooting")
-            } footer: {
-                Text("Make sure you're not in a Focus mode that can \"hide\" Rippple's notifications.")
-            }
+            NotificationsAboutSection(onTroubleshoot: onTroubleshoot)
 
             toggleSection(title: "📢 Rippple Updates",
                           footer: "Get a notification when Rippple is updated or when a new Weekly post is available. Blog posts includes Rippple Weekly Tracker. Delivered by realtime push notifications.",
@@ -89,11 +76,19 @@ struct NotificationSettingsView: View {
 
             toggleSection(title: "📢 Activity",
                           footer: "Delivered by realtime push notifications.",
-                          settings: [.activityNewFollower])
+                          settings: [.activityNewFollower, .activityNewFollowRequest, .activityNewCollaboration])
+
+            toggleSection(title: "🔄 Trakt Sync",
+                          footer: "Keeps what you're watching and your Trakt activity up to date right away, even when Rippple is in the background. Delivered by silent push notifications: nothing is shown.",
+                          settings: [.backgroundRefresh])
 
             toggleSection(title: "🔔 Widgets",
                           footer: "Get progress and success notifications for widget actions. Failures are always reported so you can open Rippple to try again. Delivered locally on this device.",
                           settings: [.widgetActionUpdates])
+
+            toggleSection(title: "🖼️ Artwork",
+                          footer: "Show the artwork of the movie or show in its notifications.",
+                          settings: [.attachArtwork])
         }
         .navigationTitle("Notifications")
         .onAppear {
@@ -135,6 +130,100 @@ struct NotificationSettingsView: View {
     }
 }
 
+/// What the person gets from Rippple with the iOS settings they have right now. Read again when the app comes
+/// back to the front, which is when they return from iOS Settings.
+private struct NotificationsAboutSection: View {
+    let onTroubleshoot: () -> Void
+
+    @State private var alertsStatus: UNAuthorizationStatus?
+    @State private var backgroundRefreshIsOn = UIApplication.shared.backgroundRefreshStatus == .available
+    @State private var liveActivitiesAreOn = NotificationsAboutSection.liveActivitiesAreOn
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("\(Image(systemName: "bell.badge")) About Notifications")
+                    .font(.headline)
+
+                Text("With your current iOS settings:")
+                    .foregroundStyle(.secondary)
+
+                if let alertsStatus = alertsStatus {
+                    alertsRow(for: alertsStatus)
+                }
+                row(isOn: backgroundRefreshIsOn,
+                    on: "**Background refresh** is on. Rippple stays in sync with Trakt, with or without alerts.",
+                    off: "**Background refresh** is off. Rippple syncs when you open it.")
+                #if targetEnvironment(macCatalyst)
+                if #available(macCatalyst 27.3, *) {
+                    row(isOn: liveActivitiesAreOn,
+                        on: "**Live Activities** are on. One starts when you start watching.",
+                        off: "**Live Activities** are off. Nothing shows in your menu bar.")
+                }
+                #else
+                row(isOn: liveActivitiesAreOn,
+                    on: "**Live Activities** are on. One starts when you start watching.",
+                    off: "**Live Activities** are off. Nothing shows on your Lock Screen.")
+                #endif
+            }
+            .padding(.vertical, 2)
+
+            Button(action: onTroubleshoot) {
+                HStack {
+                    Text("Troubleshoot Notifications")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .foregroundStyle(.primary)
+        }
+        .onAppear(perform: refresh)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            refresh()
+        }
+    }
+
+    @ViewBuilder
+    private func alertsRow(for status: UNAuthorizationStatus) -> some View {
+        switch status {
+        case .notDetermined:
+            row(isOn: false, on: "", off: "**Alerts** aren't set yet. iOS asks once you're signed in.")
+        case .denied:
+            row(isOn: false, on: "", off: "**Alerts** are off. Rippple stays quiet.")
+        default:
+            row(isOn: true, on: "**Alerts** are on. Rippple can notify you.", off: "")
+        }
+    }
+
+    private func row(isOn: Bool, on: LocalizedStringKey, off: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: isOn ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .foregroundStyle(isOn ? Color.green : Color.secondary)
+            Text(isOn ? on : off)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.subheadline)
+    }
+
+    private func refresh() {
+        backgroundRefreshIsOn = UIApplication.shared.backgroundRefreshStatus == .available
+        liveActivitiesAreOn = NotificationsAboutSection.liveActivitiesAreOn
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            DispatchQueue.main.async {
+                alertsStatus = settings.authorizationStatus
+            }
+        }
+    }
+
+    private static var liveActivitiesAreOn: Bool {
+        guard #available(macCatalyst 27.3, *) else { return false }
+        return ActivityAuthorizationInfo().areActivitiesEnabled
+    }
+}
+
 private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
     case appUpdate
     case blogPost
@@ -166,7 +255,11 @@ private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
     case commentNewReply
     case commentNewMention
     case activityNewFollower
+    case activityNewFollowRequest
+    case activityNewCollaboration
+    case backgroundRefresh
     case widgetActionUpdates
+    case attachArtwork
 
     var id: Self {
         self
@@ -218,8 +311,16 @@ private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
             return "New Mention"
         case .activityNewFollower:
             return "New Follower"
+        case .activityNewFollowRequest:
+            return "New Follow Request"
+        case .activityNewCollaboration:
+            return "New List Collaboration Invite"
+        case .backgroundRefresh:
+            return "Background Refresh"
         case .widgetActionUpdates:
             return "Widget Action Notifications"
+        case .attachArtwork:
+            return "Attach Artwork"
         }
     }
 
@@ -299,8 +400,16 @@ private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
                 return ActivityNotificationsManager.shared.commentNewMention
             case .activityNewFollower:
                 return ActivityNotificationsManager.shared.activityNewFollower
+            case .activityNewFollowRequest:
+                return ActivityNotificationsManager.shared.activityNewFollowRequest
+            case .activityNewCollaboration:
+                return ActivityNotificationsManager.shared.activityNewCollaboration
+            case .backgroundRefresh:
+                return ActivityNotificationsManager.shared.backgroundRefresh
             case .widgetActionUpdates:
                 return WidgetIntentNotificationsManager.shared.notificationsEnabled
+            case .attachArtwork:
+                return NotificationArtwork.isEnabled
             }
         }
         nonmutating set {
@@ -366,8 +475,16 @@ private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
                 ActivityNotificationsManager.shared.commentNewMention = newValue
             case .activityNewFollower:
                 ActivityNotificationsManager.shared.activityNewFollower = newValue
+            case .activityNewFollowRequest:
+                ActivityNotificationsManager.shared.activityNewFollowRequest = newValue
+            case .activityNewCollaboration:
+                ActivityNotificationsManager.shared.activityNewCollaboration = newValue
+            case .backgroundRefresh:
+                ActivityNotificationsManager.shared.backgroundRefresh = newValue
             case .widgetActionUpdates:
                 WidgetIntentNotificationsManager.shared.notificationsEnabled = newValue
+            case .attachArtwork:
+                NotificationArtwork.isEnabled = newValue
             }
         }
     }

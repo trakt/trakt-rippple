@@ -198,7 +198,7 @@ struct RectangularLockEntryView: View {
                         .foregroundColor(.white)
                 }
                 if let subtitle = entry.progress.subtitle {
-                    Text(subtitle)
+                    Text(subtitle, flaggingFinale: entry.progress.isFinale)
                         .font(.subheadline)
                         .foregroundColor(.init(white: 0.8))
                 }

@@ -48,6 +48,11 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
      You're up-to-date!
      ——————————————————————
 
+     Returning Series · 45 seasons (~480h)
+     173 of 683 episodes watched (~120h)
+     510 episodes left to watch, 173 behind
+     ——————————————————————
+
      Ended · 1 season (~10h 36m)
      13 of 13 episodes watched
      You've watched all episodes!
@@ -93,6 +98,7 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
                             totalEpisodesTime += theEpisodeRuntime
                         }
                     }
+                    let behind = progress.toRewatchCount > 0 ? 0 : progress.behind
                     DispatchQueue.main.async {
                         self.updateTitleWith(numberOfSeason: numberOfSeason,
                                              hours: totalEpisodesTime / 60,
@@ -102,6 +108,7 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
                                                 hours: episodesWatchedTime / 60,
                                                 minutes: episodesWatchedTime % 60)
                         self.updateSubtitle2With(episodesToWatch: episodesToWatch,
+                                                 behind: behind,
                                                  hours: episodesToWatchTime / 60,
                                                  minutes: episodesToWatchTime % 60)
                         self.invalidateIntrinsicContentSize()
@@ -156,6 +163,8 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
                     }
                 }
 
+                let behind = progress.toRewatchCount > 0 ? 0 : progress.behind
+
                 updateTitleWith(numberOfSeason: numberOfSeason,
                                 hours: totalEpisodesTime / 60,
                                 minutes: totalEpisodesTime % 60)
@@ -166,6 +175,7 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
                                    minutes: episodesWatchedTime % 60)
 
                 updateSubtitle2With(episodesToWatch: episodesToWatch,
+                                    behind: behind,
                                     hours: episodesToWatchTime / 60,
                                     minutes: episodesToWatchTime % 60)
 
@@ -227,7 +237,12 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
         subtitle.text = text
     }
 
-    func updateSubtitle2With(episodesToWatch: Int, hours: Int, minutes: Int) {
+    func updateSubtitle2With(episodesToWatch: Int, behind: Int, hours: Int, minutes: Int) {
+        if behind > 0, behind < episodesToWatch {
+            subtitle2.text = "\(episodesToWatch) episodes left to watch, \(behind) behind"
+            return
+        }
+
         var text = ""
         if episodesToWatch == 0 {
             if show.status == "returning series" {

@@ -6,6 +6,7 @@
 //  Copyright © Trakt. All rights reserved.
 //
 
+import ActivityKit
 import AuthenticationServices
 import BackgroundTasks
 import Foundation
@@ -14,9 +15,6 @@ import StoreKit
 import Toast
 import UIKit
 import WidgetKit
-#if !targetEnvironment(macCatalyst)
-import ActivityKit
-#endif
 
 final class AppManager: NSObject, ASWebAuthenticationPresentationContextProviding {
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
@@ -116,6 +114,19 @@ final class AppManager: NSObject, ASWebAuthenticationPresentationContextProvidin
             ?? windows.first
     }
 
+    /// One window per visible scene: the one showing its topmost modal, so the toast is never covered.
+    fileprivate var toastWindows: [UIWindow] {
+        return windows.compactMap { window in
+            guard let activationState = window.windowScene?.activationState,
+                  activationState == .foregroundActive || activationState == .foregroundInactive else { return nil }
+            var topViewController = window.rootViewController
+            while let presentedViewController = topViewController?.presentedViewController, !presentedViewController.isBeingDismissed {
+                topViewController = presentedViewController
+            }
+            return topViewController?.viewIfLoaded?.window ?? window
+        }
+    }
+
     fileprivate var confettiWindow: UIWindow? {
         return UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
@@ -166,40 +177,21 @@ final class AppManager: NSObject, ASWebAuthenticationPresentationContextProvidin
             isUserInteractionEnabled = isUserInteractionEnabledWithLayer
 
             if !isUserInteractionEnabledWithLayer {
-                let window = AppManager.shared.confettiWindow ?? AppManager.shared.mainWindow
-                var containerView = UIView()
-                if let window = window {
-                    if let v = window.viewWithTag(6481548447) {
-                        containerView = v
-                    } else {
-                        containerView = PassThroughView(frame: window.bounds)
-                        containerView.tag = 6481548447
-                        containerView.backgroundColor = .clear
-                        containerView.isUserInteractionEnabled = true
-                        containerView.layer.zPosition = 1000
-                        containerView.translatesAutoresizingMaskIntoConstraints = false
-                        window.addSubview(containerView)
-                        NSLayoutConstraint.activate([
-                            containerView.topAnchor.constraint(equalTo: window.topAnchor),
-                            containerView.bottomAnchor.constraint(equalTo: window.bottomAnchor),
-                            containerView.leadingAnchor.constraint(equalTo: window.leadingAnchor),
-                            containerView.trailingAnchor.constraint(equalTo: window.trailingAnchor)
-                        ])
-                    }
-                } else {
-                    return // no window is a bad sign, abort
+                for window in toastWindows {
+                    let containerView = SwiftMessages.containerView(in: window)
+                    containerView.backgroundColor = .black.withAlphaComponent(0.7)
+                    dimmedContainerViews.add(containerView)
                 }
-                containerView.backgroundColor = .black.withAlphaComponent(0.7)
             } else {
-                let window = AppManager.shared.confettiWindow ?? AppManager.shared.mainWindow
-                if let window = window {
-                    if let v = window.viewWithTag(6481548447) {
-                        v.backgroundColor = .clear
-                    }
+                for containerView in dimmedContainerViews.allObjects {
+                    containerView.backgroundColor = .clear
                 }
+                dimmedContainerViews.removeAllObjects()
             }
         }
     }
+
+    private let dimmedContainerViews = NSHashTable<UIView>.weakObjects()
 
     override private init() {
         super.init()
@@ -222,16 +214,16 @@ final class AppManager: NSObject, ASWebAuthenticationPresentationContextProvidin
             // default earliestBeginDate = 1h
             var earliestBeginDate = Date(timeIntervalSinceNow: 60 * 60)
 
-            #if !targetEnvironment(macCatalyst)
-            for activity in Activity<RipppleLiveActivityAttributes>.activities {
-                if let endDate = activity.content.state.entry.endDate, endDate >= .now {
-                    // take the first enddate (should be less than the default anyway
-                    if endDate < earliestBeginDate {
-                        earliestBeginDate = endDate
+            if #available(macCatalyst 27.3, *) {
+                for activity in Activity<RipppleLiveActivityAttributes>.activities {
+                    if let endDate = activity.content.state.entry.endDate, endDate >= .now {
+                        // take the first enddate (should be less than the default anyway
+                        if endDate < earliestBeginDate {
+                            earliestBeginDate = endDate
+                        }
                     }
                 }
             }
-            #endif
 
             BGTaskScheduler.shared.cancelAllTaskRequests()
 
@@ -296,46 +288,34 @@ final class AppManager: NSObject, ASWebAuthenticationPresentationContextProvidin
     }
 
     func checkRating() {
-        let minute: TimeInterval = 60.0
-        let hour: TimeInterval = 60.0 * minute
-        let day: TimeInterval = 24 * hour
-        let month: TimeInterval = 30 * day
-        let twoMonths: TimeInterval = 2 * month
-        let sixMonths: TimeInterval = 6 * month
-        let year: TimeInterval = 12 * month
+        let day: TimeInterval = 24 * 60 * 60
+        let week: TimeInterval = 7 * day
+        let fourMonths: TimeInterval = 120 * day
+        let requiredActions = 5
 
-        defer {
-            UserDefaults.standard.synchronize()
-        }
+        let defaults = UserDefaults.standard
+        let referenceDateKey = "SKStoreReviewController.checkRating.dateFirstChecked"
+        let intervalKey = "SKStoreReviewController.checkRating.nextCheckTimeInterval"
+        let actionsKey = "SKStoreReviewController.checkRating.successfulActions"
 
-        // check the date, start with a 2 month ask, then 6, then every year
-        let dateFirstChecked = UserDefaults.standard.object(forKey: "SKStoreReviewController.checkRating.dateFirstChecked") as? Date
-        guard let dateFirstChecked else {
-            print("⭐️ Checking if app needs to ask for rating for the first time...")
-            UserDefaults.standard.set(Date.now, forKey: "SKStoreReviewController.checkRating.dateFirstChecked")
-            UserDefaults.standard.set(twoMonths, forKey: "SKStoreReviewController.checkRating.nextCheckTimeInterval")
+        let actions = defaults.integer(forKey: actionsKey) + 1
+        defaults.set(actions, forKey: actionsKey)
+        guard let referenceDate = defaults.object(forKey: referenceDateKey) as? Date else {
+            defaults.set(Date.now, forKey: referenceDateKey)
+            defaults.set(week, forKey: intervalKey)
             return
         }
-        let nextCheckTimeInterval = TimeInterval(UserDefaults.standard.integer(forKey: "SKStoreReviewController.checkRating.nextCheckTimeInterval"))
-        if nextCheckTimeInterval == 0 { // just a failsafe
-            UserDefaults.standard.set(twoMonths, forKey: "SKStoreReviewController.checkRating.nextCheckTimeInterval")
-            return
-        }
-        if Date.now >= dateFirstChecked.addingTimeInterval(nextCheckTimeInterval) {
-            print("⭐️ App asked for rating because \(Date.now) is >= to \(dateFirstChecked.addingTimeInterval(nextCheckTimeInterval))!")
-            guard let windowScene = mainWindow?.windowScene else { return }
-            AppStore.requestReview(in: windowScene)
-            // reset the reference date
-            UserDefaults.standard.set(Date.now, forKey: "SKStoreReviewController.checkRating.dateFirstChecked")
-            // update the time interval to check
-            if nextCheckTimeInterval == twoMonths {
-                UserDefaults.standard.set(sixMonths, forKey: "SKStoreReviewController.checkRating.nextCheckTimeInterval")
-            } else if nextCheckTimeInterval >= sixMonths {
-                UserDefaults.standard.set(year, forKey: "SKStoreReviewController.checkRating.nextCheckTimeInterval")
-            }
-        } else {
-            print("⭐️ App is not asking for rating because the conditions are not met!")
-        }
+
+        // installs that were never asked still store the old two-month wait; installs already asked store six months or more
+        let storedInterval = TimeInterval(defaults.integer(forKey: intervalKey))
+        let interval = storedInterval >= fourMonths ? fourMonths : week
+        guard actions >= requiredActions, Date.now >= referenceDate.addingTimeInterval(interval) else { return }
+        guard let windowScene = mainWindow?.windowScene else { return }
+
+        AppStore.requestReview(in: windowScene)
+        defaults.set(Date.now, forKey: referenceDateKey)
+        defaults.set(fourMonths, forKey: intervalKey)
+        defaults.set(0, forKey: actionsKey)
     }
 
     func presentOfferCodeRedeemSheet() async {
@@ -638,6 +618,10 @@ public extension UIApplication {
     }
 
     func switchToDeeplink() {
+        if let mainWindow = AppManager.shared.mainWindow,
+           DeeplinkManager.shared.handleDeeplinkWithResponders(in: mainWindow) {
+            return
+        }
         let main = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "deeplink")
         present(main)
     }
@@ -684,6 +668,24 @@ enum SwiftMessages {
         case standout
         case loading
         case retry(Int)
+        /// Stays up until `hideOutage()`.
+        case outage
+    }
+
+    static func hideLoading() {
+        toasts.removeAll { toast, style in
+            guard case .loading = style else { return false }
+            toast.close()
+            return true
+        }
+    }
+
+    static func hideOutage() {
+        toasts.removeAll { toast, style in
+            guard case .outage = style else { return false }
+            toast.close()
+            return true
+        }
     }
 
     static func show(message: String, style: Style? = .content) {
@@ -698,165 +700,207 @@ enum SwiftMessages {
             return
         }
 
-        let window = AppManager.shared.confettiWindow ?? AppManager.shared.mainWindow
-        var containerView = UIView()
-        if let window = window {
-            if let v = window.viewWithTag(6481548447) {
-                containerView = v
-            } else {
-                containerView = PassThroughView(frame: window.bounds)
-                containerView.tag = 6481548447
-                containerView.backgroundColor = .clear
-                containerView.isUserInteractionEnabled = true
-                containerView.layer.zPosition = 1000
-                containerView.translatesAutoresizingMaskIntoConstraints = false
-                window.addSubview(containerView)
-                NSLayoutConstraint.activate([
-                    containerView.topAnchor.constraint(equalTo: window.topAnchor),
-                    containerView.bottomAnchor.constraint(equalTo: window.bottomAnchor),
-                    containerView.leadingAnchor.constraint(equalTo: window.leadingAnchor),
-                    containerView.trailingAnchor.constraint(equalTo: window.trailingAnchor)
-                ])
-            }
-        } else {
+        guard let style = style else { return }
+
+        let hostViews = AppManager.shared.toastWindows.map { hostView(in: $0) }
+        if hostViews.isEmpty {
             return // no window is a bad sign, abort
         }
+
+        if case .outage = style {
+            let isShowing = toasts.contains { toast, style in
+                guard case .outage = style else { return false }
+                return toast.view.superview != nil
+            }
+            if isShowing { return }
+        }
+
         for toast in toasts {
             // if there's already a retry toast and this is currently a retry toast we are asking to display, we return
             if case .retry = toast.1, toast.0.view.superview != nil { return }
             toast.0.close()
         }
         toasts.removeAll()
-        switch style! {
+
+        var tintColor: UIColor?
+        var subtext: String?
+        var retryDate: Date?
+        let duration: TimeInterval
+        let haptic: UINotificationFeedbackGenerator.FeedbackType
+        switch style {
         case .content:
-            let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
-
-            view.pillView.backgroundColor = .darkGray
-            view.message.textColor = .white
-            view.message.text = message
-
-            view.subtext.textColor = .white
-            view.subtext.isHidden = true
-
-            view.setNeedsUpdateConstraints()
-            view.setNeedsLayout()
-
-            let appleToastView = AppleToastView(child: view, config: .init(darkBackgroundColor: .clear, lightBackgroundColor: .clear))
-            let config = ToastConfiguration(
-                dismissBy: [.time(time: TimeInterval(3))],
-                animationTime: 0.2,
-                attachTo: containerView
-            )
-            let toast = Toast.custom(view: appleToastView, config: config)
-
-            toast.show(haptic: .success)
-
-            toasts.append((toast, style!))
+            duration = 3
+            haptic = .success
         case .error(let error):
-            let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
-
-            view.pillView.backgroundColor = .systemRed
-            view.message.textColor = .white
-            view.message.text = message
-
-            view.subtext.textColor = .white
-            view.subtext.text = error.localizedDescription
-            view.subtext.isHidden = false
-
-            view.setNeedsUpdateConstraints()
-            view.setNeedsLayout()
-
-            let appleToastView = AppleToastView(child: view, config: .init(darkBackgroundColor: .clear, lightBackgroundColor: .clear))
-            let config = ToastConfiguration(
-                dismissBy: [.time(time: TimeInterval(5))],
-                animationTime: 0.2,
-                attachTo: containerView
-            )
-            let toast = Toast.custom(view: appleToastView, config: config)
-
-            toast.show(haptic: .error)
-
-            toasts.append((toast, style!))
+            tintColor = .systemRed
+            subtext = error.localizedDescription
+            duration = 5
+            haptic = .error
         case .standout:
-            let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
-
-            view.pillView.backgroundColor = .systemRed
-            view.message.textColor = .white
-            view.message.text = message
-
-            view.subtext.textColor = .white
-            view.subtext.isHidden = true
-
-            view.setNeedsUpdateConstraints()
-            view.setNeedsLayout()
-
-            let appleToastView = AppleToastView(child: view, config: .init(darkBackgroundColor: .clear, lightBackgroundColor: .clear))
-            let config = ToastConfiguration(
-                dismissBy: [.time(time: TimeInterval(5))],
-                animationTime: 0.2,
-                attachTo: containerView
-            )
-            let toast = Toast.custom(view: appleToastView, config: config)
-
-            toast.show(haptic: .error)
-
-            toasts.append((toast, style!))
+            tintColor = (AppManager.shared.currentTint ?? .original).color
+            duration = 5
+            haptic = .error
         case .loading:
-            let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
-
-            view.pillView.backgroundColor = .darkGray
-            view.message.textColor = .white.withAlphaComponent(0.75)
-            view.message.text = message
-
-            view.subtext.textColor = .white.withAlphaComponent(0.75)
-            view.subtext.isHidden = true
-
-            view.setNeedsUpdateConstraints()
-            view.setNeedsLayout()
-
-            let appleToastView = AppleToastView(child: view, config: .init(darkBackgroundColor: .clear, lightBackgroundColor: .clear))
-            let config = ToastConfiguration(
-                dismissBy: [.time(time: TimeInterval(3000))], // should be dismissed by the confirmation or error banner
-                animationTime: 0.2,
-                attachTo: containerView
-            )
-            let toast = Toast.custom(view: appleToastView, config: config)
-
-            toast.show(haptic: .warning)
-
-            toasts.append((toast, style!))
+            duration = 3000 // should be dismissed by the confirmation or error banner
+            haptic = .warning
         case .retry(let retryAfter):
+            subtext = "Waiting for auto-retry..."
+            retryDate = Date.now.addingTimeInterval(TimeInterval(retryAfter))
+            duration = TimeInterval(retryAfter)
+            haptic = .warning
+        case .outage:
+            tintColor = .systemOrange
+            duration = 3000
+            haptic = .warning
+        }
+
+        UINotificationFeedbackGenerator().notificationOccurred(haptic)
+
+        for hostView in hostViews {
             let view = Bundle.main.loadNibNamed("RipppleMessage", owner: nil, options: nil)?.first as! RipppleBannerMessage
 
-            view.pillView.backgroundColor = .darkGray
-            view.message.textColor = .white.withAlphaComponent(0.75)
+            view.applyGlass(tintColor: tintColor)
             view.message.text = message
-
-            view.subtext.textColor = .white.withAlphaComponent(0.75)
-            view.subtext.text = "Waiting for auto-retry..."
-            view.subtext.isHidden = false
-
-            view.date = Date.now.addingTimeInterval(TimeInterval(retryAfter))
-
-            view.setNeedsUpdateConstraints()
-            view.setNeedsLayout()
+            view.subtext.text = subtext
+            view.subtext.isHidden = subtext == nil
+            if let retryDate = retryDate {
+                view.date = retryDate
+            }
 
             let appleToastView = AppleToastView(child: view, config: .init(darkBackgroundColor: .clear, lightBackgroundColor: .clear))
             let config = ToastConfiguration(
-                dismissBy: [.time(time: TimeInterval(retryAfter))],
+                dismissBy: [.time(time: duration)],
                 animationTime: 0.2,
-                attachTo: containerView
+                attachTo: hostView
             )
             let toast = Toast.custom(view: appleToastView, config: config)
 
-            toast.show(haptic: .warning)
+            toast.show()
 
-            toasts.append((toast, style!))
+            toasts.append((toast, style))
         }
+    }
+
+    fileprivate static func containerView(in window: UIWindow) -> UIView {
+        if let containerView = window.viewWithTag(6481548447) {
+            return containerView
+        }
+        let containerView = PassThroughView(frame: window.bounds)
+        containerView.tag = 6481548447
+        containerView.backgroundColor = .clear
+        containerView.isUserInteractionEnabled = true
+        containerView.layer.zPosition = 1000
+        containerView.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(containerView)
+        NSLayoutConstraint.activate([
+            containerView.topAnchor.constraint(equalTo: window.topAnchor),
+            containerView.bottomAnchor.constraint(equalTo: window.bottomAnchor),
+            containerView.leadingAnchor.constraint(equalTo: window.leadingAnchor),
+            containerView.trailingAnchor.constraint(equalTo: window.trailingAnchor)
+        ])
+        return containerView
+    }
+
+    private static func hostView(in window: UIWindow) -> ToastHostView {
+        let containerView = containerView(in: window)
+        if let hostView = containerView.subviews.compactMap({ $0 as? ToastHostView }).first {
+            return hostView
+        }
+        let hostView = ToastHostView()
+        containerView.addSubview(hostView)
+        hostView.pin(in: containerView, safeAreaOf: window)
+        return hostView
     }
 }
 
-final class PassThroughView: UIView {
+/// Holds the toasts of a window. Toast centres them on its superview, so this view spans the safe area horizontally,
+/// moves to the right of the hinge while a Duo is half folded, and keeps the pill off the top edge or just under the
+/// Mac title bar.
+private final class ToastHostView: PassThroughView {
+    private static let hingeClearance: CGFloat = 36
+    /// Keeps the pill off the screen's top edge when nothing sits there, as on a Duo whose status bar is on the side.
+    private static let minimumTopInset: CGFloat = 16
+
+    private var leftConstraint: NSLayoutConstraint?
+
+    private var isHalfFolded = false {
+        didSet {
+            guard isHalfFolded != oldValue else { return }
+            setNeedsLayout()
+        }
+    }
+
+    init() {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        backgroundColor = .clear
+        insetsLayoutMarginsFromSafeArea = false
+        updateTopMargin()
+
+        #if !targetEnvironment(macCatalyst)
+        if #available(iOS 27.1, *) {
+            let hingeInteraction = UIHingeInteraction { [weak self] _, update in
+                guard let self = self else { return }
+                self.isHalfFolded = update.hinge?.status == .partiallyOpen
+            }
+            addInteraction(hingeInteraction)
+        }
+        #endif
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func pin(in containerView: UIView, safeAreaOf window: UIWindow) {
+        let leftConstraint = leftAnchor.constraint(equalTo: window.safeAreaLayoutGuide.leftAnchor)
+        NSLayoutConstraint.activate([
+            topAnchor.constraint(equalTo: containerView.topAnchor),
+            bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
+            rightAnchor.constraint(equalTo: window.safeAreaLayoutGuide.rightAnchor),
+            leftConstraint
+        ])
+        self.leftConstraint = leftConstraint
+    }
+
+    override func layoutSubviews() {
+        updateHingeConstraint()
+        super.layoutSubviews()
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        updateTopMargin()
+    }
+
+    /// The fold runs down the middle of the screen while it is landscape, so a half-folded Duo shows the pill on the
+    /// right half instead of across the hinge.
+    private func updateHingeConstraint() {
+        guard let leftConstraint = leftConstraint, let window = window else { return }
+        var constant: CGFloat = 0
+        if isHalfFolded, let screen = window.windowScene?.screen, screen.bounds.width > screen.bounds.height {
+            let hingeX = window.convert(CGPoint(x: screen.bounds.midX, y: screen.bounds.midY), from: screen.coordinateSpace).x
+            let safeLeft = window.safeAreaInsets.left
+            if hingeX > safeLeft, hingeX < window.bounds.width - window.safeAreaInsets.right {
+                constant = hingeX + ToastHostView.hingeClearance - safeLeft
+            }
+        }
+        guard leftConstraint.constant != constant else { return }
+        leftConstraint.constant = constant
+    }
+
+    private func updateTopMargin() {
+        #if targetEnvironment(macCatalyst)
+        // Toast pads the pill by 10 pt, so this leaves a 4 pt gap under the title bar.
+        directionalLayoutMargins.top = safeAreaInsets.top - 6
+        #else
+        directionalLayoutMargins.top = max(safeAreaInsets.top, ToastHostView.minimumTopInset) + 8
+        #endif
+    }
+}
+
+class PassThroughView: UIView {
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         for subview in subviews {
             if !subview.isHidden && subview.isUserInteractionEnabled && subview.point(inside: convert(point, to: subview), with: event) {

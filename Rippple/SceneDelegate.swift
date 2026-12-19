@@ -163,21 +163,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Called when the scene has moved from an inactive state to an active state.
         // Use this method to restart any tasks that were paused (or not yet started) when the scene was inactive.
 
-        let dispatchGroup = DispatchGroup()
-        dispatchGroup.enter()
-        SessionManager.shared.wakeUp { _ in
-            dispatchGroup.leave()
-        }
-        dispatchGroup.wait()
-
-        if SessionManager.shared.isLoggedIn,
-           DeeplinkManager.shared.shouldOpenDeeplink() {
-            UIApplication.shared.switchToDeeplink()
-        }
-
         let timeSinceInactive = Date().timeIntervalSince(inactiveTimestamp)
-        print("Time since the app is inactive: \(timeSinceInactive)")
-        applicationLifecycleTransmitter.broadcast(.didBecomeActive(timeSinceInactive))
+        SessionManager.shared.wakeUp { _ in
+            if SessionManager.shared.isLoggedIn,
+               DeeplinkManager.shared.shouldOpenDeeplink() {
+                UIApplication.shared.switchToDeeplink()
+            }
+
+            print("Time since the app is inactive: \(timeSinceInactive)")
+            applicationLifecycleTransmitter.broadcast(.didBecomeActive(timeSinceInactive))
+        }
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
@@ -234,10 +229,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     private func handleDeeplink(_ url: URL) {
-        if DeeplinkManager.shared.registerDeeplink(url: url),
-           SessionManager.shared.isLoggedIn,
-           DeeplinkManager.shared.shouldOpenDeeplink() {
-            UIApplication.shared.switchToDeeplink()
+        guard DeeplinkManager.shared.registerDeeplink(url: url) else { return }
+        if SessionManager.shared.isLoggedIn {
+            if DeeplinkManager.shared.shouldOpenDeeplink() {
+                UIApplication.shared.switchToDeeplink()
+            }
+        } else if case .user = DeeplinkParser.shared.parseDeepLink(url) {
+            // The link stays registered and opens once the user has signed in.
+            onNeedsToShowLoginTransmitter.broadcast(true)
         }
     }
 

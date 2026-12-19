@@ -17,14 +17,19 @@ final class ListedImageView: UIImageView {
     override func awakeFromNib() {
         super.awakeFromNib()
 
-        onListChangedReceiver.hotOnly().listen { [weak self] _ in
+        onListedItemsChangedReceiver.listen { [weak self] _ in
             guard let self = self else { return }
             self.reset()
         }.disposed(by: disposeBag)
     }
 
     private func reset() {
-        guard media != nil else { return }
+        guard let media = media else { return }
+        if let listIds = ListedItemsStore.shared.listIds(for: media) {
+            isHidden = listIds.isEmpty
+            invalidateCellIntrinsicContentSize()
+            return
+        }
         cancellable = fetch()
     }
 
@@ -58,8 +63,9 @@ final class ListedImageView: UIImageView {
     }
 
     private func fetch() -> Cancellable {
+        let requestedMedia = media!
         let service: TraktAPIService = {
-            switch self.media! {
+            switch requestedMedia {
             case .movie(let movie):
                 return .movieListed(id: movie.identifiers.trakt!)
             case .show(let show):
@@ -87,8 +93,10 @@ final class ListedImageView: UIImageView {
                     let response = try moyaResponse.filterSuccessfulStatusCodes()
 
                     let lists = try response.map([List].self, using: TraktAPIProvider.decoder).filter { $0.type == "personal" }
+                    ListedItemsStore.shared.store(Set(lists.compactMap { $0.identifiers.trakt }), for: requestedMedia)
 
-                    DispatchQueue.main.async {
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self = self, self.media == requestedMedia else { return }
                         if lists.count > 0 {
                             self.isHidden = false
                         } else {

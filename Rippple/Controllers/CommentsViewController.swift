@@ -217,8 +217,7 @@ final class CommentsViewController: UITableViewController {
         case .punchcard:
             let cell = tableView.dequeueReusableCell(withIdentifier: ActivityPunchcardTableViewCell.reuseIdentifier) as! ActivityPunchcardTableViewCell
             cell.setup(activityCounts: punchcardActivityCounts(),
-                       isLoading: punchcardIsLoading(),
-                       containerWidth: tableView.bounds.width)
+                       isLoading: punchcardIsLoading())
             return cell
         case .followAndFriends(let user):
             let cell = tableView.dequeueReusableCell(withIdentifier: "follow and friends") as! FollowersAndFriendsTableViewCell
@@ -1421,7 +1420,7 @@ extension CommentsViewController: CommentTableViewCellDelegate {
             case .presentAuthor:
                 let comment = commentModel.comment
                 let nextType = CommentsCoordinator.ListType.user(comment.user)
-                if nextType != coordinator.type {
+                if nextType != coordinator.type, UserManager.shared.canOpenProfiles() {
                     performSegue(withIdentifier: ViewControllerSegue.user.rawValue,
                                  sender: nextType)
                 }
@@ -1462,7 +1461,7 @@ extension CommentsViewController: CommentTableViewCellDelegate {
                 switch action {
                 case .presentAuthor:
                     let nextType = CommentsCoordinator.ListType.user(commentModel.comment.user)
-                    if nextType != coordinator.type {
+                    if nextType != coordinator.type, UserManager.shared.canOpenProfiles() {
                         performSegue(withIdentifier: ViewControllerSegue.user.rawValue,
                                      sender: nextType)
                     }
@@ -1516,7 +1515,7 @@ extension CommentsViewController: CommentTableViewCellDelegate {
                 switch action {
                 case .presentAuthor:
                     let nextType = CommentsCoordinator.ListType.user(commentModel.comment.user)
-                    if nextType != coordinator.type {
+                    if nextType != coordinator.type, UserManager.shared.canOpenProfiles() {
                         performSegue(withIdentifier: ViewControllerSegue.user.rawValue,
                                      sender: nextType)
                     }

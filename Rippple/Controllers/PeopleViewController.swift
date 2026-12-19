@@ -27,26 +27,37 @@ final class PeopleViewController: UITableViewController {
     private let cast: Cast?
     private let job: Job?
 
-    private var socials = 0
+    private var links = [(title: String, url: URL)]()
     private var didRecordView = false
 
     /// fetched for full info
     private var person: Person? {
         didSet {
-            socials = 0
-            socials += (person?.ids.trakt != nil ? 1 : 0)
-            socials += (person?.ids.tmdb != nil ? 1 : 0)
-            socials += (person?.ids.imdb != nil ? 1 : 0)
-            socials += (person?.homepage != nil ? 1 : 0)
-            socials += (person?.socialIds?.twitter != nil ? 1 : 0)
-            socials += (person?.socialIds?.instagram != nil ? 1 : 0)
-            socials += (person?.socialIds?.facebook != nil ? 1 : 0)
-            socials += (person?.socialIds?.wikipedia != nil ? 1 : 0)
+            links = [("Open on Trakt", person?.traktURL),
+                     ("Open on TMDb", person?.tmdbURL),
+                     ("Open on IMDb", person?.imdbURL),
+                     ("Open Official Website", person?.homepageURL),
+                     ("X", person?.twitterURL),
+                     ("Instagram", person?.instagramURL),
+                     ("Facebook", person?.facebookURL),
+                     ("TikTok", person?.tiktokURL),
+                     ("YouTube", person?.youtubeURL),
+                     ("Wikipedia", person?.wikipediaURL)]
+                .compactMap { title, url in url.map { (title, $0) } }
 
             fetchMovies()
             fetchShows()
             fetchKnownFor()
         }
+    }
+
+    private var hasBiography: Bool {
+        guard let biography = person?.biography else { return false }
+        return !biography.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var linkRowOffset: Int {
+        hasBiography ? 0 : 1
     }
 
     private var movies: People? {
@@ -57,7 +68,24 @@ final class PeopleViewController: UITableViewController {
 
     private var shows: People? {
         didSet {
+            historyEpisodes = nil
+            fetchHistoryEpisodes()
+        }
+    }
+
+    /// Watched acting episodes per show Trakt id, for the shows in the history rail. A show whose fetch failed has no entry.
+    private var historyEpisodes: [Int64: WatchedEpisodesWithPerson]? {
+        didSet {
             isFinished()
+        }
+    }
+
+    private var castInHistory: [Cast] {
+        guard let movies = movies, let shows = shows else { return [] }
+        return (movies.cast + shows.cast).filter { cast in
+            guard cast.isRencentlyWatched else { return false }
+            guard let showId = cast.show?.identifiers.trakt else { return true }
+            return historyEpisodes?[showId]?.count != 0
         }
     }
 
@@ -68,7 +96,7 @@ final class PeopleViewController: UITableViewController {
     }
 
     private func isFinished() {
-        if shows != nil, movies != nil, knownFor != nil {
+        if shows != nil, movies != nil, knownFor != nil, historyEpisodes != nil {
             buildPeopleView()
             isLoading = false
             configureFloatingButton()
@@ -121,6 +149,8 @@ final class PeopleViewController: UITableViewController {
 
     private func buildPeopleView() {
         guard let shows = shows, let movies = movies else { return }
+
+        allJobs.removeAll()
 
         allJobs.append(Jobs(title: "Actor in Movies",
                             isRecentlyWatched: false,
@@ -197,9 +227,9 @@ final class PeopleViewController: UITableViewController {
 
         allJobs.sort { ($0.cast != nil ? $0.cast!.count : $0.crew!.count) > ($1.cast != nil ? $1.cast!.count : $1.crew!.count) }
 
-        let inHistory = (movies.cast + shows.cast).filter { $0.isRencentlyWatched }.sorted { $0.recentlyWatchedAt ?? Date.distantPast > $1.recentlyWatchedAt ?? Date.distantPast }
+        let inHistory = castInHistory.sorted { lastSeen($0) ?? Date.distantPast > lastSeen($1) ?? Date.distantPast }
         if !inHistory.isEmpty {
-            allJobs.insert(Jobs(title: "From your History",
+            allJobs.insert(Jobs(title: "You've last seen them in...",
                                 isRecentlyWatched: true,
                                 crew: nil,
                                 cast: inHistory,
@@ -510,6 +540,45 @@ final class PeopleViewController: UITableViewController {
         }
     }
 
+    private func lastSeen(_ cast: Cast) -> Date? {
+        guard let showId = cast.show?.identifiers.trakt, let lastWatchedAt = historyEpisodes?[showId]?.lastWatchedAt else {
+            return cast.recentlyWatchedAt
+        }
+        return lastWatchedAt
+    }
+
+    private func fetchHistoryEpisodes() {
+        guard let personId = person?.ids.trakt, let shows = shows else { return }
+        let showIds = Set(shows.cast.filter { $0.isRencentlyWatched }.compactMap { $0.show?.identifiers.trakt })
+
+        Task { [weak self] in
+            let actingEpisodeIds = await withTaskGroup(of: (Int64, [Int64]?).self) { group in
+                for showId in showIds {
+                    group.addTask {
+                        guard let credits = try? await TraktAPIProvider.fetchAllPersonShowEpisodes(personId: personId, showId: showId) else {
+                            return (showId, nil)
+                        }
+                        return (showId, credits.filter { !$0.characters.isEmpty }.compactMap { $0.episode.identifiers.trakt })
+                    }
+                }
+                var actingEpisodeIds = [Int64: [Int64]]()
+                for await(showId, episodeIds) in group {
+                    actingEpisodeIds[showId] = episodeIds
+                }
+                return actingEpisodeIds
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.historyEpisodes = actingEpisodeIds.mapValues { episodeIds in
+                    let watchedIds = episodeIds.filter { SyncWatchedManager.shared.isWatched(type: .episodes, traktId: $0) }
+                    return WatchedEpisodesWithPerson(count: watchedIds.count,
+                                                     lastWatchedAt: watchedIds.compactMap { SyncWatchedManager.shared.lastWatchedAt(for: .episodes, traktId: $0) }.max())
+                }
+            }
+        }
+    }
+
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         if let mediaViewController = segue.destination as? MediaViewController {
             if let movie = sender as? Movie {
@@ -548,7 +617,10 @@ extension PeopleViewController {
             return 2
         }
         if section == allJobs.count + 2 {
-            return socials + 2
+            return hasBiography ? 2 : 0
+        }
+        if section == allJobs.count + 3 {
+            return linkRowOffset + links.count + 1
         }
         return 1
     }
@@ -590,6 +662,7 @@ extension PeopleViewController {
             let job = allJobs[indexPath.section - 2]
 
             cell.isRecentlyWatched = job.isRecentlyWatched
+            cell.watchedEpisodes = job.isRecentlyWatched ? historyEpisodes ?? [:] : [:]
             cell.title.text = job.title
             cell.casts = job.cast
             cell.crews = job.crew
@@ -598,96 +671,41 @@ extension PeopleViewController {
             cell.moreButton.isHidden = job.isRecentlyWatched == true || job.knownFor != nil ? false : true
 
             return cell
-        } else if indexPath.section == 2 + allJobs.count {
+        } else if indexPath.section == 3 + allJobs.count {
+            let linkRow = indexPath.row - linkRowOffset
+            guard links.indices.contains(linkRow) else {
+                let cell = tableView.dequeueReusableCell(withIdentifier: "spacer") as! SpacerTableViewCell
+                cell.space = 5
+                return cell
+            }
+
+            let link = links[linkRow]
             let cell = tableView.dequeueReusableCell(withIdentifier: "link") as! LinkTableViewCell
+            cell.title.text = link.title
+            cell.url = link.url
 
-            var index = 0
-            if index == indexPath.row {
-                let cell = tableView.dequeueReusableCell(withIdentifier: "spacer") as! SpacerTableViewCell
-                cell.space = 5
-                return cell
-            }
-            index += 1
-            if person?.ids.trakt != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Open on Trakt"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.ids.tmdb != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Open on TMDb"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.ids.imdb != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Open on IMDb"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.homepage != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Open Official Website"
-                    cell.linkImage.image = UIImage(systemName: "network")
-                }
-                index += 1
-            }
-            if person?.socialIds?.twitter != nil {
-                if index == indexPath.row {
-                    cell.title.text = "X"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.socialIds?.instagram != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Instagram"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.socialIds?.facebook != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Facebook"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if person?.socialIds?.wikipedia != nil {
-                if index == indexPath.row {
-                    cell.title.text = "Wikipedia"
-                    cell.linkImage.image = UIImage(systemName: "link")
-                }
-                index += 1
-            }
-            if index == indexPath.row {
-                let cell = tableView.dequeueReusableCell(withIdentifier: "spacer") as! SpacerTableViewCell
-                cell.space = 5
-                return cell
-            }
-
-            if socials == 1 {
-                cell.cardType = .alone
-            } else if indexPath.row == 1 {
+            if linkRow == links.count - 1 {
+                cell.cardType = links.count == 1 && !hasBiography ? .alone : .bottom
+            } else if linkRow == 0, !hasBiography {
                 cell.cardType = .top
-            } else if indexPath.row == socials {
-                cell.cardType = .bottom
             } else {
                 cell.cardType = .middle
             }
 
-            cell.delegate = self
             return cell
         } else {
+            if indexPath.row == 0 {
+                let cell = tableView.dequeueReusableCell(withIdentifier: "spacer") as! SpacerTableViewCell
+                cell.space = 5
+                return cell
+            }
+
             let cell = tableView.dequeueReusableCell(withIdentifier: "bio") as! PeopleBioTableViewCell
 
             if let person = person {
                 cell.person = person
             }
+            cell.cardType = links.isEmpty ? .alone : .top
 
             return cell
         }
@@ -703,8 +721,7 @@ extension PeopleViewController {
                 performSegue(withIdentifier: "chronology", sender: knownFor.map { MediaModel(item: $0) })
             }
             if job.isRecentlyWatched {
-                let inHistory = (movies!.cast + shows!.cast).filter { $0.isRencentlyWatched }
-                performSegue(withIdentifier: "chronology", sender: inHistory.compactMap { $0.movie?.mediaModel ?? $0.show?.mediaModel })
+                performSegue(withIdentifier: "chronology", sender: castInHistory.compactMap { $0.movie?.mediaModel ?? $0.show?.mediaModel })
             }
         }
 
@@ -712,94 +729,21 @@ extension PeopleViewController {
             NotesManager.shared.showNotes(for: noteItem)
         }
 
-        if indexPath.section == 2 + allJobs.count {
-            var index = 1
-            if let url = person?.traktURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.tmdbURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.imdbURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.homepageURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.twitterURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.instagramURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.facebookURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
-            }
-            if let url = person?.wikipediaURL {
-                if index == indexPath.row {
-                    if UIApplication.shared.canOpenURL(url) {
-                        UIApplication.shared.open(url)
-                    } else {
-                        present(SFSafariViewController(url: url), animated: true, completion: nil)
-                    }
-                }
-                index += 1
+        if indexPath.section == 3 + allJobs.count {
+            let linkRow = indexPath.row - linkRowOffset
+            guard links.indices.contains(linkRow) else { return }
+            let url = links[linkRow].url
+            if UIApplication.shared.canOpenURL(url) {
+                UIApplication.shared.open(url)
+            } else {
+                present(SFSafariViewController(url: url), animated: true, completion: nil)
             }
         }
     }
 
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         if indexPath.section >= 2 && indexPath.section < 2 + allJobs.count {
-            return 200 + 30
+            return allJobs[indexPath.section - 2].knownFor == nil ? PeopleMediaTableViewCell.captionedHeight : PeopleMediaTableViewCell.posterOnlyHeight
         }
 
         if indexPath.section == 1,
@@ -808,12 +752,6 @@ extension PeopleViewController {
            person.birthday == nil,
            person.birthplace == nil,
            person.death == nil {
-            return 0
-        }
-
-        if indexPath.section == 3 + allJobs.count,
-           let person = person,
-           person.biography?.isEmpty == true {
             return 0
         }
 
@@ -893,81 +831,6 @@ extension PeopleViewController: PeopleMediaTableViewCellDelegate {
     }
 }
 
-extension PeopleViewController: LinkTableViewCellDelegate {
-    func cell(_ cell: LinkTableViewCell, action: LinkTableViewCell.Action) {
-        guard let indexPath = tableView.indexPath(for: cell) else { return }
-        var theUrl: URL!
-        var index = 1
-        if let url = person?.traktURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.tmdbURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.imdbURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.homepageURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.twitterURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.instagramURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.facebookURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        if let url = person?.wikipediaURL {
-            if index == indexPath.row {
-                theUrl = url
-            }
-            index += 1
-        }
-        let alertController = UIAlertController(title: "What do you want to do?",
-                                                message: theUrl.absoluteString,
-                                                preferredStyle: .alert)
-        alertController.addAction(UIAlertAction(title: "Do nothing", style: .cancel))
-
-        alertController.addAction(UIAlertAction(title: "Share the link", style: .default, handler: { _ in
-            UIApplication.shared.present(UIActivityViewController(activityItems: [theUrl!],
-                                                                  applicationActivities: nil))
-        }))
-
-        alertController.addAction(UIAlertAction(title: "Open in Safari", style: .default, handler: { _ in
-            UIApplication.shared.open(theUrl)
-        }))
-
-        alertController.addAction(UIAlertAction(title: "Open in app", style: .default, handler: { _ in
-            self.present(SFSafariViewController(url: theUrl), animated: true, completion: nil)
-        }))
-
-        present(alertController, animated: true)
-    }
-}
-
 extension Person {
     var traktURL: URL? {
         guard let info = ids.trakt else { return nil }
@@ -999,9 +862,20 @@ extension Person {
         return URL(string: "https://www.facebook.com/\(info)")
     }
 
+    var tiktokURL: URL? {
+        guard let info = socialIds?.tiktok else { return nil }
+        return URL(string: "https://www.tiktok.com/@\(info)")
+    }
+
+    var youtubeURL: URL? {
+        guard let info = socialIds?.youtube else { return nil }
+        return URL(string: "https://www.youtube.com/channel/\(info)")
+    }
+
     var wikipediaURL: URL? {
         guard let info = socialIds?.wikipedia else { return nil }
-        return URL(string: "https://wikipedia.org/wiki/\(info)")
+        let language = socialIds?.wikipediaLanguage ?? "en"
+        return URL(string: "https://\(language).wikipedia.org/wiki/\(info)")
     }
 
     var homepageURL: URL? {

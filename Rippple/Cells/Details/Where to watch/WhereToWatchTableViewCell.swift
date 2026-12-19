@@ -445,18 +445,22 @@ final class WhereToWatchTableViewCell: TintedCanvasTableViewCell, UICollectionVi
                     }
                 }
             }
+            let hasProviders = !data.isEmpty
             if CountryManager.shared.favoritesOnly {
                 let favorites = CountryManager.shared.favoriteProviders
                 data = data.filter { provider in
                     favorites.contains(where: { $0 == provider })
                 }
             }
+            data = data.filteredByShownOffers()
+            hiddenBySettings = hasProviders && data.isEmpty
             self.data = data.sortedByProviderPriority()
             collectionView.reloadData()
         }
     }
 
     private var data = [ProviderType]()
+    private var hiddenBySettings = false
 
     var media: MediaModel! {
         didSet {
@@ -519,6 +523,8 @@ final class WhereToWatchTableViewCell: TintedCanvasTableViewCell, UICollectionVi
                 cell.info.text = "Loading..."
             } else if error {
                 cell.info.text = "Oops, an error occurred!"
+            } else if hiddenBySettings {
+                cell.info.text = "Nothing matches your settings."
             } else if empty {
                 cell.info.text = "JustWatch doesn't know yet."
             } else {

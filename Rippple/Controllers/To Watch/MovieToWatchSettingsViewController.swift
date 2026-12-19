@@ -13,6 +13,7 @@ import UIKit
 let (movieToWatchSettingsUpdatedTransmitter, movieToWatchSettingsUpdatedReceiver) = Receiver<MovieToWatchSettings>.make(with: .hot)
 
 let (movieUpcomingEnabledTransmitter, movieUpcomingEnabledReceiver) = Receiver<Bool>.make(with: .hot)
+let (movieToWatchStatsEnabledTransmitter, movieToWatchStatsEnabledReceiver) = Receiver<Bool>.make(with: .hot)
 let (movieToWatchGroupModeTransmitter, movieToWatchGroupModeReceiver) = Receiver<MovieToWatchGroupMode>.make(with: .hot)
 let (movieToWatchHideDuplicatesTransmitter, movieToWatchHideDuplicatesReceiver) = Receiver<Bool>.make(with: .hot)
 
@@ -165,6 +166,7 @@ final class MovieToWatchSettingsViewModel: ObservableObject {
     @Published var reverse: Bool
     @Published var hideDuplicates: Bool
     @Published var upcomingEnabled: Bool
+    @Published var statsEnabled: Bool
     @Published var groupMode: MovieToWatchGroupMode
 
     @Published private(set) var shouldRefresh = false
@@ -180,6 +182,7 @@ final class MovieToWatchSettingsViewModel: ObservableObject {
         reverse = settings.reverse
         hideDuplicates = settings.hideDuplicates
         upcomingEnabled = UserDefaults.standard.bool(forKey: "MovieToWatchSettings.upcoming")
+        statsEnabled = UserDefaults.standard.bool(forKey: "MovieToWatchSettings.stats")
         groupMode = MovieToWatchGroupMode.currentValue()
 
         availableSmartSearches = SmartSearch.smartSearches(for: .movie)
@@ -285,6 +288,12 @@ final class MovieToWatchSettingsViewModel: ObservableObject {
         UserDefaults.standard.setValue(newValue, forKey: "MovieToWatchSettings.upcoming")
         UserDefaults.standard.synchronize()
         movieUpcomingEnabledTransmitter.broadcast(newValue)
+    }
+
+    func setStatsEnabled(_ newValue: Bool) {
+        statsEnabled = newValue
+        UserDefaults.standard.set(newValue, forKey: "MovieToWatchSettings.stats")
+        movieToWatchStatsEnabledTransmitter.broadcast(newValue)
     }
 
     func setGroupMode(_ newValue: MovieToWatchGroupMode) {
@@ -477,6 +486,7 @@ final class MovieToWatchSettingsViewModel: ObservableObject {
         reverse = settings.reverse
         hideDuplicates = settings.hideDuplicates
         upcomingEnabled = UserDefaults.standard.bool(forKey: "MovieToWatchSettings.upcoming")
+        statsEnabled = UserDefaults.standard.bool(forKey: "MovieToWatchSettings.stats")
         groupMode = MovieToWatchGroupMode.currentValue()
         rebuildOtherListItems()
     }
@@ -534,6 +544,7 @@ struct MovieToWatchSettingsView: View {
                 upcomingRow
                 groupingRow
                 hideDuplicatesRow
+                statsRow
             } header: {
                 Text("Display options:")
             }
@@ -673,6 +684,11 @@ struct MovieToWatchSettingsView: View {
                 }
             }
         }
+    }
+
+    private var statsRow: some View {
+        Toggle("Stats", isOn: Binding(get: { viewModel.statsEnabled },
+                                      set: { viewModel.setStatsEnabled($0) }))
     }
 
     private var upcomingRow: some View {

@@ -58,6 +58,19 @@ final class BrowseConfigManager {
             guard let self = self else { return }
             self.transmitConfigurations()
         }.disposed(by: disposeBag)
+
+        onFollowingActivityChangedReceiver.listen { [weak self] in
+            guard let self = self else { return }
+            self.transmitConfigurations()
+        }.disposed(by: disposeBag)
+    }
+
+    /// A trending rail for each streaming service, in the order of the Streaming On rail.
+    private static func serviceRails(section: String, title: String) -> String {
+        StreamingServicesManager.services.map { service in
+            #"{ "module": "L1", "filter": { "section": "\#(section)", "name": "\#(title) on \#(service.name)", "path": "/\#(section)/trending", "query": "\#(service.query)" } }"#
+        }
+        .joined(separator: "\n")
     }
 
     private func loadCurrent() {
@@ -108,8 +121,8 @@ final class BrowseConfigManager {
     }
 
     private func transmitConfigurations() {
-        guard let currentConfig = currentConfig else { return }
-        let config = configurationHidingEmptySections(UserManager.shared.currentUser == nil ? freeConfig : currentConfig)
+        guard currentConfig != nil else { return }
+        let config = configurationHidingEmptySections(startingConfig)
         if config != lastTransmittedConfig {
             lastTransmittedConfig = config
             onBrowseConfigChangedTransmitter.broadcast(config)
@@ -120,6 +133,12 @@ final class BrowseConfigManager {
             lastTransmittedShelfConfig = shelfConfig
             onShelfConfigChangedTransmitter.broadcast(shelfConfig)
         }
+    }
+
+    /// The configuration Browse shows, before the sections with nothing to show are taken out of it. Signed out, it is
+    /// the free one whatever was picked before.
+    var startingConfig: String {
+        UserManager.shared.currentUser == nil ? freeConfig : currentConfig
     }
 
     var filteredShelfConfig: String {
@@ -133,6 +152,7 @@ final class BrowseConfigManager {
         let watchedMoviesIsEmpty = SyncWatchedManager.shared.watchedMovies.isEmpty
         let watchedEpisodesIsEmpty = SyncWatchedManager.shared.watchedEpisodes.isEmpty
         let historyIsEmpty = watchedMoviesIsEmpty && watchedEpisodesIsEmpty
+        let followingActivityIsEmpty = FollowingActivityManager.shared.activeFollowing.isEmpty
         return config
             .components(separatedBy: .newlines).filter { line in
                 guard let data = line.data(using: .utf8),
@@ -143,7 +163,8 @@ final class BrowseConfigManager {
                     (watchlistIsEmpty == false || module.filter.path != "/sync/watchlist") &&
                     (historyIsEmpty == false || module.filter.section != "History") &&
                     (watchedEpisodesIsEmpty == false || module.filter.path != "/recommendations/shows") &&
-                    (watchedMoviesIsEmpty == false || module.filter.path != "/recommendations/movies")
+                    (watchedMoviesIsEmpty == false || module.filter.path != "/recommendations/movies") &&
+                    (followingActivityIsEmpty == false || module.module != "Following")
             }
             .joined(separator: "\n")
     }
@@ -162,11 +183,12 @@ final class BrowseConfigManager {
 
     let freeConfig = """
     { "module": "Browse", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-    { "module": "C1", "filter": { "section": "movies,shows", "name": "", "path": "/media/trending", "query": "" } }
+    { "module": "C1", "showsTitle": false, "filter": { "section": "movies,shows", "name": "", "path": "/media/trending", "query": "" } }
     { "module": "Comments", "filter": { "section": "comments", "name": "Comments", "path": "", "query": "" } }
     { "module": "Services", "filter": { "section": "services", "name": "Streaming On", "path": "", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Trending TV Shows", "path": "/shows/trending", "query": "" } }
     { "module": "L1", "filter": { "section": "movies", "name": "Trending Movies", "path": "/movies/trending", "query": "" } }
+    { "module": "L2", "filter": { "section": "lists", "name": "Animated Posters", "path": "/users/kcador/lists/animated-posters/items", "query": "sort_by=random", "limit": 100 } }
     { "module": "T1", "filter": { "section": "shows", "name": "Most Watched TV Shows this month", "path": "/shows/watched/monthly", "query": "" } }
     { "module": "T1", "filter": { "section": "movies", "name": "Most Watched Movies this month", "path": "/movies/watched/monthly", "query": "" } }
     { "module": "L3", "filter": { "section": "lists", "name": "Rotten Tomatoes Best Movies of 2026", "path": "/lists/33527137/items", "query": "" } }
@@ -179,13 +201,15 @@ final class BrowseConfigManager {
 
     let defaultConfig = """
     { "module": "Browse", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-    { "module": "C1", "filter": { "section": "movies,shows", "name": "", "path": "/media/trending", "query": "" } }
-    { "module": "Comments", "filter": { "section": "comments", "name": "Comments", "path": "", "query": "" } }
+    { "module": "Following", "filter": { "section": "following", "name": "Social Activity", "path": "", "query": "" } }
+    { "module": "XL1", "showsTitle": false, "filter": { "section": "trending_and_recommended", "name": "", "path": "", "query": "" } }
     { "module": "ToWatch", "filter": { "section": "episodes_to_watch", "name": "Up Next", "path": "", "query": "" } }
+    { "module": "Comments", "filter": { "section": "comments", "name": "Comments", "path": "", "query": "" } }
     { "module": "L3", "filter": { "section": "watchlist", "name": "Your Watchlist", "path": "/sync/watchlist", "query": "", "limit": 50 } }
     { "module": "Services", "filter": { "section": "services", "name": "Streaming On", "path": "", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Trending TV Shows", "path": "/shows/trending", "query": "" } }
     { "module": "L1", "filter": { "section": "movies", "name": "Trending Movies", "path": "/movies/trending", "query": "" } }
+    { "module": "L2", "filter": { "section": "lists", "name": "Animated Posters", "path": "/users/kcador/lists/animated-posters/items", "query": "sort_by=random", "limit": 100 } }
     { "module": "T1", "filter": { "section": "shows", "name": "Most Watched TV Shows", "path": "/shows/watched/monthly", "query": "" } }
     { "module": "T1", "filter": { "section": "movies", "name": "Most Watched Movies", "path": "/movies/watched/monthly", "query": "" } }
     { "module": "L3", "filter": { "section": "lists", "name": "Rotten Tomatoes Best Movies of 2026", "path": "/lists/33527137/items", "query": "" } }
@@ -200,7 +224,7 @@ final class BrowseConfigManager {
 
     let moviesConfig = """
     { "module": "Movies", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-    { "module": "C1", "filter": { "section": "movies", "name": "", "path": "/movies/trending", "query": "", "limit": 10 } }
+    { "module": "C1", "showsTitle": false, "filter": { "section": "movies", "name": "", "path": "/movies/trending", "query": "", "limit": 10 } }
     { "module": "Genres", "filter": { "section": "genres-movies", "name": "By Genres", "path": "", "query": "" } }
     { "module": "L2", "filter": { "section": "movies", "name": "Box Office", "path": "/movies/boxoffice", "query": "" } }
     { "module": "L1", "filter": { "section": "movies", "name": "Anticipated Movies", "path": "/movies/anticipated", "query": "" } }
@@ -219,19 +243,13 @@ final class BrowseConfigManager {
     { "module": "L1", "filter": { "section": "lists", "name": "Walt Disney Animation Studios", "path": "/lists/1406012/items", "query": "" } }
     { "module": "L1", "filter": { "section": "lists", "name": "Pixar", "path": "/lists/801240/items", "query": "" } }
     { "module": "L1", "filter": { "section": "lists", "name": "Studio Ghibli", "path": "/lists/36748244/items", "query": "" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Disney+", "path": "/movies/trending", "query": "watchnow=disney_plus" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Netflix", "path": "/movies/trending", "query": "watchnow=netflix" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Apple TV", "path": "/movies/trending", "query": "watchnow=apple_tv_plus" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Amazon Prime", "path": "/movies/trending", "query": "watchnow=amazon_prime_video" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on HBO Max", "path": "/movies/trending", "query": "watchnow=hbo_max" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Paramount+", "path": "/movies/trending", "query": "watchnow=paramountplusessential,paramount_plus_premium" } }
-    { "module": "L1", "filter": { "section": "movies", "name": "Movies on Hulu", "path": "/movies/trending", "query": "watchnow=us-hulu" } }
+    \(BrowseConfigManager.serviceRails(section: "movies", title: "Movies"))
     { "module": "L2", "filter": { "section": "movies", "name": "Movies Recommendations", "path": "/recommendations/movies", "query": "" } }
     """
 
     let showsConfig = """
     { "module": "TV Shows", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-    { "module": "C1", "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": "", "limit": 10 } }
+    { "module": "C1", "showsTitle": false, "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": "", "limit": 10 } }
     { "module": "Genres", "filter": { "section": "genres-shows", "name": "By Genres", "path": "", "query": "" } }
     { "module": "ToWatch", "filter": { "section": "episodes_to_watch", "name": "Up Next", "path": "", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Anticipated TV Shows", "path": "/shows/anticipated", "query": "" } }
@@ -244,37 +262,31 @@ final class BrowseConfigManager {
     { "module": "L1", "filter": { "section": "lists", "name": "Rolling Stone's 100 Greatest TV Shows", "path": "/lists/2748259/items", "query": "" } }
     { "module": "L1", "filter": { "section": "lists", "name": "IGN Top 100 Animated Series", "path": "/lists/37675685/items", "query": "" } }
     { "module": "L1", "filter": { "section": "lists", "name": "100 Anime to Watch Before You Die", "path": "/lists/5707382/items", "query": "" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Netflix", "path": "/shows/trending", "query": "watchnow=netflix" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Disney+", "path": "/shows/trending", "query": "watchnow=disney_plus" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Prime Video", "path": "/shows/trending", "query": "watchnow=amazon_prime_video" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Apple TV", "path": "/shows/trending", "query": "watchnow=apple_tv_plus" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on HBO Max", "path": "/shows/trending", "query": "watchnow=hbo_max" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Paramount+", "path": "/shows/trending", "query": "watchnow=paramountplusessential,paramount_plus_premium" } }
-    { "module": "L1", "filter": { "section": "shows", "name": "Shows on Hulu", "path": "/shows/trending", "query": "watchnow=us-hulu" } }
+    \(BrowseConfigManager.serviceRails(section: "shows", title: "Shows"))
     { "module": "L2", "filter": { "section": "shows", "name": "TV Shows Recommendations", "path": "/recommendations/shows", "query": "" } }
     """
 
     func serviceConfiguration(for filter: SavedFilter) -> String {
         return """
         { "module": \"\(filter.name)\", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-        { "module": "C1", "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": \"\(filter.query)\", "limit": 10 } }
+        { "module": "C1", "showsTitle": false, "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": \"\(filter.query)\", "limit": 10 } }
         { "module": "L1", "filter": { "section": "shows", "name": "Most Watched Shows", "path": "/shows/watched/monthly", "query": \"\(filter.query)\" } }
         { "module": "L2", "filter": { "section": "movies", "name": "Most Watched Movies", "path": "/movies/watched/monthly", "query": \"\(filter.query)\" } }
         { "module": "L1", "filter": { "section": "shows", "name": "Popular Shows", "path": "/shows/popular", "query": \"\(filter.query)\" } }
         { "module": "L2", "filter": { "section": "movies", "name": "Popular Movies", "path": "/movies/popular", "query": \"\(filter.query)\" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Action & Adventure", "path": "/search/movie,show", "query": "genres=action,adventure&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Drama & Romance", "path": "/search/movie,show", "query": "genres=drama,romance&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Science Fiction & Fantasy", "path": "/search/movie,show", "query": "genres=science-fiction,fantasy&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Comedy & Family", "path": "/search/movie,show", "query": "genres=comedy,family&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Crime & Mystery", "path": "/search/movie,show", "query": "genres=crime,mystery&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "Animation & Children", "path": "/search/movie,show", "query": "genres=animation,children&\(filter.query)" } }
-        { "module": "L3", "filter": { "section": "search", "name": "And More", "path": "/search/movie,show", "query": "genres=-action,-adventure,-animation,-children,-comedy,-family,-science-fiction,-fantasy,-drama,-romance&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Action & Adventure", "path": "/media/trending", "query": "genres=action,adventure&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Drama & Romance", "path": "/media/trending", "query": "genres=drama,romance&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Science Fiction & Fantasy", "path": "/media/trending", "query": "genres=science-fiction,fantasy&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Comedy & Family", "path": "/media/trending", "query": "genres=comedy,family&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Crime & Mystery", "path": "/media/trending", "query": "genres=crime,mystery&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "Animation & Children", "path": "/media/trending", "query": "genres=animation,children&\(filter.query)" } }
+        { "module": "L3", "filter": { "section": "movies,shows", "name": "And More", "path": "/media/trending", "query": "genres=-action,-adventure,-animation,-children,-comedy,-family,-science-fiction,-fantasy,-drama,-romance&\(filter.query)" } }
         """
     }
 
     let newAndHot = """
     { "module": "This Week", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-    { "module": "C1", "filter": { "section": "movies,shows", "name": "Popular Trailers", "path": "/users/kcador/lists/27798292/items", "query": "" } }
+    { "module": "C1", "showsTitle": false, "filter": { "section": "movies,shows", "name": "Popular Trailers", "path": "/users/kcador/lists/27798292/items", "query": "" } }
     { "module": "L2", "filter": { "section": "movies", "name": "Anticipated Movies", "path": "/users/kcador/lists/27798170/items", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Anticipated Shows", "path": "/users/kcador/lists/27798248/items", "query": "" } }
     { "module": "L1", "filter": { "section": "shows", "name": "Returning Favorites", "path": "/users/kcador/lists/27798281/items", "query": "" } }
@@ -287,7 +299,7 @@ final class BrowseConfigManager {
         if filter.path.localizedCaseInsensitiveContains("show") {
             return """
             { "module": \"\(filter.name)\", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-            { "module": "C1", "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": \"\(filter.query)\" }, "limit": 10 }
+            { "module": "C1", "showsTitle": false, "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": \"\(filter.query)\" }, "limit": 10 }
             { "module": "L1", "filter": { "section": "shows", "name": "Most Watched \(filter.name) TV Shows", "path": "/shows/watched/monthly", "query": \"\(filter.query)\" } }
             { "module": "L1", "filter": { "section": "shows", "name": "Most Popular \(filter.name) TV Shows", "path": "/shows/popular", "query": \"\(filter.query)\" } }
             { "module": "L2", "filter": { "section": "shows", "name": "Most Anticipated \(filter.name) TV Shows", "path": "/shows/anticipated", "query": \"\(filter.query)\" } }
@@ -295,7 +307,7 @@ final class BrowseConfigManager {
         } else {
             return """
             { "module": \"\(filter.name)\", "filter": { "section": "", "name": "", "path": "", "query": "" } }
-            { "module": "C1", "filter": { "section": "movies", "name": "", "path": "/movies/trending", "query": \"\(filter.query)\", "limit": 10 } }
+            { "module": "C1", "showsTitle": false, "filter": { "section": "movies", "name": "", "path": "/movies/trending", "query": \"\(filter.query)\", "limit": 10 } }
             { "module": "L1", "filter": { "section": "movies", "name": "Most Watched \(filter.name) Movies", "path": "/movies/watched/monthly", "query": \"\(filter.query)\" } }
             { "module": "L1", "filter": { "section": "movies", "name": "Most Popular \(filter.name) Movies", "path": "/movies/popular", "query": \"\(filter.query)\" } }
             { "module": "L2", "filter": { "section": "movies", "name": "Most Anticipated \(filter.name) Movies", "path": "/movies/anticipated", "query": \"\(filter.query)\" } }

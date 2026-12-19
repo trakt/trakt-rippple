@@ -16,6 +16,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         let path: String
         let query: String
         let limit: Int?
+        let usesUSCatalogue: Bool
 
         init(filter: SavedFilter) {
             let filter = filter.normalized
@@ -23,6 +24,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             path = filter.path
             query = filter.query
             limit = filter.limit
+            usesUSCatalogue = StreamingServicesManager.shared.usesUSCatalogue(path: filter.path, query: filter.query)
         }
     }
 
@@ -32,9 +34,29 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         let expirationDate: Date
     }
 
-    private static let cacheLifetime: TimeInterval = 2 * 60
-    private static let cache = LRUCache<CacheKey, CacheEntry>(countLimit: 20)
+    /// Rails reload on their own triggers, such as a watch, and on a pull to refresh.
+    private static let cacheLifetime: TimeInterval = 30 * 60
+    /// This Week's lists are all replaced when a new week is published, and last week's must not show after that:
+    /// they keep a short life.
+    private static let weeklyListCacheLifetime: TimeInterval = 2 * 60
+    private static let weeklyListPaths = Set(BrowseConfigManager.shared.newAndHot
+        .components(separatedBy: .newlines)
+        .compactMap { line -> String? in
+            guard let data = line.data(using: .utf8),
+                  let module = try? JSONDecoder().decode(BrowseViewController.ModuleType.self, from: data),
+                  module.filter.path.isEmpty == false else { return nil }
+            return module.filter.path
+        })
 
+    private static func isWeeklyList(_ filter: SavedFilter) -> Bool {
+        weeklyListPaths.contains(filter.path)
+    }
+
+    private static func expirationDate(for filter: SavedFilter) -> Date {
+        Date().addingTimeInterval(isWeeklyList(filter) ? weeklyListCacheLifetime : cacheLifetime)
+    }
+
+    private static let cache = LRUCache<CacheKey, CacheEntry>(countLimit: 30)
     @IBOutlet var collectionView: UICollectionView!
 
     @IBOutlet var pageControl: UIPageControl?
@@ -68,17 +90,102 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
     var notes: [String?]?
     private var items: [MediaModel]? {
         didSet {
+            if animatesForYouChanges {
+                // A list filling the rail just shows: only one changing on screen is animated.
+                let changesOnScreen = window != nil && oldValue?.isEmpty == false && items?.isEmpty == false
+                railDataSource?.apply(railSnapshot(), animatingDifferences: changesOnScreen)
+                pageControl?.numberOfPages = items?.count ?? 0
+                return
+            }
+            if animatesToWatchChanges {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    let changesOnScreen = self.window != nil && oldValue?.isEmpty == false && self.items?.isEmpty == false
+                    var snapshot = self.railSnapshot()
+                    self.reconfigureChangedToWatchItems(in: &snapshot)
+                    self.railDataSource?.apply(snapshot, animatingDifferences: changesOnScreen)
+                    self.pageControl?.numberOfPages = self.items?.count ?? 0
+                }
+                return
+            }
             DispatchQueue.main.async {
-                self.collectionView?.reloadData()
+                self.railDataSource?.applySnapshotUsingReloadData(self.railSnapshot())
                 self.pageControl?.numberOfPages = self.items?.count ?? 0
             }
         }
     }
 
+    /// A list can hold a title twice, such as an episode watched again in History, and the data source refuses two
+    /// equal items: the second one is told apart by its count.
+    private struct RailItem: Hashable {
+        let media: MediaModel
+        let occurrence: Int
+    }
+
+    /// The collection view keeps this data source for as long as the cell lives: it can't be given another one.
+    private var railDataSource: UICollectionViewDiffableDataSource<Int, RailItem>?
+
+    /// For You loses titles on its own as they get watched. Reloading it deals every poster to another cell, so its
+    /// changes are animated: the title leaves and the next ones close the gap. Top and List draw a title's place in
+    /// the list, so they reload to draw it again.
+    private var animatesForYouChanges: Bool {
+        savedFilter?.section == "trending_and_recommended" && reuseIdentifier != "T1" && reuseIdentifier != "List"
+    }
+
+    /// To Watch rails change every second while a refresh streams in: a reload would deal every poster to another cell each time.
+    private var animatesToWatchChanges: Bool {
+        guard reuseIdentifier != "T1", reuseIdentifier != "List" else { return false }
+        return savedFilter?.section == "episodes_to_watch" ||
+            savedFilter?.section == "pinned_to_watch" ||
+            savedFilter?.section == "unpinned_to_watch"
+    }
+
+    /// A rail item keeps its identity while its show and next episode stay the same, so a new "N behind" alone would not redraw it.
+    private func reconfigureChangedToWatchItems(in snapshot: inout NSDiffableDataSourceSnapshot<Int, RailItem>) {
+        guard let railDataSource = railDataSource else { return }
+        var currentItems = [RailItem: RailItem]()
+        for item in railDataSource.snapshot().itemIdentifiers {
+            currentItems[item] = item
+        }
+        let changedItems = snapshot.itemIdentifiers.filter { item in
+            guard case .showProgress(_, let progress) = item.media,
+                  let currentItem = currentItems[item],
+                  case .showProgress(_, let currentProgress) = currentItem.media else { return false }
+            return !progress.hasSameDisplayedProgress(as: currentProgress)
+        }
+        if !changedItems.isEmpty {
+            snapshot.reconfigureItems(changedItems)
+        }
+    }
+
+    private func railSnapshot() -> NSDiffableDataSourceSnapshot<Int, RailItem> {
+        var occurrences = [MediaModel: Int]()
+        let railItems = (items ?? []).map { media in
+            let occurrence = occurrences[media, default: 0]
+            occurrences[media] = occurrence + 1
+            return RailItem(media: media, occurrence: occurrence)
+        }
+        var snapshot = NSDiffableDataSourceSnapshot<Int, RailItem>()
+        snapshot.appendSections([0])
+        snapshot.appendItems(railItems)
+        return snapshot
+    }
+
     private let disposeBag = DisposeBag()
+    private var fetchedUSCatalogue = false
 
     private let contextMenu = ContextMenuHelper()
     private var didConfigureCollectionView = false
+
+    private var isPosterRail: Bool {
+        reuseIdentifier == "L1" || reuseIdentifier == "L2" || reuseIdentifier == "XL1"
+    }
+
+    /// A new cell still has the size from its XIB when it loads its poster, too small for the bigger rails. With notes
+    /// under it the poster is a little smaller than this.
+    private var railPosterSize: CGSize {
+        CGSize(width: collectionView.bounds.height * 2 / 3, height: collectionView.bounds.height)
+    }
 
     private func note(at indexPath: IndexPath) -> String? {
         guard let notes = notes, notes.indices.contains(indexPath.row) else { return nil }
@@ -102,18 +209,21 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
 
         collectionView?.allowsFocus = false
         collectionView?.delegate = self
-        collectionView?.dataSource = self
+        railDataSource = UICollectionViewDiffableDataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, _ in
+            guard let self = self else { return nil }
+            return self.collectionView(collectionView, cellForItemAt: indexPath)
+        }
         collectionView?.dragDelegate = self
 
         backgroundColor = .clear
         collectionView.backgroundColor = .clear
 
         if reuseIdentifier == "C1" {
-            collectionView.collectionViewLayout = carouselBannerSection()
+            collectionView.collectionViewLayout = carouselLayout()
             collectionView.prefetchDataSource = self
         } else if reuseIdentifier == "L3" {
             collectionView.collectionViewLayout = L3Section()
-        } else if reuseIdentifier == "L1" || reuseIdentifier == "L2" {
+        } else if isPosterRail {
             collectionView.collectionViewLayout = LSection()
         } else if reuseIdentifier == "G1" {
             collectionView.collectionViewLayout = GSection()
@@ -147,14 +257,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         collectionView.register(UINib(nibName: "G1BrowseCollectionViewCell", bundle: nil), forCellWithReuseIdentifier: "G1")
         collectionView.register(ListBrowseCollectionViewCell.self, forCellWithReuseIdentifier: "List")
 
-        if let pageControl = pageControl {
-            pageControl.numberOfPages = items?.count ?? 0
-            let progress = UIPageControlTimerProgress(preferredDuration: 8)
-            progress.delegate = self
-            progress.resetsToInitialPageAfterEnd = true
-            pageControl.progress = progress
-            progress.resumeTimer()
-        }
+        pageControl?.numberOfPages = items?.count ?? 0
 
         onListChangedReceiver.hotOnly().listen { [weak self] lists in
             guard let self = self, let savedFilter = self.savedFilter else { return }
@@ -201,6 +304,13 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             }
         }.disposed(by: disposeBag)
 
+        onEpisodeToWatchPreviewChangedReceiver.listen { [weak self] _ in
+            guard let self = self else { return }
+            if self.animatesToWatchChanges {
+                self.fetchItems()
+            }
+        }.disposed(by: disposeBag)
+
         onMovieToWatchChangedReceiver.hotOnly().listen { [weak self] _ in
             guard let self = self else { return }
             if self.savedFilter?.section == "movies_to_watch" {
@@ -238,10 +348,41 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             self.fetchItems(ignoringCache: true)
         }.disposed(by: disposeBag)
 
+        onSyncWatchedMoviesChangedReceiver.hotOnly().listen { [weak self] _ in
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.displayItemsAgainAfterWatch()
+            }
+        }.disposed(by: disposeBag)
+
+        onSyncWatchedShowsChangedReceiver.hotOnly().listen { [weak self] _ in
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.displayItemsAgainAfterWatch()
+            }
+        }.disposed(by: disposeBag)
+
+        onForYouRailChangedReceiver.listen { [weak self] in
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, self.savedFilter?.section == "trending_and_recommended" else { return }
+                self.fetchItems()
+            }
+        }.disposed(by: disposeBag)
+
         onSyncWatchedShowsChangedReceiver.hotOnly().listen { [weak self] _ in
             guard let self = self else { return }
             if self.savedFilter?.path != "/users/me/watched/shows" { return }
             self.fetchItems(ignoringCache: true)
+        }.disposed(by: disposeBag)
+
+        // Results fetched before the user's country was known may be unfiltered; replacing the task drops them.
+        onStreamingServicesChangedReceiver.listen { [weak self] in
+            guard let self = self,
+                  let filter = self.savedFilter,
+                  StreamingServicesManager.shared.usesUSCatalogue(path: filter.path, query: filter.query) != self.fetchedUSCatalogue else {
+                return
+            }
+            self.fetchItems()
         }.disposed(by: disposeBag)
     }
 
@@ -250,12 +391,21 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         notes = nil
 
         guard let filter = savedFilter else { return }
+        fetchedUSCatalogue = StreamingServicesManager.shared.usesUSCatalogue(path: filter.path, query: filter.query)
 
         if reuseIdentifier == "History" {
             fetchHistory(filter: filter, ignoringCache: ignoringCache)
             return
         }
 
+        if filter.section == "trending_and_recommended" {
+            let forYouItems = ForYouRailManager.shared.items
+            // Showing the list that is already there would reload the rail and blank its posters for a moment.
+            if forYouItems != items {
+                items = forYouItems
+            }
+            return
+        }
         if filter.section == "episodes_to_watch" {
             items = EpisodeToWatchManager.shared.filteredMediaModels
             return
@@ -291,40 +441,65 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
 
         let cacheKey = CacheKey(filter: filter)
         if ignoringCache {
-            Self.cache.removeValue(forKey: cacheKey)
-        } else if let cachedEntry = Self.cachedEntry(forKey: cacheKey) {
-            notes = cachedEntry.notes
-            items = cachedEntry.items
+            BrowseTableViewCell.cache.removeValue(forKey: cacheKey)
+        } else if let cachedEntry = BrowseTableViewCell.cachedEntry(forKey: cacheKey) {
+            show(cachedEntry, for: filter)
             return
         }
 
         task = Task {
             let entry: CacheEntry
             if filter.path.localizedStandardContains("27798283") || filter.path.localizedStandardContains("27798281") || filter.path.localizedStandardContains("27798291") || filter.path.localizedStandardContains("27798288") || filter.path.localizedStandardContains("27798292") {
-                let mediaItems = try await self.fetch(filter: filter)
+                let mediaItems = try await StreamingServicesManager.shared.removingWatched(from: self.fetch(filter: filter), filter: filter)
                 entry = CacheEntry(items: mediaItems.compactMap { MediaModel(item: $0) },
                                    notes: mediaItems.map { $0.notes },
-                                   expirationDate: Date().addingTimeInterval(Self.cacheLifetime))
+                                   expirationDate: BrowseTableViewCell.expirationDate(for: filter))
             } else {
-                let items = try await self.fetch(filter: filter).compactMap { MediaModel(item: $0) }
+                let items = try await self.fetchRemovingWatched(filter: filter).compactMap { MediaModel(item: $0) }
                 entry = CacheEntry(items: items,
                                    notes: nil,
-                                   expirationDate: Date().addingTimeInterval(Self.cacheLifetime))
+                                   expirationDate: BrowseTableViewCell.expirationDate(for: filter))
             }
             if Task.isCancelled { return }
 
-            Self.cache.setValue(entry, forKey: cacheKey, cost: entry.items.count)
+            BrowseTableViewCell.cache.setValue(entry, forKey: cacheKey, cost: entry.items.count)
             self.notes = entry.notes
-            self.items = entry.items
+            self.items = BrowseTableViewCell.displayedItems(of: entry, for: filter)
         }
+    }
+
+    private func show(_ entry: CacheEntry, for filter: SavedFilter) {
+        let displayedItems = BrowseTableViewCell.displayedItems(of: entry, for: filter)
+        // Showing the list that is already there would reload the rail and blank its posters for a moment.
+        if displayedItems != items || entry.notes != notes {
+            notes = entry.notes
+            items = displayedItems
+        }
+    }
+
+    /// A watch only takes titles out of the rails that leave the watched ones out when they display their list: the
+    /// cached list is displayed again, without loading a new one.
+    private func displayItemsAgainAfterWatch() {
+        guard let filter = savedFilter, StreamingServicesManager.shared.removesWatchedLocally(filter: filter) else { return }
+        fetchItems()
+    }
+
+    /// The watched titles are left out when a list is displayed, not only when it loads: a cached list can be shown
+    /// for a while after a watch.
+    private static func displayedItems(of entry: CacheEntry, for filter: SavedFilter) -> [MediaModel] {
+        // Notes go with their titles by position.
+        if entry.notes == nil, StreamingServicesManager.shared.removesWatchedLocally(filter: filter) {
+            return StreamingServicesManager.shared.removingWatched(from: entry.items)
+        }
+        return entry.items
     }
 
     private func fetchHistory(filter: SavedFilter, ignoringCache: Bool) {
         let cacheKey = CacheKey(filter: filter)
         if ignoringCache {
-            Self.cache.removeValue(forKey: cacheKey)
-        } else if let cachedEntry = Self.cachedEntry(forKey: cacheKey) {
-            items = cachedEntry.items
+            BrowseTableViewCell.cache.removeValue(forKey: cacheKey)
+        } else if let cachedEntry = BrowseTableViewCell.cachedEntry(forKey: cacheKey) {
+            show(cachedEntry, for: filter)
             return
         }
 
@@ -345,7 +520,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
                     let entry = CacheEntry(items: items,
                                            notes: nil,
                                            expirationDate: Date().addingTimeInterval(Self.cacheLifetime))
-                    Self.cache.setValue(entry, forKey: cacheKey, cost: items.count)
+                    BrowseTableViewCell.cache.setValue(entry, forKey: cacheKey, cost: items.count)
 
                     DispatchQueue.main.async {
                         self.items = items
@@ -376,13 +551,29 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         cache.removeAll()
     }
 
-    private func fetch(filter: SavedFilter) async throws -> [MediaItem] {
+    /// Watched titles are removed locally from US catalogue results, so a few more pages keep the rail filled.
+    private func fetchRemovingWatched(filter: SavedFilter) async throws -> [MediaItem] {
+        let limit = filter.limit ?? 30
+        var items = try await StreamingServicesManager.shared.removingWatched(from: fetch(filter: filter), filter: filter)
+        guard StreamingServicesManager.shared.removesWatchedLocally(filter: filter) else { return items }
+
+        for page in 2...4 where items.count < limit && !Task.isCancelled {
+            // A later page failing keeps the titles already loaded.
+            guard let pageItems = try? await fetch(filter: filter, page: page), !pageItems.isEmpty else { break }
+            items += StreamingServicesManager.shared.removingWatched(from: pageItems, filter: filter)
+        }
+        return Array(items.prefix(limit))
+    }
+
+    private func fetch(filter: SavedFilter, page: Int = 1) async throws -> [MediaItem] {
         let filter = filter.normalized
+        var pageInfo = PageInfo.firstPage(with: filter.limit ?? 30)
+        pageInfo.page = page
         return try await withCheckedThrowingContinuation { continuation in
             TraktAPIProvider.provider.request(.savedFilter(section: filter.section,
                                                            path: filter.path,
                                                            query: filter.query,
-                                                           pageInfo: PageInfo.firstPage(with: filter.limit ?? 30)),
+                                                           pageInfo: pageInfo),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
                 switch result {
                 case .success(let moyaResponse):
@@ -433,8 +624,76 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
         }
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+
+        guard let pageControl = pageControl else { return }
+        let pagesBanners = pagesBanners
+        guard pagesBanners != appliedPagesBanners else { return }
+        appliedPagesBanners = pagesBanners
+
+        // Not isHidden: the page control sets it itself when its number of pages changes.
+        pageControl.alpha = pagesBanners ? 1 : 0
+        if pagesBanners {
+            startPagingBanners()
+        } else {
+            stopPagingBanners()
+        }
+        // A resize alone doesn't always make the layout ask for its section again.
+        collectionView.collectionViewLayout.invalidateLayout()
+    }
+
+    /// The banner is at most 300 points tall. On a wider screen one banner a page would be stretched, so the banners
+    /// sit side by side like any other rail.
+    private static let widestPagedBanner: CGFloat = 300 * 16 / 9
+
+    private var pagesBanners: Bool {
+        bounds.width <= BrowseTableViewCell.widestPagedBanner
+    }
+
+    /// What the page control and the layout were last set up for.
+    private var appliedPagesBanners: Bool?
+
+    private func startPagingBanners() {
+        guard let pageControl = pageControl else { return }
+        let progress = UIPageControlTimerProgress(preferredDuration: 8)
+        progress.delegate = self
+        progress.resetsToInitialPageAfterEnd = true
+        pageControl.progress = progress
+        progress.resumeTimer()
+    }
+
+    private func stopPagingBanners() {
+        guard let pageControl = pageControl else { return }
+        (pageControl.progress as? UIPageControlTimerProgress)?.pauseTimer()
+        pageControl.progress = nil
+    }
+
+    private func carouselLayout() -> UICollectionViewLayout {
+        return UICollectionViewCompositionalLayout { [weak self] _, _ in
+            guard let self = self else { return nil }
+            return self.pagesBanners ? self.pagedBannerSection() : BrowseTableViewCell.bannerRailSection()
+        }
+    }
+
+    private static func bannerRailSection() -> NSCollectionLayoutSection {
+        let itemSize = NSCollectionLayoutSize(widthDimension: .fractionalHeight(16.0 / 9.0),
+                                              heightDimension: .fractionalHeight(1))
+        let item = NSCollectionLayoutItem(layoutSize: itemSize)
+
+        let group = NSCollectionLayoutGroup.horizontal(layoutSize: itemSize,
+                                                       subitems: [item])
+
+        let section = NSCollectionLayoutSection(group: group)
+        section.orthogonalScrollingBehavior = .continuous
+        section.interGroupSpacing = 8
+        section.contentInsets = .init(top: 0, leading: 12, bottom: 0, trailing: 12)
+
+        return section
+    }
+
     fileprivate var shouldUpdatePageControl = true
-    private func carouselBannerSection() -> UICollectionViewLayout {
+    private func pagedBannerSection() -> NSCollectionLayoutSection {
         let itemSize = NSCollectionLayoutSize(
             widthDimension: .fractionalWidth(1),
             heightDimension: .fractionalHeight(1)
@@ -469,7 +728,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
             progress.resumeTimer()
         }
 
-        return UICollectionViewCompositionalLayout(section: section)
+        return section
     }
 
     private func L3Section() -> UICollectionViewLayout {
@@ -570,6 +829,7 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
 
+        scrollToStart()
         notes = nil
         items = nil
 
@@ -577,6 +837,14 @@ class BrowseTableViewCell: TintedCanvasTableViewCell {
 
         guard let progress = pageControl?.progress as? UIPageControlTimerProgress else { return }
         progress.currentProgress = 0
+    }
+
+    /// The rails scroll sideways in the layout's own scroll view, which keeps its offset when the cell is reused: the
+    /// next row's posters would load under the old offset and flicker as it scrolls.
+    private func scrollToStart() {
+        guard let collectionView = collectionView, collectionView.numberOfSections > 0,
+              collectionView.numberOfItems(inSection: 0) > 0 else { return }
+        collectionView.scrollToItem(at: IndexPath(item: 0, section: 0), at: .centeredHorizontally, animated: false)
     }
 }
 
@@ -742,19 +1010,7 @@ extension BrowseTableViewCell: UICollectionViewDelegate {
     }
 }
 
-extension BrowseTableViewCell: UICollectionViewDataSource {
-    func numberOfSections(in collectionView: UICollectionView) -> Int {
-        return 1
-    }
-
-    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        if let items = items {
-            return items.count
-        }
-
-        return 0
-    }
-
+extension BrowseTableViewCell {
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         guard let media = media(at: indexPath) else {
             return collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath) as! L1BrowseCollectionViewCell
@@ -790,6 +1046,8 @@ extension BrowseTableViewCell: UICollectionViewDataSource {
         if reuseIdentifier == "C1" {
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "C2", for: indexPath) as! C1BrowseCollectionViewCell
 
+            // A new cell's views still have the sizes from its XIB here, too small for the banner on iPad and Mac.
+            cell.layoutIfNeeded()
             cell.notes = note(at: indexPath)
             cell.media = media
 
@@ -817,6 +1075,9 @@ extension BrowseTableViewCell: UICollectionViewDataSource {
         if notes != nil {
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "cell with notes", for: indexPath) as! L1BrowseCollectionViewCell
 
+            if isPosterRail {
+                cell.poster.layoutSize = railPosterSize
+            }
             cell.notes = note(at: indexPath)
             cell.media = media
 
@@ -824,6 +1085,9 @@ extension BrowseTableViewCell: UICollectionViewDataSource {
         }
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath) as! L1BrowseCollectionViewCell
 
+        if isPosterRail {
+            cell.poster.layoutSize = railPosterSize
+        }
         cell.media = media
 
         return cell

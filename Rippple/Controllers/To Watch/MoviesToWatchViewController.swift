@@ -37,11 +37,12 @@ final class MoviesToWatchViewController: UITableViewController {
     }
 
     enum Wrapper: Hashable {
-        case content(MediaModel, String?)
-        case subheader(String, String)
+        case content(MediaModel, String?) // media, group
+        case subheader(String, String, String?, String?) // title, subtitle, source, group
         case anticipatedHeader(String, String)
         case header
         case footer
+        case caughtUp
         case stories([MediaModel])
     }
 
@@ -80,16 +81,22 @@ final class MoviesToWatchViewController: UITableViewController {
         case .footer:
             let cell = tableView.dequeueReusableCell(withIdentifier: "footer") as! ToWatchFooterTableViewCell
             cell.mode = .movies
+            cell.linksMenu = self.linksMenu()
+            return cell
+        case .caughtUp:
+            let cell = tableView.dequeueReusableCell(withIdentifier: "caughtUp") as! ToWatchCaughtUpTableViewCell
+            cell.mode = .movies
             return cell
         case .stories(let mediaModels):
             let cell = tableView.dequeueReusableCell(withIdentifier: "stories") as! ToWatchStoriesTableViewCell
             cell.mediaModels = mediaModels
             cell.presentingController = self
             return cell
-        case .subheader(let title, let subtitle):
+        case .subheader(let title, let subtitle, let source, _):
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! ActivityHeaderTableViewCell
             cell.title.text = title.emojiUnescapedString
             cell.subtitle?.text = subtitle
+            cell.chevron?.isHidden = self.link(forSource: source) == nil
             return cell
         case .anticipatedHeader(let title, let action):
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! ActivityHeaderTableViewCell
@@ -122,15 +129,18 @@ final class MoviesToWatchViewController: UITableViewController {
         }
 
         contentUnavailableConfiguration = nil
+        // Nothing is cached right after a login: only the empty state shows until the first fetch lands.
+        let isFirstLoad = models.isEmpty && MovieToWatchManager.shared.isFirstLoad
+        let statsEnabled = isFirstLoad == false && UserDefaults.standard.bool(forKey: "MovieToWatchSettings.stats")
         snapshot.appendSections([Section.stories, Section.header, Section.content(nil, nil), Section.footer])
 
-        if UserDefaults.standard.bool(forKey: "MovieToWatchSettings.upcoming"), upcomingModels.isEmpty == false {
+        if isFirstLoad == false, UserDefaults.standard.bool(forKey: "MovieToWatchSettings.upcoming"), upcomingModels.isEmpty == false {
             snapshot.appendItems([Wrapper.anticipatedHeader(UpcomingLabelManager.shared.label, "See more"),
                                   Wrapper.stories(upcomingModels)], toSection: Section.stories)
         }
 
         if models.isEmpty {
-            snapshot.appendItems([.footer], toSection: Section.footer)
+            snapshot.appendItems(statsEnabled ? [.caughtUp, .footer] : [.caughtUp], toSection: Section.footer)
         } else if let allMoviesInList = MovieToWatchManager.shared.moviesInList,
                   MovieToWatchGroupMode.currentValue() == .byLists {
             let hideDuplicates = MovieToWatchSettings.shared.hideDuplicates
@@ -146,11 +156,13 @@ final class MoviesToWatchViewController: UITableViewController {
                 }
                 if items.isEmpty { continue }
                 snapshot.insertSections([section], beforeSection: Section.footer)
-                snapshot.appendItems([Wrapper.subheader(moviesInList.name, items.count > 1 ? "\(items.count) movies" : "\(items.count) movie")], toSection: section)
-                snapshot.appendItems(items.removingDuplicates().map { .content($0, moviesInList.name) }.removingDuplicates(),
+                snapshot.appendItems([Wrapper.subheader(moviesInList.name, items.count > 1 ? "\(items.count) movies" : "\(items.count) movie", moviesInList.sourceIdentifier, moviesInList.rowIdentifier)], toSection: section)
+                snapshot.appendItems(items.removingDuplicates().map { .content($0, moviesInList.rowIdentifier) }.removingDuplicates(),
                                      toSection: section)
             }
-            snapshot.appendItems([.footer], toSection: Section.footer)
+            if statsEnabled {
+                snapshot.appendItems([.footer], toSection: Section.footer)
+            }
         } else {
             var remainingModels = models
             if let moviesInList = MovieToWatchManager.shared.moviesInList,
@@ -159,19 +171,21 @@ final class MoviesToWatchViewController: UITableViewController {
                 let items = models.filter { pinned.shows.contains($0.movie!) }
                 if items.isEmpty == false {
                     snapshot.insertSections([section], afterSection: Section.header)
-                    snapshot.appendItems([Wrapper.subheader(pinned.name, items.count > 1 ? "\(items.count) movies" : "\(items.count) movie")], toSection: section)
-                    snapshot.appendItems(items.removingDuplicates().map { .content($0, pinned.name) }.removingDuplicates(),
+                    snapshot.appendItems([Wrapper.subheader(pinned.name, items.count > 1 ? "\(items.count) movies" : "\(items.count) movie", pinned.sourceIdentifier, pinned.rowIdentifier)], toSection: section)
+                    snapshot.appendItems(items.removingDuplicates().map { .content($0, pinned.rowIdentifier) }.removingDuplicates(),
                                          toSection: section)
                     if MovieToWatchSettings.shared.hideDuplicates {
                         remainingModels = models.filter { pinned.shows.contains($0.movie!) == false }
                     }
                     if remainingModels.isEmpty == false {
-                        snapshot.appendItems([Wrapper.subheader("To Watch", remainingModels.count > 1 ? "\(remainingModels.count) movies" : "\(remainingModels.count) movie")], toSection: section)
+                        snapshot.appendItems([Wrapper.subheader("To Watch", remainingModels.count > 1 ? "\(remainingModels.count) movies" : "\(remainingModels.count) movie", nil, nil)], toSection: section)
                     }
                 }
             }
             snapshot.appendItems(remainingModels.map { .content($0, nil) }.removingDuplicates(), toSection: Section.content(nil, nil))
-            snapshot.appendItems([.footer], toSection: Section.footer)
+            if statsEnabled {
+                snapshot.appendItems([.footer], toSection: Section.footer)
+            }
         }
 
         dataSource.apply(snapshot, animatingDifferences: animatingDifferences)
@@ -265,6 +279,7 @@ final class MoviesToWatchViewController: UITableViewController {
         tableView.register(UINib(nibName: "MediaTableViewCell", bundle: nil), forCellReuseIdentifier: "media")
         tableView.register(UINib(nibName: "ToWatchStoriesTableViewCell", bundle: nil), forCellReuseIdentifier: "stories")
         tableView.register(UINib(nibName: "ToWatchFooterTableViewCell", bundle: nil), forCellReuseIdentifier: "footer")
+        tableView.register(ToWatchCaughtUpTableViewCell.self, forCellReuseIdentifier: "caughtUp")
         tableView.register(UINib(nibName: "ActivityHeaderTableViewCell", bundle: nil), forCellReuseIdentifier: "header")
         dataSource.defaultRowAnimation = .fade
         tableView.dataSource = dataSource
@@ -285,6 +300,15 @@ final class MoviesToWatchViewController: UITableViewController {
             }
         }.disposed(by: disposeBag)
 
+        movieToWatchStatsEnabledReceiver.listen { [weak self] _ in
+            guard let self = self else { return }
+            DispatchQueue.main.async {
+                if self.searchQuery.isEmpty {
+                    self.updateSnapshot(animatingDifferences: false)
+                }
+            }
+        }.disposed(by: disposeBag)
+
         upcomingLabelUpdatedReceiver.listen { [weak self] _ in
             guard let self = self else { return }
             DispatchQueue.main.async {
@@ -298,9 +322,11 @@ final class MoviesToWatchViewController: UITableViewController {
         onMovieToWatchChangedReceiver.listen { [weak self] models in
             guard let self = self else { return }
             DispatchQueue.main.async {
+                // Switching to or from the empty state swaps the whole screen, which reads better as a cut.
+                let involvesEmptyState = self.models.isEmpty || models.isEmpty
                 self.models = models
                 if self.searchQuery.isEmpty {
-                    self.updateSnapshot(animatingDifferences: animate)
+                    self.updateSnapshot(animatingDifferences: animate && involvesEmptyState == false)
                     animate = true
                 }
             }
@@ -366,12 +392,12 @@ extension MoviesToWatchViewController {
         case .content(let media, _):
             performSegue(withIdentifier: ViewControllerSegue.details.rawValue,
                          sender: media.movie!.mediaModel)
+        case .subheader(_, _, let source, _):
+            link(forSource: source)?.open(from: self)
         case .anticipatedHeader(let title, _):
             if UpcomingLabelManager.shared.isToggleableLabel(title.emojiUnescapedString) {
                 UpcomingLabelManager.shared.toggleLabel()
             }
-        case .footer:
-            performSegue(withIdentifier: ViewControllerSegue.settings.rawValue, sender: nil)
         default:
             break
         }
@@ -416,6 +442,15 @@ extension MoviesToWatchViewController {
             return (tableView.frame.size.height * 0.7) - 100
         case .footer:
             return UITableView.automaticDimension
+        case .caughtUp:
+            // Fills what is left of the screen so the empty state floats in the middle of it, above the stats card if any.
+            let insets = tableView.adjustedContentInset
+            let statsHeight: CGFloat = dataSource.snapshot().indexOfItem(.footer) == nil ? 0 : 200
+            let aboveHeight = (0..<indexPath.section).reduce(CGFloat(0)) { $0 + tableView.rect(forSection: $1).height }
+            let fittingHeight = ToWatchCaughtUpTableViewCell.fittingHeight(for: .movies,
+                                                                           width: tableView.bounds.width,
+                                                                           traitCollection: tableView.traitCollection)
+            return max(300, fittingHeight, tableView.bounds.height - insets.top - insets.bottom - aboveHeight - statsHeight)
         case .stories:
             return 135
         case .subheader, .anticipatedHeader:
@@ -462,6 +497,62 @@ extension MoviesToWatchViewController {
         default:
             return nil
         }
+    }
+}
+
+// MARK: - Links to the To Watch sources
+
+extension MoviesToWatchViewController {
+    private func link(forSource source: String?) -> ToWatchLink? {
+        switch source {
+        case "pinned":
+            return .pinnedMovies
+        case "watchlist":
+            return .watchlist(.movies)
+        case "favorites":
+            return .favorites(.movies)
+        case "collection":
+            return .library(.movies)
+        case nil:
+            return nil
+        default:
+            guard let otherList = MovieToWatchSettings.shared.otherLists.first(where: { $0.id == source }) else { return nil }
+            return ToWatchLink(list: otherList.list, smartSearch: otherList.smartSearch)
+        }
+    }
+
+    /// Built when the menu opens, so it follows the To Watch configuration without reloading the card.
+    private func linksMenu() -> UIMenu {
+        UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
+            guard let self = self else {
+                completion([])
+                return
+            }
+            completion(self.linksMenuElements())
+        }])
+    }
+
+    private func linksMenuElements() -> [UIMenuElement] {
+        let settings = MovieToWatchSettings.shared
+        var links = [ToWatchLink.pinnedMovies]
+        if settings.watchlist {
+            links.append(.watchlist(.movies))
+        }
+        if settings.recommended {
+            links.append(.favorites(.movies))
+        }
+        if settings.collected {
+            links.append(.library(.movies))
+        }
+        links += settings.otherLists.sorted { $0.rank < $1.rank }
+            .filter { $0.enabled }
+            .compactMap { ToWatchLink(list: $0.list, smartSearch: $0.smartSearch) }
+        let configuration = UIAction(title: "Configuration", image: UIImage(systemName: "slider.horizontal.3")) { [weak self] _ in
+            guard let self = self else { return }
+            self.performSegue(withIdentifier: ViewControllerSegue.settings.rawValue, sender: nil)
+        }
+        return [UIMenu(options: .displayInline, children: links.map { $0.action(from: self) }),
+                UIMenu(options: .displayInline, children: [configuration])]
     }
 }
 

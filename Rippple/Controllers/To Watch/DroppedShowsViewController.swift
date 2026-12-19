@@ -56,7 +56,7 @@ class DroppedShowsViewController: UITableViewController {
 
             let fullString = NSMutableAttributedString(string: "A TV show is ")
             fullString.append(NSAttributedString(attachment: automaticallyDropTextAttachment))
-            fullString.append(NSAttributedString(string: " Automatically Dropped, in Rippple only, when you you stop Watching it for more than 6 months.\nA TV show is "))
+            fullString.append(NSAttributedString(string: " Automatically Dropped, in Rippple only, when you stopped in the middle of a season and haven't watched it for more than \(DroppedShowsManager.droppedShowsMonths) months (change it in Settings > General). Shows waiting for a new season or a premiere, and pinned shows, are never dropped.\nA TV show is "))
             fullString.append(NSAttributedString(attachment: explicitDropTextAttachment))
             fullString.append(NSAttributedString(string: " Explicitly Dropped, and synced with Trakt, when you manually 'Drop' it.\nTo Undo a Drop, you just start watching any episode of the TV show again."))
             cell.body.attributedText = fullString

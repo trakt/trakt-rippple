@@ -17,9 +17,15 @@ final class WatchingManager {
 
     let (onWatchingItemChangedTransmitter, onWatchingItemChangedReceiver) = Receiver<(WatchingItem?, WatchingItem?)>.make(with: .warm(upTo: 1))
     let (onProgressChangedTransmitter, onProgressChangedReceiver) = Receiver<Double>.make(with: .warm(upTo: 1))
+    /// Trakt said that nothing is being watched. Unlike `onWatchingItemChangedReceiver`, this also fires when the app
+    /// already believed so, for what can be out of date without the app knowing: a Live Activity started by a push.
+    let (onNothingWatchedTransmitter, onNothingWatchedReceiver) = Receiver<Void>.make(with: .hot)
 
     var refreshWatchingTimer: Timer?
     var refreshProgressTimer: Timer!
+
+    /// Answers can come back in another order than the requests left, so only the latest request is applied.
+    private var latestWatchingRequest = 0
 
     var watchingItem: WatchingItem? {
         didSet {
@@ -115,6 +121,9 @@ final class WatchingManager {
     }
 
     private func fetchWatching() {
+        latestWatchingRequest += 1
+        let request = latestWatchingRequest
+
         if SessionManager.shared.isLoggedOut {
             updateWatchingItem(with: nil)
             return
@@ -124,7 +133,7 @@ final class WatchingManager {
                                           callbackQueue: .global(qos: .utility)) { result in
             defer {
                 DispatchQueue.main.async {
-                    self.refreshWatching(after: 5)
+                    self.refreshWatching(after: 60)
                 }
             }
 
@@ -134,7 +143,9 @@ final class WatchingManager {
                     let response = try moyaResponse.filterSuccessfulStatusCodes()
                     if response.statusCode == 204 {
                         DispatchQueue.main.async {
+                            guard request == self.latestWatchingRequest else { return }
                             self.updateWatchingItem(with: nil)
+                            self.onNothingWatchedTransmitter.broadcast(())
                         }
                         return
                     }
@@ -143,6 +154,7 @@ final class WatchingManager {
 
                     print("Fetched watching")
                     DispatchQueue.main.async {
+                        guard request == self.latestWatchingRequest else { return }
                         self.updateWatchingItem(with: watchingItem)
                     }
                 } catch {

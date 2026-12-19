@@ -28,7 +28,13 @@ struct Token: Codable {
 }
 
 enum KeychainStore {
+    #if DEBUG
+    /// The session tests keep their tokens apart from a session the simulator may hold.
+    static let usesTestStore = ProcessInfo.processInfo.environment["TRAKT_USER_SESSION_TESTS"] != nil
+    private static let service = usesTestStore ? "tv.trakt.rippple.keychain.tests" : "tv.trakt.rippple.keychain"
+    #else
     private static let service = "tv.trakt.rippple.keychain"
+    #endif
     private static let tokenKey = "SessionManager.token"
     private static let accessGroup = "GZG6JGPM44.tv.trakt.rippple"
 

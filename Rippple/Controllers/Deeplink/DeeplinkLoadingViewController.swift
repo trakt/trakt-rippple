@@ -107,6 +107,8 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             return
         }
 
+        (navigationController as? DeeplinkNavigationController)?.deeplink = deeplink
+
         process(deeplink: deeplink)
     }
 
@@ -761,6 +763,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
                                         "EpisodeToWatchSettings.reverse",
                                         "EpisodeToWatchSettings.smartSearches",
                                         "EpisodeToWatchSettings.sort",
+                                        "EpisodeToWatchSettings.stats",
                                         "EpisodeToWatchSettings.upcoming",
                                         "EpisodeToWatchSettings.watched",
                                         "EpisodeToWatchSettings.watchlist",
@@ -772,6 +775,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
                                         "GeneralSettings.detailepisodetitle",
                                         "GeneralSettings.dragging",
                                         "GeneralSettings.droppedshows",
+                                        "GeneralSettings.droppedShowsMonths",
                                         "GeneralSettings.listsepisodetitle",
                                         "GeneralSettings.towatchepisodetitle",
                                         "GeneralSettings.watchlistaddback",
@@ -795,6 +799,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
                                         "MovieToWatchSettings.reverse",
                                         "MovieToWatchSettings.smartSearches",
                                         "MovieToWatchSettings.sort",
+                                        "MovieToWatchSettings.stats",
                                         "MovieToWatchSettings.upcoming",
                                         "MovieToWatchSettings.watchlist",
                                         "RecommendedViewController.currentFilter",
@@ -815,6 +820,9 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
                                         "WatchedViewController.currentSorting",
                                         "DVDMovieNotificationsManager.toWatchMovieRelease",
                                         "ActivityNotificationsManager.activityNewFollower",
+                                        "ActivityNotificationsManager.activityNewFollowRequest",
+                                        "ActivityNotificationsManager.activityNewCollaboration",
+                                        "ActivityNotificationsManager.backgroundRefresh",
                                         "ActivityNotificationsManager.commentNewMention",
                                         "ActivityNotificationsManager.commentNewReply",
                                         "ActivityNotificationsManager.commentNewLikes",
@@ -877,6 +885,12 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             // Handle dynamic ListViewController keys (currentFilter/currentSorting)
             if isDynamicListViewControllerKey {
                 handleListViewControllerKey(key: key, valueString: valueString)
+                continue
+            }
+
+            // The old on/off drop toggle is gone: the 6-month default applies.
+            if key == "GeneralSettings.droppedshows" {
+                print("[Migration Deeplink] \(key): ignored, the drop period starts at 6 months")
                 continue
             }
 

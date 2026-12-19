@@ -222,34 +222,30 @@ final class MediaViewController: UITableViewController {
         snapshot.appendSections([.links])
 
         if TraktAPIProvider.source.token != nil, media.movie != nil || media.showShow != nil {
-            snapshot.appendItems([.link("Trivia", "lightbulb", URL(string: "https://trivia")!)])
+            snapshot.appendItems([.link("Read the Trivia", URL(string: "https://trivia")!)])
             linkCount += 1
         }
 
         switch media! {
         case .movie:
-            snapshot.appendItems([.link("Watch Trailers & more", "play.rectangle", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link("Watch Trailers & more", URL(string: "https://trailers")!)])
             linkCount += 1
         case .show:
-            snapshot.appendItems([.link("Watch Opening Credits & more", "play.rectangle", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link("Watch Opening Credits & more", URL(string: "https://trailers")!)])
             linkCount += 1
         case .season:
-            snapshot.appendItems([.link("Watch Recaps & more", "play.rectangle", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link("Watch Recaps & more", URL(string: "https://trailers")!)])
             linkCount += 1
         case .episode:
-            snapshot.appendItems([.link("Watch Clips & more", "play.rectangle", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link("Watch Clips & more", URL(string: "https://trailers")!)])
             linkCount += 1
         case .list, .showProgress:
             break
         }
 
         if let homepage = media.homepageURL {
-            snapshot.appendItems([.link("Open Official Website", "network", homepage)])
+            snapshot.appendItems([.link("Open Official Website", homepage)])
             linkCount += 1
-        }
-
-        if linkCount > 0 {
-            snapshot.insertItems([.spacer(5.001)], afterItem: .summary)
         }
 
         snapshot.appendItems([.spacer(5.005)])
@@ -296,7 +292,7 @@ final class MediaViewController: UITableViewController {
         case stats
         case whereToWatch
         case related
-        case link(String, String, URL)
+        case link(String, URL)
         case collection(List)
         case notes
         case spacer(Float)
@@ -366,6 +362,7 @@ final class MediaViewController: UITableViewController {
         case .summary:
             let cell = tableView.dequeueReusableCell(withIdentifier: "overview") as! MediaOverviewTableViewCell
             cell.media = self.media
+            cell.cardType = self.linkCount > 0 ? .top : .alone
             return cell
         case .seasons:
             let cell = tableView.dequeueReusableCell(withIdentifier: "more") as! MediaMoreTableViewCell
@@ -401,27 +398,11 @@ final class MediaViewController: UITableViewController {
             cell.delegate = self
             cell.media = self.media
             return cell
-        case .link(let title, let imageName, let url):
+        case .link(let title, let url):
             let cell = tableView.dequeueReusableCell(withIdentifier: "link") as! LinkTableViewCell
             cell.title.text = title
-            cell.linkImage.image = UIImage(systemName: imageName)
-            if self.linkCount == 1 {
-                cell.cardType = .alone
-            } else if indexPath.row == 0 {
-                cell.cardType = .top
-            } else if indexPath.row == self.linkCount - 1 {
-                cell.cardType = .bottom
-            } else {
-                cell.cardType = .middle
-            }
-            if url.absoluteString == "https://trailers" || url.absoluteString == "https://trivia" {
-                cell.actions.setImage(UIImage(systemName: "chevron.right"), for: .normal)
-                cell.actions.isEnabled = false
-            } else {
-                cell.actions.setImage(UIImage(systemName: "ellipsis"), for: .normal)
-                cell.actions.isEnabled = true
-            }
-            cell.delegate = self
+            cell.cardType = indexPath.row == self.linkCount - 1 ? .bottom : .middle
+            cell.url = url.absoluteString == "https://trailers" || url.absoluteString == "https://trivia" ? nil : url
             return cell
         case .collection(let list):
             let cell = tableView.dequeueReusableCell(withIdentifier: "custom list") as! ListTableViewCell
@@ -634,7 +615,7 @@ final class MediaViewController: UITableViewController {
         }.disposed(by: disposeBag)
 
         let requestedMedia = media
-        media.progress { [weak self] progress in
+        media.showPageProgress { [weak self] progress in
             DispatchQueue.main.async { [weak self] in
                 guard let self = self, self.media == requestedMedia else { return }
                 self.progress = progress
@@ -1083,7 +1064,7 @@ final class MediaViewController: UITableViewController {
                     let lists = try response.map([List].self, using: TraktAPIProvider.decoder)
 
                     DispatchQueue.main.async {
-                        self.officialList = lists.first
+                        self.officialList = List.collection(in: lists)
                     }
                 } catch {
                     print("Error fetching movie lists \(error)")
@@ -1107,7 +1088,7 @@ final class MediaViewController: UITableViewController {
                     let lists = try response.map([List].self, using: TraktAPIProvider.decoder)
 
                     DispatchQueue.main.async {
-                        self.officialList = lists.first
+                        self.officialList = List.collection(in: lists)
                     }
                 } catch {
                     print("Error fetching show lists \(error)")
@@ -1291,7 +1272,7 @@ extension MediaViewController {
             } else {
                 performSegue(withIdentifier: "seasons", sender: media.season)
             }
-        case .link(_, _, let url):
+        case .link(_, let url):
             if url.absoluteString == "https://trailers" {
                 let trailersViewController = TrailersViewController()
                 trailersViewController.media = media
@@ -1336,8 +1317,6 @@ extension MediaViewController: UITableViewDragDelegate {
 
     private func dragItems(at indexPath: IndexPath) -> [UIDragItem] {
         switch tableView.cellForRow(at: indexPath) {
-        case let cell as MediaPosterTableViewCell:
-            return UIDragItem.mediaItems(from: cell)
         case let cell as MediaHeroTableViewCell where media.episode == nil:
             return UIDragItem.mediaItems(from: cell)
         default:
@@ -1345,11 +1324,19 @@ extension MediaViewController: UITableViewDragDelegate {
         }
     }
 
-    private func posterView(at indexPath: IndexPath) -> MediaPosterView? {
-        switch tableView.cellForRow(at: indexPath) {
+    override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        posterView(in: cell)?.isDisplayed = true
+    }
+
+    override func tableView(_ tableView: UITableView, didEndDisplaying cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        posterView(in: cell)?.isDisplayed = false
+    }
+
+    private func posterView(in cell: UITableViewCell) -> MediaPosterView? {
+        switch cell {
         case let cell as MediaPosterTableViewCell:
             return cell.posterView
-        case let cell as MediaHeroTableViewCell where cell.posterView.isHidden == false:
+        case let cell as MediaHeroTableViewCell:
             return cell.posterView
         default:
             return nil
@@ -1359,44 +1346,6 @@ extension MediaViewController: UITableViewDragDelegate {
     func tableView(_ tableView: UITableView, dragPreviewParametersForRowAt indexPath: IndexPath) -> UIDragPreviewParameters? {
         guard let cell = tableView.cellForRow(at: indexPath), let source = cell as? MediaDragSource else { return nil }
         return UIDragItem.dragPreviewParameters(from: source.dragPreviewView, in: cell)
-    }
-
-    override func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
-        guard let posterView = posterView(at: indexPath),
-              posterView.bounds.contains(posterView.convert(point, from: tableView)) else { return nil }
-        return posterView.makeContextMenuConfiguration(identifier: indexPath as NSCopying)
-    }
-
-    override func tableView(_ tableView: UITableView, previewForHighlightingContextMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        return posterPreview(for: configuration)
-    }
-
-    override func tableView(_ tableView: UITableView, previewForDismissingContextMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        return posterPreview(for: configuration)
-    }
-
-    private func posterPreview(for configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
-        guard let indexPath = configuration.identifier as? IndexPath, let posterView = posterView(at: indexPath) else { return nil }
-        return UITargetedPreview(view: posterView.posterImageView, parameters: UIPreviewParameters())
-    }
-
-    private func writeToPhotoAlbum(image: UIImage) {
-        SwiftMessages.show(message: "Saving image...", style: .loading)
-        UIImageWriteToSavedPhotosAlbum(image, self, #selector(saveCompleted), nil)
-    }
-
-    @objc private func saveCompleted(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeRawPointer) {
-        if let error = error {
-            SwiftMessages.show(message: "Image not saved!", style: .error(error))
-        } else {
-            SwiftMessages.show(message: "Image saved!", style: .content)
-        }
-    }
-
-    private func share(image: UIImage) {
-        let activityViewController = UIActivityViewController(activityItems: [image],
-                                                              applicationActivities: nil)
-        UIApplication.shared.present(activityViewController)
     }
 }
 
@@ -1502,45 +1451,13 @@ extension MediaViewController: ListTableViewCellDelegate {
                 }
                 alert.addAction(okay)
                 present(alert, animated: true)
-            } else {
+            } else if UserManager.shared.canOpenProfiles() {
                 if let user = cell.user {
                     performSegue(withIdentifier: "user", sender: user)
                 } else {
                     performSegue(withIdentifier: "user", sender: list)
                 }
             }
-        }
-    }
-}
-
-extension MediaViewController: LinkTableViewCellDelegate {
-    func cell(_ cell: LinkTableViewCell, action: LinkTableViewCell.Action) {
-        guard let indexPath = tableView.indexPath(for: cell) else { return }
-        guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
-
-        switch item {
-        case .link(_, _, let url):
-            let alertController = UIAlertController(title: "What do you want to do?",
-                                                    message: url.absoluteString,
-                                                    preferredStyle: .alert)
-            alertController.addAction(UIAlertAction(title: "Do nothing", style: .cancel))
-
-            alertController.addAction(UIAlertAction(title: "Share the link", style: .default, handler: { _ in
-                UIApplication.shared.present(UIActivityViewController(activityItems: [url],
-                                                                      applicationActivities: nil))
-            }))
-
-            alertController.addAction(UIAlertAction(title: "Open in Safari", style: .default, handler: { _ in
-                UIApplication.shared.open(url)
-            }))
-
-            alertController.addAction(UIAlertAction(title: "Open in app", style: .default, handler: { _ in
-                self.present(SFSafariViewController(url: url), animated: true, completion: nil)
-            }))
-
-            present(alertController, animated: true)
-        default:
-            return
         }
     }
 }
@@ -1560,14 +1477,6 @@ extension MediaViewController: MediaArtworkViewDelegate {
         let browserNavigationController = UINavigationController(rootViewController: imageBrowserViewController)
         browserNavigationController.modalPresentationStyle = .formSheet
         present(browserNavigationController, animated: true, completion: nil)
-    }
-
-    func artworkView(_ view: UIView, didRequestSaving image: UIImage) {
-        writeToPhotoAlbum(image: image)
-    }
-
-    func artworkView(_ view: UIView, didRequestSharing image: UIImage) {
-        share(image: image)
     }
 }
 

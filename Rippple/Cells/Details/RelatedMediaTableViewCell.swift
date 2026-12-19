@@ -29,6 +29,7 @@ final class RelatedMediaTableViewCell: TintedCanvasTableViewCell {
     }
 
     @IBOutlet private var collectionView: UICollectionView!
+    @IBOutlet private var contentHeightConstraint: NSLayoutConstraint!
     @IBOutlet private var moreButton: UIButton!
     @IBOutlet private var statusView: UIView!
     @IBOutlet private var statusLabel: UILabel!
@@ -63,6 +64,7 @@ final class RelatedMediaTableViewCell: TintedCanvasTableViewCell {
         collectionView.allowsFocus = false
         collectionView.register(UINib(nibName: "MediaCollectionViewCell", bundle: nil),
                                 forCellWithReuseIdentifier: "media")
+        contentHeightConstraint.constant = MediaCollectionViewCell.posterOnlySize.height
         collectionView.dragDelegate = self
         collectionView.dragInteractionEnabled = UserDefaults.standard.bool(forKey: "GeneralSettings.dragging")
 
@@ -276,7 +278,7 @@ extension RelatedMediaTableViewCell: UICollectionViewDelegateFlowLayout {
     func collectionView(_ collectionView: UICollectionView,
                         layout collectionViewLayout: UICollectionViewLayout,
                         sizeForItemAt indexPath: IndexPath) -> CGSize {
-        return CGSize(width: 108, height: 163)
+        return MediaCollectionViewCell.posterOnlySize
     }
 }
 
@@ -308,8 +310,7 @@ extension RelatedMediaTableViewCell: UICollectionViewDataSource {
         cell.cast = nil
         cell.crew = nil
         cell.mediaItem = nil
-        cell.mediaTitleLabel.isHidden = true
-        cell.additionalInfoLabel.isHidden = true
+        cell.showPosterOnly()
 
         switch state {
         case .loading, .error:

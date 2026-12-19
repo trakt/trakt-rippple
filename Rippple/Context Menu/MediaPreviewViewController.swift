@@ -24,6 +24,9 @@ final class MediaPreviewViewController: UIViewController {
         loadingIndicator.startAnimating()
 
         precondition(media != nil, "Media should not be nil")
+
+        tinyPosterImageView.playsLivingPosterPreview = false
+        posterImageView.isInContextMenuPreview = true
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -33,18 +36,14 @@ final class MediaPreviewViewController: UIViewController {
         tinyPosterImageView.overrideBackgroundColor = .clear
         posterImageView.overrideBackgroundColor = .clear
         posterImageView.transitionDuration = 0.25
+        tinyPosterImageView.loadsDiskImageSynchronously = true
 
-        if let movie = media.movie {
-            tinyPosterImageView.movie = movie
-            tinyPosterImageView.backgroundColor = .clear
-            posterImageView.movie = movie
-            posterImageView.backgroundColor = .clear
-        } else if let show = media.show {
-            tinyPosterImageView.show = show
-            tinyPosterImageView.backgroundColor = .clear
-            posterImageView.show = show
-            posterImageView.backgroundColor = .clear
-        }
+        // The preview shows a season's or an episode's show.
+        guard let posterMedia = media.movie?.mediaModel ?? media.show?.mediaModel else { return }
+        tinyPosterImageView.showPosterInMemory(of: posterMedia)
+        tinyPosterImageView.backgroundColor = .clear
+        posterImageView.showPoster(of: posterMedia)
+        posterImageView.backgroundColor = .clear
     }
 }
 
@@ -125,6 +124,9 @@ final class EpisodePreviewViewController: UIViewController {
         frontBackdropImageView.overrideBackgroundColor = .clear
         backBackdropImageView.transitionDuration = 0.25
         frontBackdropImageView.transitionDuration = 0.25
+        for imageView in [backPreviewBackdropImageView, backBackdropImageView, frontPreviewBackdropImageView, frontBackdropImageView] {
+            imageView?.loadsDiskImageSynchronously = true
+        }
 
         switch media! {
         case .episode(let episode, let show):

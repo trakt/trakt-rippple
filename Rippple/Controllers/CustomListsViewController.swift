@@ -743,7 +743,7 @@ extension CustomListsViewController: ListTableViewCellDelegate {
                 }
                 alert.addAction(okay)
                 present(alert, animated: true)
-            } else {
+            } else if UserManager.shared.canOpenProfiles() {
                 if let user = cell.user {
                     performSegue(withIdentifier: "user", sender: user)
                 } else {
@@ -863,6 +863,7 @@ extension CustomListsViewController: UITableViewDropDelegate {
     }
 
     private func addToCollection(models: [MediaModel]) {
+        guard !LibrarySyncLock.shared.refusesManualChange() else { return }
         SwiftMessages.show(message: "Adding to Library...", style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToCollection(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in

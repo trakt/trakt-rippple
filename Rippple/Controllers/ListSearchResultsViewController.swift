@@ -214,7 +214,7 @@ extension ListSearchResultsViewController: ListTableViewCellDelegate {
                 }
                 alert.addAction(okay)
                 present(alert, animated: true)
-            } else {
+            } else if UserManager.shared.canOpenProfiles() {
                 performSegue(withIdentifier: "user", sender: list)
             }
         }

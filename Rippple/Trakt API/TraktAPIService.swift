@@ -184,6 +184,7 @@ enum Extended: String {
     case fullEpisodes = "episodes,full"
     case images
     case min
+    case metadata
 }
 
 enum WatchedType: String {
@@ -269,6 +270,8 @@ enum TraktAPIService {
     case revoke(token: String)
     case watching(slug: String = "me")
     case settings
+    /// The settings fetched with a token that isn't the session's yet, to check a login before it is kept.
+    case loginSettings(accessToken: String)
     case comments(type: TraktObjectType, pageInfo: PageInfo, sortBy: CommentsSort?, replies: IncludeReplies?, mediaType: CommentMediaType = .all)
     case commentCount(type: TraktObjectType)
     case userCount(slug: String, type: UserCountType, startDate: Date? = nil, endDate: Date? = nil)
@@ -318,6 +321,8 @@ enum TraktAPIService {
 
     case following(slug: String?)
     case pendingFollowing
+    case followingWatching
+    case followingActivities
     case followers(slug: String?)
     case friends(slug: String?)
 
@@ -346,6 +351,7 @@ enum TraktAPIService {
     case popularLists(type: ListType?)
 
     case seasons(id: Int64, extended: Extended = .fullEpisodes)
+    case aliases(type: SearchType, id: Int64)
     case episodes(id: Int64, season: Int)
 
     case ratings(type: TraktObjectType)
@@ -366,11 +372,13 @@ enum TraktAPIService {
     case cancelCheckin
 
     case showProgress(id: Int64, includesSpecials: Bool)
+    case upNextNitro(intent: String, page: Int, limit: Int)
 
     case watchlist(slug: String = "me", type: ListMediaType?, extended: Extended?, sort: WatchlistSort?, pageInfo: PageInfo)
     case recommended(slug: String = "me", type: ListMediaType?, extended: Extended?, sort: WatchlistSort?, pageInfo: PageInfo)
     case collection(slug: String = "me", type: ListMediaType?, extended: Extended?, sort: WatchlistSort?, pageInfo: PageInfo)
-    case collectionMinimal(type: ListMediaType)
+    /// `onMediaServers` keeps only what Trakt syncs from a Plex or Jellyfin server.
+    case collectionMinimal(type: ListMediaType, onMediaServers: Bool = false)
 
     case addToWatchlist(item: WatchlistedItem)
     case removeFromWatchlist(item: WatchlistedItem)
@@ -380,6 +388,7 @@ enum TraktAPIService {
 
     case addToCollection(item: WatchlistedItem)
     case removeFromCollection(item: WatchlistedItem)
+    case syncCollection(items: CollectionSyncItems, remove: Bool)
 
     case peopleMovie(id: Int64)
     case peopleShow(id: Int64, extended: Extended?)
@@ -391,6 +400,7 @@ enum TraktAPIService {
 
     case peopleMovies(id: Int64)
     case peopleShows(id: Int64)
+    case personShowEpisodes(id: Int64, showId: Int64, pageInfo: PageInfo)
     case knownFor(id: Int64)
 
     case customLists(slug: String = "me", pageInfo: PageInfo = PageInfo.firstPage(with: 100))
@@ -612,7 +622,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/oauth/revoke"
         case .watching(let slug):
             return "/users/\(slug)/watching"
-        case .settings:
+        case .settings, .loginSettings:
             return "/users/settings"
         case .comments(let type, _, let sort, _, let mediaType):
             switch type {
@@ -736,6 +746,10 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/users/me/following"
         case .pendingFollowing:
             return "/users/requests/following"
+        case .followingWatching:
+            return "/v3/users/me/following/watching"
+        case .followingActivities:
+            return "/v3/users/me/following/activities"
         case .followers(let slug):
             if let slug = slug {
                 return "/users/\(slug)/followers"
@@ -808,6 +822,8 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/shows/anticipated"
         case .seasons(let id, _):
             return "/shows/\(id)/seasons"
+        case .aliases(let type, let id):
+            return "/\(type == .movie ? "movies" : "shows")/\(id)/aliases"
         case .episodes(let id, let season):
             return "/shows/\(id)/seasons/\(season)"
         case .ratings(let type):
@@ -847,6 +863,8 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/checkin"
         case .showProgress(let showId, _):
             return "shows/\(showId)/progress/watched"
+        case .upNextNitro:
+            return "sync/progress/up_next_nitro"
         case .watchlist(let slug, let type, _, let sort, _):
             switch (type, sort) {
             case (.some(let type), .some(let sort)):
@@ -872,7 +890,7 @@ extension TraktAPIService: AuthorizedTargetType {
             default:
                 return "/users/\(slug)/collection"
             }
-        case .collectionMinimal(let type):
+        case .collectionMinimal(let type, _):
             return "/sync/collection/minimal/\(type)"
         case .addToWatchlist:
             return "/sync/watchlist"
@@ -886,6 +904,8 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/sync/collection"
         case .removeFromCollection:
             return "/sync/collection/remove"
+        case .syncCollection(_, let remove):
+            return remove ? "/sync/collection/remove" : "/sync/collection"
         case .recommendedShows(let period, _, _, _):
             return "shows/favorited/\(period)"
         case .recommendedMovies(let period, _, _, _):
@@ -908,6 +928,8 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/people/\(peopleId)/movies"
         case .peopleShows(let peopleId):
             return "/people/\(peopleId)/shows"
+        case .personShowEpisodes(let peopleId, let showId, _):
+            return "/people/\(peopleId)/shows/\(showId)/episodes"
         case .customLists(let slug, _):
             return "/users/\(slug)/lists"
         case .customList(let userSlug, let listSlug):
@@ -1069,9 +1091,9 @@ extension TraktAPIService: AuthorizedTargetType {
         case .savedFilter(_, let path, _, _):
             return path
         case .showLists(let id, let type):
-            return "/shows/\(id)/lists/\(type)"
+            return "/shows/\(id)/lists/\(type)/popular"
         case .movieLists(let id, let type):
-            return "/movies/\(id)/lists/\(type)"
+            return "/movies/\(id)/lists/\(type)/popular"
         case .notes(let userId, let noteType, _, _):
             return "/users/\(userId)/notes/\(noteType)"
         case .addNotes:
@@ -1164,7 +1186,7 @@ extension TraktAPIService: AuthorizedTargetType {
         switch self {
         case .token, .revoke, .refresh:
             return .post
-        case .watching, .settings, .comments, .history:
+        case .watching, .settings, .loginSettings, .comments, .history:
             return .get
         case .isWatched:
             return .head
@@ -1200,7 +1222,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return .post
         case .unfollow:
             return .delete
-        case .following, .followers, .friends, .pendingFollowing:
+        case .following, .followers, .friends, .pendingFollowing, .followingWatching, .followingActivities:
             return .get
         case .commentLikesCount:
             return .head
@@ -1242,7 +1264,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return .get
         case .anticipatedMovies:
             return .get
-        case .seasons:
+        case .seasons, .aliases:
             return .get
         case .episodes:
             return .get
@@ -1272,9 +1294,11 @@ extension TraktAPIService: AuthorizedTargetType {
             return .delete
         case .showProgress:
             return .get
+        case .upNextNitro:
+            return .get
         case .watchlist:
             return .get
-        case .addToWatchlist, .addToRecommendations, .removeFromWatchlist, .removeFromRecommendations, .addToCollection, .removeFromCollection:
+        case .addToWatchlist, .addToRecommendations, .removeFromWatchlist, .removeFromRecommendations, .addToCollection, .removeFromCollection, .syncCollection:
             return .post
         case .recommendedMovies:
             return .get
@@ -1282,7 +1306,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return .get
         case .boxoffice:
             return .get
-        case .peopleMovie, .peopleShow, .people, .peopleSlug, .peopleMovies, .peopleShows, .peopleEpisode:
+        case .peopleMovie, .peopleShow, .people, .peopleSlug, .peopleMovies, .peopleShows, .personShowEpisodes, .peopleEpisode:
             return .get
         case .customLists, .customList, .collaborations:
             return .get
@@ -1437,12 +1461,18 @@ extension TraktAPIService: AuthorizedTargetType {
             #endif
             return .requestParameters(parameters: parameters, encoding: JSONEncoding.default)
         case .revoke(let accessToken):
-            return .requestParameters(parameters: ["token": accessToken],
-                                      encoding: URLEncoding.default)
+            var parameters: [String: Any] = ["token": accessToken,
+                                             "client_id": TraktAPIConfiguration.clientId]
+            #if DEBUG
+            if !TraktAPIConfiguration.secretId.isEmpty {
+                parameters["client_secret"] = TraktAPIConfiguration.secretId
+            }
+            #endif
+            return .requestParameters(parameters: parameters, encoding: URLEncoding.default)
         case .watching:
             return .requestParameters(parameters: ["extended": "full"],
                                       encoding: URLEncoding.default)
-        case .settings:
+        case .settings, .loginSettings:
             return .requestParameters(parameters: ["extended": "browsing"],
                                       encoding: URLEncoding.default)
         case .comments(_, let pageInfo, _, let replies, _):
@@ -1497,8 +1527,10 @@ extension TraktAPIService: AuthorizedTargetType {
                                       encoding: URLEncoding.default)
         case .likeComment, .unlikeComment, .likeList, .unlikeList:
             return .requestPlain
-        case .stats, .collectionMinimal:
+        case .stats:
             return .requestPlain
+        case .collectionMinimal(_, let onMediaServers):
+            return onMediaServers ? .requestParameters(parameters: ["available_on": "digital"], encoding: URLEncoding.default) : .requestPlain
         case .movieSocial(_, let pageInfo),
              .showSocial(_, let pageInfo),
              .seasonSocial(_, _, let pageInfo),
@@ -1548,8 +1580,11 @@ extension TraktAPIService: AuthorizedTargetType {
             }
             return .requestParameters(parameters: parameters,
                                       encoding: JSONEncoding.default)
-        case .follow, .unfollow:
+        case .follow, .unfollow, .followingWatching:
             return .requestPlain
+        case .followingActivities:
+            return .requestParameters(parameters: ["action": "watch", "limit": 250],
+                                      encoding: URLEncoding.default)
         case .following:
             return .requestParameters(parameters: ["extended": "full"],
                                       encoding: URLEncoding.default)
@@ -1669,6 +1704,8 @@ extension TraktAPIService: AuthorizedTargetType {
         case .seasons(_, let extended):
             return .requestParameters(parameters: ["extended": extended.rawValue],
                                       encoding: URLEncoding.default)
+        case .aliases:
+            return .requestPlain
         case .episodes:
             return .requestParameters(parameters: ["extended": "full"],
                                       encoding: URLEncoding.default)
@@ -1754,6 +1791,9 @@ extension TraktAPIService: AuthorizedTargetType {
             return .requestJSONEncodable(item)
         case .cancelCheckin:
             return .requestPlain
+        case .upNextNitro(let intent, let page, let limit):
+            return .requestParameters(parameters: ["intent": intent, "page": page, "limit": limit],
+                                      encoding: URLEncoding.default)
         case .showProgress(_, let includesSpecials):
             if includesSpecials {
                 return .requestParameters(parameters: ["extended": "full",
@@ -1790,6 +1830,8 @@ extension TraktAPIService: AuthorizedTargetType {
             return .requestJSONEncodable(item)
         case .addToCollection(let item), .removeFromCollection(let item):
             return .requestJSONEncodable(item)
+        case .syncCollection(let items, _):
+            return .requestJSONEncodable(items)
         case .recommendedMovies(_, let parameters, let extended, let pageInfo),
              .recommendedShows(_, let parameters, let extended, let pageInfo):
             var params: [String: String] = ["extended": extended.rawValue,
@@ -1837,6 +1879,10 @@ extension TraktAPIService: AuthorizedTargetType {
                                       encoding: URLEncoding.default)
         case .peopleSlug, .peopleShows, .peopleMovies:
             return .requestParameters(parameters: ["extended": "full"],
+                                      encoding: URLEncoding.default)
+        case .personShowEpisodes(_, _, let pageInfo):
+            return .requestParameters(parameters: ["page": "\(pageInfo.page)",
+                                                   "limit": "\(pageInfo.limit)"],
                                       encoding: URLEncoding.default)
         case .customLists(_, let pageInfo):
             return .requestParameters(parameters: ["page": "\(pageInfo.page)",
@@ -2089,9 +2135,6 @@ extension TraktAPIService: AuthorizedTargetType {
             return .requestPlain
         case .savedFilter(let section, _, let query, let pageInfo):
             var queryString = query.removingPercentEncoding!
-            if section == "search", !queryString.localizedCaseInsensitiveContains("query=") {
-                queryString += "&query="
-            }
             if section == "calendars" {
                 queryString += "&extended=full"
             } else {
@@ -2106,10 +2149,10 @@ extension TraktAPIService: AuthorizedTargetType {
             }
             return .requestParameters(parameters: params,
                                       encoding: URLEncoding.default)
-        case .showLists:
-            return .requestPlain
-        case .movieLists:
-            return .requestPlain
+        case .showLists, .movieLists:
+            // The default page of ten can cut off a title's collection behind chart and award lists.
+            return .requestParameters(parameters: ["limit": "100"],
+                                      encoding: URLEncoding.default)
         case .updateListItem(let note, _, _, _), .updateWatchlistItem(let note, _), .updateRecommendationItem(let note, _):
             return .requestParameters(parameters: ["notes": note],
                                       encoding: JSONEncoding.default)
@@ -2236,6 +2279,11 @@ extension TraktAPIService: AuthorizedTargetType {
             return ["Content-type": "application/x-www-form-urlencoded",
                     "trakt-api-version": "2",
                     "trakt-api-key": TraktAPIConfiguration.clientId]
+        case .loginSettings(let accessToken):
+            return ["Content-type": "application/json",
+                    "trakt-api-version": "2",
+                    "trakt-api-key": TraktAPIConfiguration.clientId,
+                    "Authorization": "Bearer " + accessToken]
         default:
             return ["Content-type": "application/json",
                     "trakt-api-version": "2",
@@ -2265,7 +2313,9 @@ extension TraktAPIService: AuthorizedTargetType {
                 return true
             }
             return false
-        case .token, .refresh, .revoke, .commentLikesCount, .show, .movie, .comment, .episode, .commentMediaItem, .search, .searchExact, .searchTrending, .trendingLists, .popularLists, .seasons, .episodes, .ratings, .peopleMovie, .peopleShow, .peopleEpisode, .peopleSeason, .people, .peopleSlug, .peopleShows, .peopleMovies, .showsCalendar, .moviesCalendar, .dvdMoviesCalendar, .streamingMoviesCalendar, .tvGenres, .movieGenres, .movieLanguages, .tvLanguages, .movieCountries, .tvCountries, .movieCertifications, .tvCertifications, .networks, .watchNowSources, .movieLists, .showLists, .premiereCalendar, .certifications, .movieReleases, .lastEpisode, .nextEpisode, .showSentiments, .movieSentiments, .seasonSentiments, .episodeSentiments, .videos, .showTranslations, .movieTranslations, .seasonTranslations, .episodeTranslations, .knownFor, .reactions, .commentReactionsSummary, .mediaReactionTypes, .mediaReactionsSummary:
+        case .savedFilter(_, let path, let query, _):
+            return !StreamingServicesManager.shared.usesUSCatalogue(path: path, query: query)
+        case .token, .refresh, .revoke, .loginSettings, .commentLikesCount, .show, .movie, .comment, .episode, .commentMediaItem, .search, .searchExact, .searchTrending, .trendingLists, .popularLists, .seasons, .episodes, .ratings, .peopleMovie, .peopleShow, .peopleEpisode, .peopleSeason, .people, .peopleSlug, .peopleShows, .personShowEpisodes, .peopleMovies, .showsCalendar, .moviesCalendar, .dvdMoviesCalendar, .streamingMoviesCalendar, .tvGenres, .movieGenres, .movieLanguages, .tvLanguages, .movieCountries, .tvCountries, .movieCertifications, .tvCertifications, .networks, .watchNowSources, .movieLists, .showLists, .premiereCalendar, .certifications, .movieReleases, .lastEpisode, .nextEpisode, .showSentiments, .movieSentiments, .seasonSentiments, .episodeSentiments, .videos, .showTranslations, .movieTranslations, .seasonTranslations, .episodeTranslations, .knownFor, .reactions, .commentReactionsSummary, .mediaReactionTypes, .mediaReactionsSummary:
             return false
         case .stats(let type):
             switch type {

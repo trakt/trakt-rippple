@@ -32,7 +32,21 @@ final class PeopleMediaTableViewCell: TintedCanvasTableViewCell {
 
     private let disposeBag = DisposeBag()
 
+    static var captionedHeight: CGFloat {
+        height(forRailHeight: MediaCollectionViewCell.captionedSize.height)
+    }
+
+    static var posterOnlyHeight: CGFloat {
+        height(forRailHeight: MediaCollectionViewCell.posterOnlySize.height)
+    }
+
+    /// Card insets (4 + 4), title top (10), title to rail (8) and rail to card bottom (8), as in the XIB.
+    private static func height(forRailHeight railHeight: CGFloat) -> CGFloat {
+        (34 + UIFont.preferredFont(forTextStyle: .headline).lineHeight + railHeight).rounded(.up)
+    }
+
     var isRecentlyWatched = false
+    var watchedEpisodes = [Int64: WatchedEpisodesWithPerson]()
 
     var casts: [Cast]? {
         didSet {
@@ -80,11 +94,7 @@ final class PeopleMediaTableViewCell: TintedCanvasTableViewCell {
 
 extension PeopleMediaTableViewCell: UICollectionViewDelegateFlowLayout {
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
-        if knownFor == nil {
-            return CGSize(width: 95, height: 133 + 30)
-        } else {
-            return CGSize(width: 108, height: 133 + 30)
-        }
+        knownFor == nil ? MediaCollectionViewCell.captionedSize : MediaCollectionViewCell.posterOnlySize
     }
 }
 
@@ -140,6 +150,7 @@ extension PeopleMediaTableViewCell: UICollectionViewDataSource {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "media", for: indexPath) as! MediaCollectionViewCell
         if let casts = casts {
             cell.isRecentlyWatched = isRecentlyWatched
+            cell.watchedEpisodes = casts[indexPath.row].show?.identifiers.trakt.flatMap { watchedEpisodes[$0] }
             cell.cast = casts[indexPath.row]
         } else if let crews = crews {
             cell.crew = crews[indexPath.row]

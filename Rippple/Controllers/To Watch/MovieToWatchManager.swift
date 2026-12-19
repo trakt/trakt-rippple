@@ -27,6 +27,7 @@ private struct MovieToWatchRelease: Codable {
     let releaseDate: Date
     let note: String?
     let countryCode: String
+    var fetchedAt: Date?
 
     func displayText(relativeTo referenceDate: Date = .now) -> String {
         let releaseText = "\(releaseType.localizedCapitalized), \(CalendarRelativeDateFormatter.string(for: releaseDate, relativeTo: referenceDate))"
@@ -60,6 +61,7 @@ final class MovieToWatchManager {
     static let shared = MovieToWatchManager()
 
     private let disposeBag = DisposeBag()
+    private let backgroundTask = ToWatchBackgroundTask()
 
     private init() {
         debouncedForceRefresh = Debouncer(delay: 1.0) { [weak self] in
@@ -91,13 +93,21 @@ final class MovieToWatchManager {
         return queue
     }()
 
-    private var status = Status.content {
+    private(set) var status = Status.content {
         didSet {
             if status != oldValue {
                 onMovieToWatchStatusChangedTransmitter.broadcast(status)
             }
         }
     }
+
+    /// True until the first fetch after a login lands: there is no cache to show yet.
+    var isFirstLoad: Bool {
+        movies == nil
+    }
+
+    /// True when the last refresh could not fetch a list and had nothing cached for it. Main thread only.
+    private(set) var lastRefreshFailed = false
 
     fileprivate var movies: Set<Movie>? {
         didSet {
@@ -219,6 +229,7 @@ final class MovieToWatchManager {
             self.timer?.invalidate()
             self.timer = nil
             self.status = .content
+            self.lastRefreshFailed = false
             self.moviesInList = nil
             self.movies = nil
             self.mediaModels = []
@@ -309,6 +320,7 @@ final class MovieToWatchManager {
             guard let self = self else { return }
             print("MovieToWatchManager.debouncedForceRefresh because onWatchingItemChangedReceiver")
             if let watchingItem = watchingItem, let movie = watchingItem.movie, (self.movies ?? Set<Movie>()).contains(movie) {
+                self.backgroundTask.begin()
                 self.debouncedForceRefresh.call()
             } else if let oldWatchingItem = oldWatchingItem, oldWatchingItem.movie != nil { // Cancel checkin or checkin ended -> check if the checkin was about a movie or do nothing
                 self.debouncedForceRefresh.call()
@@ -320,6 +332,7 @@ final class MovieToWatchManager {
             switch media {
             case .movie:
                 print("MovieToWatchManager.debouncedRefreshProgress because onMarkWatchedReceiver")
+                self.backgroundTask.begin()
                 self.debouncedRefreshProgress.call()
             default:
                 break
@@ -409,7 +422,7 @@ final class MovieToWatchManager {
 
         status = .loading
 
-        let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies)
+        let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies, knownReleases: releaseInfoCache)
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             updateMoviesWatchedOperation.completionBlock = {
                 continuation.resume()
@@ -445,6 +458,7 @@ final class MovieToWatchManager {
 
         print("MovieToWatchManager.forceRefresh START")
 
+        let knownReleases = releaseInfoCache
         let sourcesOperation = ToWatchSourcesOperation(sources: toWatchSources(), lastKnownGroups: moviesInList ?? [])
         sourcesOperation.completionBlock = { [weak self] in
             guard let self = self, !sourcesOperation.isCancelled else {
@@ -452,7 +466,7 @@ final class MovieToWatchManager {
                 return
             }
             let movies = sourcesOperation.media
-            let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies)
+            let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies, knownReleases: knownReleases)
             updateMoviesWatchedOperation.completionBlock = { [weak self] in
                 if updateMoviesWatchedOperation.isCancelled {
                     completion?(false)
@@ -463,6 +477,7 @@ final class MovieToWatchManager {
                         completion?(false)
                         return
                     }
+                    self.lastRefreshFailed = sourcesOperation.hasUnrecoveredFailure
                     self.movies = movies
                     self.moviesInList = sourcesOperation.groups
                     self.releaseInfoCache = updateMoviesWatchedOperation.releaseInfoByMovieId
@@ -514,7 +529,7 @@ final class MovieToWatchManager {
 
         print("MovieToWatchManager.refreshProgress for all movies \(movies.count) START")
 
-        let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies)
+        let updateMoviesWatchedOperation = UpdateMoviesWatchedOperation(movies: movies, knownReleases: releaseInfoCache)
         updateMoviesWatchedOperation.completionBlock = { [weak self] in
             DispatchQueue.main.async { [weak self] in
                 guard let self = self, !updateMoviesWatchedOperation.isCancelled else { return }
@@ -533,6 +548,7 @@ final class MovieToWatchManager {
         onMovieToWatchChangedTransmitter.broadcast(filteredMediaModels)
         status = .content
         updateAppIcon()
+        backgroundTask.end()
     }
 }
 
@@ -557,8 +573,13 @@ private final class UpdateMoviesWatchedOperation: ToWatchAsyncOperation, @unchec
         !isCancelled && !sourceFetchFailed
     }
 
-    init(movies: Set<Movie>) {
+    /// Release dates rarely move: one fetched less than a day ago is reused.
+    private let knownReleases: [Int64: MovieToWatchRelease]
+    private static let releaseLifetime: TimeInterval = 24 * 60 * 60
+
+    init(movies: Set<Movie>, knownReleases: [Int64: MovieToWatchRelease]) {
         self.movies = movies
+        self.knownReleases = knownReleases
     }
 
     override func execute() {
@@ -590,6 +611,14 @@ private final class UpdateMoviesWatchedOperation: ToWatchAsyncOperation, @unchec
     private func fetchReleaseInfo(for movies: Set<Movie>, in dispatchGroup: DispatchGroup) {
         for movie in CalendarManager.shared.movieWithReleases(in: movies) {
             guard let traktId = movie.identifiers.trakt else { continue }
+            if let known = knownReleases[traktId],
+               let fetchedAt = known.fetchedAt,
+               Date().timeIntervalSince(fetchedAt) < UpdateMoviesWatchedOperation.releaseLifetime {
+                releaseCallbackQueue.sync {
+                    releaseInfoByMovieId[traktId] = known
+                }
+                continue
+            }
 
             dispatchGroup.enter()
             track(TraktAPIProvider.provider.request(.movieReleases(id: traktId),
@@ -682,7 +711,8 @@ private final class UpdateMoviesWatchedOperation: ToWatchAsyncOperation, @unchec
             MovieToWatchRelease(releaseType: $0.releaseType,
                                 releaseDate: $0.releaseDate,
                                 note: $0.note,
-                                countryCode: $0.country)
+                                countryCode: $0.country,
+                                fetchedAt: Date())
         }
     }
 }

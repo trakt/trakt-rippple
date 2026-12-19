@@ -20,6 +20,11 @@ if printf '%s\n' "$FILTERED" | grep -vE '^[[:space:]]*static[[:space:]]+let[[:sp
   exit 1
 fi
 
+if printf '%s\n' "$FILTERED" | grep -q 'apiz\.trakt\.tv'; then
+  echo 'error: Secrets.swift points at apiz.trakt.tv. Set TraktAPIConfiguration.baseURL = "https://api.trakt.tv".' >&2
+  exit 1
+fi
+
 # Read the literal configuration values, keeping secretId quoted so "" differs from a missing value.
 TRAKT_SECRET=$(printf '%s\n' "$FILTERED" | sed -nE 's/^[[:space:]]*static[[:space:]]+let[[:space:]]+secretId([[:space:]]*:[[:space:]]*String)?[[:space:]]*=[[:space:]]*("[^"]*")[[:space:]]*(\/\/.*)?$/\2/p')
 TRAKT_CALLBACK=$(printf '%s\n' "$FILTERED" | sed -nE 's/^[[:space:]]*static[[:space:]]+let[[:space:]]+callbackURL([[:space:]]*:[[:space:]]*String)?[[:space:]]*=[[:space:]]*"([^"]*)"[[:space:]]*(\/\/.*)?$/\2/p')

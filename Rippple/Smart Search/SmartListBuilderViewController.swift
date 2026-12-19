@@ -195,6 +195,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
     // MARK: - Actions
 
     @IBAction func cancel(_ sender: Any) {
+        view.window?.endEditing(true)
         dismiss(animated: true)
     }
 
@@ -1308,6 +1309,7 @@ private final class SmartListSearchViewController: UITableViewController, UISear
         super.viewDidLoad()
         navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak self] _ in
             guard let self = self else { return }
+            self.view.window?.endEditing(true)
             self.dismiss(animated: true)
         })
         searchController.searchResultsUpdater = self

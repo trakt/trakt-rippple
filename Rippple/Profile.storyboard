@@ -563,6 +563,28 @@
                                             </subviews>
                                         </tableViewCellContentView>
                                     </tableViewCell>
+                                    <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="gray" accessoryType="disclosureIndicator" indentationWidth="10" textLabel="Lib-Sy-l01" imageView="Lib-Sy-i01" style="IBUITableViewCellStyleDefault" id="Lib-Sy-c01" customClass="TintedSettingsTableViewCell" customModule="Rippple" customModuleProvider="target">
+                                        <rect key="frame" x="20" y="999.66666793823242" width="374" height="51"/>
+                                        <autoresizingMask key="autoresizingMask"/>
+                                        <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" preservesSuperviewLayoutMargins="YES" insetsLayoutMarginsFromSafeArea="NO" tableViewCell="Lib-Sy-c01" id="Lib-Sy-v01">
+                                            <rect key="frame" x="0.0" y="0.0" width="355.66666666666669" height="51"/>
+                                            <autoresizingMask key="autoresizingMask"/>
+                                            <subviews>
+                                                <label opaque="NO" multipleTouchEnabled="YES" contentMode="left" ambiguous="YES" insetsLayoutMarginsFromSafeArea="NO" text="Library Sync" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" id="Lib-Sy-l01">
+                                                    <rect key="frame" x="47" y="0.0" width="300.66666666666669" height="51"/>
+                                                    <autoresizingMask key="autoresizingMask"/>
+                                                    <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                                    <nil key="textColor"/>
+                                                    <nil key="highlightedColor"/>
+                                                </label>
+                                                <imageView opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="scaleToFill" ambiguous="YES" insetsLayoutMarginsFromSafeArea="NO" id="Lib-Sy-i01">
+                                                    <rect key="frame" x="10.333333333333334" y="16.333333333333329" width="19.333333333333332" height="17.999999999999996"/>
+                                                    <autoresizingMask key="autoresizingMask"/>
+                                                    <imageReference key="image" image="externaldrive" catalog="system" symbolScale="default"/>
+                                                </imageView>
+                                            </subviews>
+                                        </tableViewCellContentView>
+                                    </tableViewCell>
                                 </cells>
                             </tableViewSection>
                             <tableViewSection headerTitle="Knowledge Base" id="d6v-9K-0UU">
@@ -1155,6 +1177,39 @@ Version 1.0 (123)</string>
                                     </tableViewCell>
                                 </cells>
                             </tableViewSection>
+                            <tableViewSection id="aPs-Se-S01">
+                                <cells>
+                                    <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" id="aPs-Ce-C01" customClass="TintedSettingsTableViewCell" customModule="Rippple" customModuleProvider="target">
+                                        <rect key="frame" x="20" y="420" width="374" height="51"/>
+                                        <autoresizingMask key="autoresizingMask"/>
+                                        <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" preservesSuperviewLayoutMargins="YES" insetsLayoutMarginsFromSafeArea="NO" tableViewCell="aPs-Ce-C01" id="aPs-Cv-V01">
+                                            <rect key="frame" x="0.0" y="0.0" width="374" height="51"/>
+                                            <autoresizingMask key="autoresizingMask"/>
+                                            <subviews>
+                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Animated Posters" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="aPs-Lb-L01">
+                                                    <rect key="frame" x="20" y="15" width="145" height="21"/>
+                                                    <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
+                                                    <nil key="textColor"/>
+                                                    <nil key="highlightedColor"/>
+                                                </label>
+                                                <switch opaque="NO" contentMode="scaleToFill" horizontalHuggingPriority="750" verticalHuggingPriority="750" contentHorizontalAlignment="center" contentVerticalAlignment="center" preferredStyle="sliding" translatesAutoresizingMaskIntoConstraints="NO" id="aPs-Sw-S01">
+                                                    <rect key="frame" x="293" y="11.666666666666664" width="63" height="28"/>
+                                                    <connections>
+                                                        <action selector="animatedPostersValueChanged:" destination="Lww-VQ-yej" eventType="valueChanged" id="aPs-Ac-A01"/>
+                                                    </connections>
+                                                </switch>
+                                            </subviews>
+                                            <constraints>
+                                                <constraint firstItem="aPs-Lb-L01" firstAttribute="centerY" secondItem="aPs-Cv-V01" secondAttribute="centerY" id="aPs-Co-C01"/>
+                                                <constraint firstItem="aPs-Sw-S01" firstAttribute="centerY" secondItem="aPs-Cv-V01" secondAttribute="centerY" id="aPs-Co-C02"/>
+                                                <constraint firstItem="aPs-Sw-S01" firstAttribute="leading" relation="greaterThanOrEqual" secondItem="aPs-Lb-L01" secondAttribute="trailing" constant="8" symbolic="YES" id="aPs-Co-G01"/>
+                                                <constraint firstItem="aPs-Lb-L01" firstAttribute="leading" secondItem="aPs-Cv-V01" secondAttribute="leadingMargin" id="aPs-Co-L01"/>
+                                                <constraint firstAttribute="trailingMargin" secondItem="aPs-Sw-S01" secondAttribute="trailing" id="aPs-Co-T01"/>
+                                            </constraints>
+                                        </tableViewCellContentView>
+                                    </tableViewCell>
+                                </cells>
+                            </tableViewSection>
                         </sections>
                         <connections>
                             <outlet property="dataSource" destination="Lww-VQ-yej" id="vpa-an-1kO"/>
@@ -1163,6 +1218,7 @@ Version 1.0 (123)</string>
                     </tableView>
                     <navigationItem key="navigationItem" title="Appearance" id="C8M-8f-uvo"/>
                     <connections>
+                        <outlet property="animatedPostersSwitch" destination="aPs-Sw-S01" id="aPs-Ou-O01"/>
                         <outlet property="tintColorButton" destination="0ng-9g-UGN" id="LBn-AP-zOH"/>
                         <outlet property="tintedAppearanceSwitch" destination="tAp-Sw-S01" id="tAp-Ou-T01"/>
                     </connections>
@@ -1672,6 +1728,7 @@ Version 1.0 (123)</string>
         <segue reference="w0c-Si-Z28"/>
     </inferredMetricsTieBreakers>
     <resources>
+        <image name="externaldrive" catalog="system" width="128" height="88"/>
         <image name="network" catalog="system" width="128" height="128"/>
         <image name="app" catalog="system" width="128" height="119"/>
         <image name="app.badge" catalog="system" width="123" height="128"/>

@@ -406,7 +406,7 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
             if let images = user.images {
                 avatarImageView.kf.setImage(with: images.avatar.full,
                                             placeholder: #imageLiteral(resourceName: "bg_placeholder_avatar_tiny"),
-                                            options: [.scaleFactor(traitCollection.displayScale), .processor(CommentTableViewCell.userFilter)])
+                                            options: ImagesManager.shared.avatarOptions(for: images.avatar.full, adding: [.scaleFactor(traitCollection.displayScale), .processor(CommentTableViewCell.userFilter)]))
             } else {
                 avatarImageView.image = #imageLiteral(resourceName: "bg_placeholder_avatar_tiny")
             }

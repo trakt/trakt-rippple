@@ -54,18 +54,21 @@ final class PinnedMoviesManager {
     var pinnedMovies = Set<Movie>() {
         didSet {
             if pinnedMovies != oldValue {
-                _Concurrency.Task {
-                    var fullPinnedMovies = Set<Movie>()
-                    for movie in pinnedMovies {
-                        if movie.rating == nil {
-                            let fullMovie = await fetchMovie(movie: movie)
-                            fullPinnedMovies.insert(fullMovie)
-                        } else {
-                            fullPinnedMovies.insert(movie)
+                let moviesToFetch = pinnedMovies.filter { $0.rating == nil }
+                _Concurrency.Task { @MainActor in
+                    var fullMovies = [Movie]()
+                    for movie in moviesToFetch {
+                        if let fullMovie = await fetchMovie(movie: movie) {
+                            fullMovies.append(fullMovie)
                         }
                     }
-                    pinnedMovies = fullPinnedMovies
-                    storeAndTransmit(pinnedMovies: pinnedMovies)
+                    // Merge into the current pins so a pin or unpin made while movies were loading is kept.
+                    var updatedMovies = pinnedMovies
+                    for movie in fullMovies where updatedMovies.contains(movie) {
+                        updatedMovies.update(with: movie)
+                    }
+                    pinnedMovies = updatedMovies
+                    storeAndTransmit(pinnedMovies: updatedMovies)
                 }
             }
         }
@@ -95,6 +98,14 @@ final class PinnedMoviesManager {
     }
 
     @objc private func loadPinnedMovies() {
+        // iCloud posts key-value store changes on a background queue, and To Watch reads the pins on the main thread.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.loadPinnedMovies()
+            }
+            return
+        }
         if let encodedMovies = NSUbiquitousKeyValueStore.default.object(forKey: "MovieToWatchManager.pinnedMovies") as? Data {
             if let pinnedMovies = try? JSONDecoder().decode(Set<Movie>.self, from: encodedMovies) {
                 self.pinnedMovies = Set<Movie>(pinnedMovies)
@@ -104,8 +115,8 @@ final class PinnedMoviesManager {
         pinnedMovies = Set<Movie>()
     }
 
-    /// Fetch the full movie async + return the old Movie if there's an error to not lose it
-    private func fetchMovie(movie: Movie) async -> Movie {
+    /// Returns nil on failure so a partial copy never replaces details another refresh already fetched.
+    private func fetchMovie(movie: Movie) async -> Movie? {
         return await withCheckedContinuation { continuation in
             TraktAPIProvider.provider.request(.movie(id: movie.identifiers.traktIdOrSlug, extended: .full), callbackQueue: DispatchQueue.global(qos: .utility)) { result in
                 switch result {
@@ -115,10 +126,10 @@ final class PinnedMoviesManager {
                         let fullMovie = try response.map(Movie.self, using: TraktAPIProvider.decoder)
                         continuation.resume(returning: fullMovie)
                     } catch {
-                        continuation.resume(returning: movie)
+                        continuation.resume(returning: nil)
                     }
                 case .failure:
-                    continuation.resume(returning: movie)
+                    continuation.resume(returning: nil)
                 }
             }
         }
