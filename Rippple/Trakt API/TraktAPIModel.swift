@@ -86,6 +86,32 @@ struct Episode: Codable, Equatable, Hashable {
     }
 }
 
+extension Episode {
+    /// Kept out of CodingKeys, which must match the stored properties for encoding to stay synthesized.
+    private enum EffectiveReleaseCodingKeys: String, CodingKey {
+        case effectiveReleaseDate = "effective_release_date"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        season = try container.decode(Int.self, forKey: .season)
+        number = try container.decode(Int.self, forKey: .number)
+        identifiers = try container.decode(Identifiers.self, forKey: .identifiers)
+        commentCount = try container.decodeIfPresent(Int.self, forKey: .commentCount)
+        rating = try container.decodeIfPresent(Double.self, forKey: .rating)
+        votes = try container.decodeIfPresent(Int.self, forKey: .votes)
+        runtime = try container.decodeIfPresent(Int.self, forKey: .runtime)
+        overview = try container.decodeIfPresent(String.self, forKey: .overview)
+        episodeType = try container.decodeIfPresent(EpisodeType.self, forKey: .episodeType)
+
+        // An episode can stream days before it airs, and Trakt's calendars pick episodes by that earlier date.
+        let effectiveReleaseContainer = try decoder.container(keyedBy: EffectiveReleaseCodingKeys.self)
+        firstAired = try effectiveReleaseContainer.decodeIfPresent(Date.self, forKey: .effectiveReleaseDate)
+            ?? container.decodeIfPresent(Date.self, forKey: .firstAired)
+    }
+}
+
 struct Show: Codable, Equatable, Hashable {
     static func == (lhs: Show, rhs: Show) -> Bool {
         return lhs.identifiers == rhs.identifiers
@@ -2650,6 +2676,16 @@ struct ShowEpisodeCalendarItem: Codable, Hashable {
         case firstAired = "first_aired"
         case show
         case episode
+    }
+}
+
+extension ShowEpisodeCalendarItem {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        show = try container.decode(Show.self, forKey: .show)
+        episode = try container.decode(Episode.self, forKey: .episode)
+        // The item's own date is always the broadcast one, the episode's is the effective release when there is one.
+        firstAired = try episode.firstAired ?? container.decode(Date.self, forKey: .firstAired)
     }
 }
 

@@ -875,6 +875,24 @@ struct TraktEpisode: Codable {
     }
 }
 
+extension TraktEpisode {
+    private enum EffectiveReleaseCodingKeys: String, CodingKey {
+        case effectiveReleaseDate = "effective_release_date"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        season = try container.decode(Int.self, forKey: .season)
+        number = try container.decode(Int.self, forKey: .number)
+        episodeType = try container.decodeIfPresent(String.self, forKey: .episodeType)
+
+        // Same date as the app's Episode: when it can first be watched, which can be days before it airs.
+        let effectiveReleaseContainer = try decoder.container(keyedBy: EffectiveReleaseCodingKeys.self)
+        firstAired = try effectiveReleaseContainer.decodeIfPresent(Date.self, forKey: .effectiveReleaseDate)
+            ?? container.decodeIfPresent(Date.self, forKey: .firstAired)
+    }
+}
+
 struct TraktItem: Codable {
     let movie: TraktMovie?
     let show: TraktShow?
