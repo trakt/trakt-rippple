@@ -13,6 +13,15 @@ struct ListProgressResult {
     let watchedCount: Int
     let totalCount: Int
     let notWatchedItems: [WatchlistItem]
+    /// Share of aired episodes watched, by show. Shows that were never started are left out.
+    let showCompletions: [Int64: Double]
+
+    func completion(for item: WatchlistItem) -> Double {
+        if let episode = item.episode { return episode.isWatched ? 1 : 0 }
+        if let movie = item.movie { return movie.isWatched ? 1 : 0 }
+        guard let showId = item.show?.identifiers.trakt else { return 0 }
+        return showCompletions[showId] ?? 0
+    }
 
     var progress: Double {
         guard totalCount > 0 else { return 0 }
@@ -145,6 +154,7 @@ final class ListProgressViewController: UITableViewController {
         case votes
         case weightedRating
         case random
+        case percentCompleted
     }
 
     private enum Section {
@@ -222,6 +232,12 @@ final class ListProgressViewController: UITableViewController {
             return filteredItems.shuffled()
         case .weightedRating:
             return filteredItems.sorted { $0.weightedRating > $1.weightedRating }
+        case .percentCompleted:
+            guard let result = progressContext.currentResult else { return filteredItems }
+            return filteredItems
+                .map { (item: $0, completion: result.completion(for: $0)) }
+                .sorted { $0.completion == $1.completion ? $0.item.title < $1.item.title : $0.completion > $1.completion }
+                .map(\.item)
         }
     }
 
@@ -571,11 +587,13 @@ private class UpdateListProgressOperation: Operation, @unchecked Sendable {
     private let items: [WatchlistItem]
     private var watchedCount = 0
     private var notWatchedItems = [WatchlistItem]()
+    private var showCompletions = [Int64: Double]()
     private var totalCount = 0
 
     fileprivate var result = ListProgressResult(watchedCount: 0,
                                                 totalCount: 0,
-                                                notWatchedItems: [])
+                                                notWatchedItems: [],
+                                                showCompletions: [:])
 
     init(items: [WatchlistItem]) {
         self.items = items
@@ -637,7 +655,8 @@ private class UpdateListProgressOperation: Operation, @unchecked Sendable {
             self.resultLock.lock()
             self.result = ListProgressResult(watchedCount: watchedCount,
                                              totalCount: totalCount,
-                                             notWatchedItems: notWatchedItems)
+                                             notWatchedItems: notWatchedItems,
+                                             showCompletions: showCompletions)
             self.resultLock.unlock()
 
             self.state = .isFinished
@@ -689,12 +708,20 @@ private class UpdateListProgressOperation: Operation, @unchecked Sendable {
             }
 
             if let progress = progress {
+                recordCompletion(of: show, progress: progress)
                 record(item: item, watched: isWatched(progress))
             } else {
                 record(item: item, watched: false)
             }
             progressDispatchGroup.leave()
         }
+    }
+
+    private func recordCompletion(of show: Show, progress: ShowProgress) {
+        guard let showId = show.identifiers.trakt, progress.aired > 0 else { return }
+        resultLock.lock()
+        showCompletions[showId] = min(1, Double(progress.completed) / Double(progress.aired))
+        resultLock.unlock()
     }
 
     private func record(item: WatchlistItem, watched: Bool) {
