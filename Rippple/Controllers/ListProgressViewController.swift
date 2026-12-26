@@ -13,6 +13,16 @@ struct ListProgressResult {
     let watchedCount: Int
     let totalCount: Int
     let notWatchedItems: [WatchlistItem]
+    /// Share of aired episodes watched, by show and by season. The ones never started are left out.
+    let showCompletions: [Int64: Double]
+    let seasonCompletions: [Int64: Double]
+
+    func completion(for item: WatchlistItem) -> Double {
+        if let episode = item.episode { return episode.isWatched ? 1 : 0 }
+        if let movie = item.movie { return movie.isWatched ? 1 : 0 }
+        if let season = item.season { return season.identifiers.trakt.flatMap { seasonCompletions[$0] } ?? 0 }
+        return item.show?.identifiers.trakt.flatMap { showCompletions[$0] } ?? 0
+    }
 
     var progress: Double {
         guard totalCount > 0 else { return 0 }
@@ -81,6 +91,28 @@ final class ListProgressContext {
         return statusReceiverPair.1
     }
 
+    /// Highest percent first, then last watched first. Items at 0% go by title. The items keep their order until the progress arrives.
+    func sortedByPercentCompleted<Item>(_ items: [Item], listItem: (Item) -> WatchlistItem) -> [Item] {
+        guard let result = currentResult else { return items }
+        return items
+            .map { item -> (item: Item, title: String, completion: Double, watchedAt: Date) in
+                let listItem = listItem(item)
+                let completion = result.completion(for: listItem)
+                let watchedAt = completion > 0 ? listItem.lastWatchedAt : nil
+                return (item, listItem.title, completion, watchedAt ?? .distantPast)
+            }
+            .sorted {
+                if $0.completion != $1.completion {
+                    return $0.completion > $1.completion
+                }
+                if $0.watchedAt != $1.watchedAt {
+                    return $0.watchedAt > $1.watchedAt
+                }
+                return $0.title < $1.title
+            }
+            .map { $0.item }
+    }
+
     func update(items: [WatchlistItem]) {
         self.items = items
         refresh()
@@ -145,6 +177,8 @@ final class ListProgressViewController: UITableViewController {
         case votes
         case weightedRating
         case random
+        /// Lists pass their own sort's raw value, where 9 is Last Watched.
+        case percentCompleted = 10
     }
 
     private enum Section {
@@ -222,6 +256,8 @@ final class ListProgressViewController: UITableViewController {
             return filteredItems.shuffled()
         case .weightedRating:
             return filteredItems.sorted { $0.weightedRating > $1.weightedRating }
+        case .percentCompleted:
+            return progressContext.sortedByPercentCompleted(filteredItems) { $0 }
         }
     }
 
@@ -565,17 +601,23 @@ extension ListProgressViewController: UISearchResultsUpdating {
 }
 
 private class UpdateListProgressOperation: Operation, @unchecked Sendable {
+    private typealias EpisodeCounts = (aired: Int, completed: Int)
+
     private let progressDispatchGroup = DispatchGroup()
     private let resultLock = NSLock()
 
     private let items: [WatchlistItem]
     private var watchedCount = 0
     private var notWatchedItems = [WatchlistItem]()
+    private var showCompletions = [Int64: Double]()
+    private var seasonCompletions = [Int64: Double]()
     private var totalCount = 0
 
     fileprivate var result = ListProgressResult(watchedCount: 0,
                                                 totalCount: 0,
-                                                notWatchedItems: [])
+                                                notWatchedItems: [],
+                                                showCompletions: [:],
+                                                seasonCompletions: [:])
 
     init(items: [WatchlistItem]) {
         self.items = items
@@ -637,7 +679,9 @@ private class UpdateListProgressOperation: Operation, @unchecked Sendable {
             self.resultLock.lock()
             self.result = ListProgressResult(watchedCount: watchedCount,
                                              totalCount: totalCount,
-                                             notWatchedItems: notWatchedItems)
+                                             notWatchedItems: notWatchedItems,
+                                             showCompletions: showCompletions,
+                                             seasonCompletions: seasonCompletions)
             self.resultLock.unlock()
 
             self.state = .isFinished
@@ -657,8 +701,9 @@ private class UpdateListProgressOperation: Operation, @unchecked Sendable {
             if show.isWatchedAtLeastOnce == false {
                 record(item: item, watched: false)
             } else {
-                fetchProgress(for: show, item: item) { progress in
-                    progress.aired > 0 && progress.completed >= progress.aired
+                recordCounts(for: item) { [weak self] in
+                    guard let self = self else { return nil }
+                    return await self.counts(for: show)
                 }
             }
         case .season:
@@ -666,8 +711,9 @@ private class UpdateListProgressOperation: Operation, @unchecked Sendable {
             if show.isWatchedAtLeastOnce == false {
                 record(item: item, watched: false)
             } else {
-                fetchProgress(for: show, item: item) { progress in
-                    progress.isWatched(season: season)
+                recordCounts(for: item) {
+                    guard let progress = await show.mediaModel.progress()?.progress(for: season) else { return nil }
+                    return (progress.aired, progress.completed)
                 }
             }
         case .list, .officiallist, .unknown:
@@ -675,26 +721,50 @@ private class UpdateListProgressOperation: Operation, @unchecked Sendable {
         }
     }
 
-    private func fetchProgress(for show: Show,
-                               item: WatchlistItem,
-                               isWatched: @escaping (ShowProgress) -> Bool) {
+    /// up_next has the counts of most shows in one read, but counts skipped episodes as watched.
+    /// It only answers when the watched history has as many plays; the other shows need their own request.
+    private func counts(for show: Show) async -> EpisodeCounts? {
+        await ProgressManager.shared.waitForUpNext()
+        if let showId = show.identifiers.trakt,
+           let summary = ProgressManager.shared.upNextSummary(showId: showId),
+           summary.isNewer(than: ProgressManager.shared.knownProgress(showId: showId)),
+           summary.completed == SyncWatchedManager.shared.watchedDates(for: .shows, traktId: showId).count {
+            return (summary.aired, summary.completed)
+        }
+        guard let progress = await show.mediaModel.progress() else { return nil }
+        return (progress.aired, progress.completed)
+    }
+
+    private func recordCounts(for item: WatchlistItem, fetch: @escaping () async -> EpisodeCounts?) {
         progressDispatchGroup.enter()
         _Concurrency.Task { [weak self] in
             guard let self = self else { return }
-            let progress = await show.mediaModel.progress()
+            let counts = await fetch()
 
             if isCancelled {
                 progressDispatchGroup.leave()
                 return
             }
 
-            if let progress = progress {
-                record(item: item, watched: isWatched(progress))
+            if let counts = counts, counts.aired > 0 {
+                recordCompletion(of: item, counts: counts)
+                record(item: item, watched: counts.completed >= counts.aired)
             } else {
                 record(item: item, watched: false)
             }
             progressDispatchGroup.leave()
         }
+    }
+
+    private func recordCompletion(of item: WatchlistItem, counts: EpisodeCounts) {
+        let completion = min(1, Double(counts.completed) / Double(counts.aired))
+        resultLock.lock()
+        if let season = item.season {
+            if let seasonId = season.identifiers.trakt { seasonCompletions[seasonId] = completion }
+        } else if let showId = item.show?.identifiers.trakt {
+            showCompletions[showId] = completion
+        }
+        resultLock.unlock()
     }
 
     private func record(item: WatchlistItem, watched: Bool) {

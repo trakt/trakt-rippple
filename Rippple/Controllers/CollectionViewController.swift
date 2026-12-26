@@ -294,6 +294,7 @@ final class CollectionViewController: UITableViewController {
         case votes
         case weightedRating
         case random
+        case percentCompleted
     }
 
     /// Sort
@@ -302,6 +303,8 @@ final class CollectionViewController: UITableViewController {
             UserDefaults.standard.set(currentSorting.rawValue, forKey: "CollectionViewController.currentSorting")
             UserDefaults.standard.synchronize()
 
+            // The items keep the order on screen until the progress arrives.
+            if currentSorting == .percentCompleted, progressContext.currentResult == nil { return }
             if watchlistItems != nil {
                 updateDatasource()
             }
@@ -396,6 +399,8 @@ final class CollectionViewController: UITableViewController {
             return filteredWatchlistItems.shuffled()
         case .weightedRating:
             return filteredWatchlistItems.sorted { $0.weightedRating > $1.weightedRating }
+        case .percentCompleted:
+            return progressContext.sortedByPercentCompleted(filteredWatchlistItems) { $0.watchlistItem }
         }
     }
 
@@ -527,6 +532,12 @@ final class CollectionViewController: UITableViewController {
             if self.currentFilter.mediaTypes.contains(.episodes) {
                 self.fetch(types: [.episodes])
             }
+        }.disposed(by: disposeBag)
+
+        progressContext.onStatusChangedReceiver.listen { [weak self] status in
+            guard let self = self else { return }
+            guard case .content = status, self.currentSorting == .percentCompleted, self.watchlistItems != nil else { return }
+            self.updateDatasource()
         }.disposed(by: disposeBag)
 
         filterButtonItem.primaryAction = nil
@@ -743,12 +754,17 @@ final class CollectionViewController: UITableViewController {
                 self.currentSorting = .votes
             }
 
+            let percentCompleted = UIAction(title: "Percent Completed", image: nil, state: self.currentSorting == .percentCompleted ? .on : .off) { [weak self] _ in
+                guard let self = self else { return }
+                self.currentSorting = .percentCompleted
+            }
+
             let random = UIAction(title: "Random", image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .random
             }
 
-            let sorting = UIMenu(title: "Sort By", children: [added, title, release, runtime, weightedRating, rating, votes, random])
+            let sorting = UIMenu(title: "Sort By", children: [added, title, release, runtime, weightedRating, rating, votes, percentCompleted, random])
 
             completion([filters, sorting])
         }
@@ -908,6 +924,8 @@ extension CollectionViewController: ListStatsTableViewCellDelegate {
             sorting = .weightedRating
         case .random:
             sorting = .random
+        case .percentCompleted:
+            sorting = .percentCompleted
         }
 
         let progressViewController = ListProgressViewController(source: .library(title: navigationItem.title ?? "Library"),
