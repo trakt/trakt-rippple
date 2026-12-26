@@ -216,6 +216,7 @@ final class ListViewController: UITableViewController {
         case weightedRating
         case random
         case lastWatched
+        case percentCompleted
     }
 
     private var fetchTask: Task<Void, Never>?
@@ -304,6 +305,8 @@ final class ListViewController: UITableViewController {
             UserDefaults.standard.set(currentSorting.rawValue, forKey: "ListViewController.\(preferencesKey).currentSorting")
             UserDefaults.standard.synchronize()
 
+            // The items keep the order on screen until the progress arrives.
+            if currentSorting == .percentCompleted, progressContext.currentResult == nil { return }
             if watchlistItems != nil {
                 updateDatasource()
             }
@@ -416,6 +419,8 @@ final class ListViewController: UITableViewController {
             return filteredWatchlistItems.shuffled()
         case .weightedRating:
             return filteredWatchlistItems.sorted { $0.weightedRating > $1.weightedRating }
+        case .percentCompleted:
+            return progressContext.sortedByPercentCompleted(filteredWatchlistItems) { $0 }
         }
     }
 
@@ -610,6 +615,12 @@ final class ListViewController: UITableViewController {
             }
             // Edited from the builder or another device: editing a stale definition would overwrite it.
             self.apply(updatedList: smartList)
+        }.disposed(by: disposeBag)
+
+        progressContext.onStatusChangedReceiver.listen { [weak self] status in
+            guard let self = self else { return }
+            guard case .content = status, self.currentSorting == .percentCompleted, self.watchlistItems != nil else { return }
+            self.updateDatasource()
         }.disposed(by: disposeBag)
 
         filterButtonItem.primaryAction = nil
@@ -1159,6 +1170,11 @@ final class ListViewController: UITableViewController {
                 self.currentSorting = .votes
             }
 
+            let percentCompleted = UIAction(title: "Percent Completed", image: nil, state: self.currentSorting == .percentCompleted ? .on : .off) { [weak self] _ in
+                guard let self = self else { return }
+                self.currentSorting = .percentCompleted
+            }
+
             let random = UIAction(title: "Random", image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .random
@@ -1166,7 +1182,7 @@ final class ListViewController: UITableViewController {
 
             // Smart list items have no listing date.
             let sorting = UIMenu(title: "Sort By",
-                                 children: (self.list.isSmartList ? [rank] : [rank, added]) + [lastWatched, title, release, runtime, weightedRating, rating, votes, random])
+                                 children: (self.list.isSmartList ? [rank] : [rank, added]) + [lastWatched, title, release, runtime, weightedRating, rating, votes, percentCompleted, random])
 
             completion([filters, sorting])
         }

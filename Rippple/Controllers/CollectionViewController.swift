@@ -303,6 +303,8 @@ final class CollectionViewController: UITableViewController {
             UserDefaults.standard.set(currentSorting.rawValue, forKey: "CollectionViewController.currentSorting")
             UserDefaults.standard.synchronize()
 
+            // The items keep the order on screen until the progress arrives.
+            if currentSorting == .percentCompleted, progressContext.currentResult == nil { return }
             if watchlistItems != nil {
                 updateDatasource()
             }
@@ -398,12 +400,7 @@ final class CollectionViewController: UITableViewController {
         case .weightedRating:
             return filteredWatchlistItems.sorted { $0.weightedRating > $1.weightedRating }
         case .percentCompleted:
-            // Sorted again when the progress arrives.
-            guard let result = progressContext.currentResult else { return filteredWatchlistItems }
-            return filteredWatchlistItems
-                .map { (item: $0, completion: result.completion(for: $0.watchlistItem)) }
-                .sorted { $0.completion == $1.completion ? $0.item.title < $1.item.title : $0.completion > $1.completion }
-                .map(\.item)
+            return progressContext.sortedByPercentCompleted(filteredWatchlistItems) { $0.watchlistItem }
         }
     }
 
