@@ -124,7 +124,7 @@ struct TransactionsView: View {
 extension TransactionsView {
     private func loadTransactions() async {
         if PurchaseManager.shared.isSandboxed {
-            header = "You are currently running a test version of Rippple. Transactions here are not \"real\". Your App Store transactions will not be reflected here."
+            header = String(localized: "You are currently running a test version of Rippple. Transactions here are not \"real\". Your App Store transactions will not be reflected here.")
         }
         var all: [StoreKit.Transaction] = []
         for await result in Transaction.all {

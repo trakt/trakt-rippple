@@ -208,12 +208,12 @@ final class GridViewController: UICollectionViewController {
     func reloadData() {
         reloadMenu()
 
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
         nextPage = nil
         loadGeneration += 1
         let generation = loadGeneration
         loadedUSCatalogue = StreamingServicesManager.shared.usesUSCatalogue(path: savedFilter.path, query: savedFilter.query)
-        let subtitle = loadedUSCatalogue ? String(format: String(localized: "%@ (US)"), "\(savedFilter.name)") : savedFilter.name
+        let subtitle = loadedUSCatalogue ? String(format: NSLocalizedString("%@ (US)", comment: ""), "\(savedFilter.name)") : savedFilter.name
 
         _Concurrency.Task {
             do {
@@ -237,7 +237,7 @@ final class GridViewController: UICollectionViewController {
             let title = if gridSize == 0 {
                 String(localized: "Automatic")
             } else {
-                String(format: String(localized: "%@ per line"), "\(gridSize)")
+                String(format: NSLocalizedString("%@ per line", comment: ""), "\(gridSize)")
             }
             let action = UIAction(title: title, state: gridSize == itemsPerRow ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }

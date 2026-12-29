@@ -54,7 +54,7 @@ final class ToWatchStoryCollectionViewCell: UICollectionViewCell {
                                         attributes: [.font: days.font as Any,
                                                      .foregroundColor: days.textColor as Any]))
         days.attributedText = value
-        days.accessibilityLabel = String(format: String(localized: "Finale, %@"), "\(relativeDate)")
+        days.accessibilityLabel = String(format: NSLocalizedString("Finale, %@", comment: ""), "\(relativeDate)")
     }
 
     var media: MediaModel! {

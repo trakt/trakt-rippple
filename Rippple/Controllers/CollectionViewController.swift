@@ -228,9 +228,9 @@ final class CollectionViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = String(format: String(localized: "An error occurred while fetching your collection.\n%@"), "\(error.localizedDescription)")
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching your collection.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
-                errorLabel.text = "An error occurred while fetching your collection..."
+                errorLabel.text = String(localized: "An error occurred while fetching your collection...")
             }
         }
     }
@@ -266,10 +266,10 @@ final class CollectionViewController: UITableViewController {
             }
 
             if !user.isCurrentUser {
-                navigationItem.title = String(format: String(localized: "%@'s Library"), "\(user.username)")
+                navigationItem.title = String(format: NSLocalizedString("%@'s Library", comment: ""), "\(user.username)")
             }
 
-            searchController.searchBar.placeholder = String(format: String(localized: "Search %@"), "\(navigationItem.title ?? "")")
+            searchController.searchBar.placeholder = String(format: NSLocalizedString("Search %@", comment: ""), "\(navigationItem.title ?? "")")
 
             reset()
         }

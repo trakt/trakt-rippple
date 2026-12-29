@@ -30,26 +30,26 @@ struct NotificationSettingsView: View {
             NotificationsAboutSection(onTroubleshoot: onTroubleshoot)
 
             toggleSection(title: String(localized: "📢 Rippple Updates"),
-                          footer: "Get a notification when Rippple is updated or when a new Weekly post is available. Blog posts includes Rippple Weekly Tracker. Delivered by realtime push notifications.",
+                          footer: String(localized: "Get a notification when Rippple is updated or when a new Weekly post is available. Blog posts includes Rippple Weekly Tracker. Delivered by realtime push notifications."),
                           settings: [.appUpdate, .blogPost])
 
             toggleSection(title: String(localized: "🔔 Check-in"),
-                          footer: "Get a notification when checking in a movie that includes during or after-credits stinger.",
+                          footer: String(localized: "Get a notification when checking in a movie that includes during or after-credits stinger."),
                           settings: [.stingerAlert])
 
             toggleSection(title: String(localized: "🔔 Anticipated"),
-                          footer: "Get a notification when a Movie or Show was Anticipated and is released. Scheduled locally on this device.",
+                          footer: String(localized: "Get a notification when a Movie or Show was Anticipated and is released. Scheduled locally on this device."),
                           settings: [.anticipatedMovie, .anticipatedShow])
 
             toggleSection(title: String(localized: "📢 Trending"),
-                          footer: "Get a notification when a Movie or Show becomes trending. Delivered by realtime push notifications.",
+                          footer: String(localized: "Get a notification when a Movie or Show becomes trending. Delivered by realtime push notifications."),
                           settings: [.trendingMovie, .trendingShow])
 
             toggleSection(title: String(localized: "✨ Smart Episode Releases"),
                           settings: [.groupEpisodes, .reduceBasedOnProgress, .postponeNighttimeNotifications])
 
             toggleSection(title: String(localized: "🔔 Watchlist"),
-                          footer: "Manual release notifications are scheduled locally on this device.",
+                          footer: String(localized: "Manual release notifications are scheduled locally on this device."),
                           settings: [.watchlistMovieRelease,
                                      .watchlistDVDMovieRelease,
                                      .watchlistStreamingMovieRelease,
@@ -60,7 +60,7 @@ struct NotificationSettingsView: View {
                                      .watchlistEpisodeRelease])
 
             toggleSection(title: String(localized: "🔔 To Watch"),
-                          footer: "Manual release notifications are scheduled locally on this device.",
+                          footer: String(localized: "Manual release notifications are scheduled locally on this device."),
                           settings: [.toWatchMovieRelease,
                                      .toWatchDVDMovieRelease,
                                      .toWatchStreamingMovieRelease,
@@ -79,15 +79,15 @@ struct NotificationSettingsView: View {
                           settings: [.activityNewFollower, .activityNewFollowRequest, .activityNewCollaboration])
 
             toggleSection(title: String(localized: "🔄 Trakt Sync"),
-                          footer: "Keeps what you're watching and your Trakt activity up to date right away, even when Rippple is in the background. Delivered by silent push notifications: nothing is shown.",
+                          footer: String(localized: "Keeps what you're watching and your Trakt activity up to date right away, even when Rippple is in the background. Delivered by silent push notifications: nothing is shown."),
                           settings: [.backgroundRefresh])
 
             toggleSection(title: String(localized: "🔔 Widgets"),
-                          footer: "Get progress and success notifications for widget actions. Failures are always reported so you can open Rippple to try again. Delivered locally on this device.",
+                          footer: String(localized: "Get progress and success notifications for widget actions. Failures are always reported so you can open Rippple to try again. Delivered locally on this device."),
                           settings: [.widgetActionUpdates])
 
             toggleSection(title: String(localized: "🖼️ Artwork"),
-                          footer: "Show the artwork of the movie or show in its notifications.",
+                          footer: String(localized: "Show the artwork of the movie or show in its notifications."),
                           settings: [.attachArtwork])
         }
         .navigationTitle("Notifications")
@@ -327,11 +327,11 @@ private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
     var subtitle: String? {
         switch self {
         case .groupEpisodes:
-            return "Group episodes from the same show that air at the same time into one notification."
+            return String(localized: "Group episodes from the same show that air at the same time into one notification.")
         case .reduceBasedOnProgress:
-            return "Only get regular episode notifications when you're caught up with the show."
+            return String(localized: "Only get regular episode notifications when you're caught up with the show.")
         case .postponeNighttimeNotifications:
-            return "Deliver at 9 AM for episodes airing between midnight and 9 AM."
+            return String(localized: "Deliver at 9 AM for episodes airing between midnight and 9 AM.")
         default:
             return nil
         }
@@ -577,7 +577,7 @@ final class NotificationSettingsViewController: RipppleHostingController<Notific
             isAwaitingForcedUploadResult = true
             SwiftMessages.show(message: String(localized: "Uploading Notification Settings..."), style: .loading)
         } else {
-            SwiftMessages.show(message: "Push notifications aren't registered yet. See Troubleshoot Notifications.", style: .standout)
+            SwiftMessages.show(message: String(localized: "Push notifications aren't registered yet. See Troubleshoot Notifications."), style: .standout)
         }
 
         onNotificationsSettingsChangedTransmitter.broadcast(.forced)

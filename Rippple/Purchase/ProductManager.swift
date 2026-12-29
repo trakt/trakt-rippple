@@ -70,7 +70,7 @@ final class ProductManager {
 
     var monthlyPrice: String {
         guard let product = monthlySubscription else { return "" }
-        return String(format: String(localized: "%@ a month"), "\(product.displayPrice)")
+        return String(format: NSLocalizedString("%@ a month", comment: ""), "\(product.displayPrice)")
     }
 
     var freeTrial: String? {
@@ -79,27 +79,27 @@ final class ProductManager {
             switch introductoryOffer.period.unit {
             case .day:
                 if introductoryOffer.period.value <= 1 {
-                    return String(format: String(localized: "%@ day"), "\(introductoryOffer.period.value)")
+                    return String(format: NSLocalizedString("%@ day", comment: ""), "\(introductoryOffer.period.value)")
                 } else {
-                    return String(format: String(localized: "%@ days"), "\(introductoryOffer.period.value)")
+                    return String(format: NSLocalizedString("%@ days", comment: ""), "\(introductoryOffer.period.value)")
                 }
             case .week:
                 if introductoryOffer.period.value <= 1 {
-                    return String(format: String(localized: "%@ week"), "\(introductoryOffer.period.value)")
+                    return String(format: NSLocalizedString("%@ week", comment: ""), "\(introductoryOffer.period.value)")
                 } else {
-                    return String(format: String(localized: "%@ weeks"), "\(introductoryOffer.period.value)")
+                    return String(format: NSLocalizedString("%@ weeks", comment: ""), "\(introductoryOffer.period.value)")
                 }
             case .month:
                 if introductoryOffer.period.value <= 1 {
-                    return String(format: String(localized: "%@ month"), "\(introductoryOffer.period.value)")
+                    return String(format: NSLocalizedString("%@ month", comment: ""), "\(introductoryOffer.period.value)")
                 } else {
-                    return String(format: String(localized: "%@ months"), "\(introductoryOffer.period.value)")
+                    return String(format: NSLocalizedString("%@ months", comment: ""), "\(introductoryOffer.period.value)")
                 }
             case .year:
                 if introductoryOffer.period.value <= 1 {
-                    return String(format: String(localized: "%@ year"), "\(introductoryOffer.period.value)")
+                    return String(format: NSLocalizedString("%@ year", comment: ""), "\(introductoryOffer.period.value)")
                 } else {
-                    return String(format: String(localized: "%@ years"), "\(introductoryOffer.period.value)")
+                    return String(format: NSLocalizedString("%@ years", comment: ""), "\(introductoryOffer.period.value)")
                 }
             @unknown default:
                 return String(localized: "Some time")

@@ -23,23 +23,23 @@ struct ToWatchCaughtUpMessage {
         ToWatchCaughtUpMessage(emoji: "🛋️",
                                cloud: ["💤", "📺", "🍿", "🧦"],
                                title: String(localized: "Nothing left to watch"),
-                               subtitle: "The queue is empty. Time to find your next obsession."),
+                               subtitle: String(localized: "The queue is empty. Time to find your next obsession.")),
         ToWatchCaughtUpMessage(emoji: "🏆",
                                cloud: ["🎉", "✨", "📺", "🥇"],
                                title: String(localized: "You beat the backlog"),
-                               subtitle: "Not a single episode left. Bragging rights unlocked."),
+                               subtitle: String(localized: "Not a single episode left. Bragging rights unlocked.")),
         ToWatchCaughtUpMessage(emoji: "📺",
                                cloud: ["✨", "🍃", "💤", "🌙"],
                                title: String(localized: "Fresh out of episodes"),
-                               subtitle: "Enjoy the quiet. New episodes will land right here."),
+                               subtitle: String(localized: "Enjoy the quiet. New episodes will land right here.")),
         ToWatchCaughtUpMessage(emoji: "🍃",
                                cloud: ["☀️", "🌱", "🦋", "✨"],
                                title: String(localized: "Inbox zero, but for TV"),
-                               subtitle: "You watched it all. Go outside, or start something new."),
+                               subtitle: String(localized: "You watched it all. Go outside, or start something new.")),
         ToWatchCaughtUpMessage(emoji: "🧘",
                                cloud: ["🕊️", "✨", "🍵", "📺"],
                                title: String(localized: "Total binge zen"),
-                               subtitle: "Nothing is waiting on you. Breathe in. Breathe out."),
+                               subtitle: String(localized: "Nothing is waiting on you. Breathe in. Breathe out.")),
         ToWatchCaughtUpMessage(emoji: "🦥",
                                cloud: ["💤", "🍿", "🛋️", "🌙"],
                                title: String(localized: "Nothing to see here"),
@@ -47,7 +47,7 @@ struct ToWatchCaughtUpMessage {
         ToWatchCaughtUpMessage(emoji: "🚀",
                                cloud: ["⭐️", "🌙", "🪐", "✨"],
                                title: String(localized: "Queue: cleared"),
-                               subtitle: "That was fast. Go find a new world to get lost in.")
+                               subtitle: String(localized: "That was fast. Go find a new world to get lost in."))
     ]
 
     private static let caughtUpMovies = [
@@ -58,11 +58,11 @@ struct ToWatchCaughtUpMessage {
         ToWatchCaughtUpMessage(emoji: "🎬",
                                cloud: ["✨", "🍿", "🎞️", "🎥"],
                                title: String(localized: "That's a wrap"),
-                               subtitle: "Every movie watched. Line up a few for the next movie night."),
+                               subtitle: String(localized: "Every movie watched. Line up a few for the next movie night.")),
         ToWatchCaughtUpMessage(emoji: "🎟️",
                                cloud: ["🍿", "✨", "🎬", "🥤"],
                                title: String(localized: "No tickets left"),
-                               subtitle: "Your movie queue is empty. What's next on the big screen?"),
+                               subtitle: String(localized: "Your movie queue is empty. What's next on the big screen?")),
         ToWatchCaughtUpMessage(emoji: "🏆",
                                cloud: ["🎉", "🎬", "✨", "🥇"],
                                title: String(localized: "Credits rolled"),
@@ -74,11 +74,11 @@ struct ToWatchCaughtUpMessage {
         ToWatchCaughtUpMessage(emoji: "🎥",
                                cloud: ["🎞️", "✨", "🍿", "🎟️"],
                                title: String(localized: "The reel is empty"),
-                               subtitle: "No movies left to watch. The projector is taking five."),
+                               subtitle: String(localized: "No movies left to watch. The projector is taking five.")),
         ToWatchCaughtUpMessage(emoji: "🥤",
                                cloud: ["🍿", "🎬", "✨", "🍫"],
                                title: String(localized: "Snacks, but no movie"),
-                               subtitle: "Your list is done. Add a movie before the popcorn goes cold.")
+                               subtitle: String(localized: "Your list is done. Add a movie before the popcorn goes cold."))
     ]
 
     private static let loadingEpisodes = [
@@ -123,60 +123,60 @@ struct ToWatchCaughtUpMessage {
         ToWatchCaughtUpMessage(emoji: "🚚",
                                cloud: ["📦", "📺", "✨", "🗂️"],
                                title: String(localized: "Moving your shows in…"),
-                               subtitle: "First time here, so we're fetching your whole watch history. This can take a minute."),
+                               subtitle: String(localized: "First time here, so we're fetching your whole watch history. This can take a minute.")),
         ToWatchCaughtUpMessage(emoji: "🏗️",
                                cloud: ["🧱", "📺", "🔧", "✨"],
                                title: String(localized: "Building your To Watch…"),
-                               subtitle: "We're going through everything you've watched. It only takes this long once."),
+                               subtitle: String(localized: "We're going through everything you've watched. It only takes this long once.")),
         ToWatchCaughtUpMessage(emoji: "🧙",
                                cloud: ["✨", "📺", "🔮", "🪄"],
                                title: String(localized: "Summoning your shows…"),
-                               subtitle: "Loading your history for the first time. It gets much faster after this."),
+                               subtitle: String(localized: "Loading your history for the first time. It gets much faster after this.")),
         ToWatchCaughtUpMessage(emoji: "🚀",
                                cloud: ["✨", "🪐", "📺", "🌙"],
                                title: String(localized: "Warming up the engines…"),
-                               subtitle: "Fetching your history for the first time. Your episodes are on the way.")
+                               subtitle: String(localized: "Fetching your history for the first time. Your episodes are on the way."))
     ]
 
     private static let firstLoadMovies = [
         ToWatchCaughtUpMessage(emoji: "🚚",
                                cloud: ["📦", "🎬", "✨", "🎞️"],
                                title: String(localized: "Moving your movies in…"),
-                               subtitle: "First time here, so we're fetching your lists and history. This can take a minute."),
+                               subtitle: String(localized: "First time here, so we're fetching your lists and history. This can take a minute.")),
         ToWatchCaughtUpMessage(emoji: "🏗️",
                                cloud: ["🧱", "🎬", "🔧", "✨"],
                                title: String(localized: "Building your To Watch…"),
-                               subtitle: "We're going through your lists and what you've watched. It only takes this long once."),
+                               subtitle: String(localized: "We're going through your lists and what you've watched. It only takes this long once.")),
         ToWatchCaughtUpMessage(emoji: "🧙",
                                cloud: ["✨", "🎬", "🔮", "🪄"],
                                title: String(localized: "Summoning your movies…"),
-                               subtitle: "Loading everything for the first time. It gets much faster after this."),
+                               subtitle: String(localized: "Loading everything for the first time. It gets much faster after this.")),
         ToWatchCaughtUpMessage(emoji: "🚀",
                                cloud: ["✨", "🪐", "🎬", "🌙"],
                                title: String(localized: "Warming up the projector…"),
-                               subtitle: "Fetching your movies for the first time. They're on the way.")
+                               subtitle: String(localized: "Fetching your movies for the first time. They're on the way."))
     ]
 
     private static let failedEpisodes = [
         ToWatchCaughtUpMessage(emoji: "🔌",
                                cloud: ["📺", "⚡️", "❓", "🌧️"],
                                title: String(localized: "Couldn't load your shows"),
-                               subtitle: "Rippple couldn't reach Trakt to check what's next. Try again in a moment."),
+                               subtitle: String(localized: "Rippple couldn't reach Trakt to check what's next. Try again in a moment.")),
         ToWatchCaughtUpMessage(emoji: "📡",
                                cloud: ["📺", "🌧️", "❓", "⚡️"],
                                title: String(localized: "Lost the signal"),
-                               subtitle: "Your shows didn't load, so we can't tell what's left to watch. Try again in a moment.")
+                               subtitle: String(localized: "Your shows didn't load, so we can't tell what's left to watch. Try again in a moment."))
     ]
 
     private static let failedMovies = [
         ToWatchCaughtUpMessage(emoji: "🔌",
                                cloud: ["🎬", "⚡️", "❓", "🌧️"],
                                title: String(localized: "Couldn't load your movies"),
-                               subtitle: "Rippple couldn't reach Trakt to check your lists. Try again in a moment."),
+                               subtitle: String(localized: "Rippple couldn't reach Trakt to check your lists. Try again in a moment.")),
         ToWatchCaughtUpMessage(emoji: "🎞️",
                                cloud: ["🎬", "🌧️", "❓", "⚡️"],
                                title: String(localized: "The film snapped"),
-                               subtitle: "Your lists didn't load, so we can't tell what's left to watch. Try again in a moment.")
+                               subtitle: String(localized: "Your lists didn't load, so we can't tell what's left to watch. Try again in a moment."))
     ]
 
     enum State: CaseIterable {

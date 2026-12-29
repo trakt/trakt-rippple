@@ -16,7 +16,7 @@ struct ToWatchWidgetConfigurationIntent: WidgetConfigurationIntent {
     static let description = IntentDescription("Configures whether the widget shows episodes or movies and which action appears beside each item.")
 
     @Parameter(title: "Content",
-               description: String(localized: "The type of items to show in the widget."),
+               description: "The type of items to show in the widget.",
                default: ToWatchWidgetContent.episodes)
     var content: ToWatchWidgetContent
 
@@ -342,14 +342,14 @@ private struct ToWatchWidgetRow: View {
         case .none:
             return ""
         case .checkIn:
-            return String(format: String(localized: "Check in to %@"), "\(mediaDescription)")
+            return String(format: NSLocalizedString("Check in to %@", comment: ""), "\(mediaDescription)")
         case .markWatched:
-            return String(format: String(localized: "Mark %@ watched"), "\(mediaDescription)")
+            return String(format: NSLocalizedString("Mark %@ watched", comment: ""), "\(mediaDescription)")
         }
     }
 
     private var contentAccessibilityLabel: String {
-        var components = [String(format: String(localized: "Open %@"), "\(title)")]
+        var components = [String(format: NSLocalizedString("Open %@", comment: ""), "\(title)")]
         if let primaryDetails {
             components.append(primaryDetails)
         }

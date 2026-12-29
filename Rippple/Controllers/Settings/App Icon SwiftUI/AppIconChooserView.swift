@@ -189,7 +189,7 @@ struct AppIconChooserView: View {
         UIApplication.shared.setAlternateIconName(identifier.alternateIconName) { error in
             DispatchQueue.main.async {
                 if let error = error {
-                    errorMessage = String(format: String(localized: "%@\n\nRestarting the device can sometimes resolve this."), "\(error.localizedDescription)")
+                    errorMessage = String(format: NSLocalizedString("%@\n\nRestarting the device can sometimes resolve this.", comment: ""), "\(error.localizedDescription)")
                     return
                 }
 

@@ -27,17 +27,17 @@ final class TopBrowseCollectionViewCell: UICollectionViewCell {
             case .movie(let movie):
                 backdrop.media = media
                 logo.media = media
-                label?.text = (translations.title ?? movie.title)
+                label?.text = translations.title ?? movie.title
                 var info = [String]()
                 if let notes = notes {
                     sublabel?.text = notes
                 } else {
                     if let genres = movie.genres, !genres.isEmpty {
-                        sublabel?.text = genres.joined(separator: ", ")
+                        sublabel?.text = genres.map(\.localizedMediaMetadata).joined(separator: ", ")
                     } else if let release = movie.releaseYear {
                         info.append("\(release)")
                         if let status = movie.status, status != "released" {
-                            info.append(status)
+                            info.append(status.localizedMediaMetadata)
                         }
                         sublabel?.text = info.joined(separator: " · ")
                     }
@@ -46,15 +46,15 @@ final class TopBrowseCollectionViewCell: UICollectionViewCell {
                 let media = show.mediaModel
                 backdrop.media = media
                 logo.media = media
-                label?.text = (translations.title ?? show.title)
+                label?.text = translations.title ?? show.title
                 var info = [String]()
                 if let airedEpisodes = show.airedEpisodes, airedEpisodes != 0 {
-                    info.append(String(format: String(localized: "%@ episode%@"), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")"))
+                    info.append(String(format: NSLocalizedString("%@ episode%@", comment: ""), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")"))
                 } else if let release = show.releaseYear {
                     info.append("\(release)")
                 }
                 if let status = show.status, status != "returning series" {
-                    info.append(status)
+                    info.append(status.localizedMediaMetadata)
                 }
                 if let notes = notes {
                     sublabel?.text = notes

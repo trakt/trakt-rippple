@@ -109,12 +109,12 @@ final class ListFeaturedPeopleTableViewCell: TintedCanvasTableViewCell {
 
         let othersCount = people.count - names.count
         if othersCount > 0 {
-            return String(format: String(localized: "Featuring %@ and %@ more"), "\(names.joined(separator: ", "))", "\(othersCount)")
+            return String(format: NSLocalizedString("Featuring %@ and %@ more", comment: ""), "\(names.joined(separator: ", "))", "\(othersCount)")
         }
         if names.count == 1 {
-            return String(format: String(localized: "Featuring %@"), "\(lastName)")
+            return String(format: NSLocalizedString("Featuring %@", comment: ""), "\(lastName)")
         }
-        return String(format: String(localized: "Featuring %@ and %@"), "\(names.dropLast().joined(separator: ", "))", "\(lastName)")
+        return String(format: NSLocalizedString("Featuring %@ and %@", comment: ""), "\(names.dropLast().joined(separator: ", "))", "\(lastName)")
     }
 
     // MARK: - Avatars

@@ -85,7 +85,7 @@ final class CastCollectionViewCell: UICollectionViewCell {
         }
 
         additionalInfoLabel.isRedactedByDefault = UserDefaults.standard.bool(forKey: "GeneralSettings.actorEpisodeCountSpoilers")
-        additionalInfoLabel.text = episodeCount <= 1 ? String(format: String(localized: "%@ episode"), "\(episodeCount)") : String(format: String(localized: "%@ episodes"), "\(episodeCount)")
+        additionalInfoLabel.text = episodeCount <= 1 ? String(format: NSLocalizedString("%@ episode", comment: ""), "\(episodeCount)") : String(format: NSLocalizedString("%@ episodes", comment: ""), "\(episodeCount)")
         additionalInfoLabel.isHidden = false
     }
 

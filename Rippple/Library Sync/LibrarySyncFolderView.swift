@@ -24,7 +24,7 @@ struct LibrarySyncFolderView: View {
                 Section {
                     LibrarySyncInfoCell(symbol: "folder", title: String(localized: "About Scanned Folders"), paragraphs: [
                         "Rippple scans this folder and its sub-folders for video files (\(LibrarySyncFolderWatcher.videoExtensions.sorted().joined(separator: ", "))). Other files are ignored.",
-                        "Is a file not identified? Rename it with the movie title and year, or the show title, season and episode, like “Movie Title (2010).mkv” or “Show Title S01E02.mkv”. Rippple picks it up at the next scan."
+                        String(localized: "Is a file not identified? Rename it with the movie title and year, or the show title, season and episode, like “Movie Title (2010).mkv” or “Show Title S01E02.mkv”. Rippple picks it up at the next scan.")
                     ])
                     Button("Remove Folder", role: .destructive) { isConfirmingRemoval = true }
                 }
@@ -47,7 +47,7 @@ struct LibrarySyncFolderView: View {
                 }
             }
         }.contentMargins(.top, 6, for: .scrollContent)
-            .searchable(text: $search, prompt: String(localized: "Find a file, movie or episode"))
+            .searchable(text: $search, prompt: "Find a file, movie or episode")
             .alert("Remove this folder from Library Sync?", isPresented: $isConfirmingRemoval) {
                 Button("Remove", role: .destructive) {
                     LibrarySyncManager.shared.removeFolder(folderID)

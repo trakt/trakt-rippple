@@ -210,7 +210,7 @@ final class BrowseViewController: UITableViewController {
             cell.title.text = String(localized: "Your Shelf is Empty")
             cell.subtitle.text = ""
             cell.subtitle.isHidden = true
-            cell.body.text = "Add something to your Shelf, find it back here. \nYou build your Shelf the way you want to, \nyou're in charge!"
+            cell.body.text = String(localized: "Add something to your Shelf, find it back here. \nYou build your Shelf the way you want to, \nyou're in charge!")
             cell.action.isHidden = true
             return cell
         case .content(let identifier, let filter, let moduleType):
@@ -244,7 +244,7 @@ final class BrowseViewController: UITableViewController {
                 cell.subtitle.isHidden = true
                 cell.body.text = filter.name.isEmpty
                     ? "This row was made with a newer version of Rippple.\nUpdate Rippple to see it."
-                    : String(format: String(localized: "“%@” was made with a newer version of Rippple. Update Rippple to see it."), "\(filter.name)")
+                    : String(format: NSLocalizedString("“%@” was made with a newer version of Rippple. Update Rippple to see it.", comment: ""), "\(filter.name)")
                 cell.action.isHidden = true
                 return cell
             }
@@ -295,7 +295,7 @@ final class BrowseViewController: UITableViewController {
         navigationItem.style = .browser
         title = String(localized: "Browse")
         if menuBarButtonItem != nil {
-            navigationItem.subtitle = "Loading..."
+            navigationItem.subtitle = String(localized: "Loading...")
         }
         configureProfileBarButtonItem()
 
@@ -639,7 +639,7 @@ final class BrowseViewController: UITableViewController {
                 navigationItem.title = String(localized: "Shelf")
                 navigationItem.subtitle = nil
             } else {
-                navigationItem.subtitle = serviceFilter.map { StreamingServicesManager.shared.displayName(of: $0) } ?? (first.module == "Browse" ? String(localized: "Home") : first.module)
+                navigationItem.subtitle = serviceFilter.map { StreamingServicesManager.shared.displayName(of: $0) } ?? (first.module == "Browse" ? String(localized: "Home") : NSLocalizedString("browse." + first.module, value: first.module, comment: ""))
             }
 
             // Home opens like a feed: the social activity, then a mix of titles, both without a title.
@@ -677,7 +677,7 @@ final class BrowseViewController: UITableViewController {
             print("\(error)")
         }
 
-        if navigationItem.title == "Shelf" || navigationItem.subtitle == "Shelf" {
+        if isDisplayingShelf || navigationItem.title == "Shelf" || navigationItem.subtitle == "Shelf" {
             let customizeShelf = UIBarButtonItem(image: UIImage(systemName: "slider.horizontal.3"),
                                                  primaryAction: UIAction { [weak self] _ in
                                                      guard let self = self else { return }
@@ -958,7 +958,8 @@ extension BrowseViewController {
 
     /// A service page's title already marks the US catalogue, so its own rails aren't marked again.
     private func headerTitle(for filter: SavedFilter) -> String {
-        serviceFilter != nil ? filter.name : StreamingServicesManager.shared.displayName(of: filter)
+        let name = serviceFilter != nil ? filter.name : StreamingServicesManager.shared.displayName(of: filter)
+        return isDisplayingShelf ? name : NSLocalizedString("browse." + name, value: name, comment: "")
     }
 }
 

@@ -78,7 +78,7 @@ final class PeoplesTableViewController: UITableViewController {
         func appendCast() {
             guard !filteredCast.isEmpty else { return }
             let title = people?.guestStars?.isEmpty == false ? String(localized: "Main Cast") : String(localized: "Cast")
-            snapshot.appendItems([.header(title, String(format: String(localized: "%@ member%@"), "\(filteredCast.count)", "\(filteredCast.count > 1 ? "s" : "")"))])
+            snapshot.appendItems([.header(title, String(format: NSLocalizedString("%@ member%@", comment: ""), "\(filteredCast.count)", "\(filteredCast.count > 1 ? "s" : "")"))])
             for cast in filteredCast {
                 snapshot.appendItems([.cast(cast)])
             }
@@ -86,7 +86,7 @@ final class PeoplesTableViewController: UITableViewController {
 
         func appendGuestStars() {
             guard !filteredGuestStars.isEmpty else { return }
-            snapshot.appendItems([.header(String(localized: "Supporting Cast"), String(format: String(localized: "%@ member%@"), "\(filteredGuestStars.count)", "\(filteredGuestStars.count > 1 ? "s" : "")"))])
+            snapshot.appendItems([.header(String(localized: "Supporting Cast"), String(format: NSLocalizedString("%@ member%@", comment: ""), "\(filteredGuestStars.count)", "\(filteredGuestStars.count > 1 ? "s" : "")"))])
             for guest in filteredGuestStars {
                 snapshot.appendItems([.guest(guest)])
             }
@@ -94,7 +94,7 @@ final class PeoplesTableViewController: UITableViewController {
 
         func appendCrew() {
             guard !filteredCrew.isEmpty else { return }
-            snapshot.appendItems([.header(String(localized: "Crew"), String(format: String(localized: "%@ member%@"), "\(filteredCrew.count)", "\(filteredCrew.count > 1 ? "s" : "")"))])
+            snapshot.appendItems([.header(String(localized: "Crew"), String(format: NSLocalizedString("%@ member%@", comment: ""), "\(filteredCrew.count)", "\(filteredCrew.count > 1 ? "s" : "")"))])
             for crew in filteredCrew {
                 snapshot.appendItems([.crew(crew)])
             }
@@ -204,7 +204,7 @@ final class PeoplesTableViewController: UITableViewController {
 
         navigationItem.style = .browser
         navigationItem.title = media.mediaTitle
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
         let down = UIBarButtonItem(image: UIImage(systemName: "chevron.down"),
                                    primaryAction: UIAction { [weak self] _ in
                                        self?.scrollToNextSectionHeader()
@@ -573,7 +573,7 @@ extension PeoplesTableViewController: UISearchBarDelegate {}
 private extension PeoplesTableViewController {
     func updateTitle() {
         if showLoading {
-            navigationItem.subtitle = "Loading..."
+            navigationItem.subtitle = String(localized: "Loading...")
         } else {
             navigationItem.subtitle = showsFeaturedPeople ? String(localized: "Featured People") : String(localized: "Cast & Crew")
         }

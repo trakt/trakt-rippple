@@ -61,7 +61,7 @@ extension SmartListAssistant {
         } else {
             // Every finding already quotes typed words that say it, and exists on Trakt.
             kept = Set(additions.indices)
-            lines.append(Line(kind: .note, text: "I couldn't double-check what I found, so I'll keep all of it."))
+            lines.append(Line(kind: .note, text: String(localized: "I couldn't double-check what I found, so I'll keep all of it.")))
         }
         let quoted = { (index: Int) in "“\(quote(additions[index].range, in: tokens))”" }
         let dropped = additions.indices.filter { kept.contains($0) == false }.map(quoted).removingDuplicates()

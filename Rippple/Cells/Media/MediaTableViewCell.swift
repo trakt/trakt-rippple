@@ -81,9 +81,11 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
                 case .episode(let episode, _):
                     self.updateEpisodeSubtitle(for: episode, usesEventLabelFallback: self.calendarMode)
                 case .season(let season, _):
-                    self.subtitle.text = self.translations.seasonTitle ?? season.title ?? String(format: String(localized: "Season %@"), "\(season.number)")
+                    self.updateSeasonSubtitle(for: season)
                 case .showProgress(_, let progress):
-                    self.episodeTitleLabel?.text = self.translations.episodeTitle ?? progress.nextEpisodeToWatch?.title
+                    if let episode = progress.nextEpisodeToWatch {
+                        self.updateProgressTitle(for: episode)
+                    }
                 default:
                     break
                 }
@@ -450,7 +452,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func setupMovie(movie: Movie) {
-        title.text = (translations.title ?? movie.title)
+        title.text = translations.title ?? movie.title
 
         if calendarMode == true {
             var info = [String]()
@@ -458,7 +460,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
                 info.append("\(release)")
             }
             if let status = movie.status, status != "released" {
-                info.append(status)
+                info.append(status.localizedMediaMetadata)
             }
             subtitle.text = info.joined(separator: " · ")
             submeta?.isHiddenInStackView = false
@@ -493,7 +495,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
             info.append("\(release)")
         }
         if let status = movie.status, status != "released" {
-            info.append(status)
+            info.append(status.localizedMediaMetadata)
         }
         subtitle.text = info.joined(separator: " · ")
 
@@ -536,7 +538,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func setupEpisode(episode: Episode, show: Show) {
-        title.text = (translations.title ?? show.title)
+        title.text = translations.title ?? show.title
 
         if calendarMode == true {
             let media: MediaModel = .episode(episode, show)
@@ -593,9 +595,22 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
         poster.show = show
     }
 
+    private func updateProgressTitle(for episode: Episode) {
+        if let episodeTitle = translations.episodeTitle ?? episode.title {
+            episodeTitleLabel?.isRedactedByDefault =
+                episode.isWatched == false &&
+                UserDefaults.standard.bool(forKey: "GeneralSettings.towatchepisodetitle") == false
+            episodeTitleLabel?.text = episodeTitle
+            episodeTitleLabel?.isHiddenInStackView = false
+        } else {
+            episodeTitleLabel?.text = nil
+            episodeTitleLabel?.isHiddenInStackView = true
+        }
+    }
+
     private func setupShowProgress(episode: Episode?, show: Show, progress: ShowProgress) {
         if let episode = episode {
-            title.text = (translations.title ?? show.title)
+            title.text = translations.title ?? show.title
 
             var subtitleText = episode.localizedEpisodeNumber
             if let runtime = episode.runtime {
@@ -608,17 +623,17 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
                 case .standard:
                     break
                 case .seriesPremiere:
-                    subtitleText = String(format: String(localized: "%@ · Series Premiere"), "\(subtitleText)")
+                    subtitleText = String(format: NSLocalizedString("%@ · Series Premiere", comment: ""), "\(subtitleText)")
                 case .seasonPremiere:
-                    subtitleText = String(format: String(localized: "%@ · Season Premiere"), "\(subtitleText)")
+                    subtitleText = String(format: NSLocalizedString("%@ · Season Premiere", comment: ""), "\(subtitleText)")
                 case .midSeasonFinale:
-                    subtitleText = String(format: String(localized: "%@ · Mid Season Finale"), "\(subtitleText)")
+                    subtitleText = String(format: NSLocalizedString("%@ · Mid Season Finale", comment: ""), "\(subtitleText)")
                 case .midSeasonPremiere:
-                    subtitleText = String(format: String(localized: "%@ · Mid Season Premiere"), "\(subtitleText)")
+                    subtitleText = String(format: NSLocalizedString("%@ · Mid Season Premiere", comment: ""), "\(subtitleText)")
                 case .seasonFinale:
-                    subtitleText = String(format: String(localized: "%@ · Season Finale"), "\(subtitleText)")
+                    subtitleText = String(format: NSLocalizedString("%@ · Season Finale", comment: ""), "\(subtitleText)")
                 case .seriesFinale:
-                    subtitleText = String(format: String(localized: "%@ · Series Finale"), "\(subtitleText)")
+                    subtitleText = String(format: NSLocalizedString("%@ · Series Finale", comment: ""), "\(subtitleText)")
                 case .unknown:
                     break
                 }
@@ -626,25 +641,19 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
             subtitle.setText(subtitleText, flaggingFinaleOf: episode, redacting: nil)
 
             submeta?.isHiddenInStackView = true
-            if let episodeTitle = (translations.episodeTitle ?? episode.title) {
-                episodeTitleLabel?.isRedactedByDefault =
-                    episode.isWatched == false &&
-                    UserDefaults.standard.bool(forKey: "GeneralSettings.towatchepisodetitle") == false
-                episodeTitleLabel?.text = episodeTitle
-                episodeTitleLabel?.isHiddenInStackView = false
-            }
+            updateProgressTitle(for: episode)
 
             if progress.toRewatchCount > 0 {
-                meta?.text = String(format: String(localized: "%@ to rewatch"), "\(progress.toRewatchCount)")
+                meta?.text = String(format: NSLocalizedString("%@ to rewatch", comment: ""), "\(progress.toRewatchCount)")
             } else if progress.isNeverStartedSummary {
-                meta?.text = String(format: String(localized: "%@ aired"), "\(progress.aired)")
+                meta?.text = String(format: NSLocalizedString("%@ aired", comment: ""), "\(progress.aired)")
             } else {
                 let behind = progress.behind
                 let leftToWatch = progress.leftToWatch
                 if behind > 0, leftToWatch > behind {
-                    meta?.text = String(format: String(localized: "%@ behind, %@ left"), "\(behind)", "\(leftToWatch)")
+                    meta?.text = String(format: NSLocalizedString("%@ behind, %@ left", comment: ""), "\(behind)", "\(leftToWatch)")
                 } else if behind > 0 {
-                    meta?.text = String(format: String(localized: "%@ behind"), "\(behind)")
+                    meta?.text = String(format: NSLocalizedString("%@ behind", comment: ""), "\(behind)")
                 } else {
                     meta?.text = String(localized: "At least one behind")
                 }
@@ -679,7 +688,7 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
 
     private func updateEpisodeSubtitle(for episode: Episode,
                                        usesEventLabelFallback: Bool = false) {
-        if let episodeTitle = (translations.episodeTitle ?? episode.title) {
+        if let episodeTitle = translations.episodeTitle ?? episode.title {
             let episodeText = episode.localizedEpisodeNumber + " · \(episodeTitle)"
             let episodeTitleRange = (episodeText as NSString).range(of: episodeTitle,
                                                                     options: .backwards)
@@ -725,15 +734,19 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
         }
     }
 
-    private func setupSeason(season: Season, show: Show) {
-        title.text = (translations.title ?? show.title)
-        if let seasonTitle = (translations.seasonTitle ?? season.title) {
+    private func updateSeasonSubtitle(for season: Season) {
+        if let seasonTitle = translations.seasonTitle ?? season.title {
             subtitle.text = seasonTitle
         } else if season.number > 0 {
-            subtitle.text = String(format: String(localized: "Season %@"), "\(season.number)")
+            subtitle.text = String(format: NSLocalizedString("Season %@", comment: ""), "\(season.number)")
         } else {
             subtitle.text = String(localized: "A Season")
         }
+    }
+
+    private func setupSeason(season: Season, show: Show) {
+        title.text = translations.title ?? show.title
+        updateSeasonSubtitle(for: season)
 
         meta?.media = media
 
@@ -772,16 +785,16 @@ final class MediaTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func setupShow(show: Show) {
-        title.text = (translations.title ?? show.title)
+        title.text = translations.title ?? show.title
 
         var info = [String]()
         if let airedEpisodes = show.airedEpisodes, airedEpisodes != 0 {
-            info.append(String(format: String(localized: "%@ episode%@"), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")"))
+            info.append(String(format: NSLocalizedString("%@ episode%@", comment: ""), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")"))
         } else if let release = show.releaseYear {
             info.append("\(release)")
         }
         if let status = show.status, status != "returning series" {
-            info.append(status.capitalized)
+            info.append(status.capitalized.localizedMediaMetadata)
         }
         subtitle.text = info.joined(separator: " · ")
 

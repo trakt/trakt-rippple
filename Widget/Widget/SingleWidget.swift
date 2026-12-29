@@ -311,10 +311,10 @@ struct SingleWidgetProvider: IntentTimelineProvider {
                         }
                     }
                 } else {
-                    behind = String(format: String(localized: "%@ behind"), "\(behindCount)")
+                    behind = String(format: NSLocalizedString("%@ behind", comment: ""), "\(behindCount)")
                 }
                 if toRewatchCount > 0 {
-                    behind = String(format: String(localized: "%@ to rewatch"), "\(toRewatchCount)")
+                    behind = String(format: NSLocalizedString("%@ to rewatch", comment: ""), "\(toRewatchCount)")
                 }
 
                 if let episodeToWatch = nextEpisodeToWatch {

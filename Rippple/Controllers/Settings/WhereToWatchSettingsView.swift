@@ -25,9 +25,9 @@ struct WhereToWatchSettingsView: View {
         RipppleForm {
             Section {
                 Picker("Display Mode", selection: $selectedMode) {
-                    Text("All Providers").tag(String(localized: "Display All"))
-                    Text("Favorites Only").tag(String(localized: "Only Favorites"))
-                    Text("Never Display").tag(String(localized: "Disabled"))
+                    Text("All Providers").tag("Display All")
+                    Text("Favorites Only").tag("Only Favorites")
+                    Text("Never Display").tag("Disabled")
                 }.pickerStyle(.menu)
                 if selectedMode != "Disabled" {
                     Toggle("Display in Lists", isOn: $displayInLists)

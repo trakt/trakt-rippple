@@ -149,13 +149,13 @@ class CommentsBrowseViewController: UIViewController {
         case .all:
             navigationItem.subtitle = feedSubtitle
         case .movies:
-            navigationItem.subtitle = String(format: String(localized: "%@ · Movies"), "\(feedSubtitle)")
+            navigationItem.subtitle = String(format: NSLocalizedString("%@ · Movies", comment: ""), "\(feedSubtitle)")
         case .shows:
-            navigationItem.subtitle = String(format: String(localized: "%@ · Shows"), "\(feedSubtitle)")
+            navigationItem.subtitle = String(format: NSLocalizedString("%@ · Shows", comment: ""), "\(feedSubtitle)")
         case .seasons:
-            navigationItem.subtitle = String(format: String(localized: "%@ · Seasons"), "\(feedSubtitle)")
+            navigationItem.subtitle = String(format: NSLocalizedString("%@ · Seasons", comment: ""), "\(feedSubtitle)")
         case .episodes:
-            navigationItem.subtitle = String(format: String(localized: "%@ · Episodes"), "\(feedSubtitle)")
+            navigationItem.subtitle = String(format: NSLocalizedString("%@ · Episodes", comment: ""), "\(feedSubtitle)")
         }
     }
 

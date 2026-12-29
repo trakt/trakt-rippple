@@ -66,7 +66,7 @@ final class LibrarySyncLock {
     /// True, with a message, when a manual change to the Library would be undone by Add and Remove.
     func refusesManualChange() -> Bool {
         guard locksLibrary, let owner = owner else { return false }
-        SwiftMessages.show(message: String(format: String(localized: "Library Sync on %@ manages your Library"), "\(owner.deviceName)"))
+        SwiftMessages.show(message: String(format: NSLocalizedString("Library Sync on %@ manages your Library", comment: ""), "\(owner.deviceName)"))
         return true
     }
 

@@ -21,15 +21,15 @@ final class GeneralSettingsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         if section == 5 { return String(localized: "Choose the language for titles, overviews and taglines. Missing translations use the original text.") }
         if section == 0 {
-            return "Choose how the Comments section in Movies, TV Shows, Episodes and Seasons is displayed."
+            return String(localized: "Choose how the Comments section in Movies, TV Shows, Episodes and Seasons is displayed.")
         } else if section == 1 {
-            return "Choose what's displayed in some media list: comment count, Trakt rating or nothing."
+            return String(localized: "Choose what's displayed in some media list: comment count, Trakt rating or nothing.")
         } else if section == 2 {
-            return "Allows you to drag and drop Movies, TV Shows and Episodes from a list to another. Dragging can sometimes interfere with Contextual Actions. Enable or disable Drag and Drop based on your own usage."
+            return String(localized: "Allows you to drag and drop Movies, TV Shows and Episodes from a list to another. Dragging can sometimes interfere with Contextual Actions. Enable or disable Drag and Drop based on your own usage.")
         } else if section == 3 {
-            return "Configure how images are cached on your device. You can favor offline usage or always-fresh artwork."
+            return String(localized: "Configure how images are cached on your device. You can favor offline usage or always-fresh artwork.")
         } else {
-            return "Only shows you stopped in the middle of a season are dropped: nothing watched for this long, and the next episode aired as long ago. Shows waiting for a new season or a season premiere always stay in To Watch.\n\nWant to keep one? Pin it, or watch an episode and it comes right back. Dropped shows stay in the Dropped list, and To Watch search still finds them."
+            return String(localized: "Only shows you stopped in the middle of a season are dropped: nothing watched for this long, and the next episode aired as long ago. Shows waiting for a new season or a season premiere always stay in To Watch.\n\nWant to keep one? Pin it, or watch an episode and it comes right back. Dropped shows stay in the Dropped list, and To Watch search still finds them.")
         }
     }
 
@@ -95,7 +95,7 @@ final class GeneralSettingsViewController: UITableViewController {
             cell.detailTextLabel?.text = ContentLanguage.name(ContentLanguage.selection)
         } else {
             cell.textLabel?.text = String(localized: "Dropped TV Shows")
-            cell.detailTextLabel?.text = String(format: String(localized: "Drop shows after %@ months"), "\(DroppedShowsManager.droppedShowsMonths)")
+            cell.detailTextLabel?.text = String(format: NSLocalizedString("Drop shows after %@ months", comment: ""), "\(DroppedShowsManager.droppedShowsMonths)")
         }
 
         return cell
@@ -115,7 +115,7 @@ final class GeneralSettingsViewController: UITableViewController {
             tableView.reloadData()
         } else if indexPath.section == 1 {
             let alertController = UIAlertController(title: String(localized: "What do you want to see?"),
-                                                    message: "Choose what's displayed on the Lists you'll see in app.",
+                                                    message: String(localized: "Choose what's displayed on the Lists you'll see in app."),
                                                     preferredStyle: .alert)
 
             let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)
@@ -178,11 +178,11 @@ final class GeneralSettingsViewController: UITableViewController {
             present(alert, animated: true)
         } else {
             let alertController = UIAlertController(title: String(localized: "Drop TV shows after…"),
-                                                    message: "Only shows you stopped mid-season are dropped. New seasons, premieres and pinned shows always stay in To Watch.",
+                                                    message: String(localized: "Only shows you stopped mid-season are dropped. New seasons, premieres and pinned shows always stay in To Watch."),
                                                     preferredStyle: .alert)
             alertController.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
             for months in DroppedShowsManager.droppedShowsMonthsChoices {
-                let action = UIAlertAction(title: String(format: String(localized: "%@ months"), "\(months)"), style: .default) { [weak self] _ in
+                let action = UIAlertAction(title: String(format: NSLocalizedString("%@ months", comment: ""), "\(months)"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     guard months != DroppedShowsManager.droppedShowsMonths else { return }
                     UserDefaults.standard.set(months, forKey: DroppedShowsManager.droppedShowsMonthsKey)

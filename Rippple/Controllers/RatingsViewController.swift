@@ -90,7 +90,7 @@ final class RatingsViewController: UITableViewController {
 
     private var currentFilter = Filter.all {
         didSet {
-            navigationItem.title = user.isCurrentUser ? String(localized: "Ratings") : String(format: String(localized: "%@'s Ratings"), "\(user.username)")
+            navigationItem.title = user.isCurrentUser ? String(localized: "Ratings") : String(format: NSLocalizedString("%@'s Ratings", comment: ""), "\(user.username)")
             switch currentFilter {
             case .all:
                 service = .rated(slug: user.slug, type: .all, extended: .full)
@@ -131,7 +131,7 @@ final class RatingsViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = String(format: String(localized: "An error occurred while fetching Ratings.\n%@"), "\(error.localizedDescription)")
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching Ratings.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
                 errorLabel.text = String(localized: "An error occurred while fetching Ratings...")
             }
@@ -412,7 +412,7 @@ final class RatingsViewController: UITableViewController {
                 self.filteredRatings = Array((i + 1)...10)
             })
         }
-        let above = UIMenu(title: "Above...", children: children)
+        let above = UIMenu(title: String(localized: "Above..."), children: children)
 
         children.removeAll()
         for i in 2...10 {
@@ -421,7 +421,7 @@ final class RatingsViewController: UITableViewController {
                 self.filteredRatings = Array(1...(i - 1))
             })
         }
-        let below = UIMenu(title: "Below...", children: children)
+        let below = UIMenu(title: String(localized: "Below..."), children: children)
 
         children.removeAll()
         for i in 1...10 {
@@ -430,9 +430,9 @@ final class RatingsViewController: UITableViewController {
                 self.filteredRatings = [i]
             })
         }
-        let exactly = UIMenu(title: "Exactly...", children: children)
+        let exactly = UIMenu(title: String(localized: "Exactly..."), children: children)
 
-        let ratings = UIMenu(title: "Ratings...", children: [everyRating, above, below, exactly])
+        let ratings = UIMenu(title: String(localized: "Ratings..."), children: [everyRating, above, below, exactly])
         let grouping = UIMenu(title: String(localized: "What do you want to see?"), options: .displayInline, children: [dateGrouping, ratingsGrouping])
         let mediaFilters = UIMenu(options: .displayInline, children: [all, movies, shows, seasons, episodes])
 

@@ -126,7 +126,7 @@ class SearchResultsViewController: UITableViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
         navigationItem.largeTitleDisplayMode = .never
 
         tableView.allowsFocus = false
@@ -243,7 +243,7 @@ class SearchResultsViewController: UITableViewController {
     }
 
     @IBAction func refresh(_ sender: Any) {
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
 
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
         snapshot.appendSections([.loading])
@@ -269,7 +269,7 @@ class SearchResultsViewController: UITableViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
         snapshot.appendSections([.content])
         snapshot.appendItems(media.map(Wrapper.media))
-        navigationItem.subtitle = String(format: String(localized: "%@ result%@"), "\(media.count)", "\(media.count == 1 ? "" : "s")")
+        navigationItem.subtitle = String(format: NSLocalizedString("%@ result%@", comment: ""), "\(media.count)", "\(media.count == 1 ? "" : "s")")
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
@@ -392,16 +392,16 @@ class SearchResultsViewController: UITableViewController {
 
     private func resultsSubtitle(count: Int, total: Int?) -> String {
         guard let limit = resultsLimit else {
-            return String(format: String(localized: "%@ result%@"), "\(count)", "\(count < 2 ? "" : "s")")
+            return String(format: NSLocalizedString("%@ result%@", comment: ""), "\(count)", "\(count < 2 ? "" : "s")")
         }
         // Previews read as current matches: what they show changes over time.
         guard count >= limit else {
-            return String(format: String(localized: "%@ current match%@"), "\(count)", "\(count < 2 ? "" : "es")")
+            return String(format: NSLocalizedString("%@ current match%@", comment: ""), "\(count)", "\(count < 2 ? "" : "es")")
         }
         guard let total = total, total >= count else {
-            return String(format: String(localized: "%@+ current matches"), "\(limit)")
+            return String(format: NSLocalizedString("%@+ current matches", comment: ""), "\(limit)")
         }
-        return String(format: String(localized: "%@ current matches"), "\(total.formatted())")
+        return String(format: NSLocalizedString("%@ current matches", comment: ""), "\(total.formatted())")
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {

@@ -174,3 +174,13 @@ final class MediaTranslations {
         primary?.tagline
     }
 }
+
+extension Locale {
+    static let ripppleDisplay = Locale(identifier: Bundle.main.preferredLocalizations.first == "zh-Hans" ? "zh_CN" : "en_US")
+}
+
+extension String {
+    var localizedMediaMetadata: String {
+        NSLocalizedString("metadata." + lowercased(), value: self, comment: "")
+    }
+}

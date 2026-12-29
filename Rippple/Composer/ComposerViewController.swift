@@ -354,7 +354,7 @@ final class ComposerViewController: UIViewController {
         return ComposerOptionButton.Option(title: privacy.composerTitle,
                                            symbol: privacy.composerSymbol,
                                            isTappable: isLocked == false,
-                                           accessibilityLabel: String(format: String(localized: "Visible to: %@"), "\(privacy.composerTitle)"),
+                                           accessibilityLabel: String(format: NSLocalizedString("Visible to: %@", comment: ""), "\(privacy.composerTitle)"),
                                            accessibilityHint: isLocked ? String(localized: "Notes on this item are always private.") : String(localized: "Double-tap to change who can see your note."))
     }
 
@@ -379,12 +379,12 @@ final class ComposerViewController: UIViewController {
         if let limit = configuration.characterLimit {
             let remaining = limit - draft.text.count
             return ("\(remaining)",
-                    remaining < 0 ? String(format: String(localized: "%@ characters over the limit"), "\(-remaining)") : String(format: String(localized: "%@ characters left"), "\(remaining)"),
+                    remaining < 0 ? String(format: NSLocalizedString("%@ characters over the limit", comment: ""), "\(-remaining)") : String(format: NSLocalizedString("%@ characters left", comment: ""), "\(remaining)"),
                     remaining < 0)
         }
         guard configuration.minimumWordCount > 0 else { return nil }
         let words = renderedWordCount
-        let text = words == 1 ? String(localized: "1 word") : String(format: String(localized: "%@ words"), "\(words)")
+        let text = words == 1 ? String(localized: "1 word") : String(format: NSLocalizedString("%@ words", comment: ""), "\(words)")
         return (text, text, false)
     }
 
@@ -415,7 +415,7 @@ final class ComposerViewController: UIViewController {
                                                        type: link.person != nil ? .person : .moviesAndShow,
                                                        id: link.searchId)
             }
-            UIAccessibility.post(notification: .announcement, argument: String(format: String(localized: "Link to %@ inserted"), "\(link.title)"))
+            UIAccessibility.post(notification: .announcement, argument: String(format: NSLocalizedString("Link to %@ inserted", comment: ""), "\(link.title)"))
             self.hideInsertBubble()
         }
         controller.onSelectGIF = { [weak self] item in

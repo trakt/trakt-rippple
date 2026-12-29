@@ -201,7 +201,7 @@ final class SidebarProfileView: UIView {
 
     private func updateSubtitle(watchingItem: WatchingItem?) {
         if let title = watchingItem?.show?.title ?? watchingItem?.movie?.title {
-            subtitleLabel.text = String(format: String(localized: "Watching %@"), "\(title)")
+            subtitleLabel.text = String(format: NSLocalizedString("Watching %@", comment: ""), "\(title)")
         } else {
             subtitleLabel.text = username
         }

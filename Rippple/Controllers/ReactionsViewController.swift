@@ -37,9 +37,9 @@ final class ReactionsViewController: UITableViewController {
     private func updateSubtitle() {
         let count = currentPage?.itemCount ?? 0
         if let summary = reactionSummary {
-            navigationItem.subtitle = String(format: String(localized: "%@ reaction%@ · score %@"), "\(count)", "\(count > 1 ? "s" : "")", "\(summary.distribution.score)")
+            navigationItem.subtitle = String(format: NSLocalizedString("%@ reaction%@ · score %@", comment: ""), "\(count)", "\(count > 1 ? "s" : "")", "\(summary.distribution.score)")
         } else {
-            navigationItem.subtitle = String(format: String(localized: "%@ reaction%@"), "\(count)", "\(count > 1 ? "s" : "")")
+            navigationItem.subtitle = String(format: NSLocalizedString("%@ reaction%@", comment: ""), "\(count)", "\(count > 1 ? "s" : "")")
         }
     }
 
@@ -163,7 +163,7 @@ final class ReactionsViewController: UITableViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
 
         precondition(comment != nil, "Likes list view controller must be fed with a comment object!")
 

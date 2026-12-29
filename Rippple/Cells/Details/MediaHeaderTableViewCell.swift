@@ -72,7 +72,7 @@ final class MediaHeaderTableViewCell: TintedCanvasTableViewCell {
                                                       UIPasteboard.general.string = movie.officialTitle.hashtagify()
                                                   }))
             } else {
-                let fullTitle = media!.mediaTitle
+                let fullTitle = media!.displayTitle(using: translations)
                 finalMenuElements.append(UIAction(title: movie.title,
                                                   handler: { _ in
                                                       UIPasteboard.general.string = movie.title
@@ -122,7 +122,7 @@ final class MediaHeaderTableViewCell: TintedCanvasTableViewCell {
                                                       UIPasteboard.general.string = show.officialTitle.hashtagify()
                                                   }))
             } else {
-                let fullTitle = media!.mediaTitle
+                let fullTitle = media!.displayTitle(using: translations)
                 finalMenuElements.append(UIAction(title: show.title,
                                                   handler: { _ in
                                                       UIPasteboard.general.string = show.title
@@ -147,7 +147,7 @@ final class MediaHeaderTableViewCell: TintedCanvasTableViewCell {
             titleElements.append(episode.localizedEpisodeNumber)
             title.text = titleElements.joined(separator: " · ")
 
-            let fullTitle = media!.mediaTitle
+            let fullTitle = media!.displayTitle(using: translations)
             finalMenuElements.append(UIAction(title: show.title,
                                               handler: { _ in
                                                   UIPasteboard.general.string = show.title
@@ -177,7 +177,7 @@ final class MediaHeaderTableViewCell: TintedCanvasTableViewCell {
             titleElements.append(translations.seasonTitle ?? season.title ?? "\(season.localizedSeasonNumber)")
             title.text = titleElements.joined(separator: " · ")
 
-            let fullTitle = media!.mediaTitle
+            let fullTitle = media!.displayTitle(using: translations)
             if let title = season.title {
                 finalMenuElements.append(UIAction(title: "\(show.title) \(title)",
                                                   handler: { _ in

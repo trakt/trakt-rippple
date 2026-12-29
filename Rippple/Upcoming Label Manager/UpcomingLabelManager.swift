@@ -16,7 +16,7 @@ enum UpcomingLabelStyle: Int, CaseIterable {
     var label: String {
         switch self {
         case .hotAndUpcoming:
-            return "\u{1F525} & Upcoming"
+            return String(localized: "🔥 & Upcoming")
         case .upcoming:
             return String(localized: "Upcoming")
         }

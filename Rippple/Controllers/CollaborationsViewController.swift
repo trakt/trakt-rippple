@@ -39,9 +39,9 @@ final class CollaborationsViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = String(format: String(localized: "An error occurred while fetching your collaborations.\n%@"), "\(error.localizedDescription)")
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching your collaborations.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
-                errorLabel.text = "An error occurred while fetching your collaborations..."
+                errorLabel.text = String(localized: "An error occurred while fetching your collaborations...")
             }
         }
     }
@@ -52,12 +52,12 @@ final class CollaborationsViewController: UITableViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
 
         if user.isCurrentUser {
             navigationItem.title = String(localized: "Collaborations")
         } else {
-            navigationItem.title = String(format: String(localized: "%@'s Collaborations"), "\(user.username)")
+            navigationItem.title = String(format: NSLocalizedString("%@'s Collaborations", comment: ""), "\(user.username)")
         }
 
         let loading = NVActivityIndicatorView(frame: CGRect(x: 0,
@@ -147,11 +147,11 @@ final class CollaborationsViewController: UITableViewController {
 
     private func reloadLists() {
         if showLoading {
-            navigationItem.subtitle = "Loading..."
+            navigationItem.subtitle = String(localized: "Loading...")
         } else if error != nil {
             navigationItem.subtitle = String(localized: "Error")
         } else {
-            navigationItem.subtitle = String(format: String(localized: "%@ list%@"), "\(lists.count)", "\(lists.count == 1 ? "" : "s")")
+            navigationItem.subtitle = String(format: NSLocalizedString("%@ list%@", comment: ""), "\(lists.count)", "\(lists.count == 1 ? "" : "s")")
         }
         tableView.reloadData()
     }
@@ -277,7 +277,7 @@ extension CollaborationsViewController: ListTableViewCellDelegate {
         } else if action == .user {
             if let type = list.type, type == "official" {
                 let alert = UIAlertController(title: String(localized: "Trakt Official List"),
-                                              message: "This is an official list created and maintained by Trakt.",
+                                              message: String(localized: "This is an official list created and maintained by Trakt."),
                                               preferredStyle: .alert)
                 let okay = UIAlertAction(title: String(localized: "Okay"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
@@ -345,7 +345,7 @@ extension CollaborationsViewController: UITableViewDropDelegate {
 
                     DispatchQueue.main.async {
                         onListChangedTransmitter.broadcast([list])
-                        SwiftMessages.show(message: String(format: String(localized: "✅ Added %@ to list"), "\(models.count)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("✅ Added %@ to list", comment: ""), "\(models.count)"))
                     }
 
                 } catch {

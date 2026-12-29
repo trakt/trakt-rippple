@@ -32,9 +32,9 @@ struct LibrarySyncLogView: View {
         RipppleForm {
             Section {
                 LibrarySyncInfoCell(symbol: "clock.arrow.circlepath", title: String(localized: "About the Activity Log"), paragraphs: [
-                    "Everything Rippple adds to or removes from your Trakt Library is listed here for one month.",
-                    "Changed your mind? Undo an addition to take the item out of your Trakt Library. Its file is then left out of the next scans.",
-                    "Undo a removal to put the item back with its original date. Switch to Add Only first, or it would be removed again."
+                    String(localized: "Everything Rippple adds to or removes from your Trakt Library is listed here for one month."),
+                    String(localized: "Changed your mind? Undo an addition to take the item out of your Trakt Library. Its file is then left out of the next scans."),
+                    String(localized: "Undo a removal to put the item back with its original date. Switch to Add Only first, or it would be removed again.")
                 ])
             }
 
@@ -64,7 +64,7 @@ struct LibrarySyncLogView: View {
                 }
             }
         }.contentMargins(.top, 6, for: .scrollContent)
-            .searchable(text: $search, prompt: String(localized: "Find a file, movie or episode"))
+            .searchable(text: $search, prompt: "Find a file, movie or episode")
     }
 
     static func makeFilter() -> LibrarySyncFilter {

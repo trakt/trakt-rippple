@@ -137,7 +137,7 @@ final class PulseViewController: UITableViewController {
     private func openAction(for media: MediaModel) -> ActivityAction? {
         guard let deeplink = media.deeplink else { return nil }
         return ActivityAction(type: .open,
-                              title: String(format: String(localized: "Open %@"), "\(media.mediaTitle)"),
+                              title: String(format: NSLocalizedString("Open %@", comment: ""), "\(media.mediaTitle)"),
                               shortTitle: nil,
                               systemImageName: nil,
                               handler: {
@@ -169,7 +169,7 @@ final class PulseViewController: UITableViewController {
                                         guard let self = self else { return }
 
                                         let confirmationAlertController = UIAlertController(title: "⚠️",
-                                                                                            message: "Do you want to remove this from your watch history?",
+                                                                                            message: String(localized: "Do you want to remove this from your watch history?"),
                                                                                             preferredStyle: .actionSheet)
 
                                         let cancel = UIAlertAction(title: String(localized: "Don't remove"), style: .cancel)
@@ -254,7 +254,7 @@ final class PulseViewController: UITableViewController {
             .map { release in
                 var meta = [String]()
                 if let releaseCountryCode = release.releaseCountryCode {
-                    meta.append(Locale(identifier: "en_US").localizedCountry(for: releaseCountryCode))
+                    meta.append(Locale.ripppleDisplay.localizedCountry(for: releaseCountryCode))
                 }
 
                 return ActivityItem(type: .releases,
@@ -332,7 +332,7 @@ final class PulseViewController: UITableViewController {
                                                         if moyaResponse.statusCode == 409 {
                                                             DispatchQueue.main.async {
                                                                 let alertController = UIAlertController(title: String(localized: "Can't Delete"),
-                                                                                                        message: "We cannot delete a comment that is older than 2 weeks or has at least one comment.",
+                                                                                                        message: String(localized: "We cannot delete a comment that is older than 2 weeks or has at least one comment."),
                                                                                                         preferredStyle: .alert)
 
                                                                 let cancel = UIAlertAction(title: String(localized: "Okay"),
@@ -402,7 +402,7 @@ final class PulseViewController: UITableViewController {
 
     private func buildListActivityActions(for list: List, item: WatchlistItem) -> [ActivityAction] {
         let open = ActivityAction(type: .open,
-                                  title: String(format: String(localized: "Open %@"), "\(list.name)"),
+                                  title: String(format: NSLocalizedString("Open %@", comment: ""), "\(list.name)"),
                                   shortTitle: nil,
                                   systemImageName: nil,
                                   handler: {
@@ -433,7 +433,7 @@ final class PulseViewController: UITableViewController {
                                         guard let self = self else { return }
 
                                         let confirmationAlertController = UIAlertController(title: "⚠️",
-                                                                                            message: String(format: String(localized: "Are you sure you want to remove %@ from %@?"), "\(self.media.mediaTitle)", "\(list.name.emojiUnescapedString)"),
+                                                                                            message: String(format: NSLocalizedString("Are you sure you want to remove %@ from %@?", comment: ""), "\(self.media.mediaTitle)", "\(list.name.emojiUnescapedString)"),
                                                                                             preferredStyle: .alert)
 
                                         let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)
@@ -495,7 +495,7 @@ final class PulseViewController: UITableViewController {
                                         guard let self else { return }
 
                                         let confirmationAlertController = UIAlertController(title: "⚠️",
-                                                                                            message: String(format: String(localized: "Are you sure you want to remove %@ from your favorites?"), "\(self.media.mediaTitle)"),
+                                                                                            message: String(format: NSLocalizedString("Are you sure you want to remove %@ from your favorites?", comment: ""), "\(self.media.mediaTitle)"),
                                                                                             preferredStyle: .alert)
                                         confirmationAlertController.addAction(UIAlertAction(title: String(localized: "Cancel"),
                                                                                             style: .cancel))
@@ -541,7 +541,7 @@ final class PulseViewController: UITableViewController {
 
                     if response.statusCode == 200 {
                         DispatchQueue.main.async {
-                            SwiftMessages.show(message: String(format: String(localized: "🗑 Removed from %@"), "\(list.name.emojiUnescapedString)"))
+                            SwiftMessages.show(message: String(format: NSLocalizedString("🗑 Removed from %@", comment: ""), "\(list.name.emojiUnescapedString)"))
                             self.refresh()
                         }
                     }
@@ -678,7 +678,7 @@ final class PulseViewController: UITableViewController {
 
         navigationItem.style = .browser
         navigationItem.title = String(localized: "Pulse")
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
 
         tableView.register(UINib(nibName: "PulseTableViewCell", bundle: nil), forCellReuseIdentifier: "activity")
         tableView.register(UINib(nibName: "LoadingIndicatorTableViewCell", bundle: nil), forCellReuseIdentifier: "loading")
@@ -914,7 +914,7 @@ final class PulseViewController: UITableViewController {
             snapshot.appendItems([.empty("😵",
                                          String(localized: "No Pulse"),
                                          String(localized: "There are currently no activities to show"),
-                                         "Try changing your filters or come back later.")])
+                                         String(localized: "Try changing your filters or come back later."))])
         }
         if reconfigure {
             snapshot.reconfigureItems(snapshot.itemIdentifiers)
@@ -927,7 +927,7 @@ final class PulseViewController: UITableViewController {
         if isRefreshing { return }
         isRefreshing = true
 
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
 
         if forced {
             var loading = NSDiffableDataSourceSnapshot<Section, Wrapper>()
@@ -1095,7 +1095,7 @@ final class PulseViewController: UITableViewController {
                     }
 
                     let item = ActivityItem(type: .releases,
-                                            activity: String(format: String(localized: "%@ Release"), "\(activity.releaseType.localizedCapitalized)"),
+                                            activity: String(format: NSLocalizedString("%@ Release", comment: ""), "\(activity.releaseType.localizedCapitalized)"),
                                             title: "\(dateFormatter.string(from: activity.releaseDate))",
                                             notes: activity.note ?? "",
                                             meta: meta.joined(separator: " · "),
@@ -1128,7 +1128,7 @@ final class PulseViewController: UITableViewController {
                                                         activity: "Listed",
                                                         title: "\(dateFormatter.string(from: item.listedAt))",
                                                         notes: item.notes ?? "",
-                                                        meta: String(format: String(localized: "Added to %@"), "\(list.name)"),
+                                                        meta: String(format: NSLocalizedString("Added to %@", comment: ""), "\(list.name)"),
                                                         date: item.listedAt,
                                                         systemImageName: "plus",
                                                         actions: buildListActivityActions(for: list, item: item),
@@ -1238,7 +1238,7 @@ final class PulseViewController: UITableViewController {
                         activityItems.append(item)
                     case .season(let season, _):
                         let item = ActivityItem(type: .ratings,
-                                                activity: String(format: String(localized: "Rated %@"), "\(season.localizedSeasonNumber)"),
+                                                activity: String(format: NSLocalizedString("Rated %@", comment: ""), "\(season.localizedSeasonNumber)"),
                                                 title: "\(dateFormatter.string(from: ratedMediaItem.rateDate))",
                                                 notes: ratedMediaItem.note ?? "",
                                                 meta: "",
@@ -1250,7 +1250,7 @@ final class PulseViewController: UITableViewController {
                         activityItems.append(item)
                     case .episode(let episode, _):
                         let item = ActivityItem(type: .ratings,
-                                                activity: String(format: String(localized: "Rated %@"), "\(episode.localizedEpisodeNumber)"),
+                                                activity: String(format: NSLocalizedString("Rated %@", comment: ""), "\(episode.localizedEpisodeNumber)"),
                                                 title: "\(dateFormatter.string(from: ratedMediaItem.rateDate))",
                                                 notes: ratedMediaItem.note ?? "",
                                                 meta: "",
@@ -1285,7 +1285,7 @@ final class PulseViewController: UITableViewController {
                         meta.append(String(localized: "Show Notes"))
                     case .season:
                         if let season = noteItem.season {
-                            meta.append(season.title ?? String(format: String(localized: "Season %@"), "\(season.number)"))
+                            meta.append(season.title ?? String(format: NSLocalizedString("Season %@", comment: ""), "\(season.number)"))
                         } else {
                             meta.append(String(localized: "Season Notes"))
                         }
@@ -1391,7 +1391,7 @@ final class PulseViewController: UITableViewController {
                         activityItems.append(item)
                     } else {
                         let meta =
-                            String(format: String(localized: "%@ watch"), "\(formatter.string(from: ordinalCount as NSNumber) ?? "1st")")
+                            String(format: NSLocalizedString("%@ watch", comment: ""), "\(formatter.string(from: ordinalCount as NSNumber) ?? "1st")")
                         let item = ActivityItem(type: .history,
                                                 activity: header,
                                                 title: "\(dateFormatter.string(from: activity.watchDate))",

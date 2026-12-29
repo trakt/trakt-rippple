@@ -163,7 +163,7 @@ final class MarkWatchedActionViewController: UITableViewController {
                 }
                 alertController.addAction(dontMark)
 
-                let inSeason = UIAlertAction(title: String(format: String(localized: "Mark %@ Previous in Season"), "\(unwatchedInSeason.count)"), style: .default) { [weak self] _ in
+                let inSeason = UIAlertAction(title: String(format: NSLocalizedString("Mark %@ Previous in Season", comment: ""), "\(unwatchedInSeason.count)"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     self.performSegue(withIdentifier: "mark watched", sender: unwatchedInSeason)
                 }
@@ -171,7 +171,7 @@ final class MarkWatchedActionViewController: UITableViewController {
                     alertController.addAction(inSeason)
                 }
 
-                let last = UIAlertAction(title: String(format: String(localized: "Mark %@ Previous"), "\(unwatchedSinceLastWatched.count)"), style: .default) { [weak self] _ in
+                let last = UIAlertAction(title: String(format: NSLocalizedString("Mark %@ Previous", comment: ""), "\(unwatchedSinceLastWatched.count)"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     self.performSegue(withIdentifier: "mark watched", sender: unwatchedSinceLastWatched)
                 }
@@ -179,7 +179,7 @@ final class MarkWatchedActionViewController: UITableViewController {
                     alertController.addAction(last)
                 }
 
-                let all = UIAlertAction(title: String(format: String(localized: "Mark All %@ Unwatched"), "\(allUnwatched.count)"), style: .default) { [weak self] _ in
+                let all = UIAlertAction(title: String(format: NSLocalizedString("Mark All %@ Unwatched", comment: ""), "\(allUnwatched.count)"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     self.performSegue(withIdentifier: "mark watched", sender: allUnwatched)
                 }
@@ -389,18 +389,18 @@ extension MarkWatchedActionViewController {
         case .movie:
             markWatchedButton.setTitle(String(localized: "Mark Movie Watched"), for: .normal)
         case .episode(let episode, let show):
-            markWatchedButton.setTitle("Loading...", for: .normal)
+            markWatchedButton.setTitle(String(localized: "Loading..."), for: .normal)
             markWatchedButton.isEnabled = false
             cancellable = fetchShowProgress(for: show, given: episode)
         case .season(let season, let show):
-            markWatchedButton.setTitle("Loading...", for: .normal)
+            markWatchedButton.setTitle(String(localized: "Loading..."), for: .normal)
             markWatchedButton.isEnabled = false
             cancellable = fetchSeasonProgress(for: show, season: season)
         case .show(let show):
             if let episodes = episodes {
-                markWatchedButton.setTitle(String(format: String(localized: "Mark %@ %@ Watched"), "\(episodes.count)", "\(episodes.count > 1 ? "Episodes" : "Episode")"), for: .normal)
+                markWatchedButton.setTitle(String(format: NSLocalizedString("Mark %@ %@ Watched", comment: ""), "\(episodes.count)", "\(episodes.count > 1 ? "Episodes" : "Episode")"), for: .normal)
             } else {
-                markWatchedButton.setTitle("Loading...", for: .normal)
+                markWatchedButton.setTitle(String(localized: "Loading..."), for: .normal)
                 markWatchedButton.isEnabled = false
                 cancellable = fetchShowProgress(for: show)
             }
@@ -474,7 +474,7 @@ extension MarkWatchedActionViewController {
 
                     DispatchQueue.main.async {
                         let remaining = showProgress.aired
-                        self.markWatchedButton.setTitle(String(format: String(localized: "Mark %@ %@ Watched"), "\(remaining)", "\(remaining > 1 ? "Episodes" : "Episode")"), for: .normal)
+                        self.markWatchedButton.setTitle(String(format: NSLocalizedString("Mark %@ %@ Watched", comment: ""), "\(remaining)", "\(remaining > 1 ? "Episodes" : "Episode")"), for: .normal)
                         self.markWatchedButton.isEnabled = true
                     }
                 } catch {
@@ -507,7 +507,7 @@ extension MarkWatchedActionViewController {
                     DispatchQueue.main.async {
                         for seasonProgress in showProgress.seasons where seasonProgress.number == season.number {
                             let remaining = seasonProgress.aired
-                            self.markWatchedButton.setTitle(String(format: String(localized: "Mark %@ %@ Watched"), "\(remaining)", "\(remaining > 1 ? "Episodes" : "Episode")"), for: .normal)
+                            self.markWatchedButton.setTitle(String(format: NSLocalizedString("Mark %@ %@ Watched", comment: ""), "\(remaining)", "\(remaining > 1 ? "Episodes" : "Episode")"), for: .normal)
                             self.markWatchedButton.isEnabled = true
                             break
                         }

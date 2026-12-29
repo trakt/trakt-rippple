@@ -38,7 +38,7 @@ final class PurchaseViewController: UIViewController {
             guard let purchaseButton = self.purchaseButton else { return }
             switch state {
             case .loading:
-                purchaseButton.setAttributedTitle("Loading...".attributedString, for: .normal)
+                purchaseButton.setAttributedTitle(String(localized: "Loading...").attributedString, for: .normal)
                 purchaseButton.isUserInteractionEnabled = false
             case .error:
                 purchaseButton.setAttributedTitle(String(localized: "Try Again").attributedString, for: .normal)
@@ -116,7 +116,7 @@ final class PurchaseViewController: UIViewController {
                 preferredStyle = .actionSheet
             }
             let alertController = UIAlertController(title: String(localized: "Something went wrong"),
-                                                    message: "Rippple couldn't get the product information on the App Store. Please check your internet connection, your App Store account, and try again.",
+                                                    message: String(localized: "Rippple couldn't get the product information on the App Store. Please check your internet connection, your App Store account, and try again."),
                                                     preferredStyle: preferredStyle)
 
             let retry = UIAlertAction(title: String(localized: "Try Again"), style: .default) { [weak self] _ in

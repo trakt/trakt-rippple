@@ -43,7 +43,7 @@ final class SentimentsTableViewCell: TintedCanvasTableViewCell {
         } else {
             titleLabel.text = String(localized: "Comments Highlights")
             bodyLabel.text = sentiments.formattedSentiment
-            metaLabel.text = "\(sentiments.commentCount) comments analyzed \(SentimentsTableViewCell.dateFormatter.localizedString(for: sentiments.analyzedAt, relativeTo: Date()))"
+            metaLabel.text = String(format: NSLocalizedString("%@ comments analyzed %@", comment: ""), "\(sentiments.commentCount)", "\(SentimentsTableViewCell.dateFormatter.localizedString(for: sentiments.analyzedAt, relativeTo: Date()))")
         }
     }
 }

@@ -657,6 +657,8 @@
 		AAA9011FEBBE669AD63A9140 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9E67E6FC41E4FD3453A359BC /* Localizable.strings */; };
 		803975B8920D03B9C99C831E /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9E67E6FC41E4FD3453A359BC /* Localizable.strings */; };
 		BAA11FA811ABEB05C85980BA /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9E67E6FC41E4FD3453A359BC /* Localizable.strings */; };
+		F690D6336B0CD12CE5A21AD3 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3F68C8E316630A49FB70F65C /* AppShortcuts.strings */; };
+		25B8F18497B144FB943AF4AD /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6272F142E862102DF992CE6A /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -781,6 +783,7 @@
 		090676DC2F4EFDE40076ECA8 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		090676E32F5838390076ECA8 /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
 		090851C52E3CC24200D71E48 /* MediaHeaderTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaHeaderTableViewCell.swift; sourceTree = "<group>"; };
+		090851C72E3CC25000D71E48 /* MediaHeaderTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MediaHeaderTableViewCell.xib; sourceTree = "<group>"; };
 		0917E8952F5DE5AE00339338 /* bug_report.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = bug_report.yml; sourceTree = "<group>"; };
 		0917E8962F5DE5AE00339338 /* config.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = config.yml; sourceTree = "<group>"; };
 		0917E8972F5DE5AE00339338 /* feature_request.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = feature_request.yml; sourceTree = "<group>"; };
@@ -821,7 +824,9 @@
 		09B899182FCC020100DC202D /* SocialActivitiesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialActivitiesViewController.swift; sourceTree = "<group>"; };
 		09B8991A2FCC020100DC202D /* SocialActivityUserSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialActivityUserSummary.swift; sourceTree = "<group>"; };
 		09B8991C2FCC020100DC202D /* SocialActivityUserTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialActivityUserTableViewCell.swift; sourceTree = "<group>"; };
+		09B8991E2FCC020100DC202D /* SocialActivityUserTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SocialActivityUserTableViewCell.xib; sourceTree = "<group>"; };
 		09B899202FCC030100DC202D /* SocialActivityCommentTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialActivityCommentTableViewCell.swift; sourceTree = "<group>"; };
+		09B899222FCC030100DC202D /* SocialActivityCommentTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SocialActivityCommentTableViewCell.xib; sourceTree = "<group>"; };
 		09B899242FD0000100DC202D /* TraktAPIProvider+User.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TraktAPIProvider+User.swift"; sourceTree = "<group>"; };
 		09C0DEC12F9ABCD000000001 /* CommentsTabViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentsTabViewController.swift; sourceTree = "<group>"; };
 		09C0DEC32FA3B00100000001 /* ListBrowseCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListBrowseCollectionViewCell.swift; sourceTree = "<group>"; };
@@ -863,6 +868,7 @@
 		3A020B9820D3DE070081FA3E /* SearchResultsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultsViewController.swift; sourceTree = "<group>"; };
 		3A02472920173CF40077BBF6 /* ForYouManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForYouManager.swift; sourceTree = "<group>"; };
 		3A02A45827A817BB000B87A8 /* RatingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingsViewController.swift; sourceTree = "<group>"; };
+		3A02A45A27A81A63000B87A8 /* RatingsHeaderTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = RatingsHeaderTableViewCell.xib; sourceTree = "<group>"; };
 		F7A100000000000000010001 /* TriviaViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TriviaViewController.swift; sourceTree = "<group>"; };
 		3A02D04C2B41B35000B6E51B /* CertificationsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CertificationsViewController.swift; sourceTree = "<group>"; };
 		3A02D04F2B41B6F600B6E51B /* CertificationTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CertificationTableViewCell.swift; sourceTree = "<group>"; };
@@ -877,6 +883,7 @@
 		3A06B64A277B0DF800E8DDB3 /* SeasonsRatingsGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonsRatingsGridView.swift; sourceTree = "<group>"; };
 		3A06FC332710812500529B0C /* GeneralSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsViewController.swift; sourceTree = "<group>"; };
 		3A0C7EBA26F509B400FD1F27 /* LinkTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkTableViewCell.swift; sourceTree = "<group>"; };
+		3A0C7EBC26F509C400FD1F27 /* LinkTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = LinkTableViewCell.xib; sourceTree = "<group>"; };
 		3A0C992B247FFFA2000E1419 /* NotificationSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsViewController.swift; sourceTree = "<group>"; };
 		3A0D036A2C9DB3B000D0DDD7 /* AppIconContainerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconContainerController.swift; sourceTree = "<group>"; };
 		3A0D036C2C9DB3DE00D0DDD7 /* AppIconChooserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconChooserView.swift; sourceTree = "<group>"; };
@@ -885,6 +892,7 @@
 		3A1522541FD9467600B88710 /* CommentCountLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentCountLabel.swift; sourceTree = "<group>"; };
 		3A171BA228857A34005EEDA9 /* SingleWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingleWidget.swift; sourceTree = "<group>"; };
 		3A171BA428857A45005EEDA9 /* LockWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockWidget.swift; sourceTree = "<group>"; };
+		3A17702D2638AD2600F2F928 /* ToWatchFooterTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ToWatchFooterTableViewCell.xib; sourceTree = "<group>"; };
 		3A17702F2638AD2E00F2F928 /* ToWatchFooterTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchFooterTableViewCell.swift; sourceTree = "<group>"; };
 		3AC0FFEE2F00000100A1B2C3 /* ToWatchCaughtUpTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchCaughtUpTableViewCell.swift; sourceTree = "<group>"; };
 		3A17B2C62D311CC900043162 /* PurchaseWhyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseWhyView.swift; sourceTree = "<group>"; };
@@ -901,12 +909,14 @@
 		09A1F3072FD0C00100079A2C /* EmojiReactionsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiReactionsSettingsView.swift; sourceTree = "<group>"; };
 		3A1C9071275E5CF400061AE9 /* HiddenTableViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiddenTableViewController.swift; sourceTree = "<group>"; };
 		3A1C9C6D2210355200A805D1 /* ActionTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionTableViewCell.swift; sourceTree = "<group>"; };
+		3A1D2E722591EDE900099144 /* ActivityHeaderTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ActivityHeaderTableViewCell.xib; sourceTree = "<group>"; };
 		3A1D48BC2B7F501300A32C64 /* CompletedShowsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletedShowsViewController.swift; sourceTree = "<group>"; };
 		3A1D48F32BB41B4600A32C64 /* WhereToWatchImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhereToWatchImageView.swift; sourceTree = "<group>"; };
 		3A1F001A2AC41E3B00D80DB5 /* NotesListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesListViewController.swift; sourceTree = "<group>"; };
 		3A1F001F2AC4251400D80DB5 /* NotesTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesTableViewCell.swift; sourceTree = "<group>"; };
 		3A1F00212AD2FEE800D80DB5 /* NotesLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesLabel.swift; sourceTree = "<group>"; };
 		3A211D1724C824F200930DD3 /* SplitViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitViewController.swift; sourceTree = "<group>"; };
+		3A216A042C1F38F10006E14C /* L2BrowseCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = L2BrowseCollectionViewCell.xib; sourceTree = "<group>"; };
 		3A216A082C2C1BEC0006E14C /* BrowseLinkCardViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseLinkCardViewCell.swift; sourceTree = "<group>"; };
 		3A24D5D91FC82AC20066314C /* Color+Extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Extension.swift"; sourceTree = "<group>"; };
 		3A24D5ED1FC844760066314C /* CommentsCoordinator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CommentsCoordinator.swift; sourceTree = "<group>"; };
@@ -917,6 +927,7 @@
 		3A27031A25C2016C000871A5 /* WhereToWatchTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = WhereToWatchTableViewCell.xib; sourceTree = "<group>"; };
 		3A27031D25C2019F000871A5 /* WhereToWatchTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhereToWatchTableViewCell.swift; sourceTree = "<group>"; };
 		3A27032425C202CB000871A5 /* WhereToWatchCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhereToWatchCollectionViewCell.swift; sourceTree = "<group>"; };
+		3A2AA41523094BC900E6D784 /* MediaForActionTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MediaForActionTableViewCell.xib; sourceTree = "<group>"; };
 		3A2AAD292806CA570055FCD8 /* WatchedViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchedViewController.swift; sourceTree = "<group>"; };
 		3A2DF49622C75BB300D63877 /* CardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardView.swift; sourceTree = "<group>"; };
 		3A2E11E02896F92200BA1713 /* ListsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListsManager.swift; sourceTree = "<group>"; };
@@ -958,17 +969,22 @@
 		3A48C5B02316C3CD004835CB /* RateTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RateTableViewCell.swift; sourceTree = "<group>"; };
 		3A4B57A124BB53B4005D36C7 /* HiddenMediaManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiddenMediaManager.swift; sourceTree = "<group>"; };
 		3A4F757E2344FD1900D3592B /* PeopleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleViewController.swift; sourceTree = "<group>"; };
+		3A50BA2C2A4D6F4100973862 /* C2BrowseCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = C2BrowseCollectionViewCell.xib; sourceTree = "<group>"; };
 		3A50BA302A51717400973862 /* TopBrowseCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopBrowseCollectionViewCell.swift; sourceTree = "<group>"; };
+		3A50BA322A51728A00973862 /* TopBrowseCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = TopBrowseCollectionViewCell.xib; sourceTree = "<group>"; };
 		3A50BA342A51757200973862 /* TopBrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = TopBrowseTableViewCell.xib; sourceTree = "<group>"; };
 		3A50BA382A51926800973862 /* ToWatchBrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ToWatchBrowseTableViewCell.xib; sourceTree = "<group>"; };
+		3A50BA3A2A51932600973862 /* ToWatchBrowseCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ToWatchBrowseCollectionViewCell.xib; sourceTree = "<group>"; };
 		3A50BA3C2A5193F100973862 /* ToWatchBrowseCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchBrowseCollectionViewCell.swift; sourceTree = "<group>"; };
 		3A510DE9292E26D2000BC1B7 /* CollaborationsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollaborationsManager.swift; sourceTree = "<group>"; };
+		3A53CC9B22D8688A00E6B493 /* ActionTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ActionTableViewCell.xib; sourceTree = "<group>"; };
 		3A53CC9D22DA33AF00E6B493 /* MediaPreviewViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaPreviewViewController.swift; sourceTree = "<group>"; };
 		3A53CC9F22DA33DC00E6B493 /* MediaPreview.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = MediaPreview.storyboard; sourceTree = "<group>"; };
 		3A541CF02A606C0300E1A153 /* CommentsBrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = CommentsBrowseTableViewCell.xib; sourceTree = "<group>"; };
 		3A541CF22A606C0A00E1A153 /* CommentsBrowseTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentsBrowseTableViewCell.swift; sourceTree = "<group>"; };
 		3A541CF42A612C6700E1A153 /* CommentsBrowseViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentsBrowseViewController.swift; sourceTree = "<group>"; };
 		3A541CF62A61334000E1A153 /* HistoryBrowseCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryBrowseCollectionViewCell.swift; sourceTree = "<group>"; };
+		3A541CF82A61334C00E1A153 /* HistoryBrowseCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = HistoryBrowseCollectionViewCell.xib; sourceTree = "<group>"; };
 		3A5869C02892A5770005A5D6 /* LiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivity.swift; sourceTree = "<group>"; };
 		3A5869C32892A6870005A5D6 /* LiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>"; };
 		3A588DCF25CD3E4A008A2896 /* CountryWhereToWatchTableViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CountryWhereToWatchTableViewController.swift; sourceTree = "<group>"; };
@@ -981,6 +997,7 @@
 		3A5A1E612323BB19007D1F71 /* ThemeButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeButton.swift; sourceTree = "<group>"; };
 		3A5AEAB42441DA98002CD0C3 /* MarkWatchedActionViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkWatchedActionViewController.swift; sourceTree = "<group>"; };
 		3A5AEAB62441E468002CD0C3 /* ActionDateTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionDateTableViewCell.swift; sourceTree = "<group>"; };
+		3A5AEAB72441E468002CD0C3 /* ActionDateTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ActionDateTableViewCell.xib; sourceTree = "<group>"; };
 		3A5AEABA24423D12002CD0C3 /* MarkWatchedProgressActionViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkWatchedProgressActionViewController.swift; sourceTree = "<group>"; };
 		3A5AEABC24423D19002CD0C3 /* MarkWatchedActionErrorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkWatchedActionErrorViewController.swift; sourceTree = "<group>"; };
 		3A5B3E8727984017000FEEEE /* FollowersAndFriendsTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowersAndFriendsTableViewCell.swift; sourceTree = "<group>"; };
@@ -1000,16 +1017,20 @@
 		3A6232E7239FA9CA00D9D24B /* CustomListsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomListsViewController.swift; sourceTree = "<group>"; };
 		3A6232EA239FAAA300D9D24B /* ListTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListTableViewCell.swift; sourceTree = "<group>"; };
 		4F1A7C2E9B3D5E6F70819A02 /* ListFeaturedPeopleTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListFeaturedPeopleTableViewCell.swift; sourceTree = "<group>"; };
+		3A6232EC239FAB1700D9D24B /* StandardListTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = StandardListTableViewCell.xib; sourceTree = "<group>"; };
 		3A65AC1A2019E10900FF24A8 /* Rippple.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Rippple.entitlements; sourceTree = "<group>"; };
 		3A67B73923A3FAA3003C5E4D /* ListActionViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListActionViewController.swift; sourceTree = "<group>"; };
+		3A67B73B23A3FD9C003C5E4D /* ListActionTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ListActionTableViewCell.xib; sourceTree = "<group>"; };
 		3A67B73D23A400B2003C5E4D /* ListActionTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListActionTableViewCell.swift; sourceTree = "<group>"; };
 		3A67BF5526A6BB780093E40B /* ToWatchStoryCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchStoryCollectionViewCell.swift; sourceTree = "<group>"; };
+		3A67BF5726A6BB8B0093E40B /* ToWatchStoryCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ToWatchStoryCollectionViewCell.xib; sourceTree = "<group>"; };
 		3A67BF5926A6BF6F0093E40B /* ToWatchStoriesTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchStoriesTableViewCell.swift; sourceTree = "<group>"; };
 		3A67BF5B26A6BF790093E40B /* ToWatchStoriesTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ToWatchStoriesTableViewCell.xib; sourceTree = "<group>"; };
 		3A68078624D437DA00EBF3F6 /* Configuration.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Configuration.storekit; sourceTree = "<group>"; };
 		3A6B073423B4EB1300869D01 /* ToWatchViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchViewController.swift; sourceTree = "<group>"; };
 		3A6B073723B4EB5200869D01 /* MoviesToWatchViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoviesToWatchViewController.swift; sourceTree = "<group>"; };
 		3A6B073923B4EB6700869D01 /* EpisodesToWatchViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodesToWatchViewController.swift; sourceTree = "<group>"; };
+		3A6DB4282D3B9B33007A7BA2 /* G1BrowseCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = G1BrowseCollectionViewCell.xib; sourceTree = "<group>"; };
 		3A6DB42A2D3B9ED5007A7BA2 /* LandscapeBrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = LandscapeBrowseTableViewCell.xib; sourceTree = "<group>"; };
 		3A6DB42C2D3BA54D007A7BA2 /* G1BrowseCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = G1BrowseCollectionViewCell.swift; sourceTree = "<group>"; };
 		3A6F58B6264FC0900087345C /* AppearanceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceViewController.swift; sourceTree = "<group>"; };
@@ -1034,11 +1055,14 @@
 		3A77A85729FC1B410006177D /* NotificationModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationModel.swift; sourceTree = "<group>"; };
 		3AD0C0DE2EE1000100000001 /* NotificationArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationArtwork.swift; sourceTree = "<group>"; };
 		3A77A85B29FC22CE0006177D /* NotificationCenterTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationCenterTableViewCell.swift; sourceTree = "<group>"; };
+		3A77A85D29FC22EF0006177D /* NotificationCenterTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = NotificationCenterTableViewCell.xib; sourceTree = "<group>"; };
 		3A7AB4D12BF3898E00116149 /* PulseViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseViewController.swift; sourceTree = "<group>"; };
 		3A7AB4D62BF38DEF00116149 /* PulseTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseTableViewCell.swift; sourceTree = "<group>"; };
 		3A7B6DAA234515EB0014A0D8 /* PeopleBioTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleBioTableViewCell.swift; sourceTree = "<group>"; };
+		3A7B6DAD23452F820014A0D8 /* PeopleInfoTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = PeopleInfoTableViewCell.xib; sourceTree = "<group>"; };
 		3A7B6DAE23452F860014A0D8 /* PeopleInfoTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleInfoTableViewCell.swift; sourceTree = "<group>"; };
 		3A7B6DB22346419D0014A0D8 /* PeopleMediaTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleMediaTableViewCell.swift; sourceTree = "<group>"; };
+		3A7B6DB42346419D0014A0D8 /* MediaCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MediaCollectionViewCell.xib; sourceTree = "<group>"; };
 		3A7B6DB52346419D0014A0D8 /* MediaCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaCollectionViewCell.swift; sourceTree = "<group>"; };
 		3A7CEBD224FEDC26001EB8D5 /* RipppleSegmentedControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RipppleSegmentedControl.swift; sourceTree = "<group>"; };
 		3A7FCCBD2C85D70600E056E7 /* ShelfConfigViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfConfigViewController.swift; sourceTree = "<group>"; };
@@ -1046,12 +1070,15 @@
 		3A7FD5972519FE85001D428E /* StandardListTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandardListTableViewCell.swift; sourceTree = "<group>"; };
 		3A7FD59C251A038E001D428E /* UserFavoritesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserFavoritesManager.swift; sourceTree = "<group>"; };
 		3A7FF65129F3107700E2E08E /* EmptyTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyTableViewCell.swift; sourceTree = "<group>"; };
+		3A819E282CB99997008373C7 /* StandardHistoryBrowseCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = StandardHistoryBrowseCollectionViewCell.xib; sourceTree = "<group>"; };
 		3A819E2A2CB99E4D008373C7 /* HistoryBrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = HistoryBrowseTableViewCell.xib; sourceTree = "<group>"; };
 		3A81B28829E57866001F6144 /* LoadingIndicatorTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadingIndicatorTableViewCell.swift; sourceTree = "<group>"; };
 		3A81B28A29E5787F001F6144 /* LoadingIndicatorTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = LoadingIndicatorTableViewCell.xib; sourceTree = "<group>"; };
+		3A8273271FC1C6F800CD25EC /* MediaTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MediaTableViewCell.xib; sourceTree = "<group>"; };
 		3A859B0B207236F000DDEE47 /* CustomTableView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTableView.swift; sourceTree = "<group>"; };
 		3A87597424B9EBDA00CF0937 /* DVDMovieNotificationsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DVDMovieNotificationsManager.swift; sourceTree = "<group>"; };
 		3A8B29022D9D45EA0022574D /* SentimentsPeekCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentimentsPeekCollectionViewCell.swift; sourceTree = "<group>"; };
+		3A8B29042D9D45F80022574D /* SentimentsPeekCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SentimentsPeekCollectionViewCell.xib; sourceTree = "<group>"; };
 		3A8B29072D9D6F6B0022574D /* SentimentsTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentimentsTableViewCell.swift; sourceTree = "<group>"; };
 		3A8CD21D249E5BB80075FA90 /* MediaPosterTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaPosterTableViewCell.swift; sourceTree = "<group>"; };
 		1A19E17D98518619BC2602E4 /* MediaCardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaCardLayout.swift; sourceTree = "<group>"; };
@@ -1074,11 +1101,11 @@
 		F344BCE755CC74FC4D89A32D /* MediaHeroTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaHeroTableViewCell.swift; sourceTree = "<group>"; };
 		3A8E05A324780AFC006B5B13 /* EpisodeNotificationsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodeNotificationsManager.swift; sourceTree = "<group>"; };
 		3A8E05A524793BCD006B5B13 /* MovieNotificationsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovieNotificationsManager.swift; sourceTree = "<group>"; };
+		3A8E05A7247ACB98006B5B13 /* MediaWithoutActionsTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MediaWithoutActionsTableViewCell.xib; sourceTree = "<group>"; };
 		3A903139287B032600FA27D4 /* WidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		3A90313A287B032600FA27D4 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		3A90313C287B032600FA27D4 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		3A90313F287B032600FA27D4 /* Widget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Widget.swift; sourceTree = "<group>"; };
-		3A903141287B032600FA27D4 /* Widget.intentdefinition */ = {isa = PBXFileReference; lastKnownFileType = file.intentdefinition; path = Widget.intentdefinition; sourceTree = "<group>"; };
 		3A903142287B032700FA27D4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3A903144287B032700FA27D4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		3A90314A287B032700FA27D4 /* WidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WidgetExtension.entitlements; sourceTree = "<group>"; };
@@ -1092,9 +1119,9 @@
 		3A9119DB1FADDF3A00457D28 /* TraktAPIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraktAPIService.swift; sourceTree = "<group>"; };
 		3A939B8F1FD2A87000799552 /* Markdown+Highlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Markdown+Highlight.swift"; sourceTree = "<group>"; };
 		3A939B911FD2A87900799552 /* Markdown+Strike.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Markdown+Strike.swift"; sourceTree = "<group>"; };
-		3A93BC9A251E169A0097EBC8 /* StatsTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = StatsTableViewCell.xib; sourceTree = "<group>"; };
 		3A93BC9B251E169E0097EBC8 /* StatsTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsTableViewCell.swift; sourceTree = "<group>"; };
 		3A93BCB72520D5AD0097EBC8 /* MultipleWatchTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipleWatchTableViewCell.swift; sourceTree = "<group>"; };
+		3A93BCBA2520D5C10097EBC8 /* MultipleWatchTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MultipleWatchTableViewCell.xib; sourceTree = "<group>"; };
 		3A93BCBD2521E9030097EBC8 /* CollectionViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionViewController.swift; sourceTree = "<group>"; };
 		3A941F632DD728D80096B65A /* MirTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MirTableViewCell.swift; sourceTree = "<group>"; };
 		3A94F13923BA0D69007325A1 /* EpisodeToWatchSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodeToWatchSettingsViewController.swift; sourceTree = "<group>"; };
@@ -1124,6 +1151,7 @@
 		3AAE0F991FED19F5001D6AAC /* AboutViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutViewController.swift; sourceTree = "<group>"; };
 		3AAE0F9C1FED1F32001D6AAC /* Bundle+Versioning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Bundle+Versioning.swift"; sourceTree = "<group>"; };
 		3AAE4F53233B8E03008FED45 /* PeoplesTableViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeoplesTableViewController.swift; sourceTree = "<group>"; };
+		3AAE4F56233BA230008FED45 /* PeopleTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = PeopleTableViewCell.xib; sourceTree = "<group>"; };
 		3AAE4F58233BA239008FED45 /* PeopleTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleTableViewCell.swift; sourceTree = "<group>"; };
 		3AAF0DB021EA1F72006BB569 /* MediaOverviewTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaOverviewTableViewCell.swift; sourceTree = "<group>"; };
 		3AAF0DB221EA1F88006BB569 /* MediaOverviewTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MediaOverviewTableViewCell.xib; sourceTree = "<group>"; };
@@ -1156,7 +1184,9 @@
 		3ABAB4C1222DC76400B5EE0C /* MediaNoNextEpisodeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaNoNextEpisodeViewController.swift; sourceTree = "<group>"; };
 		3ABAB4C3222DCBBC00B5EE0C /* MediaNextEpisodeErrorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaNextEpisodeErrorViewController.swift; sourceTree = "<group>"; };
 		3ABBA49C24A7926F0063ACD7 /* PulsePreviewTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulsePreviewTableViewCell.swift; sourceTree = "<group>"; };
+		3ABBA49E24A792850063ACD7 /* PulsePreviewTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = PulsePreviewTableViewCell.xib; sourceTree = "<group>"; };
 		3ABBA4A124A8916E0063ACD7 /* MediaCommentsCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaCommentsCollectionViewCell.swift; sourceTree = "<group>"; };
+		3ABBA4A224A8916F0063ACD7 /* MediaCommentsCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MediaCommentsCollectionViewCell.xib; sourceTree = "<group>"; };
 		3ABC59C121D5253300E957ED /* ProfileButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileButton.swift; sourceTree = "<group>"; };
 		3ABC59C421D5253300E957ED /* SidebarProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarProfileView.swift; sourceTree = "<group>"; };
 		3ABF28AF2A55696D00469836 /* L3BrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = L3BrowseTableViewCell.xib; sourceTree = "<group>"; };
@@ -1167,6 +1197,7 @@
 		3AC4599C1FBCD6E00016B111 /* CommentsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentsViewController.swift; sourceTree = "<group>"; };
 		3AC8308B1FD7079400088486 /* LikeManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LikeManager.swift; sourceTree = "<group>"; };
 		3AC8BEA724E44808000EB9A0 /* SearchTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTableViewCell.swift; sourceTree = "<group>"; };
+		3AC8BEA824E4480B000EB9A0 /* SearchTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SearchTableViewCell.xib; sourceTree = "<group>"; };
 		3ACCB5912CFA5B0500F5A63F /* TrailersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailersView.swift; sourceTree = "<group>"; };
 		3ACCB59B2CFA6A9F00F5A63F /* TrailersViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailersViewController.swift; sourceTree = "<group>"; };
 		3ACFB4B325C4130400BB4C12 /* WhereToWatchHeaderCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhereToWatchHeaderCollectionViewCell.swift; sourceTree = "<group>"; };
@@ -1183,13 +1214,16 @@
 		3AD403A2250509E70090B875 /* ToWatchSettingsTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToWatchSettingsTableViewCell.swift; sourceTree = "<group>"; };
 		3AD62F54253ED27300F541EB /* SeasonShowTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonShowTableViewCell.swift; sourceTree = "<group>"; };
 		3AD62F58253ED28000F541EB /* EpisodeShowTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodeShowTableViewCell.swift; sourceTree = "<group>"; };
+		3AD62F5B253ED47000F541EB /* SeasonShowTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SeasonShowTableViewCell.xib; sourceTree = "<group>"; };
 		3AD80E0B2129560800C70E7F /* SeasonsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonsViewController.swift; sourceTree = "<group>"; };
+		3AD80E0F2129595000C70E7F /* SeasonTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SeasonTableViewCell.xib; sourceTree = "<group>"; };
 		3AD80E102129595000C70E7F /* SeasonTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonTableViewCell.swift; sourceTree = "<group>"; };
 		3AD8E5B624967AFD0045A2F7 /* ShortcutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutManager.swift; sourceTree = "<group>"; };
 		5A07B1647A11D0C0FFEE0001 /* SpotlightManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotlightManager.swift; sourceTree = "<group>"; };
 		3AD8FDC129F44C32006A26EC /* NotificationCenterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationCenterManager.swift; sourceTree = "<group>"; };
 		3AD8FDC329F45E6A006A26EC /* NotificationCenterViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationCenterViewController.swift; sourceTree = "<group>"; };
 		3AD910412D6884E400E09D0D /* SeasonButtonCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonButtonCollectionViewCell.swift; sourceTree = "<group>"; };
+		3AD910432D68850A00E09D0D /* SeasonButtonCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = SeasonButtonCollectionViewCell.xib; sourceTree = "<group>"; };
 		3AD9329B1FB7766C005289B5 /* LoginViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginViewController.swift; sourceTree = "<group>"; };
 		3AD9329D1FB77932005289B5 /* ProfileViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewController.swift; sourceTree = "<group>"; };
 		3AD932A01FB836B5005289B5 /* UserManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserManager.swift; sourceTree = "<group>"; };
@@ -1199,7 +1233,9 @@
 		3AD932A91FB9E885005289B5 /* TraktAPIService+Sample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TraktAPIService+Sample.swift"; sourceTree = "<group>"; };
 		3AD94BD923A0D0AB0092C294 /* ListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListViewController.swift; sourceTree = "<group>"; };
 		3AD94BDC23A0EF670092C294 /* ListFormViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListFormViewController.swift; sourceTree = "<group>"; };
+		3AD9FAF92129760A00ADDF7F /* EpisodeTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = EpisodeTableViewCell.xib; sourceTree = "<group>"; };
 		3AD9FAFA2129760A00ADDF7F /* EpisodeTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodeTableViewCell.swift; sourceTree = "<group>"; };
+		3AD9FAFD2129B4E900ADDF7F /* MediaMoreTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MediaMoreTableViewCell.xib; sourceTree = "<group>"; };
 		3AD9FAFE2129B4E900ADDF7F /* MediaMoreTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaMoreTableViewCell.swift; sourceTree = "<group>"; };
 		3ADB6F17218B66F300465658 /* RatingsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingsManager.swift; sourceTree = "<group>"; };
 		3ADE1DAA2492A15A0066F85D /* NotificationsTroubleshootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsTroubleshootViewController.swift; sourceTree = "<group>"; };
@@ -1207,6 +1243,7 @@
 		3AD0C0DE2EE7000100000005 /* PendingNotificationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingNotificationsView.swift; sourceTree = "<group>"; };
 		3ADED0FB28576604008C7AB1 /* ShowProgressBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowProgressBar.swift; sourceTree = "<group>"; };
 		3ADFA0AF23365C1500D8DD79 /* CastCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastCollectionViewCell.swift; sourceTree = "<group>"; };
+		3ADFA0B123365C6900D8DD79 /* CastCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = CastCollectionViewCell.xib; sourceTree = "<group>"; };
 		3ADFA0B323365FD600D8DD79 /* CastTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastTableViewCell.swift; sourceTree = "<group>"; };
 		3AE3FB262BB465FB0017CA13 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3AE3FB312BD11DD60017CA13 /* EpisodePreview.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = EpisodePreview.storyboard; sourceTree = "<group>"; };
@@ -1231,7 +1268,9 @@
 		3AF9C669235F1AE30073BEC8 /* ConfettiView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ConfettiView.swift; sourceTree = "<group>"; };
 		3AFD13A72F6F2B4C00D1E2F3 /* Secrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Secrets.swift; sourceTree = "<group>"; };
 		3AFD13A92F6F2B4C00D1E2F4 /* Secrets-Template.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Secrets-Template.swift"; sourceTree = "<group>"; };
+		3AFD2B262A543D750021D5BC /* BrowseHeaderTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = BrowseHeaderTableViewCell.xib; sourceTree = "<group>"; };
 		3AFD2B282A54519C0021D5BC /* GenresBrowseTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = GenresBrowseTableViewCell.xib; sourceTree = "<group>"; };
+		3AFD2B2A2A54521E0021D5BC /* GenreBrowseCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = GenreBrowseCollectionViewCell.xib; sourceTree = "<group>"; };
 		3AFD2B2C2A5460320021D5BC /* GenreBrowseCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenreBrowseCollectionViewCell.swift; sourceTree = "<group>"; };
 		3AFD2B2E2A54616B0021D5BC /* GenresBrowseTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenresBrowseTableViewCell.swift; sourceTree = "<group>"; };
 		3AFD3F0D1FB733360003B966 /* TraktAPIProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TraktAPIProvider.swift; sourceTree = "<group>"; };
@@ -1290,6 +1329,7 @@
 		0A7E57C030D1000000000008 /* ReactionSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactionSummary.swift; sourceTree = "<group>"; };
 		0A7E57C030D1000000000070 /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
 		0A7E57C030D1000000000071 /* UserNotificationsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UserNotificationsUI.framework; path = System/Library/Frameworks/UserNotificationsUI.framework; sourceTree = SDKROOT; };
+		F4A11AA991B2E5D8411E23CE /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		AEF009B7ACF6DE2896A7704C /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		93A117814965072186AA4041 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Main.strings"; sourceTree = "<group>"; };
 		830FC4F1CF68D5FD6D8F017F /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Calendar.strings"; sourceTree = "<group>"; };
@@ -1310,82 +1350,30 @@
 		53A71BE1B2DCCABD76169EC3 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = "Base"; path = "Base.lproj/SmartSearch.storyboard"; sourceTree = "<group>"; };
 		9CEDDFA2D5AD357C1E35A1C0 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoCardTableViewCell.strings"; sourceTree = "<group>"; };
 		156E16B76F6494D039FAB4F4 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/InfoCardTableViewCell.xib"; sourceTree = "<group>"; };
-		E525A94DDA366FBDFAB9744E /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/BrowseHeaderTableViewCell.strings"; sourceTree = "<group>"; };
-		E2C3D2E3870FB65FAAB420B8 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/BrowseHeaderTableViewCell.xib"; sourceTree = "<group>"; };
-		0A231601FE99405B848D56E6 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/StandardHistoryBrowseCollectionViewCell.strings"; sourceTree = "<group>"; };
-		A722622A6C9B30D31F21D921 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/StandardHistoryBrowseCollectionViewCell.xib"; sourceTree = "<group>"; };
-		0108EFF1F70B35AF117849D4 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/L2BrowseCollectionViewCell.strings"; sourceTree = "<group>"; };
-		B17AFC8795CA0E2916077E02 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/L2BrowseCollectionViewCell.xib"; sourceTree = "<group>"; };
-		B399F89A8B2E70E30B3AE081 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/C2BrowseCollectionViewCell.strings"; sourceTree = "<group>"; };
-		082BF41C745944F0B6A8B9D5 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/C2BrowseCollectionViewCell.xib"; sourceTree = "<group>"; };
-		C152412FC5EF6EDE6151EC5C /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/ToWatchBrowseCollectionViewCell.strings"; sourceTree = "<group>"; };
-		9B249787A8C11A5F717EAC20 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/ToWatchBrowseCollectionViewCell.xib"; sourceTree = "<group>"; };
-		13E648C9B9BDF02BFFF44E8D /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/G1BrowseCollectionViewCell.strings"; sourceTree = "<group>"; };
-		09E486F449B6C684C11915C7 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/G1BrowseCollectionViewCell.xib"; sourceTree = "<group>"; };
 		6AA7C0879162BB888509C2D9 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/BrowseLinkCardViewCell.strings"; sourceTree = "<group>"; };
 		CE3C849CCABB33B6A51C8679 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/BrowseLinkCardViewCell.xib"; sourceTree = "<group>"; };
-		59E9820A400B30A3DB2FC4EC /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/TopBrowseCollectionViewCell.strings"; sourceTree = "<group>"; };
-		13E942F8F4BC9E26FC1F183B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/TopBrowseCollectionViewCell.xib"; sourceTree = "<group>"; };
-		3FD693A6015CD875DDD2063D /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/HistoryBrowseCollectionViewCell.strings"; sourceTree = "<group>"; };
-		24A1C312EF35AE0551770062 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/HistoryBrowseCollectionViewCell.xib"; sourceTree = "<group>"; };
-		1C09C46BFE61925E79D89534 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/GenreBrowseCollectionViewCell.strings"; sourceTree = "<group>"; };
-		DD233FB0149DD2EC5DAC1721 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/GenreBrowseCollectionViewCell.xib"; sourceTree = "<group>"; };
 		DBBA6E6A09CC3B992A16488C /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/ToWatchSettingsTableViewCell.strings"; sourceTree = "<group>"; };
 		F323CC29EE509065CE618ABD /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/ToWatchSettingsTableViewCell.xib"; sourceTree = "<group>"; };
-		6D7315D9A772D9A9760D1509 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/ToWatchStoryCollectionViewCell.strings"; sourceTree = "<group>"; };
-		5D191A9BC2893243248061C6 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/ToWatchStoryCollectionViewCell.xib"; sourceTree = "<group>"; };
-		C08CC219C20FA547CB385DCE /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/ToWatchFooterTableViewCell.strings"; sourceTree = "<group>"; };
-		46BCD5E5C3BF22BEFE68CA8F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/ToWatchFooterTableViewCell.xib"; sourceTree = "<group>"; };
-		5E27DDF0448CAAFCF3BBC978 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/NotificationCenterTableViewCell.strings"; sourceTree = "<group>"; };
-		609EBA7CBF35F078BEC1F2A2 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/NotificationCenterTableViewCell.xib"; sourceTree = "<group>"; };
-		449CF086BF2624679956B5A5 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MediaHeaderTableViewCell.strings"; sourceTree = "<group>"; };
-		4C91DAFF1542EB5CBE051433 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MediaHeaderTableViewCell.xib"; sourceTree = "<group>"; };
 		FE342AF8E4439F2746A942BA /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/RelatedMediaTableViewCell.strings"; sourceTree = "<group>"; };
 		C80CB3235E2D9B5885F94687 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/RelatedMediaTableViewCell.xib"; sourceTree = "<group>"; };
 		B2BBF820B86CD8B64143915C /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MediaTitleCardView.strings"; sourceTree = "<group>"; };
 		DBB298B38A9A8092242AA26A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MediaTitleCardView.xib"; sourceTree = "<group>"; };
-		7B783811704BD6BC022B702D /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/PulsePreviewTableViewCell.strings"; sourceTree = "<group>"; };
-		5140408EA68F974B1159E1BC /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/PulsePreviewTableViewCell.xib"; sourceTree = "<group>"; };
-		FD057679583713DE9D5218B8 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/SocialActivityUserTableViewCell.strings"; sourceTree = "<group>"; };
-		424555BA9C3D48DDE1640D20 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/SocialActivityUserTableViewCell.xib"; sourceTree = "<group>"; };
 		617B6F8F5094797FC335DD34 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/WhereToWatchCollectionViewCell.strings"; sourceTree = "<group>"; };
 		DFC0815ECD784D6E475B3E20 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/WhereToWatchCollectionViewCell.xib"; sourceTree = "<group>"; };
 		FE7D3E4A66D9CD54628256DB /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/WhereToWatchHeaderCollectionViewCell.strings"; sourceTree = "<group>"; };
 		3B27BB7628BE3691868EEF1A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/WhereToWatchHeaderCollectionViewCell.xib"; sourceTree = "<group>"; };
 		91A512997D9A23D3A0D58A41 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/CertificationTableViewCell.strings"; sourceTree = "<group>"; };
 		5B1C7BB337F123322B2C1864 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/CertificationTableViewCell.xib"; sourceTree = "<group>"; };
-		7B69E973D10698AADBF33629 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/LinkTableViewCell.strings"; sourceTree = "<group>"; };
-		C67676FEBECC6A99503B0BD3 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/LinkTableViewCell.xib"; sourceTree = "<group>"; };
 		8CA6118AADF148504DB9D60A /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/OpenActionsTableViewCell.strings"; sourceTree = "<group>"; };
 		9CB63B9A1D52746C59A8D515 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/OpenActionsTableViewCell.xib"; sourceTree = "<group>"; };
-		02558D5FCE1A8B100353F8A6 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/SocialActivityCommentTableViewCell.strings"; sourceTree = "<group>"; };
-		676C30174F0D910A82EB5F74 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/SocialActivityCommentTableViewCell.xib"; sourceTree = "<group>"; };
 		09ECD40CB73E33F23BA4C813 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/SocialActivityTableViewCell.strings"; sourceTree = "<group>"; };
 		BB11E1AE71863EFB6D7EE967 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/SocialActivityTableViewCell.xib"; sourceTree = "<group>"; };
-		EFA7D60DD105A1FCC60BA683 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MediaCommentsCollectionViewCell.strings"; sourceTree = "<group>"; };
-		D9E277A157CDE7D9E9BB1C85 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MediaCommentsCollectionViewCell.xib"; sourceTree = "<group>"; };
-		A74F044EF571039A310BE236 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/SentimentsPeekCollectionViewCell.strings"; sourceTree = "<group>"; };
-		C2585BA5A0147FBBBC4C16BA /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/SentimentsPeekCollectionViewCell.xib"; sourceTree = "<group>"; };
 		D3FD038C3DA6C707F5B7F670 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MediaCommentsTableViewCell.strings"; sourceTree = "<group>"; };
 		B2C4BD0CA4F0B612A1DBF703 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MediaCommentsTableViewCell.xib"; sourceTree = "<group>"; };
 		EF17E3399EE002DDBB7E4C78 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/PrivateNotesTableViewCell.strings"; sourceTree = "<group>"; };
 		2486701CF0A8B0CF105C6F3E /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/PrivateNotesTableViewCell.xib"; sourceTree = "<group>"; };
 		CE1B9828783539F9DA04BD57 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/EmptyTableViewCell.strings"; sourceTree = "<group>"; };
 		7F95541A5BA94C441272E566 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/EmptyTableViewCell.xib"; sourceTree = "<group>"; };
-		51CD8DA481FF999AC07BAB7F /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MediaWithoutActionsTableViewCell.strings"; sourceTree = "<group>"; };
-		33F72EBA82E1F673C9E54B96 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MediaWithoutActionsTableViewCell.xib"; sourceTree = "<group>"; };
-		F0B13908C70F5933A0C26803 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/ActivityHeaderTableViewCell.strings"; sourceTree = "<group>"; };
-		32830886AA848759CD4B1653 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/ActivityHeaderTableViewCell.xib"; sourceTree = "<group>"; };
-		C69BC21F6DF27671BF13FE6F /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MediaTableViewCell.strings"; sourceTree = "<group>"; };
-		DFA449F539120754F5781F09 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MediaTableViewCell.xib"; sourceTree = "<group>"; };
-		58381B44B6A628A5FC3919FB /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/RatingsHeaderTableViewCell.strings"; sourceTree = "<group>"; };
-		2DE3379BCCA47F7C2A849D04 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/RatingsHeaderTableViewCell.xib"; sourceTree = "<group>"; };
-		75CE2017E9713C4683F49120 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/SeasonButtonCollectionViewCell.strings"; sourceTree = "<group>"; };
-		3861A00ED19427708604E557 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/SeasonButtonCollectionViewCell.xib"; sourceTree = "<group>"; };
-		CBCABD16A1A8EC916D955886 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MediaMoreTableViewCell.strings"; sourceTree = "<group>"; };
-		7E6A524F0D24E327B6EFBCFA /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MediaMoreTableViewCell.xib"; sourceTree = "<group>"; };
-		811FAEF5A2CBA4186CDEC738 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MediaForActionTableViewCell.strings"; sourceTree = "<group>"; };
-		74649A8A56CA8EBDC0553EF6 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MediaForActionTableViewCell.xib"; sourceTree = "<group>"; };
 		44EC95E51FC2AE124CCC569B /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/OwnReplyTableViewCell.strings"; sourceTree = "<group>"; };
 		786D9C1C55C182AD7684292E /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/OwnReplyTableViewCell.xib"; sourceTree = "<group>"; };
 		4C36F90C873BDD1D5E6A0B2B /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/ReplyTableViewCell.strings"; sourceTree = "<group>"; };
@@ -1396,64 +1384,46 @@
 		1C504028302B1BF952E69DF0 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/PulseTableViewCell.xib"; sourceTree = "<group>"; };
 		5FFCCD3A69B3390DFBAC0615 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/EpisodeShowTableViewCell.strings"; sourceTree = "<group>"; };
 		3432CABB7E57C7CA92FE1CA2 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/EpisodeShowTableViewCell.xib"; sourceTree = "<group>"; };
-		1072095AE1D160C32DC468FB /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/SeasonShowTableViewCell.strings"; sourceTree = "<group>"; };
-		303DB55D5B9E2DB0B156BB33 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/SeasonShowTableViewCell.xib"; sourceTree = "<group>"; };
 		70B9E5159245264BD0ECC400 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/SentimentsTableViewCell.strings"; sourceTree = "<group>"; };
 		C04DA4068AE57D3AC91DBE8B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/SentimentsTableViewCell.xib"; sourceTree = "<group>"; };
-		038399D42232937ADAED6C5F /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/ListActionTableViewCell.strings"; sourceTree = "<group>"; };
-		AF40AAD10677ECD734AA8FCF /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/ListActionTableViewCell.xib"; sourceTree = "<group>"; };
-		04D8B7BD94779B3C956AA05D /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/ActionTableViewCell.strings"; sourceTree = "<group>"; };
-		EEBCBB4FEF18468B32468AD2 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/ActionTableViewCell.xib"; sourceTree = "<group>"; };
-		35303407FD82B3727D93FDB5 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MultipleWatchTableViewCell.strings"; sourceTree = "<group>"; };
-		220EC1D4020B82C50FA76196 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MultipleWatchTableViewCell.xib"; sourceTree = "<group>"; };
-		929871CEB55C1048286CFDD0 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/ActionDateTableViewCell.strings"; sourceTree = "<group>"; };
-		F9B5E491B874E5895ACE42A2 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/ActionDateTableViewCell.xib"; sourceTree = "<group>"; };
 		CEE44B42761E0B50C179CC6E /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/PeopleBioTableViewCell.strings"; sourceTree = "<group>"; };
 		25AB7AFE65FFF547BEEE30B9 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/PeopleBioTableViewCell.xib"; sourceTree = "<group>"; };
-		1E0F67FC46A0EB068502F0D7 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/PeopleTableViewCell.strings"; sourceTree = "<group>"; };
-		AECE8EE3BE6692981C9DE411 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/PeopleTableViewCell.xib"; sourceTree = "<group>"; };
-		6E790E75245EC3426B68CD92 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/PeopleInfoTableViewCell.strings"; sourceTree = "<group>"; };
-		D8EA3C1A6FEAC3BBB8C68D02 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/PeopleInfoTableViewCell.xib"; sourceTree = "<group>"; };
 		3BBABCA32AAB865CD930500F /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/PeopleMediaTableViewCell.strings"; sourceTree = "<group>"; };
 		3890C1B4BC0FA1559208CE88 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/PeopleMediaTableViewCell.xib"; sourceTree = "<group>"; };
-		37469FF6F6CA805D8C1EFE91 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MediaCollectionViewCell.strings"; sourceTree = "<group>"; };
-		F747DA601EB1D3F81FE9B235 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MediaCollectionViewCell.xib"; sourceTree = "<group>"; };
 		978CAE94EFC8AF21A455D435 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/MirTableViewCell.strings"; sourceTree = "<group>"; };
 		77C53F43621D339CF21DFE81 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/MirTableViewCell.xib"; sourceTree = "<group>"; };
 		9A308483805DB561CA2AB294 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/ListStatsTableViewCell.strings"; sourceTree = "<group>"; };
 		C1821D957E101D89FE8C701D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/ListStatsTableViewCell.xib"; sourceTree = "<group>"; };
 		EFE2E0649E705D196F82EB2B /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/UserStatsTableViewCell.strings"; sourceTree = "<group>"; };
 		CA085783A7A617E1C60AE6CB /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/UserStatsTableViewCell.xib"; sourceTree = "<group>"; };
-		C14864A5CF1A95647D76EF34 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/CastCollectionViewCell.strings"; sourceTree = "<group>"; };
-		C7FC64BBA70353A648BDAE92 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/CastCollectionViewCell.xib"; sourceTree = "<group>"; };
 		40E207EBBE71279958E5A153 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/CastTableViewCell.strings"; sourceTree = "<group>"; };
 		0081763ECE89996060F4BFA8 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/CastTableViewCell.xib"; sourceTree = "<group>"; };
-		4D179F5EC25F2F3A95899524 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/SearchTableViewCell.strings"; sourceTree = "<group>"; };
-		8260FC8E05823764EEFE12E8 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/SearchTableViewCell.xib"; sourceTree = "<group>"; };
 		5D66DEF7A18D6DE317ED2DF6 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/SearchHeaderView.strings"; sourceTree = "<group>"; };
 		1A049C96D4B53F69F737817D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/SearchHeaderView.xib"; sourceTree = "<group>"; };
 		C19228679ABACCB0E9AB9318 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/CustomListTableViewCell.strings"; sourceTree = "<group>"; };
 		5BD19558C8231BAAF0C00928 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/CustomListTableViewCell.xib"; sourceTree = "<group>"; };
 		4D587CE6F7D211D887ED5E78 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/LightListTableViewCell.strings"; sourceTree = "<group>"; };
 		4CB7AC264FCE1ACF915D99F5 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/LightListTableViewCell.xib"; sourceTree = "<group>"; };
-		0EC388ECB3FE9AB52E343C83 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/StandardListTableViewCell.strings"; sourceTree = "<group>"; };
-		137362984D638E4E29E1F0BB /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/StandardListTableViewCell.xib"; sourceTree = "<group>"; };
 		DBC394974F471EBC417FC3DF /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/UserTableViewCell.strings"; sourceTree = "<group>"; };
 		F75A10E35183D0A75680BC81 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/UserTableViewCell.xib"; sourceTree = "<group>"; };
 		6B0AF89D057C07A2797B1BF6 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/FollowersAndFriendsTableViewCell.strings"; sourceTree = "<group>"; };
 		DB6C17F9AC420804FF3C4275 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/FollowersAndFriendsTableViewCell.xib"; sourceTree = "<group>"; };
 		43E653A1FB74A289D37DBEE8 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/LastWatchedTableViewCell.strings"; sourceTree = "<group>"; };
 		08A02429B9B5914D04029C1E /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/LastWatchedTableViewCell.xib"; sourceTree = "<group>"; };
-		53EAD86FF4788ACACE57FC16 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/SeasonTableViewCell.strings"; sourceTree = "<group>"; };
-		E2796A368E007BBAD3CF30E3 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/SeasonTableViewCell.xib"; sourceTree = "<group>"; };
 		4771EDDB86A999B4E70207B1 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/NotesTableViewCell.strings"; sourceTree = "<group>"; };
 		8C11ED2B5299FADA3ACFBC32 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/NotesTableViewCell.xib"; sourceTree = "<group>"; };
 		6744F275BD3BCC4F258EAD85 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/RatingsStatTableViewCell.strings"; sourceTree = "<group>"; };
 		E59CD8FA245744BFB231279D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/RatingsStatTableViewCell.xib"; sourceTree = "<group>"; };
 		22EEEDABF368E4FAD94EB2C1 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/RatingsTableViewCell.strings"; sourceTree = "<group>"; };
 		36521B8406335C8B98019F35 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/RatingsTableViewCell.xib"; sourceTree = "<group>"; };
-		64C16A5F4C10EC690FCFDBC6 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/EpisodeTableViewCell.strings"; sourceTree = "<group>"; };
-		125CC6433346A0A8E9FB7F94 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/EpisodeTableViewCell.xib"; sourceTree = "<group>"; };
+		59B819A8D5A9BEB00E842B6F /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		2B289F56267F852BD8BD6FFE /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		A6DF8A466EA6E56B5BFEF381 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.intentdefinition; name = "Base"; path = "Base.lproj/Widget.intentdefinition"; sourceTree = "<group>"; };
+		B38022F5FBDD3FB925AD3E22 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Widget.strings"; sourceTree = "<group>"; };
+		7B0B2ADE5494A7BFCFF53B3E /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = "Base"; path = "Base.lproj/StatsTableViewCell.xib"; sourceTree = "<group>"; };
+		00A106CC06A6B77DD03894DA /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/StatsTableViewCell.strings"; sourceTree = "<group>"; };
+		75A9F4760B7982ED1762878F /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		590D85BAFB2977260952FB75 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -2588,6 +2558,8 @@
 			isa = PBXGroup;
 			children = (
 				9E67E6FC41E4FD3453A359BC /* Localizable.strings */,
+				6272F142E862102DF992CE6A /* InfoPlist.strings */,
+				3F68C8E316630A49FB70F65C /* AppShortcuts.strings */,
 				09C0DE250000000000000020 /* MCP */,
 				09C0DE260000000000000020 /* Library Sync */,
 				0A0B0C0D0E0F101112131420 /* Open In */,
@@ -3611,6 +3583,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				AAA9011FEBBE669AD63A9140 /* Localizable.strings in Resources */,
+				25B8F18497B144FB943AF4AD /* InfoPlist.strings in Resources */,
+				F690D6336B0CD12CE5A21AD3 /* AppShortcuts.strings in Resources */,
 				09C0DE250000000000000010 /* TraktOpenAPI.json in Resources */,
 				3A7FF65429F3108300E2E08E /* EmptyTableViewCell.xib in Resources */,
 				3AECA32D2432462F00A863CC /* ListMediaCollectionViewCell.xib in Resources */,
@@ -4431,6 +4405,7 @@
 		9E67E6FC41E4FD3453A359BC /* Localizable.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
+				F4A11AA991B2E5D8411E23CE /* en */,
 				AEF009B7ACF6DE2896A7704C /* zh-Hans */,
 			);
 			name = Localizable.strings;
@@ -4517,60 +4492,6 @@
 			name = InfoCardTableViewCell.xib;
 			sourceTree = "<group>";
 		};
-		3AFD2B262A543D750021D5BC /* BrowseHeaderTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				E2C3D2E3870FB65FAAB420B8 /* Base */,
-				E525A94DDA366FBDFAB9744E /* zh-Hans */,
-			);
-			name = BrowseHeaderTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A819E282CB99997008373C7 /* StandardHistoryBrowseCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				A722622A6C9B30D31F21D921 /* Base */,
-				0A231601FE99405B848D56E6 /* zh-Hans */,
-			);
-			name = StandardHistoryBrowseCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A216A042C1F38F10006E14C /* L2BrowseCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				B17AFC8795CA0E2916077E02 /* Base */,
-				0108EFF1F70B35AF117849D4 /* zh-Hans */,
-			);
-			name = L2BrowseCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A50BA2C2A4D6F4100973862 /* C2BrowseCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				082BF41C745944F0B6A8B9D5 /* Base */,
-				B399F89A8B2E70E30B3AE081 /* zh-Hans */,
-			);
-			name = C2BrowseCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A50BA3A2A51932600973862 /* ToWatchBrowseCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				9B249787A8C11A5F717EAC20 /* Base */,
-				C152412FC5EF6EDE6151EC5C /* zh-Hans */,
-			);
-			name = ToWatchBrowseCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A6DB4282D3B9B33007A7BA2 /* G1BrowseCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				09E486F449B6C684C11915C7 /* Base */,
-				13E648C9B9BDF02BFFF44E8D /* zh-Hans */,
-			);
-			name = G1BrowseCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
 		3A216A062C2C1BE40006E14C /* BrowseLinkCardViewCell.xib */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -4580,33 +4501,6 @@
 			name = BrowseLinkCardViewCell.xib;
 			sourceTree = "<group>";
 		};
-		3A50BA322A51728A00973862 /* TopBrowseCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				13E942F8F4BC9E26FC1F183B /* Base */,
-				59E9820A400B30A3DB2FC4EC /* zh-Hans */,
-			);
-			name = TopBrowseCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A541CF82A61334C00E1A153 /* HistoryBrowseCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				24A1C312EF35AE0551770062 /* Base */,
-				3FD693A6015CD875DDD2063D /* zh-Hans */,
-			);
-			name = HistoryBrowseCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3AFD2B2A2A54521E0021D5BC /* GenreBrowseCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				DD233FB0149DD2EC5DAC1721 /* Base */,
-				1C09C46BFE61925E79D89534 /* zh-Hans */,
-			);
-			name = GenreBrowseCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
 		09F4C1942E71BB0A0097829D /* ToWatchSettingsTableViewCell.xib */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -4614,42 +4508,6 @@
 				DBBA6E6A09CC3B992A16488C /* zh-Hans */,
 			);
 			name = ToWatchSettingsTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A67BF5726A6BB8B0093E40B /* ToWatchStoryCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				5D191A9BC2893243248061C6 /* Base */,
-				6D7315D9A772D9A9760D1509 /* zh-Hans */,
-			);
-			name = ToWatchStoryCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A17702D2638AD2600F2F928 /* ToWatchFooterTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				46BCD5E5C3BF22BEFE68CA8F /* Base */,
-				C08CC219C20FA547CB385DCE /* zh-Hans */,
-			);
-			name = ToWatchFooterTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A77A85D29FC22EF0006177D /* NotificationCenterTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				609EBA7CBF35F078BEC1F2A2 /* Base */,
-				5E27DDF0448CAAFCF3BBC978 /* zh-Hans */,
-			);
-			name = NotificationCenterTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		090851C72E3CC25000D71E48 /* MediaHeaderTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				4C91DAFF1542EB5CBE051433 /* Base */,
-				449CF086BF2624679956B5A5 /* zh-Hans */,
-			);
-			name = MediaHeaderTableViewCell.xib;
 			sourceTree = "<group>";
 		};
 		3AAF0DC321EDC79006BB569 /* RelatedMediaTableViewCell.xib */ = {
@@ -4668,24 +4526,6 @@
 				B2BBF820B86CD8B64143915C /* zh-Hans */,
 			);
 			name = MediaTitleCardView.xib;
-			sourceTree = "<group>";
-		};
-		3ABBA49E24A792850063ACD7 /* PulsePreviewTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				5140408EA68F974B1159E1BC /* Base */,
-				7B783811704BD6BC022B702D /* zh-Hans */,
-			);
-			name = PulsePreviewTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		09B8991E2FCC020100DC202D /* SocialActivityUserTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				424555BA9C3D48DDE1640D20 /* Base */,
-				FD057679583713DE9D5218B8 /* zh-Hans */,
-			);
-			name = SocialActivityUserTableViewCell.xib;
 			sourceTree = "<group>";
 		};
 		3A27032125C202C1000871A5 /* WhereToWatchCollectionViewCell.xib */ = {
@@ -4715,15 +4555,6 @@
 			name = CertificationTableViewCell.xib;
 			sourceTree = "<group>";
 		};
-		3A0C7EBC26F509C400FD1F27 /* LinkTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				C67676FEBECC6A99503B0BD3 /* Base */,
-				7B69E973D10698AADBF33629 /* zh-Hans */,
-			);
-			name = LinkTableViewCell.xib;
-			sourceTree = "<group>";
-		};
 		0996F33B2F68133000BE58C7 /* OpenActionsTableViewCell.xib */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -4733,15 +4564,6 @@
 			name = OpenActionsTableViewCell.xib;
 			sourceTree = "<group>";
 		};
-		09B899222FCC030100DC202D /* SocialActivityCommentTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				676C30174F0D910A82EB5F74 /* Base */,
-				02558D5FCE1A8B100353F8A6 /* zh-Hans */,
-			);
-			name = SocialActivityCommentTableViewCell.xib;
-			sourceTree = "<group>";
-		};
 		09B899142FCC010100DC202D /* SocialActivityTableViewCell.xib */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -4749,24 +4571,6 @@
 				09ECD40CB73E33F23BA4C813 /* zh-Hans */,
 			);
 			name = SocialActivityTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3ABBA4A224A8916F0063ACD7 /* MediaCommentsCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				D9E277A157CDE7D9E9BB1C85 /* Base */,
-				EFA7D60DD105A1FCC60BA683 /* zh-Hans */,
-			);
-			name = MediaCommentsCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A8B29042D9D45F80022574D /* SentimentsPeekCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				C2585BA5A0147FBBBC4C16BA /* Base */,
-				A74F044EF571039A310BE236 /* zh-Hans */,
-			);
-			name = SentimentsPeekCollectionViewCell.xib;
 			sourceTree = "<group>";
 		};
 		3AAF0DBF21EDC76F006BB569 /* MediaCommentsTableViewCell.xib */ = {
@@ -4794,69 +4598,6 @@
 				CE1B9828783539F9DA04BD57 /* zh-Hans */,
 			);
 			name = EmptyTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A8E05A7247ACB98006B5B13 /* MediaWithoutActionsTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				33F72EBA82E1F673C9E54B96 /* Base */,
-				51CD8DA481FF999AC07BAB7F /* zh-Hans */,
-			);
-			name = MediaWithoutActionsTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A1D2E722591EDE900099144 /* ActivityHeaderTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				32830886AA848759CD4B1653 /* Base */,
-				F0B13908C70F5933A0C26803 /* zh-Hans */,
-			);
-			name = ActivityHeaderTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A8273271FC1C6F800CD25EC /* MediaTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				DFA449F539120754F5781F09 /* Base */,
-				C69BC21F6DF27671BF13FE6F /* zh-Hans */,
-			);
-			name = MediaTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A02A45A27A81A63000B87A8 /* RatingsHeaderTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				2DE3379BCCA47F7C2A849D04 /* Base */,
-				58381B44B6A628A5FC3919FB /* zh-Hans */,
-			);
-			name = RatingsHeaderTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3AD910432D68850A00E09D0D /* SeasonButtonCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				3861A00ED19427708604E557 /* Base */,
-				75CE2017E9713C4683F49120 /* zh-Hans */,
-			);
-			name = SeasonButtonCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3AD9FAFD2129B4E900ADDF7F /* MediaMoreTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				7E6A524F0D24E327B6EFBCFA /* Base */,
-				CBCABD16A1A8EC916D955886 /* zh-Hans */,
-			);
-			name = MediaMoreTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A2AA41523094BC900E6D784 /* MediaForActionTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				74649A8A56CA8EBDC0553EF6 /* Base */,
-				811FAEF5A2CBA4186CDEC738 /* zh-Hans */,
-			);
-			name = MediaForActionTableViewCell.xib;
 			sourceTree = "<group>";
 		};
 		3A0444B620E8F4520083F9CE /* OwnReplyTableViewCell.xib */ = {
@@ -4904,15 +4645,6 @@
 			name = EpisodeShowTableViewCell.xib;
 			sourceTree = "<group>";
 		};
-		3AD62F5B253ED47000F541EB /* SeasonShowTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				303DB55D5B9E2DB0B156BB33 /* Base */,
-				1072095AE1D160C32DC468FB /* zh-Hans */,
-			);
-			name = SeasonShowTableViewCell.xib;
-			sourceTree = "<group>";
-		};
 		3A8B29092D9D6F770022574D /* SentimentsTableViewCell.xib */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -4920,42 +4652,6 @@
 				70B9E5159245264BD0ECC400 /* zh-Hans */,
 			);
 			name = SentimentsTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A67B73B23A3FD9C003C5E4D /* ListActionTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				AF40AAD10677ECD734AA8FCF /* Base */,
-				038399D42232937ADAED6C5F /* zh-Hans */,
-			);
-			name = ListActionTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A53CC9B22D8688A00E6B493 /* ActionTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				EEBCBB4FEF18468B32468AD2 /* Base */,
-				04D8B7BD94779B3C956AA05D /* zh-Hans */,
-			);
-			name = ActionTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A93BCBA2520D5C10097EBC8 /* MultipleWatchTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				220EC1D4020B82C50FA76196 /* Base */,
-				35303407FD82B3727D93FDB5 /* zh-Hans */,
-			);
-			name = MultipleWatchTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A5AEAB72441E468002CD0C3 /* ActionDateTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				F9B5E491B874E5895ACE42A2 /* Base */,
-				929871CEB55C1048286CFDD0 /* zh-Hans */,
-			);
-			name = ActionDateTableViewCell.xib;
 			sourceTree = "<group>";
 		};
 		3A7B6DA9234515E80014A0D8 /* PeopleBioTableViewCell.xib */ = {
@@ -4967,24 +4663,6 @@
 			name = PeopleBioTableViewCell.xib;
 			sourceTree = "<group>";
 		};
-		3AAE4F56233BA230008FED45 /* PeopleTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				AECE8EE3BE6692981C9DE411 /* Base */,
-				1E0F67FC46A0EB068502F0D7 /* zh-Hans */,
-			);
-			name = PeopleTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A7B6DAD23452F820014A0D8 /* PeopleInfoTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				D8EA3C1A6FEAC3BBB8C68D02 /* Base */,
-				6E790E75245EC3426B68CD92 /* zh-Hans */,
-			);
-			name = PeopleInfoTableViewCell.xib;
-			sourceTree = "<group>";
-		};
 		3A7B6DB32346419D0014A0D8 /* PeopleMediaTableViewCell.xib */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -4992,15 +4670,6 @@
 				3BBABCA32AAB865CD930500F /* zh-Hans */,
 			);
 			name = PeopleMediaTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3A7B6DB42346419D0014A0D8 /* MediaCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				F747DA601EB1D3F81FE9B235 /* Base */,
-				37469FF6F6CA805D8C1EFE91 /* zh-Hans */,
-			);
-			name = MediaCollectionViewCell.xib;
 			sourceTree = "<group>";
 		};
 		3A941F652DD728E80096B65A /* MirTableViewCell.xib */ = {
@@ -5030,15 +4699,6 @@
 			name = UserStatsTableViewCell.xib;
 			sourceTree = "<group>";
 		};
-		3ADFA0B123365C6900D8DD79 /* CastCollectionViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				C7FC64BBA70353A648BDAE92 /* Base */,
-				C14864A5CF1A95647D76EF34 /* zh-Hans */,
-			);
-			name = CastCollectionViewCell.xib;
-			sourceTree = "<group>";
-		};
 		3ADFA0B52336601E00D8DD79 /* CastTableViewCell.xib */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -5046,15 +4706,6 @@
 				40E207EBBE71279958E5A153 /* zh-Hans */,
 			);
 			name = CastTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3AC8BEA824E4480B000EB9A0 /* SearchTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				8260FC8E05823764EEFE12E8 /* Base */,
-				4D179F5EC25F2F3A95899524 /* zh-Hans */,
-			);
-			name = SearchTableViewCell.xib;
 			sourceTree = "<group>";
 		};
 		3AF19D5224E4631F007C7238 /* SearchHeaderView.xib */ = {
@@ -5084,15 +4735,6 @@
 			name = LightListTableViewCell.xib;
 			sourceTree = "<group>";
 		};
-		3A6232EC239FAB1700D9D24B /* StandardListTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				137362984D638E4E29E1F0BB /* Base */,
-				0EC388ECB3FE9AB52E343C83 /* zh-Hans */,
-			);
-			name = StandardListTableViewCell.xib;
-			sourceTree = "<group>";
-		};
 		3AE6FB311FC44F6800DDF282 /* UserTableViewCell.xib */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -5118,15 +4760,6 @@
 				43E653A1FB74A289D37DBEE8 /* zh-Hans */,
 			);
 			name = LastWatchedTableViewCell.xib;
-			sourceTree = "<group>";
-		};
-		3AD80E0F2129595000C70E7F /* SeasonTableViewCell.xib */ = {
-			isa = PBXVariantGroup;
-			children = (
-				E2796A368E007BBAD3CF30E3 /* Base */,
-				53EAD86FF4788ACACE57FC16 /* zh-Hans */,
-			);
-			name = SeasonTableViewCell.xib;
 			sourceTree = "<group>";
 		};
 		3A1F001D2AC4250800D80DB5 /* NotesTableViewCell.xib */ = {
@@ -5156,13 +4789,40 @@
 			name = RatingsTableViewCell.xib;
 			sourceTree = "<group>";
 		};
-		3AD9FAF92129760A00ADDF7F /* EpisodeTableViewCell.xib */ = {
+		3F68C8E316630A49FB70F65C /* AppShortcuts.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
-				125CC6433346A0A8E9FB7F94 /* Base */,
-				64C16A5F4C10EC690FCFDBC6 /* zh-Hans */,
+				59B819A8D5A9BEB00E842B6F /* en */,
+				2B289F56267F852BD8BD6FFE /* zh-Hans */,
 			);
-			name = EpisodeTableViewCell.xib;
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
+		3A903141287B032600FA27D4 /* Widget.intentdefinition */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A6DF8A466EA6E56B5BFEF381 /* Base */,
+				B38022F5FBDD3FB925AD3E22 /* zh-Hans */,
+			);
+			name = Widget.intentdefinition;
+			sourceTree = "<group>";
+		};
+		3A93BC9A251E169A0097EBC8 /* StatsTableViewCell.xib */ = {
+			isa = PBXVariantGroup;
+			children = (
+				7B0B2ADE5494A7BFCFF53B3E /* Base */,
+				00A106CC06A6B77DD03894DA /* zh-Hans */,
+			);
+			name = StatsTableViewCell.xib;
+			sourceTree = "<group>";
+		};
+		6272F142E862102DF992CE6A /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				75A9F4760B7982ED1762878F /* en */,
+				590D85BAFB2977260952FB75 /* zh-Hans */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

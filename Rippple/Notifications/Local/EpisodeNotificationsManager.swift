@@ -267,7 +267,7 @@ final class EpisodeNotificationsManager {
                     let logTitle = "\(showEpisodeCalendarItem.show.title) \(showEpisodeCalendarItem.episode.localizedEpisodeNumber)"
                     // Never schedule local episode notifications for dropped or hidden shows.
                     if shouldExcludeFromEpisodeNotifications(showEpisodeCalendarItem.show) {
-                        run.log(.skipped, logTitle, String(localized: "The show is dropped or hidden"))
+                        run.log(.skipped, logTitle, "The show is dropped or hidden")
                         continue
                     }
 
@@ -279,7 +279,7 @@ final class EpisodeNotificationsManager {
                         if isInToWatchOrWatchlist(showEpisodeCalendarItem.show,
                                                   toWatchShowIdentifiers: toWatchShowIdentifiers,
                                                   watchlistedShowIdentifiers: watchlistedShowIdentifiers) {
-                            run.log(.skipped, logTitle, String(localized: "Turned off in the notification settings"))
+                            run.log(.skipped, logTitle, "Turned off in the notification settings")
                         } else {
                             otherShowsEpisodeCount += 1
                         }
@@ -304,7 +304,7 @@ final class EpisodeNotificationsManager {
                                                                postponeNighttimeNotifications: postponeNighttimeNotifications) {
                         requests.append(request)
                     } else {
-                        run.log(.skipped, logTitle, String(localized: "Already aired"))
+                        run.log(.skipped, logTitle, "Already aired")
                     }
                 }
 
@@ -517,7 +517,7 @@ final class EpisodeNotificationsManager {
 
         let content = UNMutableNotificationContent()
         content.title = title
-        content.body = String(format: String(localized: "%@ new episodes of %@ %@ %@"), "\(groupCount)", "\(showEpisodeItem.show.title)", "\(showEpisodeItem.episode.localizedSeasonNumber)", "\(delivery.groupedBodyText)") + networkSuffix(for: showEpisodeItem.show)
+        content.body = String(format: NSLocalizedString("%@ new episodes of %@ %@ %@", comment: ""), "\(groupCount)", "\(showEpisodeItem.show.title)", "\(showEpisodeItem.episode.localizedSeasonNumber)", "\(delivery.groupedBodyText)") + networkSuffix(for: showEpisodeItem.show)
         content.threadIdentifier = "\(showEpisodeItem.show.identifiers.trakt!)"
         content.userInfo = ["link": "ripl://shows/\(showEpisodeItem.show.identifiers.trakt!)/seasons/\(showEpisodeItem.episode.season)/episodes/\(showEpisodeItem.episode.number)",
                             "reduce_based_on_progress": reduceBasedOnProgress,
@@ -537,7 +537,7 @@ final class EpisodeNotificationsManager {
 
     private func networkSuffix(for show: Show) -> String {
         guard let network = show.network else { return "." }
-        return String(format: String(localized: " on %@."), "\(network)")
+        return String(format: NSLocalizedString(" on %@.", comment: ""), "\(network)")
     }
 
     private func notificationTriggerDate(for showEpisodeItem: ShowEpisodeCalendarItem, delivery: EpisodeNotificationDelivery) -> Date {
@@ -649,7 +649,7 @@ private enum EpisodeNotificationDelivery: String {
     var bodyText: String {
         switch self {
         case .realtime:
-            return "is airing now"
+            return String(localized: "is airing now")
         case .postponed:
             return String(localized: "was released overnight")
         }

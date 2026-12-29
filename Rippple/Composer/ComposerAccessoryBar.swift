@@ -110,7 +110,7 @@ final class ComposerAccessoryBar: UIView {
         }
         if tools.contains(.formatting) || tools.contains(.gif) {
             let insert = makeButton(symbol: "plus", accessibilityLabel: tools.contains(.gif) ? "Insert a link or a GIF" : "Insert a link", action: .insert)
-            insert.accessibilityHint = "Searches people, characters, movies and shows to link. You can also type a slash."
+            insert.accessibilityHint = String(localized: "Searches people, characters, movies and shows to link. You can also type a slash.")
             insertPill.addButton(insert)
         }
         formattingPill.isHidden = formattingPill.isEmpty

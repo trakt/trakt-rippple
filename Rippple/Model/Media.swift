@@ -117,19 +117,23 @@ enum MediaModel: Equatable, Hashable, Codable {
     }
 
     var mediaTitle: String {
+        displayTitle(using: nil)
+    }
+
+    func displayTitle(using translations: MediaTranslations?) -> String {
         switch self {
         case .movie(let movie):
-            return "\(movie.title)\((movie.releaseYear != nil) ? " · \(movie.releaseYear!)" : "")"
+            return "\(translations?.title ?? movie.title)\((movie.releaseYear != nil) ? " · \(movie.releaseYear!)" : "")"
         case .show(let show):
-            return "\(show.title)\((show.releaseYear != nil) ? " · \(show.releaseYear!)" : "")"
+            return "\(translations?.title ?? show.title)\((show.releaseYear != nil) ? " · \(show.releaseYear!)" : "")"
         case .episode(let episode, let show):
-            return "\(show.title) · \(episode.localizedEpisodeNumber)"
+            return "\(translations?.title ?? show.title) · \(episode.localizedEpisodeNumber)"
         case .season(let season, let show):
-            return "\(show.title) · \(season.title ?? season.localizedSeasonNumber)"
+            return "\(translations?.title ?? show.title) · \(translations?.seasonTitle ?? season.title ?? season.localizedSeasonNumber)"
         case .list(let list):
             return "\(list.name.emojiUnescapedString)"
         case .showProgress(let show, _):
-            return "\(show.title)"
+            return "\(translations?.title ?? show.title)"
         }
     }
 
@@ -707,8 +711,8 @@ extension MediaModel {
         let joined = ListFormatter.localizedString(byJoining: found)
 
         content.title = String(localized: "Watch out 👀")
-        content.subtitle = found.count == 1 ? String(format: String(localized: "%@-credits stinger"), "\(found.first!.capitalized)") : String(format: String(localized: "%@-credits stingers"), "\(joined.capitalized)")
-        content.body = String(format: String(localized: "%@ includes %@-credits stinger%@."), "\(movie.title)", "\(joined)", "\(found.count > 1 ? "s" : "")")
+        content.subtitle = found.count == 1 ? String(format: NSLocalizedString("%@-credits stinger", comment: ""), "\(found.first!.capitalized)") : String(format: NSLocalizedString("%@-credits stingers", comment: ""), "\(joined.capitalized)")
+        content.body = String(format: NSLocalizedString("%@ includes %@-credits stinger%@.", comment: ""), "\(movie.title)", "\(joined)", "\(found.count > 1 ? "s" : "")")
 
         content.threadIdentifier = identifier
         content.userInfo = ["link": "ripl://movies/\(movie.identifiers.trakt!)"]
@@ -1341,7 +1345,7 @@ extension MediaModel {
         let traktId = show!.identifiers.trakt!
         let type = "Show"
 
-        SwiftMessages.show(message: String(format: String(localized: "Hiding %@..."), "\(type)"), style: .loading)
+        SwiftMessages.show(message: String(format: NSLocalizedString("Hiding %@...", comment: ""), "\(type)"), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.hideShow(section: section,
                                                                    id: traktId),
@@ -1355,7 +1359,7 @@ extension MediaModel {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "🙈 %@ hidden"), "\(type)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🙈 %@ hidden", comment: ""), "\(type)"))
                     }
 
                 } catch {
@@ -1375,7 +1379,7 @@ extension MediaModel {
         let traktId = season!.identifiers.trakt!
         let type = "Season"
 
-        SwiftMessages.show(message: String(format: String(localized: "Hiding %@..."), "\(type)"), style: .loading)
+        SwiftMessages.show(message: String(format: NSLocalizedString("Hiding %@...", comment: ""), "\(type)"), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.hideSeason(section: section,
                                                                      id: traktId),
@@ -1389,7 +1393,7 @@ extension MediaModel {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "🙈 %@ hidden"), "\(type)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🙈 %@ hidden", comment: ""), "\(type)"))
                     }
 
                 } catch {
@@ -1409,7 +1413,7 @@ extension MediaModel {
         let traktId = movie!.identifiers.trakt!
         let type = "Movie"
 
-        SwiftMessages.show(message: String(format: String(localized: "Hiding %@..."), "\(type)"), style: .loading)
+        SwiftMessages.show(message: String(format: NSLocalizedString("Hiding %@...", comment: ""), "\(type)"), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.hideMovie(section: section,
                                                                     id: traktId),
@@ -1423,7 +1427,7 @@ extension MediaModel {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "🙈 %@ hidden"), "\(type)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🙈 %@ hidden", comment: ""), "\(type)"))
                     }
 
                 } catch {

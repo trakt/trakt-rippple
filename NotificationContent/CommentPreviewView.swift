@@ -227,7 +227,7 @@ private final class CommentPreviewCommentView: UIStackView {
                                                attributes: [.font: nameFont, .foregroundColor: bodyColor])
         var details = [CommentPreviewCommentView.dateFormatter.localizedString(for: comment.createDate, relativeTo: Date())]
         if let userRating = comment.userRating {
-            details.append(String(format: String(localized: "rated %@"), "\(userRating)"))
+            details.append(String(format: NSLocalizedString("rated %@", comment: ""), "\(userRating)"))
         }
         byline.append(NSAttributedString(string: " · " + details.joined(separator: " · "),
                                          attributes: [.font: font, .foregroundColor: UIColor.secondaryLabel]))

@@ -109,7 +109,7 @@ struct ImageCacheSettingsView: View {
     private func cacheSizeProgressRow(diskSize: UInt, diskLimit: UInt) -> some View {
         let limit = max(diskLimit, 1)
         let progress = min(Double(diskSize) / Double(limit), 1.0)
-        let ratioText = String(format: String(localized: "%@ of %@"), "\(byteString(bytes: diskSize))", "\(byteString(bytes: diskLimit))")
+        let ratioText = String(format: NSLocalizedString("%@ of %@", comment: ""), "\(byteString(bytes: diskSize))", "\(byteString(bytes: diskLimit))")
 
         return HStack {
             Text(ratioText)

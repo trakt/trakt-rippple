@@ -212,7 +212,7 @@ final class MarkWatchedProgressActionViewController: UIViewController {
                                 self.dismiss(animated: true, completion: nil)
                                 onMarkWatchedTransmitter.broadcast(self.media)
                                 AppManager.shared.isUserInteractionEnabled = true
-                                SwiftMessages.show(message: String(format: String(localized: "✅ Added %@ to history"), "\(episodes.count)"))
+                                SwiftMessages.show(message: String(format: NSLocalizedString("✅ Added %@ to history", comment: ""), "\(episodes.count)"))
                             }
                         } catch {
                             print("Error marking watched show \(error)")

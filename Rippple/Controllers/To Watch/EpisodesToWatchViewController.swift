@@ -153,7 +153,7 @@ final class EpisodesToWatchViewController: UITableViewController {
                 }
                 if items.isEmpty { continue }
                 snapshot.insertSections([section], beforeSection: Section.footer)
-                snapshot.appendItems([Wrapper.subheader(showsInList.name, "\(episodeCount(in: items)) behind", showsInList.sourceIdentifier, showsInList.rowIdentifier)], toSection: section)
+                snapshot.appendItems([Wrapper.subheader(showsInList.name, String(format: NSLocalizedString("%@ behind", comment: ""), "\(episodeCount(in: items))"), showsInList.sourceIdentifier, showsInList.rowIdentifier)], toSection: section)
                 snapshot.appendItems(items.removingDuplicates().map { .content($0, showsInList.rowIdentifier) }.removingDuplicates(),
                                      toSection: section)
             }
@@ -168,14 +168,14 @@ final class EpisodesToWatchViewController: UITableViewController {
                 let items = models.filter { pinned.shows.contains($0.show!) }
                 if items.isEmpty == false {
                     snapshot.insertSections([section], afterSection: Section.header)
-                    snapshot.appendItems([Wrapper.subheader(pinned.name, "\(episodeCount(in: items)) behind", pinned.sourceIdentifier, pinned.rowIdentifier)], toSection: section)
+                    snapshot.appendItems([Wrapper.subheader(pinned.name, String(format: NSLocalizedString("%@ behind", comment: ""), "\(episodeCount(in: items))"), pinned.sourceIdentifier, pinned.rowIdentifier)], toSection: section)
                     snapshot.appendItems(items.removingDuplicates().map { .content($0, pinned.rowIdentifier) }.removingDuplicates(),
                                          toSection: section)
                     if EpisodeToWatchSettings.shared.hideDuplicates {
                         remainingModels = models.filter { pinned.shows.contains($0.show!) == false }
                     }
                     if remainingModels.isEmpty == false {
-                        snapshot.appendItems([Wrapper.subheader(String(localized: "Up Next"), String(format: String(localized: "%@ behind"), "\(episodeCount(in: remainingModels))"), nil, nil)], toSection: section)
+                        snapshot.appendItems([Wrapper.subheader(String(localized: "Up Next"), String(format: NSLocalizedString("%@ behind", comment: ""), "\(episodeCount(in: remainingModels))"), nil, nil)], toSection: section)
                     }
                 }
             }
@@ -236,7 +236,7 @@ final class EpisodesToWatchViewController: UITableViewController {
     private func updateSearchEmptyState() {
         if searchIsResolvingProgress, searchResults.isEmpty {
             var configuration = UIContentUnavailableConfiguration.loading()
-            configuration.text = "Loading..."
+            configuration.text = String(localized: "Loading...")
             contentUnavailableConfiguration = configuration
             return
         }
@@ -251,7 +251,7 @@ final class EpisodesToWatchViewController: UITableViewController {
         let query = searchQuery
         var configuration = UIContentUnavailableConfiguration.search()
         configuration.text = String(localized: "No matches found")
-        configuration.secondaryText = String(format: String(localized: "There are no local matches for “%@”."), "\(query)")
+        configuration.secondaryText = String(format: NSLocalizedString("There are no local matches for “%@”.", comment: ""), "\(query)")
         configuration.button = .plain()
         configuration.button.title = String(localized: "Continue Search Online")
         configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in

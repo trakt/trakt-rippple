@@ -45,7 +45,7 @@ final class NotesListViewController: UITableViewController {
             let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
             cell.emoji.text = "🫙"
             cell.title.text = String(localized: "No Notes")
-            cell.subtitle.text = "Add Notes to movies, TV shows, episodes, seasons, collection, ratings and history items."
+            cell.subtitle.text = String(localized: "Add Notes to movies, TV shows, episodes, seasons, collection, ratings and history items.")
             cell.body.text = String(localized: "Then come back to see them here...")
             cell.action.isHidden = true
             return cell

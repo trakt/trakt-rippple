@@ -45,7 +45,7 @@ final class ListActionTableViewCell: TintedCanvasTableViewCell {
         didSet {
             guard let list = list else { return }
             if list != oldValue {
-                titleLabel.text = "Loading..."
+                titleLabel.text = String(localized: "Loading...")
                 accessoryIndicator.image = UIImage(systemName: "circle.dotted")
             }
 

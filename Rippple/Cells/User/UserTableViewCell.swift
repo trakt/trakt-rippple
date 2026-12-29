@@ -55,7 +55,7 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
         commentReactionsLabel?.isHidden = true
         VIPImageView?.image = VIPImageView?.image?.withTintColor(.white, renderingMode: .alwaysOriginal)
 
-        dateFormatter.locale = Locale(identifier: "en_US")
+        dateFormatter.locale = Locale.ripppleDisplay
         dateFormatter.setLocalizedDateFormatFromTemplate("MMM yyyy")
 
         memberSinceLabel?.textColor = .label
@@ -132,7 +132,7 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
             privateStatus?.isHidden = !user.isPrivate
 
             if let date = user.joinDate {
-                memberSinceLabel?.text = String(format: String(localized: "Member since %@"), "\(dateFormatter.string(from: date))")
+                memberSinceLabel?.text = String(format: NSLocalizedString("Member since %@", comment: ""), "\(dateFormatter.string(from: date))")
             } else {
                 memberSinceLabel?.text = ""
             }
@@ -191,7 +191,7 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
     private var fetchedUser: User! {
         didSet {
             if let date = fetchedUser.joinDate {
-                memberSinceLabel?.text = String(format: String(localized: "Member since %@"), "\(dateFormatter.string(from: date))")
+                memberSinceLabel?.text = String(format: NSLocalizedString("Member since %@", comment: ""), "\(dateFormatter.string(from: date))")
             } else {
                 memberSinceLabel?.text = ""
             }

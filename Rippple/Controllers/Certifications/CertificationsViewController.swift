@@ -156,7 +156,7 @@ final class CertificationsViewController: UITableViewController {
             return String(localized: "Sign in to load parental guidance.")
         }
         if guideFailed {
-            return "Couldn't load parental guidance. Use Refresh to try again."
+            return String(localized: "Couldn't load parental guidance. Use Refresh to try again.")
         }
         return nil
     }

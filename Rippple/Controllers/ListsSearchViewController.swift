@@ -52,7 +52,7 @@ final class ListsSearchViewController: UITableViewController, UISearchResultsUpd
         switch item {
         case .browse(let tab):
             let cell = tableView.dequeueReusableCell(withIdentifier: "search", for: indexPath) as! SearchTableViewCell
-            cell.setup(with: String(format: String(localized: "%@ Lists"), "\(tab.rawValue)"))
+            cell.setup(with: String(format: NSLocalizedString("%@ Lists", comment: ""), "\(tab.rawValue)"))
             cell.card.cardType = tab == .trending ? .top : tab == .official ? .bottom : .middle
             cell.shouldShowActivityIndicator = false
             return cell
@@ -217,14 +217,14 @@ final class ListsSearchViewController: UITableViewController, UISearchResultsUpd
         let matches = localLists.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         if !matches.isEmpty {
             snapshot.appendSections([.local])
-            snapshot.appendItems([.header(String(localized: "Your Lists"), String(format: String(localized: "%@ list%@"), "\(matches.count)", "\(matches.count == 1 ? "" : "s")"))], toSection: .local)
+            snapshot.appendItems([.header(String(localized: "Your Lists"), String(format: NSLocalizedString("%@ list%@", comment: ""), "\(matches.count)", "\(matches.count == 1 ? "" : "s")"))], toSection: .local)
             snapshot.appendItems(matches.map { .list($0) }, toSection: .local)
         }
         if !query.isEmpty {
             snapshot.appendSections([.remote])
             seen = Set(matches)
             let remote = remoteLists.filter { seen.insert($0).inserted }
-            let headerSubtitle = isLoading ? "Loading..." : String(format: String(localized: "%@ list%@"), "\(remote.count)", "\(remote.count == 1 ? "" : "s")")
+            let headerSubtitle = isLoading ? "Loading..." : String(format: NSLocalizedString("%@ list%@", comment: ""), "\(remote.count)", "\(remote.count == 1 ? "" : "s")")
             snapshot.appendItems([.header(String(localized: "Lists on Trakt"), headerSubtitle)], toSection: .remote)
             snapshot.appendItems(remote.map { .list($0) }, toSection: .remote)
             if isLoading {
@@ -239,7 +239,7 @@ final class ListsSearchViewController: UITableViewController, UISearchResultsUpd
             if case .list = item { return count + 1 }
             return count
         }
-        subtitle = isLoading ? "Loading..." : String(format: String(localized: "%@ result%@"), "\(count)", "\(count == 1 ? "" : "s")")
+        subtitle = isLoading ? "Loading..." : String(format: NSLocalizedString("%@ result%@", comment: ""), "\(count)", "\(count == 1 ? "" : "s")")
         onSubtitleChanged?(subtitle)
         // Reload instead of diffing: a batch update that removes many self-sizing rows
         // (the first typed letter filters most lists out) makes UIKit size every row,

@@ -34,7 +34,7 @@ final class SocialActivitiesViewController: UITableViewController {
             let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
             cell.emoji.text = "👀"
             cell.title.text = String(localized: "No Activity Yet")
-            cell.subtitle.text = "No one you follow has watched, rated, commented on, or added this to their watchlist yet."
+            cell.subtitle.text = String(localized: "No one you follow has watched, rated, commented on, or added this to their watchlist yet.")
             cell.body.text = nil
             cell.body.isHidden = true
             cell.action.isHidden = true

@@ -140,10 +140,10 @@ final class WidgetManager {
                     let behind = progress.behind
                     var behindText: String?
                     if behind > 0 {
-                        behindText = String(format: String(localized: "%@ behind"), "\(behind)")
+                        behindText = String(format: NSLocalizedString("%@ behind", comment: ""), "\(behind)")
                     }
                     if progress.toRewatchCount > 0 {
-                        behindText = String(format: String(localized: "%@ to rewatch"), "\(progress.toRewatchCount)")
+                        behindText = String(format: NSLocalizedString("%@ to rewatch", comment: ""), "\(progress.toRewatchCount)")
                     }
                     var subtitle: String?
                     if let episodeToWatch = progress.nextEpisodeToWatch {
@@ -495,10 +495,10 @@ final class WidgetManager {
 
     private func episodeBehindText(for progress: ShowProgress) -> String {
         if progress.toRewatchCount > 0 {
-            return String(format: String(localized: "%@ to rewatch"), "\(progress.toRewatchCount)")
+            return String(format: NSLocalizedString("%@ to rewatch", comment: ""), "\(progress.toRewatchCount)")
         }
         if progress.behind > 0 {
-            return String(format: String(localized: "%@ behind"), "\(progress.behind)")
+            return String(format: NSLocalizedString("%@ behind", comment: ""), "\(progress.behind)")
         }
         return String(localized: "At least one behind")
     }

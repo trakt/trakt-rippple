@@ -122,7 +122,7 @@ final class FollowManager {
             DispatchQueue.main.async {
                 switch result {
                 case .success:
-                    SwiftMessages.show(message: String(format: String(localized: "👍 @%@ unfollowed"), "\(user.slug)"))
+                    SwiftMessages.show(message: String(format: NSLocalizedString("👍 @%@ unfollowed", comment: ""), "\(user.slug)"))
                 case .failure(let error):
                     SwiftMessages.show(message: String(localized: "😓 Unfollow failed"), style: .error(error))
                 }
@@ -152,7 +152,7 @@ final class FollowManager {
                     switch result {
                     case .success:
                         remove(user: user)
-                        SwiftMessages.show(message: String(format: String(localized: "👍 @%@ unfollowed"), "\(user.slug)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("👍 @%@ unfollowed", comment: ""), "\(user.slug)"))
                     case .failure(let error):
                         add(user: user)
                         SwiftMessages.show(message: String(localized: "😓 Unfollow failed"), style: .error(error))
@@ -167,7 +167,7 @@ final class FollowManager {
                     switch result {
                     case .success:
                         add(user: user)
-                        SwiftMessages.show(message: String(format: String(localized: "👍 @%@ followed"), "\(user.slug)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("👍 @%@ followed", comment: ""), "\(user.slug)"))
                     case .failure(let error):
                         remove(user: user)
                         SwiftMessages.show(message: String(localized: "😓 Follow failed"), style: .error(error))

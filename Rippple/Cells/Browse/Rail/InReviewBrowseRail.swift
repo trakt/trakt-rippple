@@ -162,7 +162,7 @@ struct MonthInReviewCard: View {
     private var footerText: String {
         if isLoading { return String(localized: "Loading...\n ") }
         if let errorText { return errorText }
-        return String(format: String(localized: "%@ plays\n%@ watching"), "\(totalWatches)", "\(formatMinutes(totalMinutes))")
+        return String(format: NSLocalizedString("%@ plays\n%@ watching", comment: ""), "\(totalWatches)", "\(formatMinutes(totalMinutes))")
     }
 
     private func formatMinutes(_ minutesTotal: Int) -> String {
@@ -357,7 +357,7 @@ struct YearInReviewCard: View {
     private var footerText: String {
         if isLoading { return String(localized: "Loading...\n ") }
         if let errorText { return errorText }
-        return String(format: String(localized: "%@ plays\n%@ watching"), "\(totalWatches)", "\(formatMinutes(totalMinutes))")
+        return String(format: NSLocalizedString("%@ plays\n%@ watching", comment: ""), "\(totalWatches)", "\(formatMinutes(totalMinutes))")
     }
 
     private func formatMinutes(_ minutesTotal: Int) -> String {
@@ -457,13 +457,13 @@ struct YearInReviewCard: View {
                             }
                         } catch {
                             await MainActor.run {
-                                self.errorText = "Detailed stats for every year you've been a member!"
+                                self.errorText = String(localized: "Detailed stats for every year you've been a member!")
                                 self.isLoading = false
                             }
                         }
                     case .failure:
                         await MainActor.run {
-                            self.errorText = "Detailed stats for every year you've been a member!"
+                            self.errorText = String(localized: "Detailed stats for every year you've been a member!")
                             self.isLoading = false
                         }
                     }

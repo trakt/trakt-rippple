@@ -95,11 +95,11 @@ final class LoginViewController: UIViewController {
 
                 #if targetEnvironment(macCatalyst)
                 let alertController = UIAlertController(title: String(localized: "Login Failed"),
-                                                        message: "Something went wrong so we couldn't log you in. Please try again. If nothing happened, restarting Safari can help.",
+                                                        message: String(localized: "Something went wrong so we couldn't log you in. Please try again. If nothing happened, restarting Safari can help."),
                                                         preferredStyle: .alert)
                 #else
                 let alertController = UIAlertController(title: String(localized: "Login Failed"),
-                                                        message: "Something went wrong so we couldn't log you in. Please try again.",
+                                                        message: String(localized: "Something went wrong so we couldn't log you in. Please try again."),
                                                         preferredStyle: .alert)
                 #endif
                 let cancelAction = UIAlertAction(title: String(localized: "Ok"), style: .cancel)

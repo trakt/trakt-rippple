@@ -520,7 +520,7 @@ final class WhereToWatchTableViewCell: TintedCanvasTableViewCell, UICollectionVi
         if indexPath.section == 0 {
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "header", for: indexPath) as! WhereToWatchHeaderCollectionViewCell
             if loading {
-                cell.info.text = "Loading..."
+                cell.info.text = String(localized: "Loading...")
             } else if error {
                 cell.info.text = String(localized: "Oops, an error occurred!")
             } else if hiddenBySettings {

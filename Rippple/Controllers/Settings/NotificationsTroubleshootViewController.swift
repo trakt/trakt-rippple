@@ -337,7 +337,7 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
                 try await RemoteNotificationsManager.shared.savePushInformation(pushInformation, force: true)
                 try await topicSync.value
 
-                let message = "Endpoint, push information, and topic subscriptions were pushed."
+                let message = String(localized: "Endpoint, push information, and topic subscriptions were pushed.")
                 await MainActor.run { [self] in
                     self?.finishRemoteNotificationsPush(with: .success(message),
                                                         completed: true)
@@ -383,7 +383,7 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
     private func scheduleTestNotification() {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "👍 You're good to go")
-        content.body = "This is what a notification from Rippple will look like. Okay, the next one should be about a comment, a movie, an episode or something like that. But you see the point, right?"
+        content.body = String(localized: "This is what a notification from Rippple will look like. Okay, the next one should be about a comment, a movie, an episode or something like that. But you see the point, right?")
 
         let request = UNNotificationRequest(identifier: testNotificationIdentifier,
                                             content: content,

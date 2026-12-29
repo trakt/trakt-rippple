@@ -50,13 +50,13 @@ final class RecentlyViewedViewController: UITableViewController {
 
     private func reloadItems() {
         items = RecentlyViewedManager.shared.items
-        navigationItem.subtitle = String(format: String(localized: "%@ item%@"), "\(items.count)", "\(items.count == 1 ? "" : "s")")
+        navigationItem.subtitle = String(format: NSLocalizedString("%@ item%@", comment: ""), "\(items.count)", "\(items.count == 1 ? "" : "s")")
         clearButton.isEnabled = !items.isEmpty
         if items.isEmpty {
             var empty = UIContentUnavailableConfiguration.empty()
             empty.image = UIImage(systemName: "clock.arrow.circlepath")
             empty.text = String(localized: "Nothing Viewed Yet")
-            empty.secondaryText = "Movies, shows and people you open will appear here, on all your devices."
+            empty.secondaryText = String(localized: "Movies, shows and people you open will appear here, on all your devices.")
             contentUnavailableConfiguration = empty
         } else {
             contentUnavailableConfiguration = nil
@@ -162,7 +162,7 @@ final class RecentlyViewedViewController: UITableViewController {
     }
 
     @objc private func clearAll() {
-        let alert = UIAlertController(title: String(localized: "Clear Recently Viewed?"), message: "This removes everything you recently viewed, on all your devices.", preferredStyle: .alert)
+        let alert = UIAlertController(title: String(localized: "Clear Recently Viewed?"), message: String(localized: "This removes everything you recently viewed, on all your devices."), preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         alert.addAction(UIAlertAction(title: String(localized: "Clear All"), style: .destructive) { _ in
             RecentlyViewedManager.shared.removeAll()

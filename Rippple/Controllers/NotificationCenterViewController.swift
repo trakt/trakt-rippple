@@ -26,7 +26,7 @@ final class NotificationCenterViewController: UITableViewController {
 
     private var headerDateFormatter: DateFormatter {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US")
+        formatter.locale = Locale.ripppleDisplay
         formatter.setLocalizedDateFormatFromTemplate("EEEE, MMM d")
         return formatter
     }
@@ -65,11 +65,11 @@ final class NotificationCenterViewController: UITableViewController {
                                                                                  second: 0,
                                                                                  of: date)!).day ?? 0
             if diff == 0 {
-                cell.subtitle?.text = "today"
+                cell.subtitle?.text = String(localized: "today")
             } else if diff == -1 {
-                cell.subtitle?.text = "yesterday"
+                cell.subtitle?.text = String(localized: "yesterday")
             } else {
-                cell.subtitle?.text = String(format: String(localized: "%@ days ago"), "\(abs(diff))")
+                cell.subtitle?.text = String(format: NSLocalizedString("%@ days ago", comment: ""), "\(abs(diff))")
             }
 
             return cell
@@ -122,7 +122,7 @@ final class NotificationCenterViewController: UITableViewController {
         snapshot.appendItems([.empty("🔔",
                                      String(localized: "No Notifications"),
                                      String(localized: "There are currently no notifications to display"),
-                                     "When new notifications will arrive, you will be able to find them here later.")])
+                                     String(localized: "When new notifications will arrive, you will be able to find them here later."))])
         dataSource.apply(snapshot, animatingDifferences: false, completion: nil)
     }
 

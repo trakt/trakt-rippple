@@ -82,7 +82,7 @@ class PinnedShowsViewController: UITableViewController {
             snapshot.appendItems([.empty("📌",
                                          String(localized: "No Pinned Show"),
                                          String(localized: "There are currently no pinned show"),
-                                         "Pin a show and you will be able to find them here later.")])
+                                         String(localized: "Pin a show and you will be able to find them here later."))])
             DispatchQueue.main.async {
                 self.dataSource.apply(snapshot, animatingDifferences: false)
             }

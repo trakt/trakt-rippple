@@ -81,7 +81,7 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
 
                     DispatchQueue.main.async {
                         if let activity = fetchedActivities.first {
-                            self.mainLabel.text = String(format: String(localized: "Last watched %@"), "\(self.relativeDateTimeFormatter.localizedString(for: activity.watchDate, relativeTo: Date()))")
+                            self.mainLabel.text = String(format: NSLocalizedString("Last watched %@", comment: ""), "\(self.relativeDateTimeFormatter.localizedString(for: activity.watchDate, relativeTo: Date()))")
                             self.secondaryLabel.text = "\(self.dateFormatter.string(from: activity.watchDate))"
                         } else {
                             self.mainLabel.text = String(localized: "This is your first watch")
@@ -121,8 +121,8 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
                             self.mainLabel.text = String(localized: "Up to date")
                             self.secondaryLabel.text = String(localized: "You watched everything once")
                         } else {
-                            self.mainLabel.text = String(format: String(localized: "Watched %@ of %@ %@"), "\(showProgress.completed)", "\(showProgress.aired)", "\(showProgress.aired > 1 ? "episodes" : "episode")")
-                            self.secondaryLabel.text = String(format: String(localized: "%@ %@ left to watch"), "\(remaining)", "\(remaining > 1 ? "episodes" : "episode")")
+                            self.mainLabel.text = String(format: NSLocalizedString("Watched %@ of %@ %@", comment: ""), "\(showProgress.completed)", "\(showProgress.aired)", "\(showProgress.aired > 1 ? "episodes" : "episode")")
+                            self.secondaryLabel.text = String(format: NSLocalizedString("%@ %@ left to watch", comment: ""), "\(remaining)", "\(remaining > 1 ? "episodes" : "episode")")
                         }
                     }
                 } catch {
@@ -159,8 +159,8 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
                                 self.mainLabel.text = String(localized: "Up to date")
                                 self.secondaryLabel.text = String(localized: "You watched everything once")
                             } else {
-                                self.mainLabel.text = String(format: String(localized: "Watched %@ of %@ %@"), "\(seasonProgress.completed)", "\(seasonProgress.aired)", "\(seasonProgress.aired > 1 ? "episodes" : "episode")")
-                                self.secondaryLabel.text = String(format: String(localized: "%@ %@ left to watch"), "\(remaining)", "\(remaining > 1 ? "episodes" : "episode")")
+                                self.mainLabel.text = String(format: NSLocalizedString("Watched %@ of %@ %@", comment: ""), "\(seasonProgress.completed)", "\(seasonProgress.aired)", "\(seasonProgress.aired > 1 ? "episodes" : "episode")")
+                                self.secondaryLabel.text = String(format: NSLocalizedString("%@ %@ left to watch", comment: ""), "\(remaining)", "\(remaining > 1 ? "episodes" : "episode")")
                             }
                             break
                         }

@@ -27,9 +27,9 @@ final class BrowseListsViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(format: String(localized: "%@ Lists"), "\(category.rawValue)")
+        title = String(format: NSLocalizedString("%@ Lists", comment: ""), "\(category.rawValue)")
         navigationItem.style = .browser
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = .ripppleViewBackground
 

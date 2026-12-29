@@ -84,21 +84,21 @@ struct SpoilersView: View {
 
             Section("Episode Titles") {
                 spoilerToggle(title: String(localized: "Episode details"),
-                              description: "Episode titles stay protected until an episode is watched.",
+                              description: String(localized: "Episode titles stay protected until an episode is watched."),
                               isOn: protectsEpisodeTitlesInDetails)
 
                 spoilerToggle(title: String(localized: "Lists"),
-                              description: "Episode titles stay protected in season and episode lists until they are watched.",
+                              description: String(localized: "Episode titles stay protected in season and episode lists until they are watched."),
                               isOn: protectsEpisodeTitlesInLists)
 
                 spoilerToggle(title: String(localized: "To Watch and Up Next"),
-                              description: "Episode titles stay protected in To Watch and Up Next until they are watched.",
+                              description: String(localized: "Episode titles stay protected in To Watch and Up Next until they are watched."),
                               isOn: protectsToWatchEpisodeTitles)
             }
 
             Section("Episode Images") {
                 spoilerToggle(title: String(localized: "Episode images"),
-                              description: "Show artwork replaces episode images until an episode is watched.",
+                              description: String(localized: "Show artwork replaces episode images until an episode is watched."),
                               isOn: protectsEpisodeImages)
             }
 

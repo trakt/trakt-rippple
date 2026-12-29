@@ -134,21 +134,21 @@ final class ListStatsTableViewCell: TintedCanvasTableViewCell {
         watchedMovies.method = .easeInOut
         watchedMovies.formatBlock = { [weak self] value in
             guard let self = self else { return "0" }
-            return String(format: String(localized: "%@ of %@"), "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0")", "\((self.mediaItems ?? [MediaModel]()).filter { $0.movie != nil }.count)")
+            return String(format: NSLocalizedString("%@ of %@", comment: ""), "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0")", "\((self.mediaItems ?? [MediaModel]()).filter { $0.movie != nil }.count)")
         }
 
         watchedShows.text = "0"
         watchedShows.method = .easeInOut
         watchedShows.formatBlock = { [weak self] value in
             guard let self = self else { return "0" }
-            return String(format: String(localized: "%@ of %@"), "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0")", "\((self.mediaItems ?? [MediaModel]()).filter { $0.showShow != nil }.count)")
+            return String(format: NSLocalizedString("%@ of %@", comment: ""), "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0")", "\((self.mediaItems ?? [MediaModel]()).filter { $0.showShow != nil }.count)")
         }
 
         watchedEpisodes.text = "0"
         watchedEpisodes.method = .easeInOut
         watchedEpisodes.formatBlock = { [weak self] value in
             guard let self = self else { return "0" }
-            return String(format: String(localized: "%@ of %@"), "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0")", "\((self.mediaItems ?? [MediaModel]()).filter { $0.listedEpisode != nil }.count)")
+            return String(format: NSLocalizedString("%@ of %@", comment: ""), "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0")", "\((self.mediaItems ?? [MediaModel]()).filter { $0.listedEpisode != nil }.count)")
         }
 
         rated.text = "0"
@@ -315,7 +315,7 @@ private extension ListStatsTableViewCell {
         progressTitle.font = UIFont.preferredFont(forTextStyle: .caption2)
         progressTitle.adjustsFontForContentSizeCategory = true
         progressTitle.textColor = .secondaryLabel
-        progressTitle.text = "watched"
+        progressTitle.text = String(localized: "watched")
 
         labelsStack.addArrangedSubview(progressPercentage)
         labelsStack.addArrangedSubview(progressTitle)
@@ -358,15 +358,15 @@ private extension ListStatsTableViewCell {
     func updateProgress(with status: ListProgressContext.Status) {
         switch status {
         case .idle:
-            progressTitle.text = "watched"
+            progressTitle.text = String(localized: "watched")
             progressPercentage.countFromCurrentValueTo(0, withDuration: 0)
             progressView.updateProgress(0, animated: false)
         case .loading:
-            progressTitle.text = "Loading..."
+            progressTitle.text = String(localized: "Loading...")
             progressPercentage.countFromCurrentValueTo(0, withDuration: 0)
             progressView.updateProgress(0, animated: false)
         case .content(let result):
-            progressTitle.text = "watched"
+            progressTitle.text = String(localized: "watched")
             progressPercentage.countFromCurrentValueTo(CGFloat(result.percentage), withDuration: 0.7)
             progressView.updateProgress(CGFloat(result.progress), animated: true, duration: 0.7)
         }

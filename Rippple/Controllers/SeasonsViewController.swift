@@ -24,6 +24,7 @@ final class SeasonsViewController: UITableViewController {
     private var jumpToNextEpisode = true
 
     // Public
+    private let translations = MediaTranslations()
     var show: Show!
     var season: Season? {
         didSet {
@@ -40,7 +41,7 @@ final class SeasonsViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = String(format: String(localized: "An error occurred while fetching episodes.\n%@"), "\(error.localizedDescription)")
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching episodes.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
                 errorLabel.text = String(localized: "An error occurred while fetching episodes...")
             }
@@ -206,7 +207,7 @@ final class SeasonsViewController: UITableViewController {
     }
 
     @IBAction func retryAfterError(_ sender: Any) {
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
 
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
         snapshot.appendSections([.loading])
@@ -254,9 +255,14 @@ final class SeasonsViewController: UITableViewController {
 
         precondition(show != nil, "Seasons list view controller must be fed with a show object!")
 
+        translations.bind(.show(show)) { [weak self] in
+            if let self = self, !self.tableView.isEditing {
+                self.title = self.translations.title ?? self.show.title
+            }
+        }
         navigationItem.style = .browser
-        title = show.title
-        navigationItem.subtitle = "Loading..."
+        title = translations.title ?? show.title
+        navigationItem.subtitle = String(localized: "Loading...")
 
         tableView.allowsFocus = false
         tableView.allowsFocusDuringEditing = false
@@ -401,7 +407,7 @@ final class SeasonsViewController: UITableViewController {
                     state = .on
                 }
             }
-            actions.append(UIAction(title: season.title ?? String(format: String(localized: "Season %@"), "\(season.number)"), state: state) { [weak self] _ in
+            actions.append(UIAction(title: season.title ?? String(format: NSLocalizedString("Season %@", comment: ""), "\(season.number)"), state: state) { [weak self] _ in
                 guard let self = self else { return }
                 self.scroll(to: season, animated: true)
             })
@@ -490,7 +496,7 @@ extension SeasonsViewController {
             action = UIContextualAction(style: .destructive, title: String(localized: "Remove All Watch")) { [weak self] _, _, completion in
                 guard let self = self else { completion(false); return }
                 let confirmationAlertController = UIAlertController(title: "⚠️",
-                                                                    message: "Are you sure you want to remove all watch in this season?",
+                                                                    message: String(localized: "Are you sure you want to remove all watch in this season?"),
                                                                     preferredStyle: .alert)
                 confirmationAlertController.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel, handler: { _ in
                     completion(false)
@@ -533,7 +539,7 @@ extension SeasonsViewController {
             action = UIContextualAction(style: .destructive, title: String(localized: "Remove All Watch")) { [weak self] _, _, completion in
                 guard let self = self else { completion(false); return }
                 let confirmationAlertController = UIAlertController(title: "⚠️",
-                                                                    message: "Are you sure you want to remove all watch for this episode?",
+                                                                    message: String(localized: "Are you sure you want to remove all watch for this episode?"),
                                                                     preferredStyle: .alert)
                 confirmationAlertController.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel, handler: { _ in
                     completion(false)
@@ -639,7 +645,7 @@ extension SeasonsViewController {
                 action.style = .plain
                 navigationItem.setRightBarButtonItems([action], animated: true)
             } else {
-                navigationItem.subtitle = String(format: String(localized: "%@ Selected"), "\(count)")
+                navigationItem.subtitle = String(format: NSLocalizedString("%@ Selected", comment: ""), "\(count)")
                 let action = UIBarButtonItem(image: UIImage(systemName: "checkmark"),
                                              primaryAction: UIAction(handler: { _ in
                                                  self.select()
@@ -658,7 +664,7 @@ extension SeasonsViewController {
                 navigationItem.leftBarButtonItem = nil
             }
 
-            title = show.title
+            title = translations.title ?? show.title
             navigationItem.subtitle = String(localized: "Seasons and Episodes")
 
             if let seasons = seasons, seasons.count > 1 {

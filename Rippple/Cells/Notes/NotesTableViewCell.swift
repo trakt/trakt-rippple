@@ -60,7 +60,7 @@ final class NotesTableViewCell: TintedCanvasTableViewCell {
             case .rating:
                 let media = MediaModel(item: noteItem)
                 if let userRating = media?.userRating {
-                    metadata.text = String(format: String(localized: "Rating Notes - %@/10"), "\(userRating)")
+                    metadata.text = String(format: NSLocalizedString("Rating Notes - %@/10", comment: ""), "\(userRating)")
                 } else {
                     metadata.text = String(localized: "Rating Notes")
                 }
@@ -103,42 +103,42 @@ final class NotesTableViewCell: TintedCanvasTableViewCell {
             }
             switch media {
             case .movie(let movie):
-                contentTitle.text = (translations.title ?? movie.title)
+                contentTitle.text = translations.title ?? movie.title
                 var info = [String]()
                 if let release = movie.releaseYear {
                     info.append("\(release)")
                 }
                 if let status = movie.status, status != "released" {
-                    info.append(status)
+                    info.append(status.localizedMediaMetadata)
                 }
                 contentSubtitle.text = info.joined(separator: " · ")
 
                 contentPoster.movie = movie
             case .show(let show):
-                contentTitle.text = (translations.title ?? show.title)
+                contentTitle.text = translations.title ?? show.title
                 var info = [String]()
                 if let airedEpisodes = show.airedEpisodes, airedEpisodes != 0 {
-                    info.append(String(format: String(localized: "%@ episode%@"), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")"))
+                    info.append(String(format: NSLocalizedString("%@ episode%@", comment: ""), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")"))
                 } else if let release = show.releaseYear {
                     info.append("\(release)")
                 }
                 if let status = show.status, status != "returning series" {
-                    info.append(status)
+                    info.append(status.localizedMediaMetadata)
                 }
                 contentSubtitle.text = info.joined(separator: " · ")
 
                 contentPoster.show = show
             case .episode(let episode, let show):
-                contentTitle.text = (translations.title ?? show.title)
+                contentTitle.text = translations.title ?? show.title
                 contentSubtitle.text = episode.localizedEpisodeNumber
 
                 contentPoster.show = show
             case .season(let season, let show):
-                contentTitle.text = (translations.title ?? show.title)
-                if let seasonTitle = (translations.seasonTitle ?? season.title) {
+                contentTitle.text = translations.title ?? show.title
+                if let seasonTitle = translations.seasonTitle ?? season.title {
                     contentSubtitle.text = seasonTitle
                 } else if season.number > 0 {
-                    contentSubtitle.text = String(format: String(localized: "Season %@"), "\(season.number)")
+                    contentSubtitle.text = String(format: NSLocalizedString("Season %@", comment: ""), "\(season.number)")
                 } else {
                     contentSubtitle.text = String(localized: "A Season")
                 }

@@ -79,7 +79,7 @@ final class RatingsStatTableViewCell: TintedCanvasTableViewCell {
                     delegate.updateFilteredRatings(filteredRatings: Array((i + 1)...10))
                 })
             }
-            let above = UIMenu(title: "Above...", children: children)
+            let above = UIMenu(title: String(localized: "Above..."), children: children)
 
             children.removeAll()
             for i in 2...10 {
@@ -89,7 +89,7 @@ final class RatingsStatTableViewCell: TintedCanvasTableViewCell {
                     delegate.updateFilteredRatings(filteredRatings: Array(1...(i - 1)))
                 })
             }
-            let below = UIMenu(title: "Below...", children: children)
+            let below = UIMenu(title: String(localized: "Below..."), children: children)
 
             children.removeAll()
             for i in 1...10 {
@@ -99,7 +99,7 @@ final class RatingsStatTableViewCell: TintedCanvasTableViewCell {
                     delegate.updateFilteredRatings(filteredRatings: [i])
                 })
             }
-            let exactly = UIMenu(title: "Exactly...", children: children)
+            let exactly = UIMenu(title: String(localized: "Exactly..."), children: children)
 
             action.menu = UIMenu(title: String(localized: "What Ratings do you want to see?"), children: [everyRating, above, below, exactly])
         }

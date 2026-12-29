@@ -66,7 +66,7 @@ final class CastTableViewCell: TintedCanvasTableViewCell {
                 }
                 applySnapshot()
             } else {
-                titleLabel.text = "Error..."
+                titleLabel.text = String(localized: "Error...")
                 moreAction.setTitle(String(localized: "Retry"), for: .normal)
                 moreAction.isHidden = false
                 applySnapshot()

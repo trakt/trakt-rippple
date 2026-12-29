@@ -210,7 +210,7 @@ final class EpisodeToWatchSettingsViewModel: ObservableObject {
               UserDefaults.standard.bool(forKey: "GeneralSettings.addtowatchlistautowatchedsync") == false else {
             return nil
         }
-        return "Once you watch an episode of a show, Trakt automatically removes it from your Watchlist and adds it to your Watched."
+        return String(localized: "Once you watch an episode of a show, Trakt automatically removes it from your Watchlist and adds it to your Watched.")
     }
 
     func setWatched(_ newValue: Bool) {
@@ -816,7 +816,7 @@ struct AddListPickerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText,
                         placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: String(localized: "Search"))
+                        prompt: "Search")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -931,7 +931,7 @@ struct AddListPickerView: View {
 
     private func itemCountText(count: Int?) -> String {
         let value = count ?? 0
-        return value == 1 ? "1 item" : String(format: String(localized: "%@ items"), "\(value)")
+        return value == 1 ? "1 item" : String(format: NSLocalizedString("%@ items", comment: ""), "\(value)")
     }
 
     private func addItem(with id: String) {

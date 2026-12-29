@@ -210,7 +210,7 @@ final class AnticipatedNotificationsManager {
                                                   subtitle: "") {
                 requests.append(request)
             } else {
-                run.log(.skipped, movie.title, String(localized: "No release date, or already released"))
+                run.log(.skipped, movie.title, "No release date, or already released")
             }
         }
 
@@ -232,7 +232,7 @@ final class AnticipatedNotificationsManager {
                                                   subtitle: "") {
                 requests.append(request)
             } else {
-                run.log(.skipped, show.title, String(localized: "Already premiered"))
+                run.log(.skipped, show.title, "Already premiered")
             }
         }
 
@@ -252,9 +252,9 @@ final class AnticipatedNotificationsManager {
             content.title = String(localized: "👀 Anticipated Movie")
             if let country = movie.country {
                 let localizedCountry = Locale(identifier: "en_US").localizedCountry(for: country)
-                content.body = String(format: String(localized: "%@ is released today in %@."), "\(movie.title)", "\(localizedCountry)")
+                content.body = String(format: NSLocalizedString("%@ is released today in %@.", comment: ""), "\(movie.title)", "\(localizedCountry)")
             } else {
-                content.body = String(format: String(localized: "%@ is released today."), "\(movie.title)")
+                content.body = String(format: NSLocalizedString("%@ is released today.", comment: ""), "\(movie.title)")
             }
             content.threadIdentifier = "\(movie.identifiers.trakt!)"
             content.userInfo = ["link": "ripl://movies/\(movie.identifiers.trakt!)"]
@@ -281,9 +281,9 @@ final class AnticipatedNotificationsManager {
 
             content.title = String(localized: "👀 Anticipated Show")
             if let network = show.network {
-                content.body = String(format: String(localized: "%@ is released on %@"), "\(show.title)", "\(network)")
+                content.body = String(format: NSLocalizedString("%@ is released on %@", comment: ""), "\(show.title)", "\(network)")
             } else {
-                content.body = String(format: String(localized: "%@ is released"), "\(show.title)")
+                content.body = String(format: NSLocalizedString("%@ is released", comment: ""), "\(show.title)")
             }
             content.threadIdentifier = "\(show.identifiers.trakt!)"
             content.userInfo = ["link": "ripl://shows/\(show.identifiers.trakt!)"]

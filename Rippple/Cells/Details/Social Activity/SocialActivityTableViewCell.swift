@@ -156,7 +156,7 @@ final class SocialActivityTableViewCell: TintedCanvasTableViewCell {
     private func renderLoading() {
         resetContentTransitionState()
         isShowingLoadingState = true
-        titleLabel.text = "Loading..."
+        titleLabel.text = String(localized: "Loading...")
         renderLoadingAvatars()
     }
 
@@ -332,7 +332,7 @@ final class SocialActivityTableViewCell: TintedCanvasTableViewCell {
             }
             .map { activityText(count: $0.count, label: $0.label) }
 
-        guard parts.isEmpty == false else { return "No one you follow has watched, or watchlisted this yet." }
+        guard parts.isEmpty == false else { return String(localized: "No one you follow has watched, or watchlisted this yet.") }
         return parts.joined(separator: ", ")
     }
 

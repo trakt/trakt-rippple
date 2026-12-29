@@ -262,7 +262,7 @@ extension ListActionViewController {
                     cell.accessoryIndicator.image = UIImage(systemName: "circle")
                 }
             } else {
-                cell.titleLabel.text = "Loading..."
+                cell.titleLabel.text = String(localized: "Loading...")
                 cell.accessoryIndicator.image = UIImage(systemName: "circle.dotted")
             }
         } else {
@@ -431,7 +431,7 @@ extension ListActionViewController {
         DispatchQueue.main.async {
             if let index = self.lists.firstIndex(of: list) {
                 if let cell = self.tableView.cellForRow(at: IndexPath(row: index, section: 2)) as? ListActionTableViewCell {
-                    cell.titleLabel.text = String(format: String(localized: "Adding to %@..."), "\(list.name.emojiUnescapedString)")
+                    cell.titleLabel.text = String(format: NSLocalizedString("Adding to %@...", comment: ""), "\(list.name.emojiUnescapedString)")
                 }
             }
         }
@@ -480,7 +480,7 @@ extension ListActionViewController {
         DispatchQueue.main.async {
             if let index = self.lists.firstIndex(of: list) {
                 if let cell = self.tableView.cellForRow(at: IndexPath(row: index, section: 2)) as? ListActionTableViewCell {
-                    cell.titleLabel.text = String(format: String(localized: "Removing from %@..."), "\(list.name.emojiUnescapedString)")
+                    cell.titleLabel.text = String(format: NSLocalizedString("Removing from %@...", comment: ""), "\(list.name.emojiUnescapedString)")
                 }
             }
         }

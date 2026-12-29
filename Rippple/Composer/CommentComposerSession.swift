@@ -136,7 +136,7 @@ final class CommentComposerSession: ComposerSession {
                             loseTitle: String(localized: "Lose Edits"))
         }
         return .offerDraft(title: String(localized: "Cancel Comment"),
-                           message: "Keep composing your comment, save it as a draft for later or lose it completely.")
+                           message: String(localized: "Keep composing your comment, save it as a draft for later or lose it completely."))
     }
 
     func draftDidChange(_ draft: ComposerDraft) {
@@ -170,7 +170,7 @@ final class CommentComposerSession: ComposerSession {
 
         if UserManager.shared.currentUserCanComment == false {
             composer.presentAlert(title: String(localized: "Permission to Comment"),
-                                  message: "If you just created your Trakt account, you may not be able to comment yet. If it's an older account, you may have been banned from commenting by Trakt.",
+                                  message: String(localized: "If you just created your Trakt account, you may not be able to comment yet. If it's an older account, you may have been banned from commenting by Trakt."),
                                   actions: [
                                       ComposerAlertAction(title: String(localized: "Contact Trakt Support")) { [weak composer] in
                                           guard let composer = composer else { return }
@@ -192,7 +192,7 @@ final class CommentComposerSession: ComposerSession {
 
         if editedComment == nil, let ownCommentItem = media.ownCommentItem {
             composer.presentAlert(title: String(localized: "You already commented this"),
-                                  message: "Would you like to edit your previous comment or compose a new one?",
+                                  message: String(localized: "Would you like to edit your previous comment or compose a new one?"),
                                   actions: [
                                       ComposerAlertAction(title: String(localized: "Compose new")) { [weak composer] in
                                           guard let composer = composer else { return }
@@ -223,7 +223,7 @@ final class CommentComposerSession: ComposerSession {
         }
         if draft.containsSpoiler {
             composer.presentSheet(title: String(localized: "Post with Spoiler Alert?"),
-                                  message: "Your comment will be marked as containing spoilers.",
+                                  message: String(localized: "Your comment will be marked as containing spoilers."),
                                   actions: [
                                       keepComposing,
                                       ComposerAlertAction(title: submitTitle(for: draft)) {
@@ -233,7 +233,7 @@ final class CommentComposerSession: ComposerSession {
                                   anchor: anchor)
         } else {
             composer.presentSheet(title: String(localized: "Spoiler Alert?"),
-                                  message: "If your comment contains spoiler and you did not mark them in the text, then you should send your comment with a spoiler alert.",
+                                  message: String(localized: "If your comment contains spoiler and you did not mark them in the text, then you should send your comment with a spoiler alert."),
                                   actions: [
                                       keepComposing,
                                       ComposerAlertAction(title: String(localized: "Send with Spoiler Alert")) {
@@ -297,7 +297,7 @@ final class CommentComposerSession: ComposerSession {
                       remote != SavedDraft(text: composer.draft.text, gif: composer.draft.gif),
                       remote != self.lastSavedDraft else { return }
                 composer.presentAlert(title: String(localized: "New Draft"),
-                                      message: "We found a new Draft on iCloud. Would you like to use it or dismiss it?",
+                                      message: String(localized: "We found a new Draft on iCloud. Would you like to use it or dismiss it?"),
                                       actions: [
                                           ComposerAlertAction(title: String(localized: "Dismiss iCloud draft"), style: .destructive),
                                           ComposerAlertAction(title: String(localized: "Use iCloud draft")) { [weak self] in
@@ -335,7 +335,7 @@ final class CommentComposerSession: ComposerSession {
     private func post(_ draft: ComposerDraft, spoilers: Bool, completion: @escaping (ComposerSubmitOutcome) -> Void) {
         let comment = comment(from: draft, spoilers: spoilers)
         guard let service = service(for: comment) else {
-            SwiftMessages.show(message: "😓 Comments on this item can’t be posted from Rippple yet")
+            SwiftMessages.show(message: String(localized: "😓 Comments on this item can’t be posted from Rippple yet"))
             completion(.keptOpen)
             return
         }
@@ -391,7 +391,7 @@ final class CommentComposerSession: ComposerSession {
 
     private func showCannotPostMessage() {
         composer?.presentAlert(title: String(localized: "Can't Post Comment"),
-                               message: "We cannot post your comment! If you just created your Trakt account, you may not be able to comment yet. If it's an older account, you may have been banned from commenting by Trakt.",
+                               message: String(localized: "We cannot post your comment! If you just created your Trakt account, you may not be able to comment yet. If it's an older account, you may have been banned from commenting by Trakt."),
                                actions: [
                                    ComposerAlertAction(title: String(localized: "Contact Trakt Support")) { [weak self] in
                                        guard let self = self else { return }

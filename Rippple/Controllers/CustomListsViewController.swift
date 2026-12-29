@@ -149,7 +149,7 @@ final class CustomListsViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = String(format: String(localized: "An error occurred while fetching your lists.\n%@"), "\(error.localizedDescription)")
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching your lists.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
                 errorLabel.text = String(localized: "An error occurred while fetching your lists...")
             }
@@ -165,7 +165,7 @@ final class CustomListsViewController: UITableViewController {
             guard let cell = tableView.dequeueReusableCell(withIdentifier: "standard list", for: indexPath) as? StandardListTableViewCell else {
                 return UITableViewCell()
             }
-            cell.title.text = name
+            cell.title.text = NSLocalizedString(name, comment: "")
             cell.card.cardType = card
             cell.chevron.isHidden = tableView.isEditing
             return cell
@@ -197,7 +197,7 @@ final class CustomListsViewController: UITableViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
 
         // if it's not the first VC on the stack, it means it's not the main user activities view but another user's
         if navigationController?.viewControllers.first != self {
@@ -218,7 +218,7 @@ final class CustomListsViewController: UITableViewController {
         if user.isCurrentUser {
             navigationItem.title = String(localized: "Your Lists")
         } else {
-            navigationItem.title = String(format: String(localized: "%@'s Lists"), "\(user.username)")
+            navigationItem.title = String(format: NSLocalizedString("%@'s Lists", comment: ""), "\(user.username)")
             navigationItem.rightBarButtonItems = nil
         }
 
@@ -331,11 +331,11 @@ final class CustomListsViewController: UITableViewController {
 
     /// Both entries stay visible at the limit, so reaching it reads as an account limit rather than a missing feature.
     private func updateListCreationButton() {
-        let newSmartList = UIAction(title: "New Smart List", image: UIImage(systemName: "sparkles")) { [weak self] _ in
+        let newSmartList = UIAction(title: String(localized: "New Smart List"), image: UIImage(systemName: "sparkles")) { [weak self] _ in
             guard let self = self else { return }
             SmartListBuilderViewController.present(from: self)
         }
-        let newCustomList = UIAction(title: "New Custom List", image: UIImage(systemName: "list.bullet")) { [weak self] _ in
+        let newCustomList = UIAction(title: String(localized: "New Custom List"), image: UIImage(systemName: "list.bullet")) { [weak self] _ in
             guard let self = self else { return }
             if ListsManager.shared.lists.count < UserManager.shared.currentUserListLimit {
                 self.performSegue(withIdentifier: "add", sender: nil)
@@ -460,7 +460,7 @@ final class CustomListsViewController: UITableViewController {
             if smartLists.isEmpty == false {
                 let smartItems = smartLists.map { Wrapper.list($0, isLiked: false) }
                 snapshot.appendSections([.smart])
-                snapshot.appendItems([.spacer(11), .header(String(localized: "Smart Lists"), String(format: String(localized: "%@ list%@"), "\(smartLists.count)", "\(smartLists.count > 1 ? "s" : "")"))], toSection: .smart)
+                snapshot.appendItems([.spacer(11), .header(String(localized: "Smart Lists"), String(format: NSLocalizedString("%@ list%@", comment: ""), "\(smartLists.count)", "\(smartLists.count > 1 ? "s" : "")"))], toSection: .smart)
                 snapshot.appendItems(smartItems, toSection: .smart)
                 if reload {
                     snapshot.reloadItems(smartItems)
@@ -471,7 +471,7 @@ final class CustomListsViewController: UITableViewController {
                 // Liked lists
                 snapshot.appendSections([.liked])
                 snapshot.appendItems([.spacer(10)], toSection: .liked)
-                snapshot.appendItems([Wrapper.header(String(localized: "Lists you Like"), String(format: String(localized: "%@ list%@"), "\(likedLists.count)", "\(likedLists.count > 1 ? "s" : "")"))])
+                snapshot.appendItems([Wrapper.header(String(localized: "Lists you Like"), String(format: NSLocalizedString("%@ list%@", comment: ""), "\(likedLists.count)", "\(likedLists.count > 1 ? "s" : "")"))])
                 let likedItems = likedLists.map { Wrapper.list($0, isLiked: true) }
                 snapshot.appendItems(likedItems, toSection: .liked)
             }
@@ -479,8 +479,8 @@ final class CustomListsViewController: UITableViewController {
 
         if !showLoading, error == nil {
             listsSubtitle = user.isCurrentUser
-                ? String(format: String(localized: "%@ curated, %@ smart, %@ liked"), "\(lists.count)", "\(smartLists.count)", "\(likedLists.count)")
-                : (smartLists.isEmpty ? String(format: String(localized: "%@ curated"), "\(lists.count)") : String(format: String(localized: "%@ curated, %@ smart"), "\(lists.count)", "\(smartLists.count)"))
+                ? String(format: NSLocalizedString("%@ curated, %@ smart, %@ liked", comment: ""), "\(lists.count)", "\(smartLists.count)", "\(likedLists.count)")
+                : (smartLists.isEmpty ? String(format: NSLocalizedString("%@ curated", comment: ""), "\(lists.count)") : String(format: NSLocalizedString("%@ curated, %@ smart", comment: ""), "\(lists.count)", "\(smartLists.count)"))
         }
         navigationItem.subtitle = searchController.isActive ? listsSearchResults.subtitle : listsSubtitle
         DispatchQueue.main.async {
@@ -734,7 +734,7 @@ extension CustomListsViewController: ListTableViewCellDelegate {
         } else if action == .user {
             if let type = list.type, type == "official" {
                 let alert = UIAlertController(title: String(localized: "Trakt Official List"),
-                                              message: "This is an official list created and maintained by Trakt.",
+                                              message: String(localized: "This is an official list created and maintained by Trakt."),
                                               preferredStyle: .alert)
                 let okay = UIAlertAction(title: String(localized: "Okay"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
@@ -844,7 +844,7 @@ extension CustomListsViewController: UITableViewDropDelegate {
 
                     DispatchQueue.main.async {
                         onListChangedTransmitter.broadcast([list])
-                        SwiftMessages.show(message: String(format: String(localized: "✅ Added %@ to list"), "\(models.count)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("✅ Added %@ to list", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
@@ -876,7 +876,7 @@ extension CustomListsViewController: UITableViewDropDelegate {
 
                     DispatchQueue.main.async {
                         CollectionManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "📚 Added %@ to Library"), "\(models.count)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("📚 Added %@ to Library", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
@@ -907,7 +907,7 @@ extension CustomListsViewController: UITableViewDropDelegate {
 
                     DispatchQueue.main.async {
                         UserFavoritesManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "⭐️ Added %@ to Favorites"), "\(models.count)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("⭐️ Added %@ to Favorites", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
@@ -938,7 +938,7 @@ extension CustomListsViewController: UITableViewDropDelegate {
 
                     DispatchQueue.main.async {
                         WatchlistManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "🕒 Added %@ to Watchlist"), "\(models.count)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🕒 Added %@ to Watchlist", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
@@ -966,7 +966,7 @@ extension CustomListsViewController: UISearchControllerDelegate {
     }
 
     func willDismissSearchController(_ searchController: UISearchController) {
-        navigationItem.title = user.isCurrentUser ? String(localized: "Your Lists") : String(format: String(localized: "%@'s Lists"), "\(user.username)")
+        navigationItem.title = user.isCurrentUser ? String(localized: "Your Lists") : String(format: NSLocalizedString("%@'s Lists", comment: ""), "\(user.username)")
         navigationItem.setRightBarButtonItems(listBarButtonItems, animated: false)
         navigationItem.subtitle = listsSubtitle
     }

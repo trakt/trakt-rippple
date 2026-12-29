@@ -63,7 +63,7 @@ final class ActivityViewController: UITableViewController {
         didSet {
             DispatchQueue.main.async {
                 if let error = self.error {
-                    self.errorLabel.text = String(format: String(localized: "An error occurred while fetching History.\n%@"), "\(error.localizedDescription)")
+                    self.errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching History.\n%@", comment: ""), "\(error.localizedDescription)")
                 } else {
                     self.errorLabel.text = String(localized: "An error occurred while fetching History...")
                 }
@@ -133,7 +133,7 @@ final class ActivityViewController: UITableViewController {
             snapshot.appendItems([.mir])
 
             let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US")
+            formatter.locale = Locale.ripppleDisplay
             var newTimeMap = [String: Int]()
             formatter.setLocalizedDateFormatFromTemplate("EEEE, MMM d, yyyy")
             for activity in filteredActivities {
@@ -199,7 +199,7 @@ final class ActivityViewController: UITableViewController {
 
             let isCurrentUser = user?.isCurrentUser ?? true
 
-            navigationItem.title = isCurrentUser ? String(localized: "History") : String(format: String(localized: "%@'s History"), "\(user!.username)")
+            navigationItem.title = isCurrentUser ? String(localized: "History") : String(format: NSLocalizedString("%@'s History", comment: ""), "\(user!.username)")
 
             updateSubtitle()
 
@@ -213,7 +213,7 @@ final class ActivityViewController: UITableViewController {
 
     private func updateSubtitle() {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US")
+        formatter.locale = Locale.ripppleDisplay
         formatter.setLocalizedDateFormatFromTemplate("MMM d, yyyy")
 
         switch currentFilter {
@@ -330,15 +330,15 @@ final class ActivityViewController: UITableViewController {
             let hours = runtime / 60
             let minutes = runtime % 60
             if hours > 0 {
-                cell.subtitle?.text = String(format: String(localized: "%@ hr, %@ min"), "\(hours)", "\(minutes)")
+                cell.subtitle?.text = String(format: NSLocalizedString("%@ hr, %@ min", comment: ""), "\(hours)", "\(minutes)")
             } else {
-                cell.subtitle?.text = String(format: String(localized: "%@ min"), "\(minutes)")
+                cell.subtitle?.text = String(format: NSLocalizedString("%@ min", comment: ""), "\(minutes)")
             }
             return cell
         case .mir:
             let cell = tableView.dequeueReusableCell(withIdentifier: "mir") as! MirTableViewCell
             var calendar = Calendar.current
-            calendar.locale = Locale(identifier: "en_US")
+            calendar.locale = Locale.ripppleDisplay
             cell.setup(user: user!,
                        year: calendar.component(.year, from: endAtDate ?? Date.now),
                        month: calendar.component(.month, from: endAtDate ?? Date.now))
@@ -421,7 +421,7 @@ final class ActivityViewController: UITableViewController {
         for date in getLastDaysOfPreviousMonths(from: .now, monthsBack: 6) {
             let formatter = DateFormatter()
             formatter.dateFormat = "MMMM"
-            let pastMonth = UIAction(title: String(format: String(localized: "Jump to %@"), "\(formatter.string(from: date))")) { _ in
+            let pastMonth = UIAction(title: String(format: NSLocalizedString("Jump to %@", comment: ""), "\(formatter.string(from: date))")) { _ in
                 self.endAtDate = date.advanced(by: -60 * 60 * 24)
                 self.fetchFirstActivities()
             }

@@ -235,7 +235,7 @@ class ContextMenuHelper: NSObject {
         guard let media = media else { return UIMenu(title: String(localized: "Somthing wrong happened. Try again."), children: []) }
         let openInSubmenu = makeOpenInSubmenu(for: media)
 
-        let share = UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+        let share = UIAction(title: String(localized: "Share"), image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
             guard let self = self else { return }
             self.share()
         }
@@ -248,46 +248,46 @@ class ContextMenuHelper: NSObject {
             var toWatchActions = [UIAction]()
 
             if movie.isCurrentlyWatching {
-                let cancel = UIAction(title: "Cancel Check-in", image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
+                let cancel = UIAction(title: String(localized: "Cancel Check-in"), image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.cancelCheckin()
                 }
                 watchActions.append(cancel)
             } else {
-                let checkin = UIAction(title: "Check in", image: UIImage(systemName: "play.circle")) { [weak self] _ in
+                let checkin = UIAction(title: String(localized: "Check in"), image: UIImage(systemName: "play.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.checkin()
                 }
                 watchActions.append(checkin)
             }
 
-            let markWatchedNow = UIAction(title: "Mark Watched Now", image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
+            let markWatchedNow = UIAction(title: String(localized: "Mark Watched Now"), image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.media.markWatched()
             }
             watchActions.append(markWatchedNow)
 
-            let markWatched = UIAction(title: "Mark Watched On...", image: UIImage(systemName: "plus.circle")) { [weak self] _ in
+            let markWatched = UIAction(title: String(localized: "Mark Watched On..."), image: UIImage(systemName: "plus.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.markWatched()
             }
             watchActions.append(markWatched)
 
             if movie.isUserFavorite {
-                let removeRecommendation = UIAction(title: "Remove from Favorites", image: UIImage(systemName: "star.circle"), attributes: .destructive) { [weak self] _ in
+                let removeRecommendation = UIAction(title: String(localized: "Remove from Favorites"), image: UIImage(systemName: "star.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromRecommendations()
                 }
                 shareActions.append(removeRecommendation)
             } else {
-                let recommendThis = UIAction(title: "Add to Favorites", image: UIImage(systemName: "star.circle")) { [weak self] _ in
+                let recommendThis = UIAction(title: String(localized: "Add to Favorites"), image: UIImage(systemName: "star.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToRecommendations()
                 }
                 shareActions.append(recommendThis)
             }
 
-            let write = UIAction(title: "Write a Comment", image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
+            let write = UIAction(title: String(localized: "Write a Comment"), image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.writeComment(media: self.media)
             }
@@ -301,12 +301,12 @@ class ContextMenuHelper: NSObject {
 
             var pin: UIAction
             if movie.isPinned {
-                pin = UIAction(title: "Unpin", image: UIImage(systemName: "pin.slash"), attributes: .destructive) { [weak self] _ in
+                pin = UIAction(title: String(localized: "Unpin"), image: UIImage(systemName: "pin.slash"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.movie!.unpin()
                 }
             } else {
-                pin = UIAction(title: "Pin on To Watch", image: UIImage(systemName: "pin.circle")) { [weak self] _ in
+                pin = UIAction(title: String(localized: "Pin on To Watch"), image: UIImage(systemName: "pin.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.movie!.pin()
                 }
@@ -316,13 +316,13 @@ class ContextMenuHelper: NSObject {
             }
 
             if movie.isWatchlisted {
-                let removeWatchlist = UIAction(title: "Remove from Watchlist", image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
+                let removeWatchlist = UIAction(title: String(localized: "Remove from Watchlist"), image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromWatchlist()
                 }
                 listsActions.append(removeWatchlist)
             } else {
-                let addWatchlist = UIAction(title: "Add to Watchlist", image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
+                let addWatchlist = UIAction(title: String(localized: "Add to Watchlist"), image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToWatchlist()
                 }
@@ -331,13 +331,13 @@ class ContextMenuHelper: NSObject {
 
             if !LibrarySyncLock.shared.locksLibrary {
                 if movie.isInCollection {
-                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                    let removeFromCollection = UIAction(title: String(localized: "Remove from Library"), image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         self.removeFromCollection()
                     }
                     listsActions.append(removeFromCollection)
                 } else {
-                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                    let addToCollection = UIAction(title: String(localized: "Add to Library"), image: UIImage(systemName: "book.circle")) { [weak self] _ in
                         guard let self = self else { return }
                         self.addToCollection()
                     }
@@ -375,7 +375,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
+                                                     subtitle: String(format: NSLocalizedString("%@ · Collaborator", comment: ""), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -392,9 +392,9 @@ class ContextMenuHelper: NSObject {
                         }
                     }
                 }
-                listsActions.append(UIMenu(title: "Add to List", image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
+                listsActions.append(UIMenu(title: String(localized: "Add to List"), image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
 
-                let lists = UIAction(title: "Manage in Lists", image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
+                let lists = UIAction(title: String(localized: "Manage in Lists"), image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.listManagement(media: self.media)
                 }
@@ -416,13 +416,13 @@ class ContextMenuHelper: NSObject {
 
             if show.isCurrentlyWatching {
                 if let episode = WatchingManager.shared.watchingItem?.episode {
-                    let cancel = UIAction(title: "Cancel \(episode.localizedEpisodeNumber) Check-in", image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
+                    let cancel = UIAction(title: String(format: NSLocalizedString("Cancel %@ Check-in", comment: ""), "\(episode.localizedEpisodeNumber)"), image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         self.media.cancelCheckin()
                     }
                     watchActions.append(cancel)
                 } else {
-                    let cancel = UIAction(title: "Cancel Check-in", image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
+                    let cancel = UIAction(title: String(localized: "Cancel Check-in"), image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         self.media.cancelCheckin()
                     }
@@ -431,14 +431,14 @@ class ContextMenuHelper: NSObject {
             }
 
             if show.isCompleted == false {
-                let markWatched = UIAction(title: "Mark Show Watched...", image: UIImage(systemName: "plus.circle")) { [weak self] _ in
+                let markWatched = UIAction(title: String(localized: "Mark Show Watched..."), image: UIImage(systemName: "plus.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.markWatched()
                 }
                 watchActions.append(markWatched)
             }
 
-            let next = UIAction(title: "Next Episode to Watch", image: UIImage(systemName: "chevron.right.circle")) { [weak self] _ in
+            let next = UIAction(title: String(localized: "Next Episode to Watch"), image: UIImage(systemName: "chevron.right.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.presentNextEpisode(media: self.media)
             }
@@ -447,13 +447,13 @@ class ContextMenuHelper: NSObject {
             }
 
             if show.isWatchlisted {
-                let removeWatchlist = UIAction(title: "Remove from Watchlist", image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
+                let removeWatchlist = UIAction(title: String(localized: "Remove from Watchlist"), image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromWatchlist()
                 }
                 listsActions.append(removeWatchlist)
             } else {
-                let addWatchlist = UIAction(title: "Add to Watchlist", image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
+                let addWatchlist = UIAction(title: String(localized: "Add to Watchlist"), image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToWatchlist()
                 }
@@ -462,13 +462,13 @@ class ContextMenuHelper: NSObject {
 
             if !LibrarySyncLock.shared.locksLibrary {
                 if show.isInCollection {
-                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                    let removeFromCollection = UIAction(title: String(localized: "Remove from Library"), image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         self.removeFromCollection()
                     }
                     listsActions.append(removeFromCollection)
                 } else {
-                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                    let addToCollection = UIAction(title: String(localized: "Add to Library"), image: UIImage(systemName: "book.circle")) { [weak self] _ in
                         guard let self = self else { return }
                         self.addToCollection()
                     }
@@ -506,7 +506,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
+                                                     subtitle: String(format: NSLocalizedString("%@ · Collaborator", comment: ""), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -523,9 +523,9 @@ class ContextMenuHelper: NSObject {
                         }
                     }
                 }
-                listsActions.append(UIMenu(title: "Add to List", image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
+                listsActions.append(UIMenu(title: String(localized: "Add to List"), image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
 
-                let lists = UIAction(title: "Manage in Lists", image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
+                let lists = UIAction(title: String(localized: "Manage in Lists"), image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.listManagement(media: self.media)
                 }
@@ -533,20 +533,20 @@ class ContextMenuHelper: NSObject {
             }
 
             if show.isUserFavorite {
-                let removeRecommendation = UIAction(title: "Remove from Favorites", image: UIImage(systemName: "star.circle"), attributes: .destructive) { [weak self] _ in
+                let removeRecommendation = UIAction(title: String(localized: "Remove from Favorites"), image: UIImage(systemName: "star.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromRecommendations()
                 }
                 shareActions.append(removeRecommendation)
             } else {
-                let recommendThis = UIAction(title: "Add to Favorites", image: UIImage(systemName: "star.circle")) { [weak self] _ in
+                let recommendThis = UIAction(title: String(localized: "Add to Favorites"), image: UIImage(systemName: "star.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToRecommendations()
                 }
                 shareActions.append(recommendThis)
             }
 
-            let write = UIAction(title: "Write a Comment", image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
+            let write = UIAction(title: String(localized: "Write a Comment"), image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.writeComment(media: self.media)
             }
@@ -560,12 +560,12 @@ class ContextMenuHelper: NSObject {
 
             var pin: UIAction
             if show.isPinned {
-                pin = UIAction(title: "Unpin", image: UIImage(systemName: "pin.slash"), attributes: .destructive) { [weak self] _ in
+                pin = UIAction(title: String(localized: "Unpin"), image: UIImage(systemName: "pin.slash"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.show!.unpin()
                 }
             } else {
-                pin = UIAction(title: "Pin on To Watch", image: UIImage(systemName: "pin.circle")) { [weak self] _ in
+                pin = UIAction(title: String(localized: "Pin on To Watch"), image: UIImage(systemName: "pin.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.show!.pin()
                 }
@@ -576,12 +576,12 @@ class ContextMenuHelper: NSObject {
 
             var hide: UIAction
             if show.isHiddenFromProgress {
-                hide = UIAction(title: "Unhide from Progress", image: UIImage(systemName: "eye.circle")) { [weak self] _ in
+                hide = UIAction(title: String(localized: "Unhide from Progress"), image: UIImage(systemName: "eye.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.unhideShow()
                 }
             } else {
-                hide = UIAction(title: "Hide from Progress", image: UIImage(systemName: "eye.slash.circle"), attributes: .destructive) { [weak self] _ in
+                hide = UIAction(title: String(localized: "Hide from Progress"), image: UIImage(systemName: "eye.slash.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.hide(from: .progressWatched)
                 }
@@ -591,7 +591,7 @@ class ContextMenuHelper: NSObject {
             }
 
             if show.isDropped == false, show.isWatchedAtLeastOnce == true {
-                let drop = UIAction(title: "Drop", image: UIImage(systemName: "minus.circle"), attributes: .destructive) { _ in
+                let drop = UIAction(title: String(localized: "Drop"), image: UIImage(systemName: "minus.circle"), attributes: .destructive) { _ in
                     show.drop()
                 }
                 toWatchActions.append(drop)
@@ -599,12 +599,12 @@ class ContextMenuHelper: NSObject {
 
             var rewatch: UIAction
             if !show.isRewatching {
-                rewatch = UIAction(title: "Start Rewatching", image: UIImage(systemName: "backward.circle")) { [weak self] _ in
+                rewatch = UIAction(title: String(localized: "Start Rewatching"), image: UIImage(systemName: "backward.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.startRewatchingShow()
                 }
             } else {
-                rewatch = UIAction(title: "Stop Rewatching", image: UIImage(systemName: "backward.circle"), attributes: .destructive) { [weak self] _ in
+                rewatch = UIAction(title: String(localized: "Stop Rewatching"), image: UIImage(systemName: "backward.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.stopRewatchingShow()
                 }
@@ -629,32 +629,32 @@ class ContextMenuHelper: NSObject {
             if show.isCurrentlyWatching,
                let checkedInEpisode = WatchingManager.shared.watchingItem?.episode,
                episode == checkedInEpisode {
-                let cancel = UIAction(title: "Cancel Check-in", image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
+                let cancel = UIAction(title: String(localized: "Cancel Check-in"), image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.cancelCheckin()
                 }
                 watchActions.append(cancel)
             } else {
-                let checkin = UIAction(title: "Check in \(episode.localizedEpisodeNumber)", image: UIImage(systemName: "play.circle")) { [weak self] _ in
+                let checkin = UIAction(title: String(format: NSLocalizedString("Check in %@", comment: ""), "\(episode.localizedEpisodeNumber)"), image: UIImage(systemName: "play.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.checkin()
                 }
                 watchActions.append(checkin)
             }
 
-            let markWatchedNow = UIAction(title: "Mark Watched Now", image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
+            let markWatchedNow = UIAction(title: String(localized: "Mark Watched Now"), image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.media.markWatched()
             }
             watchActions.append(markWatchedNow)
 
-            let markWatched = UIAction(title: "Mark Watched On...", image: UIImage(systemName: "plus.circle")) { [weak self] _ in
+            let markWatched = UIAction(title: String(localized: "Mark Watched On..."), image: UIImage(systemName: "plus.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.markWatched()
             }
             watchActions.append(markWatched)
 
-            let write = UIAction(title: "Write a Comment", image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
+            let write = UIAction(title: String(localized: "Write a Comment"), image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.writeComment(media: self.media)
             }
@@ -667,13 +667,13 @@ class ContextMenuHelper: NSObject {
             shareActions.append(privateNotes)
 
             if episode.isWatchlisted {
-                let removeWatchlist = UIAction(title: "Remove from Watchlist", image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
+                let removeWatchlist = UIAction(title: String(localized: "Remove from Watchlist"), image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromWatchlist()
                 }
                 listsActions.append(removeWatchlist)
             } else {
-                let addWatchlist = UIAction(title: "Add to Watchlist", image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
+                let addWatchlist = UIAction(title: String(localized: "Add to Watchlist"), image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToWatchlist()
                 }
@@ -682,13 +682,13 @@ class ContextMenuHelper: NSObject {
 
             if !LibrarySyncLock.shared.locksLibrary {
                 if episode.isInCollection {
-                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                    let removeFromCollection = UIAction(title: String(localized: "Remove from Library"), image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         self.removeFromCollection()
                     }
                     listsActions.append(removeFromCollection)
                 } else {
-                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                    let addToCollection = UIAction(title: String(localized: "Add to Library"), image: UIImage(systemName: "book.circle")) { [weak self] _ in
                         guard let self = self else { return }
                         self.addToCollection()
                     }
@@ -726,7 +726,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
+                                                     subtitle: String(format: NSLocalizedString("%@ · Collaborator", comment: ""), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -743,9 +743,9 @@ class ContextMenuHelper: NSObject {
                         }
                     }
                 }
-                listsActions.append(UIMenu(title: "Add to List", image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
+                listsActions.append(UIMenu(title: String(localized: "Add to List"), image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
 
-                let lists = UIAction(title: "Manage in Lists", image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
+                let lists = UIAction(title: String(localized: "Manage in Lists"), image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.listManagement(media: self.media)
                 }
@@ -764,13 +764,13 @@ class ContextMenuHelper: NSObject {
             var shareActions = [UIAction]()
             var toWatchActions = [UIAction]()
 
-            let markWatched = UIAction(title: "Mark Season Watched...", image: UIImage(systemName: "plus.circle")) { [weak self] _ in
+            let markWatched = UIAction(title: String(localized: "Mark Season Watched..."), image: UIImage(systemName: "plus.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.markWatched()
             }
             watchActions.append(markWatched)
 
-            let write = UIAction(title: "Write a Comment", image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
+            let write = UIAction(title: String(localized: "Write a Comment"), image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.writeComment(media: self.media)
             }
@@ -783,13 +783,13 @@ class ContextMenuHelper: NSObject {
             shareActions.append(privateNotes)
 
             if season.isWatchlisted {
-                let removeWatchlist = UIAction(title: "Remove from Watchlist", image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
+                let removeWatchlist = UIAction(title: String(localized: "Remove from Watchlist"), image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromWatchlist()
                 }
                 listsActions.append(removeWatchlist)
             } else {
-                let addWatchlist = UIAction(title: "Add to Watchlist", image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
+                let addWatchlist = UIAction(title: String(localized: "Add to Watchlist"), image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToWatchlist()
                 }
@@ -826,7 +826,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
+                                                     subtitle: String(format: NSLocalizedString("%@ · Collaborator", comment: ""), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -843,9 +843,9 @@ class ContextMenuHelper: NSObject {
                         }
                     }
                 }
-                listsActions.append(UIMenu(title: "Add to List", image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
+                listsActions.append(UIMenu(title: String(localized: "Add to List"), image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
 
-                let lists = UIAction(title: "Manage in Lists", image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
+                let lists = UIAction(title: String(localized: "Manage in Lists"), image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.listManagement(media: self.media)
                 }
@@ -854,12 +854,12 @@ class ContextMenuHelper: NSObject {
 
             var hide: UIAction
             if season.isHiddenFromProgress {
-                hide = UIAction(title: "Unhide Season from Progress", image: UIImage(systemName: "eye.circle")) { [weak self] _ in
+                hide = UIAction(title: String(localized: "Unhide Season from Progress"), image: UIImage(systemName: "eye.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.unhideSeason()
                 }
             } else {
-                hide = UIAction(title: "Hide Season from Progress", image: UIImage(systemName: "eye.slash.circle")) { [weak self] _ in
+                hide = UIAction(title: String(localized: "Hide Season from Progress"), image: UIImage(systemName: "eye.slash.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.hide(from: .progressWatched)
                 }
@@ -874,7 +874,7 @@ class ContextMenuHelper: NSObject {
             let shareSubmenu = UIMenu(title: "", options: .displayInline, children: shareActions)
             let sharingSubmenu = UIMenu(title: "", options: .displayInline, children: [share, openInSubmenu])
 
-            return UIMenu(title: String(format: String(localized: "%@ Season %@"), "\(show.title)", "\(season.number)"), children: [watchSubmenu, toWatchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
+            return UIMenu(title: String(format: NSLocalizedString("%@ Season %@", comment: ""), "\(show.title)", "\(season.number)"), children: [watchSubmenu, toWatchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
         case .list:
             fatalError()
         case .showProgress:
@@ -886,7 +886,7 @@ class ContextMenuHelper: NSObject {
         guard let media = media else { return UIMenu(title: String(localized: "Somthing wrong happened. Try again."), children: []) }
         let openInSubmenu = makeOpenInSubmenu(for: media)
 
-        let share = UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+        let share = UIAction(title: String(localized: "Share"), image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
             guard let self = self else { return }
             self.share()
         }
@@ -897,19 +897,19 @@ class ContextMenuHelper: NSObject {
             var toWatchActions = [UIAction]()
             var shortcutsActions = [UIAction]()
 
-            let checkin = UIAction(title: "Check in \(episode.localizedEpisodeNumber)", image: UIImage(systemName: "play.circle")) { [weak self] _ in
+            let checkin = UIAction(title: String(format: NSLocalizedString("Check in %@", comment: ""), "\(episode.localizedEpisodeNumber)"), image: UIImage(systemName: "play.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.media.checkin()
             }
             watchActions.append(checkin)
 
-            let markWatchedNow = UIAction(title: "Mark Watched Now", image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
+            let markWatchedNow = UIAction(title: String(localized: "Mark Watched Now"), image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.media.markWatched()
             }
             watchActions.append(markWatchedNow)
 
-            let markWatched = UIAction(title: "Mark Watched On...", image: UIImage(systemName: "plus.circle")) { [weak self] _ in
+            let markWatched = UIAction(title: String(localized: "Mark Watched On..."), image: UIImage(systemName: "plus.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.markWatched()
             }
@@ -917,37 +917,37 @@ class ContextMenuHelper: NSObject {
 
             var pin: UIAction
             if show.isPinned {
-                pin = UIAction(title: "Unpin", image: UIImage(systemName: "pin.slash"), attributes: .destructive) { [weak self] _ in
+                pin = UIAction(title: String(localized: "Unpin"), image: UIImage(systemName: "pin.slash"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.show!.unpin()
                 }
             } else {
-                pin = UIAction(title: "Pin on To Watch", image: UIImage(systemName: "pin.circle")) { [weak self] _ in
+                pin = UIAction(title: String(localized: "Pin on To Watch"), image: UIImage(systemName: "pin.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.show!.pin()
                 }
             }
             toWatchActions.append(pin)
 
-            let hide = UIAction(title: "Hide from Progress", image: UIImage(systemName: "eye.slash.circle"), attributes: .destructive) { [weak self] _ in
+            let hide = UIAction(title: String(localized: "Hide from Progress"), image: UIImage(systemName: "eye.slash.circle"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.media.hide(from: .progressWatched)
             }
             toWatchActions.append(hide)
 
-            let drop = UIAction(title: "Drop", image: UIImage(systemName: "minus.circle"), attributes: .destructive) { _ in
+            let drop = UIAction(title: String(localized: "Drop"), image: UIImage(systemName: "minus.circle"), attributes: .destructive) { _ in
                 show.drop()
             }
             toWatchActions.append(drop)
 
             var rewatch: UIAction
             if !show.isRewatching {
-                rewatch = UIAction(title: "Start Rewatching", image: UIImage(systemName: "backward.circle")) { [weak self] _ in
+                rewatch = UIAction(title: String(localized: "Start Rewatching"), image: UIImage(systemName: "backward.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.startRewatchingShow()
                 }
             } else {
-                rewatch = UIAction(title: "Stop Rewatching", image: UIImage(systemName: "backward.circle"), attributes: .destructive) { [weak self] _ in
+                rewatch = UIAction(title: String(localized: "Stop Rewatching"), image: UIImage(systemName: "backward.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.stopRewatchingShow()
                 }
@@ -956,21 +956,21 @@ class ContextMenuHelper: NSObject {
                 toWatchActions.append(rewatch)
             }
 
-            let openShow = UIAction(title: "Open Show", image: UIImage(systemName: "rectangle.portrait")) { [weak self] _ in
+            let openShow = UIAction(title: String(localized: "Open Show"), image: UIImage(systemName: "rectangle.portrait")) { [weak self] _ in
                 guard let self = self else { return }
                 self.controller?.performSegue(withIdentifier: "details",
                                               sender: show.mediaModel)
             }
             shortcutsActions.append(openShow)
 
-            let openEpisode = UIAction(title: "Open Episode", image: UIImage(systemName: "rectangle.on.rectangle.angled")) { [weak self] _ in
+            let openEpisode = UIAction(title: String(localized: "Open Episode"), image: UIImage(systemName: "rectangle.on.rectangle.angled")) { [weak self] _ in
                 guard let self = self else { return }
                 self.controller?.performSegue(withIdentifier: "details",
                                               sender: episode.mediaModel(given: show))
             }
             shortcutsActions.append(openEpisode)
 
-            let openEpisodesList = UIAction(title: "Open Episodes List", image: UIImage(systemName: "list.bullet")) { [weak self] _ in
+            let openEpisodesList = UIAction(title: String(localized: "Open Episodes List"), image: UIImage(systemName: "list.bullet")) { [weak self] _ in
                 guard let self = self else { return }
                 self.controller?.performSegue(withIdentifier: "seasons",
                                               sender: show)
@@ -1005,13 +1005,13 @@ class ContextMenuHelper: NSObject {
             var listsActions = [UIMenuElement]()
 
             if movie.isWatchlisted {
-                let removeWatchlist = UIAction(title: "Remove from Watchlist", image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
+                let removeWatchlist = UIAction(title: String(localized: "Remove from Watchlist"), image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromWatchlist()
                 }
                 listsActions.append(removeWatchlist)
             } else {
-                let addWatchlist = UIAction(title: "Add to Watchlist", image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
+                let addWatchlist = UIAction(title: String(localized: "Add to Watchlist"), image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToWatchlist()
                 }
@@ -1020,13 +1020,13 @@ class ContextMenuHelper: NSObject {
 
             if !LibrarySyncLock.shared.locksLibrary {
                 if movie.isInCollection {
-                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                    let removeFromCollection = UIAction(title: String(localized: "Remove from Library"), image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         self.removeFromCollection()
                     }
                     listsActions.append(removeFromCollection)
                 } else {
-                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                    let addToCollection = UIAction(title: String(localized: "Add to Library"), image: UIImage(systemName: "book.circle")) { [weak self] _ in
                         guard let self = self else { return }
                         self.addToCollection()
                     }
@@ -1064,7 +1064,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
+                                                     subtitle: String(format: NSLocalizedString("%@ · Collaborator", comment: ""), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -1081,9 +1081,9 @@ class ContextMenuHelper: NSObject {
                         }
                     }
                 }
-                listsActions.append(UIMenu(title: "Add to List", image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
+                listsActions.append(UIMenu(title: String(localized: "Add to List"), image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
 
-                let lists = UIAction(title: "Manage in Lists", image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
+                let lists = UIAction(title: String(localized: "Manage in Lists"), image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.listManagement(media: self.media)
                 }
@@ -1095,13 +1095,13 @@ class ContextMenuHelper: NSObject {
             var listsActions = [UIMenuElement]()
 
             if show.isWatchlisted {
-                let removeWatchlist = UIAction(title: "Remove from Watchlist", image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
+                let removeWatchlist = UIAction(title: String(localized: "Remove from Watchlist"), image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromWatchlist()
                 }
                 listsActions.append(removeWatchlist)
             } else {
-                let addWatchlist = UIAction(title: "Add to Watchlist", image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
+                let addWatchlist = UIAction(title: String(localized: "Add to Watchlist"), image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToWatchlist()
                 }
@@ -1110,13 +1110,13 @@ class ContextMenuHelper: NSObject {
 
             if !LibrarySyncLock.shared.locksLibrary {
                 if show.isInCollection {
-                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                    let removeFromCollection = UIAction(title: String(localized: "Remove from Library"), image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         self.removeFromCollection()
                     }
                     listsActions.append(removeFromCollection)
                 } else {
-                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                    let addToCollection = UIAction(title: String(localized: "Add to Library"), image: UIImage(systemName: "book.circle")) { [weak self] _ in
                         guard let self = self else { return }
                         self.addToCollection()
                     }
@@ -1154,7 +1154,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
+                                                     subtitle: String(format: NSLocalizedString("%@ · Collaborator", comment: ""), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -1171,9 +1171,9 @@ class ContextMenuHelper: NSObject {
                         }
                     }
                 }
-                listsActions.append(UIMenu(title: "Add to List", image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
+                listsActions.append(UIMenu(title: String(localized: "Add to List"), image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
 
-                let lists = UIAction(title: "Manage in Lists", image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
+                let lists = UIAction(title: String(localized: "Manage in Lists"), image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.listManagement(media: self.media)
                 }
@@ -1185,13 +1185,13 @@ class ContextMenuHelper: NSObject {
             var listsActions = [UIMenuElement]()
 
             if episode.isWatchlisted {
-                let removeWatchlist = UIAction(title: "Remove from Watchlist", image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
+                let removeWatchlist = UIAction(title: String(localized: "Remove from Watchlist"), image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromWatchlist()
                 }
                 listsActions.append(removeWatchlist)
             } else {
-                let addWatchlist = UIAction(title: "Add to Watchlist", image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
+                let addWatchlist = UIAction(title: String(localized: "Add to Watchlist"), image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToWatchlist()
                 }
@@ -1200,13 +1200,13 @@ class ContextMenuHelper: NSObject {
 
             if !LibrarySyncLock.shared.locksLibrary {
                 if episode.isInCollection {
-                    let removeFromCollection = UIAction(title: "Remove from Library", image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
+                    let removeFromCollection = UIAction(title: String(localized: "Remove from Library"), image: UIImage(systemName: "book.circle"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         self.removeFromCollection()
                     }
                     listsActions.append(removeFromCollection)
                 } else {
-                    let addToCollection = UIAction(title: "Add to Library", image: UIImage(systemName: "book.circle")) { [weak self] _ in
+                    let addToCollection = UIAction(title: String(localized: "Add to Library"), image: UIImage(systemName: "book.circle")) { [weak self] _ in
                         guard let self = self else { return }
                         self.addToCollection()
                     }
@@ -1244,7 +1244,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
+                                                     subtitle: String(format: NSLocalizedString("%@ · Collaborator", comment: ""), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -1261,9 +1261,9 @@ class ContextMenuHelper: NSObject {
                         }
                     }
                 }
-                listsActions.append(UIMenu(title: "Add to List", image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
+                listsActions.append(UIMenu(title: String(localized: "Add to List"), image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
 
-                let lists = UIAction(title: "Manage in Lists", image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
+                let lists = UIAction(title: String(localized: "Manage in Lists"), image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.listManagement(media: self.media)
                 }
@@ -1275,13 +1275,13 @@ class ContextMenuHelper: NSObject {
             var listsActions = [UIMenuElement]()
 
             if season.isWatchlisted {
-                let removeWatchlist = UIAction(title: "Remove from Watchlist", image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
+                let removeWatchlist = UIAction(title: String(localized: "Remove from Watchlist"), image: UIImage(systemName: "bookmark.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromWatchlist()
                 }
                 listsActions.append(removeWatchlist)
             } else {
-                let addWatchlist = UIAction(title: "Add to Watchlist", image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
+                let addWatchlist = UIAction(title: String(localized: "Add to Watchlist"), image: UIImage(systemName: "bookmark.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToWatchlist()
                 }
@@ -1318,7 +1318,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
+                                                     subtitle: String(format: NSLocalizedString("%@ · Collaborator", comment: ""), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -1335,16 +1335,16 @@ class ContextMenuHelper: NSObject {
                         }
                     }
                 }
-                listsActions.append(UIMenu(title: "Add to List", image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
+                listsActions.append(UIMenu(title: String(localized: "Add to List"), image: UIImage(systemName: "text.badge.plus"), children: [addToList]))
 
-                let lists = UIAction(title: "Manage in Lists", image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
+                let lists = UIAction(title: String(localized: "Manage in Lists"), image: UIImage(systemName: "plusminus.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.listManagement(media: self.media)
                 }
                 listsActions.append(lists)
             }
 
-            return UIMenu(title: String(format: String(localized: "%@ Season %@"), "\(show.title)", "\(season.number)"), children: listsActions)
+            return UIMenu(title: String(format: NSLocalizedString("%@ Season %@", comment: ""), "\(show.title)", "\(season.number)"), children: listsActions)
         case .list:
             fatalError()
         case .showProgress:
@@ -1360,26 +1360,26 @@ class ContextMenuHelper: NSObject {
             var watchActions = [UIAction]()
 
             if movie.isCurrentlyWatching {
-                let cancel = UIAction(title: "Cancel Check-in", image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
+                let cancel = UIAction(title: String(localized: "Cancel Check-in"), image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.cancelCheckin()
                 }
                 watchActions.append(cancel)
             } else {
-                let checkin = UIAction(title: "Check in", image: UIImage(systemName: "play.circle")) { [weak self] _ in
+                let checkin = UIAction(title: String(localized: "Check in"), image: UIImage(systemName: "play.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.checkin()
                 }
                 watchActions.append(checkin)
             }
 
-            let markWatchedNow = UIAction(title: "Mark Watched Now", image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
+            let markWatchedNow = UIAction(title: String(localized: "Mark Watched Now"), image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.media.markWatched()
             }
             watchActions.append(markWatchedNow)
 
-            let markWatched = UIAction(title: "Mark Watched On...", image: UIImage(systemName: "plus.circle")) { [weak self] _ in
+            let markWatched = UIAction(title: String(localized: "Mark Watched On..."), image: UIImage(systemName: "plus.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.markWatched()
             }
@@ -1387,11 +1387,11 @@ class ContextMenuHelper: NSObject {
 
             var pin: UIAction
             if movie.isPinned {
-                pin = UIAction(title: "Unpin", image: UIImage(systemName: "pin.slash"), attributes: .destructive) { _ in
+                pin = UIAction(title: String(localized: "Unpin"), image: UIImage(systemName: "pin.slash"), attributes: .destructive) { _ in
                     movie.unpin()
                 }
             } else {
-                pin = UIAction(title: "Pin on To Watch", image: UIImage(systemName: "pin.circle")) { _ in
+                pin = UIAction(title: String(localized: "Pin on To Watch"), image: UIImage(systemName: "pin.circle")) { _ in
                     movie.pin()
                 }
             }
@@ -1404,13 +1404,13 @@ class ContextMenuHelper: NSObject {
 
             if show.isCurrentlyWatching {
                 if let episode = WatchingManager.shared.watchingItem?.episode {
-                    let cancel = UIAction(title: "Cancel \(episode.localizedEpisodeNumber) Check-in", image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
+                    let cancel = UIAction(title: String(format: NSLocalizedString("Cancel %@ Check-in", comment: ""), "\(episode.localizedEpisodeNumber)"), image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         self.media.cancelCheckin()
                     }
                     watchActions.append(cancel)
                 } else {
-                    let cancel = UIAction(title: "Cancel Check-in", image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
+                    let cancel = UIAction(title: String(localized: "Cancel Check-in"), image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         self.media.cancelCheckin()
                     }
@@ -1418,25 +1418,25 @@ class ContextMenuHelper: NSObject {
                 }
             }
 
-            let markWatched = UIAction(title: "Mark Show Watched...", image: UIImage(systemName: "plus.circle")) { [weak self] _ in
+            let markWatched = UIAction(title: String(localized: "Mark Show Watched..."), image: UIImage(systemName: "plus.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.markWatched()
             }
             watchActions.append(markWatched)
 
-            let next = UIAction(title: "Next Episode to Watch", image: UIImage(systemName: "chevron.right.circle")) { [weak self] _ in
+            let next = UIAction(title: String(localized: "Next Episode to Watch"), image: UIImage(systemName: "chevron.right.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.presentNextEpisode(media: self.media)
             }
 
             var pin: UIAction
             if show.isPinned {
-                pin = UIAction(title: "Unpin", image: UIImage(systemName: "pin.slash"), attributes: .destructive) { [weak self] _ in
+                pin = UIAction(title: String(localized: "Unpin"), image: UIImage(systemName: "pin.slash"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.show!.unpin()
                 }
             } else {
-                pin = UIAction(title: "Pin on To Watch", image: UIImage(systemName: "pin.circle")) { [weak self] _ in
+                pin = UIAction(title: String(localized: "Pin on To Watch"), image: UIImage(systemName: "pin.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.show!.pin()
                 }
@@ -1451,26 +1451,26 @@ class ContextMenuHelper: NSObject {
             if show.isCurrentlyWatching,
                let checkedInEpisode = WatchingManager.shared.watchingItem?.episode,
                episode == checkedInEpisode {
-                let cancel = UIAction(title: "Cancel Check-in", image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
+                let cancel = UIAction(title: String(localized: "Cancel Check-in"), image: UIImage(systemName: "nosign"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.cancelCheckin()
                 }
                 watchActions.append(cancel)
             } else {
-                let checkin = UIAction(title: "Check in \(episode.localizedEpisodeNumber)", image: UIImage(systemName: "play.circle")) { [weak self] _ in
+                let checkin = UIAction(title: String(format: NSLocalizedString("Check in %@", comment: ""), "\(episode.localizedEpisodeNumber)"), image: UIImage(systemName: "play.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.media.checkin()
                 }
                 watchActions.append(checkin)
             }
 
-            let markWatchedNow = UIAction(title: "Mark Watched Now", image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
+            let markWatchedNow = UIAction(title: String(localized: "Mark Watched Now"), image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.media.markWatched()
             }
             watchActions.append(markWatchedNow)
 
-            let markWatched = UIAction(title: "Mark Watched On...", image: UIImage(systemName: "plus.circle")) { [weak self] _ in
+            let markWatched = UIAction(title: String(localized: "Mark Watched On..."), image: UIImage(systemName: "plus.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.markWatched()
             }
@@ -1480,13 +1480,13 @@ class ContextMenuHelper: NSObject {
         case .season(let season, let show):
             var watchActions = [UIAction]()
 
-            let markWatched = UIAction(title: "Mark Season Watched...", image: UIImage(systemName: "plus.circle")) { [weak self] _ in
+            let markWatched = UIAction(title: String(localized: "Mark Season Watched..."), image: UIImage(systemName: "plus.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.markWatched()
             }
             watchActions.append(markWatched)
 
-            return UIMenu(title: String(format: String(localized: "%@ Season %@"), "\(show.title)", "\(season.number)"), children: watchActions)
+            return UIMenu(title: String(format: NSLocalizedString("%@ Season %@", comment: ""), "\(show.title)", "\(season.number)"), children: watchActions)
         case .list:
             fatalError()
         case .showProgress:
@@ -1497,7 +1497,7 @@ class ContextMenuHelper: NSObject {
     var quickShareMenu: UIMenu {
         guard let media = media else { return UIMenu(title: String(localized: "Somthing wrong happened. Try again."), children: []) }
 
-        let share = UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+        let share = UIAction(title: String(localized: "Share"), image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
             guard let self = self else { return }
             self.share()
         }
@@ -1505,19 +1505,19 @@ class ContextMenuHelper: NSObject {
         switch media {
         case .movie(let movie):
             var actions = [UIAction]()
-            let write = UIAction(title: "Write a Comment", image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
+            let write = UIAction(title: String(localized: "Write a Comment"), image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.writeComment(media: self.media)
             }
 
             if movie.isUserFavorite {
-                let removeRecommendation = UIAction(title: "Remove from Favorites", image: UIImage(systemName: "star.circle"), attributes: .destructive) { [weak self] _ in
+                let removeRecommendation = UIAction(title: String(localized: "Remove from Favorites"), image: UIImage(systemName: "star.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromRecommendations()
                 }
                 actions.append(removeRecommendation)
             } else {
-                let recommendThis = UIAction(title: "Add to Favorites", image: UIImage(systemName: "star.circle")) { [weak self] _ in
+                let recommendThis = UIAction(title: String(localized: "Add to Favorites"), image: UIImage(systemName: "star.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToRecommendations()
                 }
@@ -1529,19 +1529,19 @@ class ContextMenuHelper: NSObject {
         case .show(let show):
             var actions = [UIAction]()
 
-            let write = UIAction(title: "Write a Comment", image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
+            let write = UIAction(title: String(localized: "Write a Comment"), image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.writeComment(media: self.media)
             }
 
             if show.isUserFavorite {
-                let removeRecommendation = UIAction(title: "Remove from Favorites", image: UIImage(systemName: "star.circle"), attributes: .destructive) { [weak self] _ in
+                let removeRecommendation = UIAction(title: String(localized: "Remove from Favorites"), image: UIImage(systemName: "star.circle"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     self.removeFromRecommendations()
                 }
                 actions.append(removeRecommendation)
             } else {
-                let recommendThis = UIAction(title: "Add to Favorites", image: UIImage(systemName: "star.circle")) { [weak self] _ in
+                let recommendThis = UIAction(title: String(localized: "Add to Favorites"), image: UIImage(systemName: "star.circle")) { [weak self] _ in
                     guard let self = self else { return }
                     self.addToRecommendations()
                 }
@@ -1554,7 +1554,7 @@ class ContextMenuHelper: NSObject {
         case .episode(let episode, let show):
             var actions = [UIAction]()
 
-            let write = UIAction(title: "Write a Comment", image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
+            let write = UIAction(title: String(localized: "Write a Comment"), image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.writeComment(media: self.media)
             }
@@ -1563,12 +1563,12 @@ class ContextMenuHelper: NSObject {
 
             return UIMenu(title: "\(show.title) \(episode.localizedEpisodeNumber)", children: [UIMenu(title: "", options: .displayInline, children: [write]), share])
         case .season(let season, let show):
-            let write = UIAction(title: "Write a Comment", image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
+            let write = UIAction(title: String(localized: "Write a Comment"), image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.writeComment(media: self.media)
             }
 
-            return UIMenu(title: String(format: String(localized: "%@ Season %@"), "\(show.title)", "\(season.number)"), children: [UIMenu(title: "", options: .displayInline, children: [write]), share])
+            return UIMenu(title: String(format: NSLocalizedString("%@ Season %@", comment: ""), "\(show.title)", "\(season.number)"), children: [UIMenu(title: "", options: .displayInline, children: [write]), share])
         case .list:
             fatalError()
         case .showProgress:
@@ -1596,7 +1596,7 @@ class ContextMenuHelper: NSObject {
         var children: [UIMenuElement] = actions
         if UIApplication.shared.supportsMultipleScenes,
            let data = try? JSONEncoder().encode(media) {
-            let newWindow = UIAction(title: "New Window", image: UIImage(systemName: "macwindow.badge.plus")) { [weak self] _ in
+            let newWindow = UIAction(title: String(localized: "New Window"), image: UIImage(systemName: "macwindow.badge.plus")) { [weak self] _ in
                 guard let self = self else { return }
                 SceneDelegate.openWindow(.media,
                                          title: media.mediaTitle,

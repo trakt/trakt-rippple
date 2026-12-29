@@ -108,12 +108,12 @@ final class PeopleViewController: UITableViewController {
     private var isLoading = true {
         didSet {
             if isLoading {
-                navigationItem.subtitle = "Loading..."
+                navigationItem.subtitle = String(localized: "Loading...")
             } else {
                 var count = 0
                 count += movies?.allMovies.count ?? 0
                 count += shows?.allShows.count ?? 0
-                navigationItem.subtitle = String(format: String(localized: "%@ Known Credits"), "\(count)")
+                navigationItem.subtitle = String(format: NSLocalizedString("%@ Known Credits", comment: ""), "\(count)")
             }
             if isLoading == false,
                let person = person,
@@ -286,7 +286,7 @@ final class PeopleViewController: UITableViewController {
         }
         var sections = [UIMenu(options: .displayInline, children: [privateNotes])]
         if SessionManager.shared.isLoggedIn {
-            let smartList = UIAction(title: "New Smart List", image: UIImage(systemName: "sparkles")) { [weak self] _ in
+            let smartList = UIAction(title: String(localized: "New Smart List"), image: UIImage(systemName: "sparkles")) { [weak self] _ in
                 guard let self = self, let person = self.person else { return }
                 SmartListBuilderViewController.present(from: self, person: person, role: self.smartListRole(for: person))
             }
@@ -314,7 +314,7 @@ final class PeopleViewController: UITableViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
 
         searchController.searchResultsUpdater = self
         searchController.hidesNavigationBarDuringPresentation = true

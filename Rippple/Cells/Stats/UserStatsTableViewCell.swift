@@ -139,7 +139,7 @@ final class UserStatsTableViewCell: TintedCanvasTableViewCell {
 
         dateFormatter.unitsStyle = .brief
         var calendar = Calendar.current
-        calendar.locale = Locale(identifier: "en_US")
+        calendar.locale = Locale.ripppleDisplay
         dateFormatter.calendar = calendar
 
         plays.method = .easeInOut

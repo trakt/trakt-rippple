@@ -205,9 +205,9 @@ final class WatchedViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = String(format: String(localized: "An error occurred while fetching your watched list.\n%@"), "\(error.localizedDescription)")
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching your watched list.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
-                errorLabel.text = "An error occurred while fetching your watched list..."
+                errorLabel.text = String(localized: "An error occurred while fetching your watched list...")
             }
         }
     }
@@ -255,10 +255,10 @@ final class WatchedViewController: UITableViewController {
             }
 
             if !user.isCurrentUser {
-                navigationItem.title = String(format: String(localized: "%@'s Watched"), "\(user.username)")
+                navigationItem.title = String(format: NSLocalizedString("%@'s Watched", comment: ""), "\(user.username)")
             }
 
-            searchController.searchBar.placeholder = String(format: String(localized: "Search %@"), "\(navigationItem.title ?? "")")
+            searchController.searchBar.placeholder = String(format: NSLocalizedString("Search %@", comment: ""), "\(navigationItem.title ?? "")")
         }
     }
 

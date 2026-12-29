@@ -15,7 +15,7 @@ final class WhereToWatchCollectionViewCell: UICollectionViewCell {
 
     var provider: ProviderType! {
         didSet {
-            providerType.text = provider.type?.joined(separator: " or ")
+            providerType.text = provider.type?.map { NSLocalizedString($0, comment: "") }.joined(separator: String(localized: " or "))
             if let providerLogoURL = provider.logo, let url = ImagesManager.shared.imageURL(for: providerLogoURL) {
                 providerLogo.kf.setImage(with: url,
                                          options: [.scaleFactor(traitCollection.displayScale), .processor(DownsamplingImageProcessor(size: bounds.size))])

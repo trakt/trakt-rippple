@@ -1,10 +1,10 @@
 "02P-4l-7bP.text" = "原型";
 "04s-ia-00U.text" = "拖移";
-"0ng-9g-UGN.normalTitle" = "按钮";
 "1DM-38-8NI.text" = "轻扫选项";
 "1Kh-BK-GW9.text" = "始终使用浅色";
 "2I6-ee-O1V.text" = "签到 ";
 "2Md-o3-a91.text" = "通用";
+"3nE-Wy-2fp.footerTitle" = "本产品使用 Trakt.tv 和 TMDb 的 API，但未获 Trakt.tv 或 TMDb 认可或认证。";
 "3nE-Wy-2fp.headerTitle" = "数据提供方";
 "45u-mu-sH5.title" = "深层链接";
 "5HX-fz-lxl.text" = "详情";
@@ -30,6 +30,7 @@
 "F65-9T-DP7.text" = "常见问题";
 "F7x-z4-3Yj.text" = "App 图标";
 "HVn-rp-V06.text" = "标签栏";
+"Hbg-kh-kYV.text" = "“所有 Trakt 设置”提供管理 Trakt 账户的入口，其中的设置由 Trakt 管理。";
 "IXQ-2m-uIB.headerTitle" = "待看中的默认轻扫操作";
 "IbY-hG-MkA.text" = "通过 Ko-fi 支持我";
 "JW4-KN-Q2A.footerTitle" = "代码";

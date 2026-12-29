@@ -76,23 +76,23 @@ class SidebarViewController: UIViewController {
                 switch list.privacy {
                 case .all:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: String(format: String(localized: "by %@ · %@"), "\(list.user.username)", "\(subtitle(for: list))"),
+                                               subtitle: String(format: NSLocalizedString("by %@ · %@", comment: ""), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "globe")))
                 case .me:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: String(format: String(localized: "by %@ · %@"), "\(list.user.username)", "\(subtitle(for: list))"),
+                                               subtitle: String(format: NSLocalizedString("by %@ · %@", comment: ""), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "lock")))
                 case .friends:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: String(format: String(localized: "by %@ · %@"), "\(list.user.username)", "\(subtitle(for: list))"),
+                                               subtitle: String(format: NSLocalizedString("by %@ · %@", comment: ""), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "lock.open")))
                 case .link:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: String(format: String(localized: "by %@ · %@"), "\(list.user.username)", "\(subtitle(for: list))"),
+                                               subtitle: String(format: NSLocalizedString("by %@ · %@", comment: ""), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "link")))
                 case .unknown:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: String(format: String(localized: "by %@ · %@"), "\(list.user.username)", "\(subtitle(for: list))"),
+                                               subtitle: String(format: NSLocalizedString("by %@ · %@", comment: ""), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage()))
                 }
             }
@@ -270,7 +270,7 @@ class SidebarViewController: UIViewController {
         })
         profileView.profileButton.addAction(profileAction, for: .touchUpInside)
         if UIApplication.shared.supportsMultipleScenes {
-            profileView.profileButton.menu = UIMenu(children: [UIAction(title: "Open in New Window", image: UIImage(systemName: "macwindow.badge.plus")) { [weak self] _ in
+            profileView.profileButton.menu = UIMenu(children: [UIAction(title: String(localized: "Open in New Window"), image: UIImage(systemName: "macwindow.badge.plus")) { [weak self] _ in
                 guard let self = self else { return }
                 guard SessionManager.shared.isLoggedIn else { return }
                 SceneDelegate.openWindow(.profile, title: String(localized: "Your Profile"), from: self.view.window)
@@ -344,7 +344,7 @@ extension SidebarViewController {
 
         let headerRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { cell, _, item in
             var content = UIListContentConfiguration.header()
-            content.text = item.title
+            content.text = NSLocalizedString(item.title, comment: "")
 //            content.textProperties.font = UIFont.preferredFont(forTextStyle: .headline)
             cell.contentConfiguration = content
 
@@ -716,23 +716,23 @@ extension SidebarViewController: DeeplinkResponder {
     }
 }
 
-let tabsItems = [Item(title: "Browse", subtitle: nil, image: UIImage(systemName: "sparkles.rectangle.stack")),
-                 Item(title: "To Watch", subtitle: nil, image: UIImage(systemName: "checklist")),
-                 Item(title: "History", subtitle: nil, image: UIImage(systemName: "memories")),
-                 Item(title: "Lists", subtitle: nil, image: UIImage(systemName: "text.justify.left")),
-                 Item(title: "Search", subtitle: nil, image: UIImage(systemName: "magnifyingglass"))]
+let tabsItems = [Item(title: String(localized: "Browse"), subtitle: nil, image: UIImage(systemName: "sparkles.rectangle.stack")),
+                 Item(title: String(localized: "To Watch"), subtitle: nil, image: UIImage(systemName: "checklist")),
+                 Item(title: String(localized: "History"), subtitle: nil, image: UIImage(systemName: "memories")),
+                 Item(title: String(localized: "Lists"), subtitle: nil, image: UIImage(systemName: "text.justify.left")),
+                 Item(title: String(localized: "Search"), subtitle: nil, image: UIImage(systemName: "magnifyingglass"))]
 
-let moreTabsItems = [Item(title: "Comments", subtitle: nil, image: UIImage(systemName: "text.bubble")),
-                     Item(title: "Calendar", subtitle: nil, image: UIImage(systemName: "calendar.day.timeline.left")),
-                     Item(title: "Shelf", subtitle: nil, image: UIImage(systemName: "square.grid.3x1.below.line.grid.1x2")),
-                     Item(title: "Wall", subtitle: nil, image: UIImage(systemName: "rectangle.grid.3x2")),
-                     Item(title: "Ratings", subtitle: nil, image: UIImage(systemName: "heart"))]
+let moreTabsItems = [Item(title: String(localized: "Comments"), subtitle: nil, image: UIImage(systemName: "text.bubble")),
+                     Item(title: String(localized: "Calendar"), subtitle: nil, image: UIImage(systemName: "calendar.day.timeline.left")),
+                     Item(title: String(localized: "Shelf"), subtitle: nil, image: UIImage(systemName: "square.grid.3x1.below.line.grid.1x2")),
+                     Item(title: String(localized: "Wall"), subtitle: nil, image: UIImage(systemName: "rectangle.grid.3x2")),
+                     Item(title: String(localized: "Ratings"), subtitle: nil, image: UIImage(systemName: "heart"))]
 
-let listItems = [Item(title: "Watchlist", subtitle: nil, image: UIImage(systemName: "bookmark")),
-                 Item(title: "Favorites", subtitle: nil, image: UIImage(systemName: "star")),
-                 Item(title: "Library", subtitle: nil, image: UIImage(systemName: "book")),
-                 Item(title: "Watched", subtitle: nil, image: UIImage(systemName: "checkmark")),
-                 Item(title: "Collaborations", subtitle: nil, image: UIImage(systemName: "person.2"))]
+let listItems = [Item(title: String(localized: "Watchlist"), subtitle: nil, image: UIImage(systemName: "bookmark")),
+                 Item(title: String(localized: "Favorites"), subtitle: nil, image: UIImage(systemName: "star")),
+                 Item(title: String(localized: "Library"), subtitle: nil, image: UIImage(systemName: "book")),
+                 Item(title: String(localized: "Watched"), subtitle: nil, image: UIImage(systemName: "checkmark")),
+                 Item(title: String(localized: "Collaborations"), subtitle: nil, image: UIImage(systemName: "person.2"))]
 
 private enum Section: String {
     case tabs
@@ -821,7 +821,7 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         onListChangedTransmitter.broadcast([list])
-                        SwiftMessages.show(message: String(format: String(localized: "✅ Added %@ to list"), "\(models.count)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("✅ Added %@ to list", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
@@ -851,7 +851,7 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         CollectionManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "📚 Added %@ to Library"), "\(models.count)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("📚 Added %@ to Library", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
@@ -880,7 +880,7 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         UserFavoritesManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "⭐️ Added %@ to Favorites"), "\(models.count)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("⭐️ Added %@ to Favorites", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
@@ -909,7 +909,7 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         WatchlistManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "🕒 Added %@ to Watchlist"), "\(models.count)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🕒 Added %@ to Watchlist", comment: ""), "\(models.count)"))
                     }
 
                 } catch {

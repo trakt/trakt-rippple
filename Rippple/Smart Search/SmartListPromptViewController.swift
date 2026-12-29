@@ -308,7 +308,7 @@ final class SmartListPromptViewController: UIViewController, UITextViewDelegate,
         ]
         answer(SmartListConversation(prompt: String(localized: "Skip and build it myself"), isSkipped: true), with: [
             SmartListAssistant.Line(kind: .chose, text: replies.randomElement() ?? replies[0]),
-            SmartListAssistant.Line(kind: .note, text: "Changed your mind? Tap your message to ask me after all.")
+            SmartListAssistant.Line(kind: .note, text: String(localized: "Changed your mind? Tap your message to ask me after all."))
         ], draft: SmartListDraft())
     }
 

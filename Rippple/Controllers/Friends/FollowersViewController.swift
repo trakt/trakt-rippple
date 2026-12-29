@@ -67,7 +67,7 @@ final class FollowersViewController: UITableViewController {
         if user.isCurrentUser {
             navigationItem.title = String(localized: "Your Followers")
         } else {
-            navigationItem.title = String(format: String(localized: "%@'s Followers"), "\(user.username)")
+            navigationItem.title = String(format: NSLocalizedString("%@'s Followers", comment: ""), "\(user.username)")
         }
 
         tableView.allowsFocus = false

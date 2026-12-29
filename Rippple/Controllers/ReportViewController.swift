@@ -225,7 +225,7 @@ struct ReportView: View {
                     .frame(minHeight: 120)
                     .scrollContentBackground(.hidden)
                     .accessibilityLabel("Additional context")
-                    .accessibilityHint("Optional details that will be included with your report")
+                    .accessibilityHint(String(localized: "Optional details that will be included with your report"))
             }
         } header: {
             Text("Additional Context")
@@ -237,7 +237,7 @@ struct ReportView: View {
     private var blockSection: some View {
         Section {
             Toggle("Also block \(target.user.username)", isOn: $shouldBlock)
-                .accessibilityHint("Hides this user's comments after the report is sent")
+                .accessibilityHint(String(localized: "Hides this user's comments after the report is sent"))
         } footer: {
             Text("Blocking hides this user's comments across Trakt apps, including Rippple. You can unblock them later.")
         }
@@ -285,17 +285,17 @@ struct ReportView: View {
         switch result {
         case .sent:
             alert = ReportAlert(title: String(localized: "Report Sent"),
-                                message: "Thank you for speaking up. Trakt's moderation team will review your report.",
+                                message: String(localized: "Thank you for speaking up. Trakt's moderation team will review your report."),
                                 shouldDismiss: true,
                                 shouldBlock: shouldBlock)
         case .alreadyReported:
             alert = ReportAlert(title: String(localized: "Report Already Sent"),
-                                message: "Trakt already has your report. Thank you for speaking up.",
+                                message: String(localized: "Trakt already has your report. Thank you for speaking up."),
                                 shouldDismiss: true,
                                 shouldBlock: shouldBlock)
         case .failed:
             alert = ReportAlert(title: String(localized: "Couldn't Send Report"),
-                                message: "Your report wasn't sent and no additional action was taken. Please try again.",
+                                message: String(localized: "Your report wasn't sent and no additional action was taken. Please try again."),
                                 shouldDismiss: false,
                                 shouldBlock: false)
         }

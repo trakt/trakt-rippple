@@ -48,12 +48,13 @@ final class EpisodeShowTableViewCell: TintedCanvasTableViewCell {
     }
 
     private let translations = MediaTranslations()
+    private var isTitleWatched = false
 
     var media: MediaModel! {
         didSet {
             translations.bind(media) { [weak self] in
                 if let self = self, let episode = self.media?.episode {
-                    self.updateTitle(for: episode, isWatched: self.progress?.completed == true || episode.isWatched)
+                    self.updateTitle(for: episode, isWatched: self.isTitleWatched)
                 }
             }
             if media != oldValue {
@@ -159,7 +160,7 @@ final class EpisodeShowTableViewCell: TintedCanvasTableViewCell {
 
         if let firstAired = episode.firstAired {
             let relativeDate = CalendarRelativeDateFormatter.string(for: firstAired, uppercaseFirstLetter: true)
-            subtitle.text = String(format: String(localized: "%@ on %@"), "\(relativeDate)", "\(fullDateFormatter.string(from: firstAired))")
+            subtitle.text = String(format: NSLocalizedString("%@ on %@", comment: ""), "\(relativeDate)", "\(fullDateFormatter.string(from: firstAired))")
         } else {
             subtitle.text = String(localized: "Airing unknown")
         }
@@ -244,7 +245,8 @@ final class EpisodeShowTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func updateTitle(for episode: Episode, isWatched: Bool) {
-        if let episodeTitle = (translations.episodeTitle ?? episode.title) {
+        isTitleWatched = isWatched
+        if let episodeTitle = translations.episodeTitle ?? episode.title {
             let episodeText = episode.localizedEpisodeNumber + " · \(episodeTitle)"
             let episodeTitleRange = (episodeText as NSString).range(of: episodeTitle,
                                                                     options: .backwards)

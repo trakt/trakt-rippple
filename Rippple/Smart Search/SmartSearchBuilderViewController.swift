@@ -994,7 +994,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         guard let attributedText = smartSearchLabel.attributedText else { return }
 
         let keyword = "already watched"
-        let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(keyword)"), attributes: .destructive) { [weak self] _ in
+        let delete = UIAction(title: String(format: NSLocalizedString("Remove %@", comment: ""), "\(keyword)"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.remove(slug: "true", for: .ignoreWatched)
         }
@@ -1023,7 +1023,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         for language in split.sorted(by: { $0 < $1 }) {
             let locale = Locale(identifier: "en_US")
             let languageName = locale.localizedString(forLanguageCode: String(language)) ?? "??"
-            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(languageName)"), attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: NSLocalizedString("Remove %@", comment: ""), "\(languageName)"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(language), for: .languages)
             }
@@ -1054,7 +1054,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         for country in split.sorted(by: { $0 < $1 }) {
             let locale = Locale(identifier: "en_US")
             let countryName = locale.localizedString(forRegionCode: String(country)) ?? "??"
-            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(countryName)"), attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: NSLocalizedString("Remove %@", comment: ""), "\(countryName)"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(country), for: .countries)
             }
@@ -1083,7 +1083,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
 
         var previousRange: Range<String.Index>?
         for network in split.sorted(by: { $0 < $1 }) {
-            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(network)"), attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: NSLocalizedString("Remove %@", comment: ""), "\(network)"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(network), for: .networks)
             }
@@ -1111,7 +1111,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         let certificationsSplit = certificationsFilter.value.split(separator: ",")
 
         for certification in certificationsSplit {
-            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(certification == "nr" ? "No Certification" : certification.uppercased())"), attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: NSLocalizedString("Remove %@", comment: ""), "\(certification == "nr" ? "No Certification" : certification.uppercased())"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(certification), for: .certifications)
             }
@@ -1134,7 +1134,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         let split = filter.value.split(separator: ",")
 
         for status in split {
-            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(status.capitalized)"), attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: NSLocalizedString("Remove %@", comment: ""), "\(status.capitalized)"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(status), for: .status)
             }
@@ -1158,7 +1158,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
 
         for genre in genresSplit {
             let textGenre = "\(genre.replacingOccurrences(of: "-", with: " ").capitalized)"
-            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(textGenre)"), attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: NSLocalizedString("Remove %@", comment: ""), "\(textGenre)"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(genre), for: .genres)
             }
@@ -1267,7 +1267,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         if runtimesSplit[0] == runtimesSplit[1] {
             var children = [UIAction]()
             for i in stride(from: 0, through: 500, by: 10) {
-                let action = UIAction(title: i > 1 ? String(format: String(localized: "%@ minutes"), "\(i)") : String(format: String(localized: "%@ minute"), "\(i)")) { [weak self] _ in
+                let action = UIAction(title: i > 1 ? String(format: NSLocalizedString("%@ minutes", comment: ""), "\(i)") : String(format: NSLocalizedString("%@ minute", comment: ""), "\(i)")) { [weak self] _ in
                     guard let self = self else { return }
                     self.smartSearch.filters[.runtimes] = "\(i)-\(i)"
                 }
@@ -1295,7 +1295,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         } else {
             var children = [UIAction]()
             for i in stride(from: 0, through: 500, by: 10) {
-                let action = UIAction(title: i > 1 ? String(format: String(localized: "%@ minutes"), "\(i)") : String(format: String(localized: "%@ minute"), "\(i)")) { [weak self] _ in
+                let action = UIAction(title: i > 1 ? String(format: NSLocalizedString("%@ minutes", comment: ""), "\(i)") : String(format: NSLocalizedString("%@ minute", comment: ""), "\(i)")) { [weak self] _ in
                     guard let self = self else { return }
                     self.smartSearch.filters[.runtimes] = "\(i)-\(runtimesSplit[1])"
                 }
@@ -1318,7 +1318,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
 
             children = [UIAction]()
             for i in stride(from: 0, through: 500, by: 10) {
-                let action = UIAction(title: i > 1 ? String(format: String(localized: "%@ minutes"), "\(i)") : String(format: String(localized: "%@ minute"), "\(i)")) { [weak self] _ in
+                let action = UIAction(title: i > 1 ? String(format: NSLocalizedString("%@ minutes", comment: ""), "\(i)") : String(format: NSLocalizedString("%@ minute", comment: ""), "\(i)")) { [weak self] _ in
                     guard let self = self else { return }
                     self.smartSearch.filters[.runtimes] = "\(runtimesSplit[0])-\(i)"
                 }
@@ -1359,27 +1359,27 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
             }
             let yearsMenu = UIMenu(title: String(localized: "Years"), children: children)
 
-            let seventies = UIAction(title: "1970s") { [weak self] _ in
+            let seventies = UIAction(title: String(localized: "1970s")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "1970-1979"
             }
-            let eighties = UIAction(title: "1980s") { [weak self] _ in
+            let eighties = UIAction(title: String(localized: "1980s")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "1980-1989"
             }
-            let nineties = UIAction(title: "1990s") { [weak self] _ in
+            let nineties = UIAction(title: String(localized: "1990s")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "1990-1999"
             }
-            let twenties = UIAction(title: "2000s") { [weak self] _ in
+            let twenties = UIAction(title: String(localized: "2000s")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "2000-2009"
             }
-            let tenies = UIAction(title: "2010s") { [weak self] _ in
+            let tenies = UIAction(title: String(localized: "2010s")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "2010-2019"
             }
-            let twentytwenties = UIAction(title: "2020s") { [weak self] _ in
+            let twentytwenties = UIAction(title: String(localized: "2020s")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "2020-2028"
             }
@@ -1397,7 +1397,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
             }
 
             let year = Calendar.current.component(.year, from: Date())
-            let thisYear = UIAction(title: String(format: String(localized: "This Year (%@)"), "\(year)")) { [weak self] _ in
+            let thisYear = UIAction(title: String(format: NSLocalizedString("This Year (%@)", comment: ""), "\(year)")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "\(year)"
             }
@@ -2260,27 +2260,27 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
     }
 
     private func buildReleaseYearMenu() -> UIMenu {
-        let seventies = UIAction(title: "1970s") { [weak self] _ in
+        let seventies = UIAction(title: String(localized: "1970s")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.years] = "1970-1979"
         }
-        let eighties = UIAction(title: "1980s") { [weak self] _ in
+        let eighties = UIAction(title: String(localized: "1980s")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.years] = "1980-1989"
         }
-        let nineties = UIAction(title: "1990s") { [weak self] _ in
+        let nineties = UIAction(title: String(localized: "1990s")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.years] = "1990-1999"
         }
-        let twenties = UIAction(title: "2000s") { [weak self] _ in
+        let twenties = UIAction(title: String(localized: "2000s")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.years] = "2000-2009"
         }
-        let tenies = UIAction(title: "2010s") { [weak self] _ in
+        let tenies = UIAction(title: String(localized: "2010s")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.years] = "2010-2019"
         }
-        let twentytwenties = UIAction(title: "2020s") { [weak self] _ in
+        let twentytwenties = UIAction(title: String(localized: "2020s")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.years] = "2020-2028"
         }
@@ -2293,7 +2293,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         }
 
         let year = Calendar.current.component(.year, from: Date())
-        let thisYear = UIAction(title: String(format: String(localized: "This Year (%@)"), "\(year)")) { [weak self] _ in
+        let thisYear = UIAction(title: String(format: NSLocalizedString("This Year (%@)", comment: ""), "\(year)")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.years] = "\(year)"
         }
@@ -2338,7 +2338,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
 
     private func promptForName() {
         let alert = UIAlertController(title: String(localized: "What's My Name?"),
-                                      message: "Type a name for your Smart Search. Tip: You'll be able to edit it later.",
+                                      message: String(localized: "Type a name for your Smart Search. Tip: You'll be able to edit it later."),
                                       preferredStyle: .alert)
         alert.addTextField()
 

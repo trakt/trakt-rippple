@@ -59,7 +59,7 @@ final class PeopleSearchResultsViewController: UITableViewController {
         precondition(service != nil, "Search results view controller must be fed with a service object!")
 
         navigationItem.style = .browser
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
         navigationItem.largeTitleDisplayMode = .never
 
         tableView.allowsFocus = false
@@ -105,7 +105,7 @@ final class PeopleSearchResultsViewController: UITableViewController {
                     snapshot.appendSections([.content])
                     snapshot.appendItems(searchResults.map { Wrapper.people($0) })
                     DispatchQueue.main.async {
-                        self.navigationItem.subtitle = String(format: String(localized: "%@ result%@"), "\(searchResults.count)", "\(searchResults.count < 2 ? "" : "s")")
+                        self.navigationItem.subtitle = String(format: NSLocalizedString("%@ result%@", comment: ""), "\(searchResults.count)", "\(searchResults.count < 2 ? "" : "s")")
                         self.dataSource.apply(snapshot, animatingDifferences: false)
                     }
                 } catch {

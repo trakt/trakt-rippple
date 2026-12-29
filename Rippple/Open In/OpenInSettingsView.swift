@@ -321,10 +321,10 @@ struct OpenInSettingsView: View {
         let includesCustomAction = items.contains { $0.customActionID != nil }
 
         if includesBuiltInAction, includesCustomAction {
-            return "This will remove the built-in action from the list and delete the custom action. Custom actions cannot be restored."
+            return String(localized: "This will remove the built-in action from the list and delete the custom action. Custom actions cannot be restored.")
         }
 
-        return "This will delete the custom \"Open In\" action. This cannot be undone."
+        return String(localized: "This will delete the custom \"Open In\" action. This cannot be undone.")
     }
 
     private func reloadActions() {
@@ -552,7 +552,7 @@ private enum OpenActionURLTemplateValidator {
         }
 
         guard template.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else {
-            return "URLs cannot contain spaces. Use %20 for fixed spaces."
+            return String(localized: "URLs cannot contain spaces. Use %20 for fixed spaces.")
         }
 
         if let placeholderValidationMessage = validatePlaceholders(in: template) {
@@ -602,7 +602,7 @@ private enum OpenActionURLTemplateValidator {
                     if variableName.isEmpty {
                         return String(localized: "Remove the empty variable placeholder.")
                     }
-                    return String(format: String(localized: "Unknown variable {%@}. Use one of the variable chips."), "\(variableName)")
+                    return String(format: NSLocalizedString("Unknown variable {%@}. Use one of the variable chips.", comment: ""), "\(variableName)")
                 }
 
                 index = template.index(after: closingBraceIndex)

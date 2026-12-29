@@ -72,7 +72,7 @@ final class AboutViewController: UITableViewController {
                                                                action: #selector(done))
         }
 
-        let redeem = UIAction(title: "Redeem a Code", image: UIImage(systemName: "app.gift")) { _ in
+        let redeem = UIAction(title: String(localized: "Redeem a Code"), image: UIImage(systemName: "app.gift")) { _ in
             #if targetEnvironment(macCatalyst)
             if let url = URL(string: "macappstore://apps.apple.com/redeem/"), UIApplication.shared.canOpenURL(url) {
                 UIApplication.shared.open(url)
@@ -86,7 +86,7 @@ final class AboutViewController: UITableViewController {
             #endif
         }
 
-        let restore = UIAction(title: "Restore Purchases", image: UIImage(systemName: "arrow.trianglehead.counterclockwise.rotate.90")) { [weak self] _ in
+        let restore = UIAction(title: String(localized: "Restore Purchases"), image: UIImage(systemName: "arrow.trianglehead.counterclockwise.rotate.90")) { [weak self] _ in
             Task { [weak self] in
                 do {
                     try await AppStore.sync()
@@ -103,14 +103,14 @@ final class AboutViewController: UITableViewController {
             }
         }
 
-        let history = UIAction(title: "Transactions History", image: UIImage(systemName: "list.bullet.rectangle.portrait")) { [weak self] _ in
+        let history = UIAction(title: String(localized: "Transactions History"), image: UIImage(systemName: "list.bullet.rectangle.portrait")) { [weak self] _ in
             guard let self = self else { return }
             let hosting = RipppleHostingController(rootView: TransactionsView())
             hosting.modalPresentationStyle = .formSheet
             self.present(hosting, animated: true)
         }
 
-        let refreshTraktSettings = UIAction(title: "Refresh Trakt Settings", image: UIImage(systemName: "arrow.trianglehead.2.clockwise.rotate.90")) { _ in
+        let refreshTraktSettings = UIAction(title: String(localized: "Refresh Trakt Settings"), image: UIImage(systemName: "arrow.trianglehead.2.clockwise.rotate.90")) { _ in
             AboutViewController.refreshTraktSettings()
         }
 
@@ -153,9 +153,9 @@ final class AboutViewController: UITableViewController {
         case .premium:
             return nil
         case .about:
-            return String(format: String(localized: "Version %@ (%@)"), "\(Bundle.main.releaseVersionNumber!)", "\(Bundle.main.buildVersionNumber!)")
+            return String(format: NSLocalizedString("Version %@ (%@)", comment: ""), "\(Bundle.main.releaseVersionNumber!)", "\(Bundle.main.buildVersionNumber!)")
         case .data:
-            return "Rippple uses the Trakt.tv API and the TMDb API. Rippple is not endorsed or certified by TMDb."
+            return String(localized: "Rippple uses the Trakt.tv API and the TMDb API. Rippple is not endorsed or certified by TMDb.")
         case .knowledge:
             return nil
         case .follow:

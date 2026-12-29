@@ -58,7 +58,7 @@ class DroppedShowsViewController: UITableViewController {
             fullString.append(NSAttributedString(attachment: automaticallyDropTextAttachment))
             fullString.append(NSAttributedString(string: " Automatically Dropped, in Rippple only, when you stopped in the middle of a season and haven't watched it for more than \(DroppedShowsManager.droppedShowsMonths) months (change it in Settings > General). Shows waiting for a new season or a premiere, and pinned shows, are never dropped.\nA TV show is "))
             fullString.append(NSAttributedString(attachment: explicitDropTextAttachment))
-            fullString.append(NSAttributedString(string: " Explicitly Dropped, and synced with Trakt, when you manually 'Drop' it.\nTo Undo a Drop, you just start watching any episode of the TV show again."))
+            fullString.append(NSAttributedString(string: String(localized: " Explicitly Dropped, and synced with Trakt, when you manually 'Drop' it.\nTo Undo a Drop, you just start watching any episode of the TV show again.")))
             cell.body.attributedText = fullString
             cell.body.font = UIFont.preferredFont(forTextStyle: .footnote)
 
@@ -108,7 +108,7 @@ class DroppedShowsViewController: UITableViewController {
             snapshot.appendSections([.empty])
             snapshot.appendItems([.empty("👊",
                                          String(localized: "No Dropped Show"),
-                                         "There are currently no dropped shows in your To Watch",
+                                         String(localized: "There are currently no dropped shows in your To Watch"),
                                          "")])
             DispatchQueue.main.async {
                 self.dataSource.apply(snapshot, animatingDifferences: false)

@@ -118,7 +118,7 @@ final class NotesComposerSession: ComposerSession {
                                                   dismissTitle: nil,
                                                   isPrivacyLocked: [.movie, .show, .season, .episode, .person].contains(attachment))
         if case .watchlist(let watchlistType) = context, watchlistType.canEdit == false {
-            configuration.title = String(format: String(localized: "%@'s Notes"), "\(watchlistType.user.username)")
+            configuration.title = String(format: NSLocalizedString("%@'s Notes", comment: ""), "\(watchlistType.user.username)")
             configuration.tools = []
             configuration.isReadOnly = true
             configuration.dismissTitle = String(localized: "Okay")
@@ -174,7 +174,7 @@ final class NotesComposerSession: ComposerSession {
             guard case .watchlist(let watchlistType) = context else { return nil }
             return watchlistType
         }()
-        SwiftMessages.show(message: String(format: String(localized: "%@ Notes..."), "\(isDeleting ? "Deleting" : "Saving")"), style: .loading)
+        SwiftMessages.show(message: String(format: NSLocalizedString("%@ Notes...", comment: ""), "\(isDeleting ? "Deleting" : "Saving")"), style: .loading)
 
         TraktAPIProvider.provider.request(service,
                                           callbackQueue: .global(qos: .userInitiated)) { result in
@@ -188,7 +188,7 @@ final class NotesComposerSession: ComposerSession {
                         NotesManager.shared.refresh()
                     }
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: String(format: String(localized: "📝 Notes %@"), "\(isDeleting ? "deleted" : "saved")"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("📝 Notes %@", comment: ""), "\(isDeleting ? "deleted" : "saved")"))
                         completion(.completed)
                     }
                 } catch {

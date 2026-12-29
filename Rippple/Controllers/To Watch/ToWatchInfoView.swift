@@ -61,7 +61,7 @@ struct MovieToWatchInfoView: View {
         ToWatchInfoView(title: String(localized: "Movies To Watch"),
                         whatItDoes: "Builds a personalized list of Movies to watch by combining movies from your Watchlist, Favorites, Collection or Custom Lists. Filters out movies you've already watched and sorts them by your preferences.",
                         howItWorks: "Choose which sources to include, pick a sorting method (release date, rating, random, etc.), and optionally group by source or merge into one big list. The list updates automatically as you watch movies or change your Trakt lists.",
-                        waitMore: String(format: String(localized: "Pin a movie to keep it at the top of your To Watch list. The \"%@\" section gives you an optional quick peek at your Calendar, so you can see what’s coming soon."), "\(UpcomingLabelManager.shared.label)"))
+                        waitMore: String(format: NSLocalizedString("Pin a movie to keep it at the top of your To Watch list. The \"%@\" section gives you an optional quick peek at your Calendar, so you can see what’s coming soon.", comment: ""), "\(UpcomingLabelManager.shared.label)"))
     }
 }
 
@@ -70,7 +70,7 @@ struct EpisodeToWatchInfoView: View {
         ToWatchInfoView(title: String(localized: "Episodes To Watch"),
                         whatItDoes: "Shows the next unwatched Episodes for each Show you're following. It pulls shows from your Watched list, Watchlist, Favorites, Collection or Custom Lists, then finds the next episode to watch for each.",
                         howItWorks: "Select which sources to include, choose how to sort (automatic prioritizes recently aired and shows you're binging, or pick by last watched, episode count, etc.), and optionally group by source or merge into one list. The list updates as you watch episodes and automatically tracks upcoming releases.",
-                        waitMore: String(format: String(localized: "Pin a show to keep it at the top of your To Watch list. The \"%@\" section gives you an optional quick peek at your Calendar, so you can see what’s coming soon."), "\(UpcomingLabelManager.shared.label)"))
+                        waitMore: String(format: NSLocalizedString("Pin a show to keep it at the top of your To Watch list. The \"%@\" section gives you an optional quick peek at your Calendar, so you can see what’s coming soon.", comment: ""), "\(UpcomingLabelManager.shared.label)"))
     }
 }
 

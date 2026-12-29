@@ -57,21 +57,21 @@ enum VIPBenefit: CaseIterable {
     var description: String {
         switch self {
         case .stats:
-            return "Relive what you watched with Month in Review, Year in Review, and all-time stats."
+            return String(localized: "Relive what you watched with Month in Review, Year in Review, and all-time stats.")
         case .smartLists:
-            return "Describe what you want to watch and keep more Smart Lists that update themselves."
+            return String(localized: "Describe what you want to watch and keep more Smart Lists that update themselves.")
         case .info:
-            return "Learn more about the shows and movies you love, starting with trivia."
+            return String(localized: "Learn more about the shows and movies you love, starting with trivia.")
         case .toWatch:
-            return "Pin, group, sort, and filter To Watch to plan what you'll watch next."
+            return String(localized: "Pin, group, sort, and filter To Watch to plan what you'll watch next.")
         case .limits:
-            return "Keep more in your lists and track without worrying about limits."
+            return String(localized: "Keep more in your lists and track without worrying about limits.")
         case .shelf:
-            return "Arrange your Shelf and add your own rails to browse your way."
+            return String(localized: "Arrange your Shelf and add your own rails to browse your way.")
         case .rewatching:
-            return "Start and stop rewatches so your progress and history stay accurate."
+            return String(localized: "Start and stop rewatches so your progress and history stay accurate.")
         case .relatedTitles:
-            return "See more shows and movies like the ones you're exploring."
+            return String(localized: "See more shows and movies like the ones you're exploring.")
         case .support:
             return String(localized: "Help keep independent media tracking going.")
         }

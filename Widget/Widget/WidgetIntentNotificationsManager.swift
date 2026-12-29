@@ -161,29 +161,29 @@ final class WidgetIntentNotificationsManager {
         case (.checkIn(let media), .loading):
             return media.description
         case (.checkIn(let media), .success):
-            return "You’re checked in to \(media.description)."
+            return String(format: NSLocalizedString("You’re checked in to %@.", comment: ""), "\(media.description)")
         case (.checkIn(let media), .failure(.checkInAlreadyInProgress)):
-            return "Open Rippple to cancel your current check-in before checking in to \(media.description)."
+            return String(format: NSLocalizedString("Open Rippple to cancel your current check-in before checking in to %@.", comment: ""), "\(media.description)")
         case (.checkIn(let media), .failure(.generic)):
-            return "Something went wrong while checking in to \(media.description). Open Rippple to try again from the app."
+            return String(format: NSLocalizedString("Something went wrong while checking in to %@. Open Rippple to try again from the app.", comment: ""), "\(media.description)")
         case (.markWatched(let media), .loading):
-            return "Marking \(media.description) as watched."
+            return String(format: NSLocalizedString("Marking %@ as watched.", comment: ""), "\(media.description)")
         case (.markWatched(let media), .success):
-            return "\(media.description) is now in your watched history."
+            return String(format: NSLocalizedString("%@ is now in your watched history.", comment: ""), "\(media.description)")
         case (.markWatched(let media), .failure):
-            return "Something went wrong while adding \(media.description) to your watched history. Open Rippple to try again from the app."
+            return String(format: NSLocalizedString("Something went wrong while adding %@ to your watched history. Open Rippple to try again from the app.", comment: ""), "\(media.description)")
         case (.refreshCurrentlyWatching, .loading):
             return String(localized: "Checking for your latest activity.")
         case (.refreshCurrentlyWatching, .success):
             return String(localized: "Your latest activity is now up to date.")
         case (.refreshCurrentlyWatching, .failure):
-            return "Something went wrong while refreshing your latest activity. Open Rippple to try again from the app."
+            return String(localized: "Something went wrong while refreshing your latest activity. Open Rippple to try again from the app.")
         case (.cancelCheckIn(let media), .loading):
-            return media.map { "Canceling your check-in to \($0.description)." } ?? String(localized: "Canceling your current check-in.")
+            return media.map { String(format: NSLocalizedString("Canceling your check-in to %@.", comment: ""), "\($0.description)") } ?? String(localized: "Canceling your current check-in.")
         case (.cancelCheckIn(let media), .success):
-            return media.map { "Your check-in to \($0.description) has been canceled." } ?? String(localized: "Your check-in has been canceled.")
+            return media.map { String(format: NSLocalizedString("Your check-in to %@ has been canceled.", comment: ""), "\($0.description)") } ?? String(localized: "Your check-in has been canceled.")
         case (.cancelCheckIn(let media), .failure):
-            return media.map { "Something went wrong while canceling your check-in to \($0.description). Open Rippple to try again from the app." }
+            return media.map { String(format: NSLocalizedString("Something went wrong while canceling your check-in to %@. Open Rippple to try again from the app.", comment: ""), "\($0.description)") }
                 ?? "Something went wrong while canceling your check-in. Open Rippple to try again from the app."
         }
     }

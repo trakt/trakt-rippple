@@ -91,11 +91,11 @@ final class SeasonShowTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func setupSeason(season: Season, show: Show) {
-        title.text = (translations.seasonTitle ?? season.title)
+        title.text = translations.seasonTitle ?? season.title
         if let progress = progress, progress.completed > 0 {
-            subtitle.text = String(format: String(localized: "%@ aired - %@ watched"), "\(progress.aired)", "\(progress.completed)")
+            subtitle.text = String(format: NSLocalizedString("%@ aired - %@ watched", comment: ""), "\(progress.aired)", "\(progress.completed)")
         } else if let episodeCount = season.airedEpisodes {
-            subtitle.text = String(format: String(localized: "%@ aired"), "\(episodeCount)")
+            subtitle.text = String(format: NSLocalizedString("%@ aired", comment: ""), "\(episodeCount)")
         } else {
             subtitle.text = ""
         }

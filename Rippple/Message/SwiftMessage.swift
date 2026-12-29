@@ -27,7 +27,7 @@ final class RipppleBannerMessage: UIView {
         didSet {
             if let date = date {
                 AppManager.shared.isUserInteractionEnabledWithLayer = false
-                subtext.text = String(format: String(localized: "Retrying %@"), "\(relativeDateTimeFormatter.localizedString(for: date, relativeTo: Date()))")
+                subtext.text = String(format: NSLocalizedString("Retrying %@", comment: ""), "\(relativeDateTimeFormatter.localizedString(for: date, relativeTo: Date()))")
                 timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
                     if date < Date.now {
                         self.timer?.invalidate()
@@ -35,7 +35,7 @@ final class RipppleBannerMessage: UIView {
                         return
                     }
                     AppManager.shared.isUserInteractionEnabledWithLayer = false
-                    self.subtext.text = String(format: String(localized: "Retrying %@"), "\(self.relativeDateTimeFormatter.localizedString(for: date, relativeTo: Date()))")
+                    self.subtext.text = String(format: NSLocalizedString("Retrying %@", comment: ""), "\(self.relativeDateTimeFormatter.localizedString(for: date, relativeTo: Date()))")
                 }
             }
         }

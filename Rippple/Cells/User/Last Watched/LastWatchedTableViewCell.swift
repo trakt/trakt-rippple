@@ -72,7 +72,7 @@ final class LastWatchedTableViewCell: TintedCanvasTableViewCell {
             if user == oldValue { return } // do not update if it's the same user to avoid spamming update
             title.text = ""
             subtitle.text = ""
-            meta.text = "Loading..."
+            meta.text = String(localized: "Loading...")
             poster.movie = nil
             poster.show = nil
 
@@ -271,15 +271,23 @@ final class LastWatchedTableViewCell: TintedCanvasTableViewCell {
         }
     }
 
+    private let translations = MediaTranslations()
+
+    private func updateTitle() {
+        title.text = translations.title ?? media?.movie?.title ?? media?.show?.title
+    }
+
     private func setupMovie(movie: Movie) {
-        title.text = movie.title
+        translations.bind(.movie(movie)) { [weak self] in self?.updateTitle() }
+        title.text = translations.title ?? movie.title
         meta.text = if let releaseYear = movie.releaseYear { "\(releaseYear)" } else { "" }
         poster.movie = movie
         cellContextMenu.media = media
     }
 
     private func setupEpisode(episode: Episode, show: Show) {
-        title.text = show.title
+        translations.bind(.show(show)) { [weak self] in self?.updateTitle() }
+        title.text = translations.title ?? show.title
         meta.text = episode.localizedEpisodeNumber
         poster.show = show
         cellContextMenu.media = show.mediaModel

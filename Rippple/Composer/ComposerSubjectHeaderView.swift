@@ -116,7 +116,7 @@ final class ComposerSubjectHeaderView: UIView {
             avatar.person = person
         }
 
-        accessibilityLabel = [String(format: String(localized: "About %@"), "\(titleLabel.text ?? "")"), subtitleLabel.text, detail]
+        accessibilityLabel = [String(format: NSLocalizedString("About %@", comment: ""), "\(titleLabel.text ?? "")"), subtitleLabel.text, detail]
             .compactMap { $0 }
             .filter { $0.isEmpty == false }
             .joined(separator: ", ")
@@ -140,7 +140,7 @@ final class ComposerSubjectHeaderView: UIView {
         case .season(let season, let show):
             poster.season = (show, season)
             titleLabel.text = show.title
-            subtitleLabel.text = season.title ?? String(format: String(localized: "Season %@"), "\(season.number)")
+            subtitleLabel.text = season.title ?? String(format: NSLocalizedString("Season %@", comment: ""), "\(season.number)")
         case .episode(let episode, let show):
             poster.show = show
             titleLabel.text = episode.title ?? episode.localizedEpisodeNumber

@@ -65,7 +65,7 @@ final class ListCollaboratorsViewController: UITableViewController {
             let font = UIFont.preferredFont(forTextStyle: .subheadline)
             let text = NSMutableAttributedString(string: String(localized: "Collaborators can add and remove items on "))
             text.append(NSAttributedString(string: self.list.name.emojiUnescapedString, attributes: [.font: font.bold()]))
-            text.append(NSAttributedString(string: ".\nChoose from people who follow you."))
+            text.append(NSAttributedString(string: String(localized: ".\nChoose from people who follow you.")))
             var content = UIListContentConfiguration.cell()
             content.textProperties.color = .secondaryLabel
             content.textProperties.font = font
@@ -254,7 +254,7 @@ final class ListCollaboratorsViewController: UITableViewController {
             var configuration = UIContentUnavailableConfiguration.empty()
             configuration.image = UIImage(systemName: "person.2")
             configuration.text = String(localized: "No Followers")
-            configuration.secondaryText = "People who follow you can be added as collaborators. Ask your future collaborators to follow you first."
+            configuration.secondaryText = String(localized: "People who follow you can be added as collaborators. Ask your future collaborators to follow you first.")
             configuration.button = textButton(title: String(localized: "Share Your Profile"))
             configuration.buttonProperties.primaryAction = UIAction { _ in
                 guard let sharedURL = UserManager.shared.currentUser?.url else { return }

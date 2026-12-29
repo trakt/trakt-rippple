@@ -219,19 +219,19 @@ final class TabBarCustomizationViewController: UITableViewController {
         switch selectedMode {
         case .defaultTabs:
             return [Preset(title: String(localized: "Default"),
-                           description: "Browse, track your progress, revisit History, and manage Lists.",
+                           description: String(localized: "Browse, track your progress, revisit History, and manage Lists."),
                            mode: .defaultTabs,
                            tabs: [.browse, .toWatch, .history, .lists, .search]),
                     Preset(title: String(localized: "Tracking"),
-                           description: "Keep progress, History, Watchlist, and your Ratings close at hand.",
+                           description: String(localized: "Keep progress, History, Watchlist, and your Ratings close at hand."),
                            mode: .defaultTabs,
                            tabs: [.toWatch, .history, .watchlist, .ratings, .search]),
                     Preset(title: String(localized: "Discovery"),
-                           description: "Explore Browse, your Shelf, the Calendar, and Comments.",
+                           description: String(localized: "Explore Browse, your Shelf, the Calendar, and Comments."),
                            mode: .defaultTabs,
                            tabs: [.browse, .shelf, .calendar, .comments, .search]),
                     Preset(title: String(localized: "Community"),
-                           description: "Jump between Browse, Comments, the Wall, and Profile.",
+                           description: String(localized: "Jump between Browse, Comments, the Wall, and Profile."),
                            mode: .defaultTabs,
                            tabs: [.browse, .comments, .wall, .profile, .search])]
         case .island:

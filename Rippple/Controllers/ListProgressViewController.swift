@@ -308,7 +308,7 @@ final class ListProgressViewController: UITableViewController {
     private func update(with status: ListProgressContext.Status) {
         switch status {
         case .idle:
-            tableView.backgroundView = emptyView(text: String(format: String(localized: "Progress will appear when the %@ has loaded."), "\(sourceName)"))
+            tableView.backgroundView = emptyView(text: String(format: NSLocalizedString("Progress will appear when the %@ has loaded.", comment: ""), "\(sourceName)"))
             updateDatasource(items: [])
             refreshControl?.endRefreshing()
         case .loading:
@@ -317,9 +317,9 @@ final class ListProgressViewController: UITableViewController {
         case .content(let result):
             let items = sortedItems
             if result.notWatchedItems.isEmpty {
-                tableView.backgroundView = emptyView(text: String(format: String(localized: "Everything in this %@ is watched."), "\(sourceName)"))
+                tableView.backgroundView = emptyView(text: String(format: NSLocalizedString("Everything in this %@ is watched.", comment: ""), "\(sourceName)"))
             } else if items.isEmpty {
-                tableView.backgroundView = emptyView(text: "Trying to search for something that's not there?\nTry something else...")
+                tableView.backgroundView = emptyView(text: String(localized: "Trying to search for something that's not there?\nTry something else..."))
             } else {
                 tableView.backgroundView = nil
             }

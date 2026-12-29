@@ -145,13 +145,13 @@ struct SmartListConversationView: View {
     var editPrompt: (() -> Void)?
 
     private var header: String {
-        conversation.seconds == 1 ? "Thought for 1 second" : String(format: String(localized: "Thought for %@ seconds"), "\(conversation.seconds)")
+        conversation.seconds == 1 ? "Thought for 1 second" : String(format: NSLocalizedString("Thought for %@ seconds", comment: ""), "\(conversation.seconds)")
     }
 
     /// "Thinking… 12s", then "Thinking… 1m 15s".
     private func thinking(at date: Date) -> String {
         let seconds = max(0, Int(date.timeIntervalSince(conversation.startDate)))
-        return seconds < 60 ? String(format: String(localized: "Thinking… %@s"), "\(seconds)") : String(format: String(localized: "Thinking… %@m %@s"), "\(seconds / 60)", "\(seconds % 60)")
+        return seconds < 60 ? String(format: NSLocalizedString("Thinking… %@s", comment: ""), "\(seconds)") : String(format: NSLocalizedString("Thinking… %@m %@s", comment: ""), "\(seconds / 60)", "\(seconds % 60)")
     }
 
     var body: some View {
@@ -275,7 +275,7 @@ private struct SmartListCopyLine: View {
                 .contentTransition(.opacity)
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Copies the request, the conversation and the smart list.")
+        .accessibilityHint(String(localized: "Copies the request, the conversation and the smart list."))
         .task(id: isCopied) {
             guard isCopied else { return }
             try? await Task.sleep(for: .seconds(2))

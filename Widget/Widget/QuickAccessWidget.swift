@@ -29,7 +29,7 @@ struct QuickAccessWidgetConfigurationIntent: WidgetConfigurationIntent {
     static let description = IntentDescription("Configures the media list shown below the search field in the Quick Access widget.")
 
     @Parameter(title: "Content",
-               description: String(localized: "The type of trending media to show in the widget."),
+               description: "The type of trending media to show in the widget.",
                default: QuickAccessWidgetContent.trendingMedia)
     var content: QuickAccessWidgetContent
 

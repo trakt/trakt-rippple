@@ -150,7 +150,7 @@ final class PurchaseManager {
             } catch {
                 DispatchQueue.main.async {
                     let alertController = UIAlertController(title: String(localized: "Purchase Error"),
-                                                            message: String(format: String(localized: "An error occurred with your purchase: %@"), "\(error.localizedDescription)"),
+                                                            message: String(format: NSLocalizedString("An error occurred with your purchase: %@", comment: ""), "\(error.localizedDescription)"),
                                                             preferredStyle: .alert)
 
                     let cancel = UIAlertAction(title: String(localized: "Okay"), style: .cancel)

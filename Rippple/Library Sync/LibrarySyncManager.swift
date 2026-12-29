@@ -245,7 +245,7 @@ final class LibrarySyncManager {
                 let bookmark = try LibrarySyncFolderWatcher.bookmark(for: url)
                 folders.append(LibrarySyncFolder(id: UUID(), bookmark: bookmark, path: path, files: [], isReachable: true))
             } catch {
-                SwiftMessages.show(message: String(format: String(localized: "Could not keep access to %@"), "\(url.lastPathComponent)"), style: .error(error))
+                SwiftMessages.show(message: String(format: NSLocalizedString("Could not keep access to %@", comment: ""), "\(url.lastPathComponent)"), style: .error(error))
             }
         }
         persist()
@@ -341,7 +341,7 @@ final class LibrarySyncManager {
         let counts = [(changes.filter { $0.action == .added }.count, "added"), (changes.filter { $0.action == .removed }.count, "removed"), (newlyNotFound, "not found")]
         let parts = counts.filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }
         guard !parts.isEmpty else { return }
-        SwiftMessages.show(message: String(format: String(localized: "Library Sync: %@"), "\(parts.joined(separator: ", "))"))
+        SwiftMessages.show(message: String(format: NSLocalizedString("Library Sync: %@", comment: ""), "\(parts.joined(separator: ", "))"))
     }
 
     /// A batch already sent cannot be recalled: waiting for the scan lets it land before the Library is read.
@@ -453,7 +453,7 @@ final class LibrarySyncManager {
         for (index, key) in keys.enumerated() {
             guard enabled else { return }
             if keys.count > 1 {
-                progress = String(format: String(localized: "Identifying %@ of %@"), "\(index + 1)", "\(keys.count)")
+                progress = String(format: NSLocalizedString("Identifying %@ of %@", comment: ""), "\(index + 1)", "\(keys.count)")
                 publish()
             }
             let wasNotFound = file(key)?.status == .notFound
@@ -545,7 +545,7 @@ final class LibrarySyncManager {
         guard !additions.isEmpty else { return false }
         let session = session
         let created = creationDates()
-        progress = String(format: String(localized: "Adding %@ %@"), "\(additions.count)", "\(additions.count == 1 ? "item" : "items")")
+        progress = String(format: NSLocalizedString("Adding %@ %@", comment: ""), "\(additions.count)", "\(additions.count == 1 ? "item" : "items")")
         publish()
 
         var changed = false
@@ -679,7 +679,7 @@ final class LibrarySyncManager {
         }
         guard !outdated.isEmpty else { return false }
         let session = session
-        progress = String(format: String(localized: "Updating the date of %@ %@"), "\(outdated.count)", "\(outdated.count == 1 ? "item" : "items")")
+        progress = String(format: NSLocalizedString("Updating the date of %@ %@", comment: ""), "\(outdated.count)", "\(outdated.count == 1 ? "item" : "items")")
         publish()
         do {
             for type in [LibrarySyncMedia.MediaType.movie, .episode] where outdated.contains(where: { $0.type == type }) {
@@ -892,7 +892,7 @@ final class LibrarySyncManager {
     func undo(_ entryID: UUID) {
         guard let entry = log.first(where: { $0.id == entryID }), entry.canUndo, let media = entry.media else { return }
         if entry.action == .removed, mode == .addAndRemove {
-            SwiftMessages.show(message: "Switch to Add Only first: Add and Remove would remove it again.")
+            SwiftMessages.show(message: String(localized: "Switch to Add Only first: Add and Remove would remove it again."))
             return
         }
         activeUndos += 1

@@ -309,7 +309,7 @@ final class MediaTitleCardView: UIView {
             switch media {
             case .movie(let movie):
                 if let genres = movie.genres {
-                    genreLabel.text = genres.joined(separator: ", ").capitalized
+                    genreLabel.text = genres.map(\.localizedMediaMetadata).joined(separator: ", ").capitalized
                 } else {
                     genreLabel.text = ""
                 }
@@ -335,7 +335,7 @@ final class MediaTitleCardView: UIView {
                 fetchRatingsFor(type: .movie(movieId: movie.identifiers.trakt!))
             case .show(let show):
                 if let genres = show.genres {
-                    genreLabel.text = genres.joined(separator: ", ").capitalized
+                    genreLabel.text = genres.map(\.localizedMediaMetadata).joined(separator: ", ").capitalized
                 } else {
                     genreLabel.text = ""
                 }
@@ -478,7 +478,7 @@ final class MediaTitleCardView: UIView {
 
         // placeholder
         var markdown = "__\(translations.title ?? show.title)__ - \(season.localizedSeasonNumber)"
-        if let seasonTitle = (translations.seasonTitle ?? season.title) {
+        if let seasonTitle = translations.seasonTitle ?? season.title {
             markdown = "__\(translations.title ?? show.title)__ - \(seasonTitle)"
         }
         genreLabel.isRedactedByDefault = false
@@ -499,7 +499,7 @@ final class MediaTitleCardView: UIView {
         genreLabel.setAttributedText(episode.finaleFlagged(markdownParser.parse(metadataPrefix),
                                                            fallbackColor: genreLabel.textColor))
 
-        if let episodeTitle = (translations.episodeTitle ?? episode.title) {
+        if let episodeTitle = translations.episodeTitle ?? episode.title {
             let markdown = "\(metadataPrefix) - \(episodeTitle)"
             let attributedText = episode.finaleFlagged(markdownParser.parse(markdown),
                                                        fallbackColor: genreLabel.textColor)
@@ -518,7 +518,7 @@ final class MediaTitleCardView: UIView {
 
     private func updateEpisodeMetadataRedactionIfNeeded() {
         guard case .episode(let episode, _) = media,
-              let episodeTitle = (translations.episodeTitle ?? episode.title),
+              let episodeTitle = translations.episodeTitle ?? episode.title,
               let attributedText = genreLabel.attributedText else { return }
 
         let episodeTitleRange = (attributedText.string as NSString).range(of: episodeTitle,
@@ -575,7 +575,7 @@ final class MediaTitleCardView: UIView {
         guard let show = media.show else { return }
         guard let attributedText = genreLabel.attributedText else { return }
 
-        let showText = (translations.title ?? show.title)
+        let showText = translations.title ?? show.title
 
         var subRange: Range<String.Index>?
         for n in showText.split(separator: " ") {
@@ -642,7 +642,7 @@ final class MediaTitleCardView: UIView {
                 secondaryActionButton.isHidden = false
             } else if movie.isWatched {
                 if let rating = media.userRating {
-                    mainActionButton.configuration?.title = String(format: String(localized: "Rated %@"), "\(rating)")
+                    mainActionButton.configuration?.title = String(format: NSLocalizedString("Rated %@", comment: ""), "\(rating)")
                     mainActionButton.configuration?.image = UIImage(systemName: "heart.fill")
                 } else {
                     mainActionButton.configuration?.title = String(localized: "Rate")
@@ -843,7 +843,7 @@ final class MediaTitleCardView: UIView {
                 }, for: .touchUpInside)
 
                 if let rating = media.userRating {
-                    secondaryActionButton.configuration?.title = String(format: String(localized: "Rated %@"), "\(rating)")
+                    secondaryActionButton.configuration?.title = String(format: NSLocalizedString("Rated %@", comment: ""), "\(rating)")
                     secondaryActionButton.configuration?.image = UIImage(systemName: "heart.fill")
                 } else {
                     secondaryActionButton.configuration?.title = String(localized: "Rate")
@@ -913,7 +913,7 @@ final class MediaTitleCardView: UIView {
                 secondaryActionButton.isHidden = false
             } else if episode.isWatched {
                 if let rating = media.userRating {
-                    mainActionButton.configuration?.title = String(format: String(localized: "Rated %@"), "\(rating)")
+                    mainActionButton.configuration?.title = String(format: NSLocalizedString("Rated %@", comment: ""), "\(rating)")
                     mainActionButton.configuration?.image = UIImage(systemName: "heart.fill")
                 } else {
                     mainActionButton.configuration?.title = String(localized: "Rate")
@@ -1042,7 +1042,7 @@ final class MediaTitleCardView: UIView {
                             self.stingerLabel.alpha = 0.0
                         } else {
                             let joined = ListFormatter.localizedString(byJoining: found)
-                            self.stingerLabel.text = String(format: String(localized: "incl. %@-credits stinger%@"), "\(joined)", "\(found.count > 1 ? "s" : "")")
+                            self.stingerLabel.text = String(format: NSLocalizedString("incl. %@-credits stinger%@", comment: ""), "\(joined)", "\(found.count > 1 ? "s" : "")")
                             self.stingerLabel.alpha = 1.0
                         }
                         self.invalidateIntrinsicContentSize()
@@ -1110,13 +1110,13 @@ final class MediaTitleCardView: UIView {
         } else {
             switch media! {
             case .movie(let movie):
-                runtimeLabel.text = String(format: String(localized: "%@ min"), "\(movie.runtime ?? 0)")
+                runtimeLabel.text = String(format: NSLocalizedString("%@ min", comment: ""), "\(movie.runtime ?? 0)")
             case .show(let show):
-                runtimeLabel.text = String(format: String(localized: "%@ min"), "\(show.runtime ?? 0)")
+                runtimeLabel.text = String(format: NSLocalizedString("%@ min", comment: ""), "\(show.runtime ?? 0)")
             case .episode(let episode, let show):
-                runtimeLabel.text = String(format: String(localized: "%@ min"), "\(episode.runtime ?? show.runtime ?? 0)")
+                runtimeLabel.text = String(format: NSLocalizedString("%@ min", comment: ""), "\(episode.runtime ?? show.runtime ?? 0)")
             case .season(_, let show):
-                runtimeLabel.text = String(format: String(localized: "%@ min"), "\(show.runtime ?? 0)")
+                runtimeLabel.text = String(format: NSLocalizedString("%@ min", comment: ""), "\(show.runtime ?? 0)")
             default:
                 break
             }

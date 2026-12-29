@@ -356,7 +356,7 @@ final class ComposerInsertViewController: UIViewController, UITextFieldDelegate,
 
     private func castTitle(for mode: Mode) -> String {
         if mode == .link(.media) {
-            return subjectTitle.map { String(format: String(localized: "Related to %@"), "\($0)") } ?? String(localized: "Related")
+            return subjectTitle.map { String(format: NSLocalizedString("Related to %@", comment: ""), "\($0)") } ?? String(localized: "Related")
         }
         let noun = mode == .link(.characters) ? "characters" : "cast & crew"
         guard let subjectTitle = subjectTitle else { return mode == .link(.characters) ? String(localized: "Characters") : String(localized: "Cast & Crew") }
@@ -421,13 +421,13 @@ final class ComposerInsertViewController: UIViewController, UITextFieldDelegate,
                     self.gifCollectionView.insertItems(at: (start..<self.gifs.count).map { IndexPath(item: $0, section: 0) })
                 }
                 if self.gifs.isEmpty {
-                    self.gifHeader = ComposerSectionHeader.Status(text: query.isEmpty ? String(localized: "No GIFs right now") : String(format: String(localized: "No match for “%@”"), "\(query)"))
+                    self.gifHeader = ComposerSectionHeader.Status(text: query.isEmpty ? String(localized: "No GIFs right now") : String(format: NSLocalizedString("No match for “%@”", comment: ""), "\(query)"))
                 } else {
                     self.gifHeader = ComposerInsertViewController.klipyAttribution
                 }
             case .failure:
                 if self.gifs.isEmpty {
-                    let text = query.isEmpty ? String(localized: "Error loading GIFs from Klipy") : String(format: String(localized: "Error searching for “%@” on Klipy"), "\(query)")
+                    let text = query.isEmpty ? String(localized: "Error loading GIFs from Klipy") : String(format: NSLocalizedString("Error searching for “%@” on Klipy", comment: ""), "\(query)")
                     self.gifHeader = ComposerSectionHeader.Status(text: text, isRetryable: true)
                 }
             }

@@ -199,7 +199,7 @@ final class RelatedMediaTableViewCell: TintedCanvasTableViewCell {
 
         switch state {
         case .loading:
-            titleLabel.text = "Loading..."
+            titleLabel.text = String(localized: "Loading...")
             collectionView.reloadData()
             collectionView.isHidden = false
             collectionView.isUserInteractionEnabled = false

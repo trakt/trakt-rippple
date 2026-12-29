@@ -87,7 +87,7 @@ final class FilterManager {
 
         let slug = user.identifiers.slugOrTraktId
 
-        SwiftMessages.show(message: String(format: String(localized: "Blocking %@..."), "\(user.username)"), style: .loading)
+        SwiftMessages.show(message: String(format: NSLocalizedString("Blocking %@...", comment: ""), "\(user.username)"), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.hideUser(section: .comments,
                                                                    slug: slug),
@@ -101,7 +101,7 @@ final class FilterManager {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "🔇 %@ blocked"), "\(user.username)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🔇 %@ blocked", comment: ""), "\(user.username)"))
                         userBlockedTransmitter.broadcast(user)
                     }
 
@@ -125,7 +125,7 @@ final class FilterManager {
 
         let slug = user.identifiers.slugOrTraktId
 
-        SwiftMessages.show(message: String(format: String(localized: "Unblocking %@..."), "\(user.username)"), style: .loading)
+        SwiftMessages.show(message: String(format: NSLocalizedString("Unblocking %@...", comment: ""), "\(user.username)"), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.unhideUser(section: .comments,
                                                                      slug: slug),
@@ -139,7 +139,7 @@ final class FilterManager {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: String(format: String(localized: "🔈 %@ unblocked"), "\(user.username)"))
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🔈 %@ unblocked", comment: ""), "\(user.username)"))
                         userBlockedTransmitter.broadcast(user)
                     }
 

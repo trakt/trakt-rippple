@@ -68,16 +68,16 @@ final class ComposerLinkSuggestionsViewController: UIViewController, UITableView
             if suggestions.isLoadingCast {
                 return searching
             }
-            return ComposerSectionHeader.Status(text: query.isEmpty || resultsTitle != nil ? hint : String(format: String(localized: "No match for “%@”"), "\(query)"))
+            return ComposerSectionHeader.Status(text: query.isEmpty || resultsTitle != nil ? hint : String(format: NSLocalizedString("No match for “%@”", comment: ""), "\(query)"))
         }
         if suggestions.isSearching {
             return searching
         }
         if suggestions.didFail {
-            return ComposerSectionHeader.Status(text: String(format: String(localized: "Error searching for “%@” on Trakt"), "\(query)"), isRetryable: true)
+            return ComposerSectionHeader.Status(text: String(format: NSLocalizedString("Error searching for “%@” on Trakt", comment: ""), "\(query)"), isRetryable: true)
         }
         if suggestions.results.isEmpty {
-            return suggestions.cast.isEmpty ? ComposerSectionHeader.Status(text: String(format: String(localized: "No match for “%@”"), "\(query)")) : nil
+            return suggestions.cast.isEmpty ? ComposerSectionHeader.Status(text: String(format: NSLocalizedString("No match for “%@”", comment: ""), "\(query)")) : nil
         }
         return ComposerSectionHeader.Status(text: resultsTitle)
     }

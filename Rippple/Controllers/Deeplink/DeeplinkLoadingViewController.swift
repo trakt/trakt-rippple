@@ -614,11 +614,11 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
         case .parsingError(let error), .fetchingError(let error):
             print("Deeplink underlying error: \(error)")
             title = String(localized: "Error")
-            alertController.message = "An error occurred while loading your content. Please try again later. If the problem persists, please contact us (@ripppleapp) with a way to reproduce the issue."
+            alertController.message = String(localized: "An error occurred while loading your content. Please try again later. If the problem persists, please contact us (@ripppleapp) with a way to reproduce the issue.")
         case .unsupportedLinkError:
-            alertController.message = "Sorry, this type of link is not supported by Rippple."
+            alertController.message = String(localized: "Sorry, this type of link is not supported by Rippple.")
         case .deeplinkNotFoundError:
-            alertController.message = "Sorry, something impossible happened when trying to open something in Rippple."
+            alertController.message = String(localized: "Sorry, something impossible happened when trying to open something in Rippple.")
         }
 
         present(alertController, animated: true)

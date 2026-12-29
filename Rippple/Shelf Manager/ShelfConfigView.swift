@@ -281,9 +281,9 @@ struct ShelfRowConfigView: View {
                 }
                 if row.filter.section == "episodes_to_watch" || row.filter.section == "pinned_to_watch" || row.filter.section == "unpinned_to_watch" {
                     Picker("Style", selection: $selectedStyle) {
-                        Text("To Watch").tag(String(localized: "ToWatch"))
+                        Text("To Watch").tag("ToWatch")
                         Text("Widget").tag("G1")
-                        Text("List").tag(String(localized: "List"))
+                        Text("List").tag("List")
                     }
                 } else {
                     if selectedStyle == "L1" || selectedStyle == "L2" || selectedStyle == "XL1" || selectedStyle == "L3" || selectedStyle == "T1" || selectedStyle == "C1" || selectedStyle == "G1" || selectedStyle == "List" {
@@ -295,7 +295,7 @@ struct ShelfRowConfigView: View {
                             Text("Top").tag("T1")
                             Text("Carousel").tag("C1")
                             Text("Widget").tag("G1")
-                            Text("List").tag(String(localized: "List"))
+                            Text("List").tag("List")
                         }
                     }
                 }
@@ -455,9 +455,9 @@ struct ShelfRowQuickConfigView: View {
                     Toggle("Show Title", isOn: $showsTitle)
                     if row.filter.section == "episodes_to_watch" || row.filter.section == "pinned_to_watch" || row.filter.section == "unpinned_to_watch" {
                         Picker("Style", selection: $selectedStyle) {
-                            Text("To Watch").tag(String(localized: "ToWatch"))
+                            Text("To Watch").tag("ToWatch")
                             Text("Widget").tag("G1")
-                            Text("List").tag(String(localized: "List"))
+                            Text("List").tag("List")
                         }
                     } else {
                         if selectedStyle == "L1" || selectedStyle == "L2" || selectedStyle == "XL1" || selectedStyle == "L3" || selectedStyle == "T1" || selectedStyle == "C1" || selectedStyle == "G1" || selectedStyle == "List" {
@@ -469,7 +469,7 @@ struct ShelfRowQuickConfigView: View {
                                 Text("Top").tag("T1")
                                 Text("Carousel").tag("C1")
                                 Text("Widget").tag("G1")
-                                Text("List").tag(String(localized: "List"))
+                                Text("List").tag("List")
                             }
                         }
                     }
@@ -635,7 +635,7 @@ struct BrowseRowPreview: UIViewControllerRepresentable {
     }
 
     private func modelString(for module: BrowseViewController.ModuleType) -> String {
-        let header = BrowseViewController.ModuleType(module: String(localized: "Preview"),
+        let header = BrowseViewController.ModuleType(module: "Preview",
                                                      filter: SavedFilter(section: "",
                                                                          name: "",
                                                                          path: "",

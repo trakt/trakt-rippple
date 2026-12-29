@@ -90,9 +90,9 @@ final class AppearanceViewController: UITableViewController {
 
         if section == 2 {
             #if targetEnvironment(macCatalyst)
-            return "Some posters come alive with depth and subtle motion. Point at any poster to tilt it."
+            return String(localized: "Some posters come alive with depth and subtle motion. Point at any poster to tilt it.")
             #else
-            return "Some posters come alive with depth and subtle motion. Touch and hold any poster to tilt it."
+            return String(localized: "Some posters come alive with depth and subtle motion. Touch and hold any poster to tilt it.")
             #endif
         }
 
@@ -104,9 +104,9 @@ final class AppearanceViewController: UITableViewController {
             case .unspecified:
                 return String(localized: "Always two there are, no more, no less.")
             case .light:
-                return "In a dark place we find ourselves, and a little more knowledge LIGHTS our way."
+                return String(localized: "In a dark place we find ourselves, and a little more knowledge LIGHTS our way.")
             case .dark:
-                return "Once you start down the DARK path, forever will it dominate your destiny."
+                return String(localized: "Once you start down the DARK path, forever will it dominate your destiny.")
             @unknown default:
                 return String(localized: "Always two there are, no more, no less.")
             }

@@ -74,7 +74,7 @@ final class WatchlistViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = String(format: String(localized: "An error occurred while fetching your watchlist.\n%@"), "\(error.localizedDescription)")
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching your watchlist.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
                 errorLabel.text = String(localized: "An error occurred while fetching your watchlist...")
             }
@@ -121,10 +121,10 @@ final class WatchlistViewController: UITableViewController {
             }
 
             if !user.isCurrentUser {
-                navigationItem.title = String(format: String(localized: "%@'s Watchlist"), "\(user.username)")
+                navigationItem.title = String(format: NSLocalizedString("%@'s Watchlist", comment: ""), "\(user.username)")
             }
 
-            searchController.searchBar.placeholder = String(format: String(localized: "Search %@"), "\(navigationItem.title ?? "")")
+            searchController.searchBar.placeholder = String(format: NSLocalizedString("Search %@", comment: ""), "\(navigationItem.title ?? "")")
         }
     }
 
@@ -323,14 +323,14 @@ final class WatchlistViewController: UITableViewController {
         // Add released section first (if it has items) - items you can watch now
         if !releasedItems.isEmpty {
             snapshot.appendSections([.released])
-            snapshot.appendItems([.header(String(localized: "Released"), String(format: String(localized: "%@ item%@"), "\(releasedItems.count)", "\(releasedItems.count == 1 ? "" : "s")"))], toSection: .released)
+            snapshot.appendItems([.header(String(localized: "Released"), String(format: NSLocalizedString("%@ item%@", comment: ""), "\(releasedItems.count)", "\(releasedItems.count == 1 ? "" : "s")"))], toSection: .released)
             snapshot.appendItems(releasedItems.map { Wrapper.watchlist($0) }, toSection: .released)
         }
 
         // Add unreleased section (if it has items) - upcoming items
         if !unreleasedItems.isEmpty {
             snapshot.appendSections([.unreleased])
-            snapshot.appendItems([.header(String(localized: "Unreleased"), String(format: String(localized: "%@ item%@"), "\(unreleasedItems.count)", "\(unreleasedItems.count == 1 ? "" : "s")"))], toSection: .unreleased)
+            snapshot.appendItems([.header(String(localized: "Unreleased"), String(format: NSLocalizedString("%@ item%@", comment: ""), "\(unreleasedItems.count)", "\(unreleasedItems.count == 1 ? "" : "s")"))], toSection: .unreleased)
             snapshot.appendItems(unreleasedItems.map { Wrapper.watchlist($0) }, toSection: .unreleased)
         }
 

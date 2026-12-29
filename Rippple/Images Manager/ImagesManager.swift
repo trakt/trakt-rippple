@@ -383,12 +383,12 @@ final class ImagesManager {
             return String(localized: "Expired")
         case .seconds(let seconds):
             let interval = TimeInterval(seconds)
-            return ImagesManager.expirationFormatter.string(from: interval) ?? String(format: String(localized: "%@ seconds"), "\(Int(seconds))")
+            return ImagesManager.expirationFormatter.string(from: interval) ?? String(format: NSLocalizedString("%@ seconds", comment: ""), "\(Int(seconds))")
         case .days(let days):
             if days == 1 {
                 return String(localized: "1 day")
             }
-            return String(format: String(localized: "%@ days"), "\(days)")
+            return String(format: NSLocalizedString("%@ days", comment: ""), "\(days)")
         default:
             return ""
         }

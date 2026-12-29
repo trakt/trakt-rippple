@@ -67,9 +67,9 @@ final class SeasonsRatingsLegendViewController: UITableViewController {
             let numberFormatter = NumberFormatter()
             numberFormatter.numberStyle = .decimal
             if let firstEpisode = seasons.first?.episodes?.first?.firstAired, let lastEpisode = seasons.last?.episodes?.last?.firstAired {
-                return String(format: String(localized: "Based on %@ rating%@ on a total of %@ episode%@ that aired from %@ to %@."), "\(numberFormatter.string(from: NSNumber(value: ratingsCount))!)", "\(ratingsCount > 1 ? "s" : "")", "\(numberFormatter.string(from: NSNumber(value: episodesCount))!)", "\(episodesCount > 1 ? "s" : "")", "\(Calendar.current.dateComponents([.year], from: firstEpisode).year!)", "\(Calendar.current.dateComponents([.year], from: lastEpisode).year!)")
+                return String(format: NSLocalizedString("Based on %@ rating%@ on a total of %@ episode%@ that aired from %@ to %@.", comment: ""), "\(numberFormatter.string(from: NSNumber(value: ratingsCount))!)", "\(ratingsCount > 1 ? "s" : "")", "\(numberFormatter.string(from: NSNumber(value: episodesCount))!)", "\(episodesCount > 1 ? "s" : "")", "\(Calendar.current.dateComponents([.year], from: firstEpisode).year!)", "\(Calendar.current.dateComponents([.year], from: lastEpisode).year!)")
             }
-            return String(format: String(localized: "Based on %@ rating%@ on a total of %@ episode%@."), "\(numberFormatter.string(from: NSNumber(value: ratingsCount))!)", "\(ratingsCount > 1 ? "s" : "")", "\(numberFormatter.string(from: NSNumber(value: episodesCount))!)", "\(episodesCount > 1 ? "s" : "")")
+            return String(format: NSLocalizedString("Based on %@ rating%@ on a total of %@ episode%@.", comment: ""), "\(numberFormatter.string(from: NSNumber(value: ratingsCount))!)", "\(ratingsCount > 1 ? "s" : "")", "\(numberFormatter.string(from: NSNumber(value: episodesCount))!)", "\(episodesCount > 1 ? "s" : "")")
         }
         return nil
     }

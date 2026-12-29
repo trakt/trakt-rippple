@@ -744,7 +744,7 @@ struct MovieAddListPickerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText,
                         placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: String(localized: "Search"))
+                        prompt: "Search")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -859,7 +859,7 @@ struct MovieAddListPickerView: View {
 
     private func itemCountText(count: Int?) -> String {
         let value = count ?? 0
-        return value == 1 ? "1 item" : String(format: String(localized: "%@ items"), "\(value)")
+        return value == 1 ? "1 item" : String(format: NSLocalizedString("%@ items", comment: ""), "\(value)")
     }
 
     private func addItem(with id: String) {

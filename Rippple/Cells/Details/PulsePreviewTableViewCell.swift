@@ -158,13 +158,13 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
         guard let released = movie.released, let countryCode = movie.country else { return nil }
         guard let date = SubtitleFormatters.apiYMD.date(from: released) else { return nil }
 
-        let country = Locale(identifier: "en_US").localizedCountry(for: countryCode)
+        let country = Locale.ripppleDisplay.localizedCountry(for: countryCode)
         let dateString = SubtitleFormatters.movieDisplay.string(from: date)
         let isUpcoming = date.compare(Date()) == .orderedDescending
         if isUpcoming {
-            return String(format: String(localized: "Coming %@ in %@"), "\(dateString)", "\(country)")
+            return String(format: NSLocalizedString("Coming %@ in %@", comment: ""), "\(dateString)", "\(country)")
         }
-        return String(format: String(localized: "Released %@ in %@"), "\(dateString)", "\(country)")
+        return String(format: NSLocalizedString("Released %@ in %@", comment: ""), "\(dateString)", "\(country)")
     }
 
     private func subtitleForShow(_ show: Show) -> String? {
@@ -191,13 +191,13 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
 
     private func subtitleForReturningShow(_ show: Show) -> String {
         if let network = show.network, let year = show.releaseYear {
-            return String(format: String(localized: "On %@ since %@"), "\(network)", "\(year)")
+            return String(format: NSLocalizedString("On %@ since %@", comment: ""), "\(network)", "\(year)")
         }
         if let network = show.network {
             return network
         }
         if let year = show.releaseYear {
-            return String(format: String(localized: "Since %@"), "\(year)")
+            return String(format: NSLocalizedString("Since %@", comment: ""), "\(year)")
         }
         return String(localized: "Returning")
     }
@@ -208,7 +208,7 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
             return dateString + subtitleNetworkSuffix(show.network)
         }
         if let network = show.network {
-            return String(format: String(localized: "Soon on %@"), "\(network)")
+            return String(format: NSLocalizedString("Soon on %@", comment: ""), "\(network)")
         }
         return String(localized: "Coming soon")
     }
@@ -245,7 +245,7 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
 
     private func subtitleNetworkSuffix(_ network: String?) -> String {
         guard let network = network, !network.isEmpty else { return "" }
-        return String(format: String(localized: " on %@"), "\(network)")
+        return String(format: NSLocalizedString(" on %@", comment: ""), "\(network)")
     }
 
     private enum ShowTraktStatus {
@@ -268,15 +268,15 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
 
         static let movieDisplay: DateFormatter = {
             let f = DateFormatter()
-            f.locale = usLocale
-            f.dateFormat = "MMM d, yyyy"
+            f.locale = .ripppleDisplay
+            f.setLocalizedDateFormatFromTemplate("MMM d, yyyy")
             return f
         }()
 
         static let showFirstAir: DateFormatter = {
             let f = DateFormatter()
-            f.locale = usLocale
-            f.dateFormat = "MMM d, yyyy"
+            f.locale = .ripppleDisplay
+            f.setLocalizedDateFormatFromTemplate("MMM d, yyyy")
             return f
         }()
 

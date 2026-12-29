@@ -65,7 +65,7 @@ final class SwipeActionsViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        return "You can customize the primary (default) and secondary action for movies and episodes. The last action is always the full \"mark as watched\" with time options."
+        return String(localized: "You can customize the primary (default) and secondary action for movies and episodes. The last action is always the full \"mark as watched\" with time options.")
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -73,7 +73,7 @@ final class SwipeActionsViewController: UITableViewController {
 
         if indexPath.row == 0 {
             let alertController = UIAlertController(title: String(localized: "Choose Wisely"),
-                                                    message: "What is the first action you want to see when swiping from right to left on an episode or movie?",
+                                                    message: String(localized: "What is the first action you want to see when swiping from right to left on an episode or movie?"),
                                                     preferredStyle: .actionSheet)
 
             let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)
@@ -208,7 +208,7 @@ final class SwipeActionsViewController: UITableViewController {
             present(alertController, animated: true)
         } else if indexPath.row == 1 {
             let alertController = UIAlertController(title: String(localized: "Choose Carefully"),
-                                                    message: "What is the second action you want to see when swiping from right to left on an episode or movie?",
+                                                    message: String(localized: "What is the second action you want to see when swiping from right to left on an episode or movie?"),
                                                     preferredStyle: .actionSheet)
 
             let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)

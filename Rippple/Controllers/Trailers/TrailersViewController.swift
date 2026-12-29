@@ -55,7 +55,7 @@ final class TrailersViewController: UIViewController {
     private func updateSubtitle() {
         switch filter.loadState {
         case .loading:
-            navigationItem.subtitle = "Loading..."
+            navigationItem.subtitle = String(localized: "Loading...")
             return
         case .failed:
             navigationItem.subtitle = String(localized: "Couldn’t load videos")
@@ -66,7 +66,7 @@ final class TrailersViewController: UIViewController {
 
         let visibleTypes = filter.visibleTypes
         let count = visibleTypes.reduce(filter.untypedCount) { $0 + $1.count }
-        let videos = count == 1 ? "1 Video" : String(format: String(localized: "%@ Videos"), "\(count)")
+        let videos = count == 1 ? "1 Video" : String(format: NSLocalizedString("%@ Videos", comment: ""), "\(count)")
 
         if filter.types.count < 2 || visibleTypes.count == filter.types.count {
             navigationItem.subtitle = videos
@@ -75,7 +75,7 @@ final class TrailersViewController: UIViewController {
         } else if visibleTypes.count <= 2 {
             navigationItem.subtitle = "\(visibleTypes.map(\.name.capitalized).joined(separator: ", ")) · \(videos)"
         } else {
-            navigationItem.subtitle = String(format: String(localized: "%@ Types · %@"), "\(visibleTypes.count)", "\(videos)")
+            navigationItem.subtitle = String(format: NSLocalizedString("%@ Types · %@", comment: ""), "\(visibleTypes.count)", "\(videos)")
         }
     }
 

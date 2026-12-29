@@ -410,11 +410,11 @@ private struct WatchingControlWidgetEntryView: View {
         let details = item.subtitle.map { " \($0)" } ?? ""
         switch item.state {
         case .currentlyWatching:
-            return String(format: String(localized: "Currently watching %@%@"), "\(item.title)", "\(details)")
+            return String(format: NSLocalizedString("Currently watching %@%@", comment: ""), "\(item.title)", "\(details)")
         case .lastWatched:
-            return String(format: String(localized: "Last watched %@%@"), "\(item.title)", "\(details)")
+            return String(format: NSLocalizedString("Last watched %@%@", comment: ""), "\(item.title)", "\(details)")
         case .nextEpisode:
-            return String(format: String(localized: "Next episode %@%@"), "\(item.title)", "\(details)")
+            return String(format: NSLocalizedString("Next episode %@%@", comment: ""), "\(item.title)", "\(details)")
         }
     }
 }

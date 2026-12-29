@@ -162,7 +162,7 @@ final class ToWatchViewController: UIViewController {
         guard showsLeftToCheck > 0 else {
             return String(localized: "Checking upcoming episodes…")
         }
-        return String(format: String(localized: "Checking %@ %@…"), "\(showsLeftToCheck)", "\(showsLeftToCheck == 1 ? "show" : "shows")")
+        return String(format: NSLocalizedString("Checking %@ %@…", comment: ""), "\(showsLeftToCheck)", "\(showsLeftToCheck == 1 ? "show" : "shows")")
     }
 
     private func updateBarButtonItems() {

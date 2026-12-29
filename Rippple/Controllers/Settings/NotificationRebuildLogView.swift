@@ -38,7 +38,7 @@ struct NotificationRebuildLogView: View {
             }
         }
         .contentMargins(.top, 6, for: .scrollContent)
-        .searchable(text: $search, prompt: String(localized: "Find a show or movie"))
+        .searchable(text: $search, prompt: "Find a show or movie")
     }
 
     private func matches(for query: String) -> [(run: NotificationRebuildRun, lines: [NotificationRebuildRun.Line])] {
@@ -155,7 +155,7 @@ private struct NotificationRebuildLineView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(nil)
             if line.detail.isEmpty == false {
-                Text(line.detail)
+                Text(NSLocalizedString(line.detail, comment: ""))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(nil)
@@ -198,7 +198,7 @@ private extension NotificationRebuildRun {
             }
         }
         if let pendingCount = pendingCount {
-            parts.append(String(format: String(localized: "%@ pending in all"), "\(pendingCount)"))
+            parts.append(String(format: NSLocalizedString("%@ pending in all", comment: ""), "\(pendingCount)"))
         }
         return parts.joined(separator: " · ")
     }

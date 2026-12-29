@@ -69,7 +69,7 @@ struct ActivityPunchcardView: View {
                                                                  time: .omitted))
                         .accessibilityValue(punch.activityCount == 1
                             ? "1 activity"
-                            : String(format: String(localized: "%@ activities"), "\(punch.activityCount)"))
+                            : String(format: NSLocalizedString("%@ activities", comment: ""), "\(punch.activityCount)"))
                 }
             }
             .frame(width: gridLength(for: columnCount, punchSize: resolvedPunchSize.width),

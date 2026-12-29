@@ -190,7 +190,7 @@ final class PeopleChronologyTableViewController: UITableViewController {
             let title = if let year = year { String(year) } else { String(localized: "Unknown Year") }
             let items = grouped[year]?.sorted { $0.firstAired ?? .now > $1.firstAired ?? .now } ?? []
 
-            snapshot.appendItems([.header(title, String(format: String(localized: "%@ item%@"), "\(items.count)", "\(items.count > 1 ? "s" : "")"))])
+            snapshot.appendItems([.header(title, String(format: NSLocalizedString("%@ item%@", comment: ""), "\(items.count)", "\(items.count > 1 ? "s" : "")"))])
             for entry in items {
                 snapshot.appendItems([.media(entry)])
             }

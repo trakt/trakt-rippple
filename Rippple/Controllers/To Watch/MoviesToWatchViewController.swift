@@ -156,7 +156,7 @@ final class MoviesToWatchViewController: UITableViewController {
                 }
                 if items.isEmpty { continue }
                 snapshot.insertSections([section], beforeSection: Section.footer)
-                snapshot.appendItems([Wrapper.subheader(moviesInList.name, items.count > 1 ? "\(items.count) movies" : "\(items.count) movie", moviesInList.sourceIdentifier, moviesInList.rowIdentifier)], toSection: section)
+                snapshot.appendItems([Wrapper.subheader(moviesInList.name, items.count > 1 ? String(format: NSLocalizedString("%@ movies", comment: ""), "\(items.count)") : String(format: NSLocalizedString("%@ movie", comment: ""), "\(items.count)"), moviesInList.sourceIdentifier, moviesInList.rowIdentifier)], toSection: section)
                 snapshot.appendItems(items.removingDuplicates().map { .content($0, moviesInList.rowIdentifier) }.removingDuplicates(),
                                      toSection: section)
             }
@@ -171,14 +171,14 @@ final class MoviesToWatchViewController: UITableViewController {
                 let items = models.filter { pinned.shows.contains($0.movie!) }
                 if items.isEmpty == false {
                     snapshot.insertSections([section], afterSection: Section.header)
-                    snapshot.appendItems([Wrapper.subheader(pinned.name, items.count > 1 ? "\(items.count) movies" : "\(items.count) movie", pinned.sourceIdentifier, pinned.rowIdentifier)], toSection: section)
+                    snapshot.appendItems([Wrapper.subheader(pinned.name, items.count > 1 ? String(format: NSLocalizedString("%@ movies", comment: ""), "\(items.count)") : String(format: NSLocalizedString("%@ movie", comment: ""), "\(items.count)"), pinned.sourceIdentifier, pinned.rowIdentifier)], toSection: section)
                     snapshot.appendItems(items.removingDuplicates().map { .content($0, pinned.rowIdentifier) }.removingDuplicates(),
                                          toSection: section)
                     if MovieToWatchSettings.shared.hideDuplicates {
                         remainingModels = models.filter { pinned.shows.contains($0.movie!) == false }
                     }
                     if remainingModels.isEmpty == false {
-                        snapshot.appendItems([Wrapper.subheader(String(localized: "To Watch"), remainingModels.count > 1 ? String(format: String(localized: "%@ movies"), "\(remainingModels.count)") : String(format: String(localized: "%@ movie"), "\(remainingModels.count)"), nil, nil)], toSection: section)
+                        snapshot.appendItems([Wrapper.subheader(String(localized: "To Watch"), remainingModels.count > 1 ? String(format: NSLocalizedString("%@ movies", comment: ""), "\(remainingModels.count)") : String(format: NSLocalizedString("%@ movie", comment: ""), "\(remainingModels.count)"), nil, nil)], toSection: section)
                     }
                 }
             }
@@ -210,7 +210,7 @@ final class MoviesToWatchViewController: UITableViewController {
     private func updateSearchEmptyState() {
         if searchIsLoading, searchResults.isEmpty {
             var configuration = UIContentUnavailableConfiguration.loading()
-            configuration.text = "Loading..."
+            configuration.text = String(localized: "Loading...")
             contentUnavailableConfiguration = configuration
             return
         }
@@ -225,7 +225,7 @@ final class MoviesToWatchViewController: UITableViewController {
         let query = searchQuery
         var configuration = UIContentUnavailableConfiguration.search()
         configuration.text = String(localized: "No matches found")
-        configuration.secondaryText = String(format: String(localized: "There are no local matches for “%@”."), "\(query)")
+        configuration.secondaryText = String(format: NSLocalizedString("There are no local matches for “%@”.", comment: ""), "\(query)")
         configuration.button = .plain()
         configuration.button.title = String(localized: "Continue Search Online")
         configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in
@@ -547,7 +547,7 @@ extension MoviesToWatchViewController {
         links += settings.otherLists.sorted { $0.rank < $1.rank }
             .filter { $0.enabled }
             .compactMap { ToWatchLink(list: $0.list, smartSearch: $0.smartSearch) }
-        let configuration = UIAction(title: "Configuration", image: UIImage(systemName: "slider.horizontal.3")) { [weak self] _ in
+        let configuration = UIAction(title: String(localized: "Configuration"), image: UIImage(systemName: "slider.horizontal.3")) { [weak self] _ in
             guard let self = self else { return }
             self.performSegue(withIdentifier: ViewControllerSegue.settings.rawValue, sender: nil)
         }

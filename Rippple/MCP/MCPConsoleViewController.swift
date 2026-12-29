@@ -99,7 +99,7 @@ final class MCPConsoleViewController: UIViewController {
 
     private func update(_ snapshot: MCPServerManager.Snapshot) {
         let active = snapshot.activeConnectionCount
-        title = String(format: String(localized: "Console · %@ active connection%@"), "\(active)", "\(active == 1 ? "" : "s")")
+        title = String(format: NSLocalizedString("Console · %@ active connection%@", comment: ""), "\(active)", "\(active == 1 ? "" : "s")")
         let text = showsVerboseLogs ? snapshot.verboseConsole : snapshot.console
         if console.text != text {
             console.text = text

@@ -56,9 +56,20 @@ final class MediaViewController: UITableViewController {
         }
     }
 
+    private let translations = MediaTranslations()
+
+    private func bindNavigationTitle() {
+        translations.bind(media) { [weak self] in
+            if let self = self, self.navigationItem.subtitle != nil {
+                self.navigationItem.subtitle = self.media.displayTitle(using: self.translations)
+            }
+        }
+    }
+
     var media: MediaModel! {
         didSet {
             if isViewLoaded {
+                bindNavigationTitle()
                 updateMediaUserActivity(with: media)
                 updateDatasource()
             }
@@ -450,6 +461,7 @@ final class MediaViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        bindNavigationTitle()
 
         if let presentationController = navigationController?.presentationController as? UISheetPresentationController {
             presentationController.animateChanges {
@@ -1180,16 +1192,16 @@ final class MediaViewController: UITableViewController {
         switch media! {
         case .movie:
             navigationItem.title = String(localized: "Movie")
-            navigationItem.subtitle = media.mediaTitle
+            navigationItem.subtitle = media.displayTitle(using: translations)
         case .show:
             navigationItem.title = String(localized: "Show")
-            navigationItem.subtitle = media.mediaTitle
+            navigationItem.subtitle = media.displayTitle(using: translations)
         case .episode:
             navigationItem.title = String(localized: "Episode")
-            navigationItem.subtitle = media.mediaTitle
+            navigationItem.subtitle = media.displayTitle(using: translations)
         case .season:
             navigationItem.title = String(localized: "Season")
-            navigationItem.subtitle = media.mediaTitle
+            navigationItem.subtitle = media.displayTitle(using: translations)
         case .list:
             fatalError()
         case .showProgress:
@@ -1442,7 +1454,7 @@ extension MediaViewController: ListTableViewCellDelegate {
         } else if action == .user {
             if let type = list.type, type == "official" {
                 let alert = UIAlertController(title: String(localized: "Trakt Official List"),
-                                              message: "This is an official list created and maintained by Trakt.",
+                                              message: String(localized: "This is an official list created and maintained by Trakt."),
                                               preferredStyle: .alert)
                 let okay = UIAlertAction(title: String(localized: "Okay"), style: .default) { [weak self] _ in
                     guard let self = self else { return }

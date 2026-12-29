@@ -53,13 +53,13 @@ final class HistoryBrowseCollectionViewCell: UICollectionViewCell {
             switch media {
             case .movie(let movie):
                 poster.movie = movie
-                label.text = (translations.title ?? movie.title)
+                label.text = translations.title ?? movie.title
                 sublabel.text = movie.releaseYear != nil ? "\(movie.releaseYear!)" : ""
             case .show:
                 fatalError("This type is not handled")
             case .episode(let episode, let show):
                 poster.show = show
-                label.text = (translations.title ?? show.title)
+                label.text = translations.title ?? show.title
                 sublabel.text = episode.localizedEpisodeNumber
             case .season:
                 fatalError("This type is not handled")

@@ -490,7 +490,7 @@ public extension UIApplication {
         guard let login = showLoginInAllWindows() else { return }
 
         let alertController = UIAlertController(title: String(localized: "Logged Out"),
-                                                message: "You have been automatically logged out of Trakt. You must sign in to Trakt again.\nRebooting your device may help if the problem persists.",
+                                                message: String(localized: "You have been automatically logged out of Trakt. You must sign in to Trakt again.\nRebooting your device may help if the problem persists."),
                                                 preferredStyle: .alert)
         alertController.addAction(UIAlertAction(title: String(localized: "Okay"), style: .default, handler: { _ in
             onNeedsToShowLoginTransmitter.broadcast(true)
@@ -506,7 +506,7 @@ public extension UIApplication {
         guard let login = showLoginInAllWindows() else { return }
 
         let alertController = UIAlertController(title: String(localized: "Locked User Account"),
-                                                message: "Please contact Trakt support (support.trakt.tv) so they can unlock your account.",
+                                                message: String(localized: "Please contact Trakt support (support.trakt.tv) so they can unlock your account."),
                                                 preferredStyle: .alert)
         alertController.addAction(UIAlertAction(title: String(localized: "Okay"), style: .cancel))
         alertController.addAction(UIAlertAction(title: String(localized: "Trakt Support"), style: .default, handler: { _ in
@@ -518,7 +518,7 @@ public extension UIApplication {
 
     func vipOnly() {
         let alertController = UIAlertController(title: String(localized: "Trakt VIP Only"),
-                                                message: "This feature is only available to Trakt VIP users.",
+                                                message: String(localized: "This feature is only available to Trakt VIP users."),
                                                 preferredStyle: .alert)
         alertController.addAction(UIAlertAction(title: String(localized: "Okay"), style: .cancel))
 

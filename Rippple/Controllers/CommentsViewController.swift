@@ -303,7 +303,7 @@ final class CommentsViewController: UITableViewController {
             } else if user.isBlocked {
                 emptyLabel.text = String(localized: "You've blocked this user.")
             } else {
-                emptyLabel.text = "Nothing to see here, move along folks.\nThis user didn't comment a thing."
+                emptyLabel.text = String(localized: "Nothing to see here, move along folks.\nThis user didn't comment a thing.")
             }
             if user.isCurrentUser {
                 navigationItem.rightBarButtonItems = nil
@@ -328,8 +328,8 @@ final class CommentsViewController: UITableViewController {
             navigationItem.subtitle = commentModel.media.mediaTitle
             moreActionsButtonItem.image = UIImage(systemName: "flag")
             moreActionsButtonItem.accessibilityLabel = String(localized: "Report")
-            emptyLabel.text = "No replies yet.\nNew replies may appear with a delay due to caching."
-            footnoteLabel.text = "New replies may appear with a delay due to caching."
+            emptyLabel.text = String(localized: "No replies yet.\nNew replies may appear with a delay due to caching.")
+            footnoteLabel.text = String(localized: "New replies may appear with a delay due to caching.")
             if commentModel.comment.isFiltered || commentModel.isOwnComment {
                 navigationItem.rightBarButtonItems = nil
             } else {
@@ -354,22 +354,22 @@ final class CommentsViewController: UITableViewController {
             navigationItem.subtitle = media.mediaTitle
             switch media {
             case .movie:
-                emptyLabel.text = "Nothing to see here, move along folks.\nDoes it mean this movie is meh?\nNew comments may appear with a delay due to caching."
+                emptyLabel.text = String(localized: "Nothing to see here, move along folks.\nDoes it mean this movie is meh?\nNew comments may appear with a delay due to caching.")
             case .show:
-                emptyLabel.text = "Nothing to see here, move along folks.\nDoes it mean this show is meh?\nNew comments may appear with a delay due to caching."
+                emptyLabel.text = String(localized: "Nothing to see here, move along folks.\nDoes it mean this show is meh?\nNew comments may appear with a delay due to caching.")
             case .episode:
-                emptyLabel.text = "Nothing to see here, move along folks.\nDoes it mean this episode is meh?\nNew comments may appear with a delay due to caching."
+                emptyLabel.text = String(localized: "Nothing to see here, move along folks.\nDoes it mean this episode is meh?\nNew comments may appear with a delay due to caching.")
             case .season:
-                emptyLabel.text = "Nothing to see here, move along folks.\nDoes it mean this season is meh?\nNew comments may appear with a delay due to caching."
+                emptyLabel.text = String(localized: "Nothing to see here, move along folks.\nDoes it mean this season is meh?\nNew comments may appear with a delay due to caching.")
             case .list:
-                emptyLabel.text = "Nothing to see here, move along folks.\nDoes it mean this list is meh?\nNew comments may appear with a delay due to caching."
+                emptyLabel.text = String(localized: "Nothing to see here, move along folks.\nDoes it mean this list is meh?\nNew comments may appear with a delay due to caching.")
             case .showProgress:
                 fatalError()
             }
             Task {
                 self.sentiments = await media.fetchSentiments()
             }
-            footnoteLabel.text = "New comments may appear with a delay due to caching."
+            footnoteLabel.text = String(localized: "New comments may appear with a delay due to caching.")
             let compose = UIBarButtonItem(image: UIImage(systemName: "square.and.pencil"),
                                           primaryAction: .init(handler: { _ in
                                               self.showNewCommentComposer(for: media)
@@ -1378,7 +1378,7 @@ extension CommentsViewController: CommentTableViewCellDelegate {
                     if moyaResponse.statusCode == 409 {
                         DispatchQueue.main.async {
                             let alertController = UIAlertController(title: String(localized: "Can't Delete"),
-                                                                    message: "We cannot delete a comment that is older than 2 weeks or has at least one comment.",
+                                                                    message: String(localized: "We cannot delete a comment that is older than 2 weeks or has at least one comment."),
                                                                     preferredStyle: .alert)
                             alertController.addAction(UIAlertAction(title: String(localized: "Okay"), style: .cancel))
                             self.present(alertController, animated: true)

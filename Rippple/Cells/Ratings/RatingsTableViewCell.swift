@@ -186,7 +186,7 @@ final class RatingsTableViewCell: TintedCanvasTableViewCell {
         resetRatings()
         rating.text = "0"
         votes.isHidden = false
-        votes.text = "Loading..."
+        votes.text = String(localized: "Loading...")
         switch media {
         case .movie(let movie):
             cancellable = fetchRatingsFor(type: .movie(movieId: movie.identifiers.trakt!))
@@ -285,11 +285,11 @@ final class RatingsTableViewCell: TintedCanvasTableViewCell {
     private func updateRating(_ value: Float?, label: EFCountingLabel, name: String, maximum: Float) -> Bool {
         guard let value = value, value.isFinite, (0...maximum).contains(value) else { return false }
         label.countFrom(0, to: CGFloat(value), withDuration: 0.7)
-        label.accessibilityLabel = String(format: String(localized: "%@ rating"), "\(name)")
+        label.accessibilityLabel = String(format: NSLocalizedString("%@ rating", comment: ""), "\(name)")
         let formattedValue = label.formatBlock?(CGFloat(value)) ?? (label.format.contains("%d")
             ? String(format: label.format, Int(value))
             : String(format: label.format, Double(value)))
-        label.accessibilityValue = String(format: String(localized: "%@ out of %@"), "\(formattedValue)", "\(Int(maximum))")
+        label.accessibilityValue = String(format: NSLocalizedString("%@ out of %@", comment: ""), "\(formattedValue)", "\(Int(maximum))")
         return true
     }
 

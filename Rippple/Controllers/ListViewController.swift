@@ -258,9 +258,9 @@ final class ListViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = String(format: String(localized: "An error occurred while fetching the list's content.\n%@"), "\(error.localizedDescription)")
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching the list's content.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
-                errorLabel.text = "An error occurred while fetching the list's content..."
+                errorLabel.text = String(localized: "An error occurred while fetching the list's content...")
             }
         }
     }
@@ -635,7 +635,7 @@ final class ListViewController: UITableViewController {
         searchController.obscuresBackgroundDuringPresentation = false
         searchController.hidesNavigationBarDuringPresentation = false
 
-        searchController.searchBar.placeholder = String(format: String(localized: "Search %@"), "\(list.name.emojiUnescapedString)")
+        searchController.searchBar.placeholder = String(format: NSLocalizedString("Search %@", comment: ""), "\(list.name.emojiUnescapedString)")
         searchController.searchBar.tintColor = UIColor(asset: .globalTint)
         searchController.searchBar.barTintColor = nil
         searchController.searchBar.barStyle = .default
@@ -704,10 +704,10 @@ final class ListViewController: UITableViewController {
     }
 
     private func menu() -> UIMenu {
-        let delete = UIAction(title: "Delete", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+        let delete = UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
 
-            let alert = UIAlertController(title: String(format: String(localized: "Delete %@?"), "\(self.list.name.emojiUnescapedString)"),
+            let alert = UIAlertController(title: String(format: NSLocalizedString("Delete %@?", comment: ""), "\(self.list.name.emojiUnescapedString)"),
                                           message: String(localized: "This can't be undone!"),
                                           preferredStyle: .alert)
 
@@ -754,7 +754,7 @@ final class ListViewController: UITableViewController {
             self.present(alert, animated: true)
         }
 
-        let edit = UIAction(title: "Edit", image: UIImage(systemName: "pencil")) { [weak self] _ in
+        let edit = UIAction(title: String(localized: "Edit"), image: UIImage(systemName: "pencil")) { [weak self] _ in
             guard let self = self else { return }
             if self.list.isSmartList {
                 SmartListBuilderViewController.present(from: self, list: self.list)
@@ -763,40 +763,40 @@ final class ListViewController: UITableViewController {
             }
         }
 
-        let collaborators = UIAction(title: "Collaborators", image: UIImage(systemName: "person.2")) { [weak self] _ in
+        let collaborators = UIAction(title: String(localized: "Collaborators"), image: UIImage(systemName: "person.2")) { [weak self] _ in
             guard let self = self else { return }
             let navigation = UINavigationController(rootViewController: ListCollaboratorsViewController(list: self.list))
             navigation.modalPresentationStyle = .pageSheet
             self.present(navigation, animated: true)
         }
 
-        let leave = UIAction(title: "Leave Collaboration", image: UIImage(systemName: "rectangle.portrait.and.arrow.right"), attributes: .destructive) { [weak self] _ in
+        let leave = UIAction(title: String(localized: "Leave Collaboration"), image: UIImage(systemName: "rectangle.portrait.and.arrow.right"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
             self.confirmLeave()
         }
 
-        let duplicate = UIAction(title: "Duplicate", image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in
+        let duplicate = UIAction(title: String(localized: "Duplicate"), image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in
             guard let self = self else { return }
             SmartListBuilderViewController.present(from: self, duplicating: self.list)
         }
 
-        let couchMoney = UIAction(title: "Open couchmoney.tv", image: UIImage(systemName: "sofa")) { _ in
+        let couchMoney = UIAction(title: String(localized: "Open couchmoney.tv"), image: UIImage(systemName: "sofa")) { _ in
             UIApplication.shared.present(SFSafariViewController(url: URL(string: "https://couchmoney.tv/mylists")!))
         }
 
-        let like = UIAction(title: "Like", image: UIImage(systemName: "hand.thumbsup")) { [weak self] _ in
+        let like = UIAction(title: String(localized: "Like"), image: UIImage(systemName: "hand.thumbsup")) { [weak self] _ in
             guard let self = self else { return }
             self.list.like()
             self.buildMenu()
         }
 
-        let unlike = UIAction(title: "Unlike", image: UIImage(systemName: "hand.thumbsup.fill"), attributes: .destructive) { [weak self] _ in
+        let unlike = UIAction(title: String(localized: "Unlike"), image: UIImage(systemName: "hand.thumbsup.fill"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
             self.list.like()
             self.buildMenu()
         }
 
-        let browseAsGrid = UIAction(title: "Show in Grid", image: UIImage(systemName: "rectangle.grid.3x2")) { [weak self] _ in
+        let browseAsGrid = UIAction(title: String(localized: "Show in Grid"), image: UIImage(systemName: "rectangle.grid.3x2")) { [weak self] _ in
             guard let self = self else { return }
             self.performSegue(withIdentifier: "grid", sender: self.list)
         }
@@ -907,7 +907,7 @@ final class ListViewController: UITableViewController {
     private func confirmLeave() {
         let name = list.name.emojiUnescapedString
         let alert = UIAlertController(title: String(localized: "Leave Collaboration?"),
-                                      message: String(format: String(localized: "You’ll no longer be able to add or remove items on %@."), "\(name)"),
+                                      message: String(format: NSLocalizedString("You’ll no longer be able to add or remove items on %@.", comment: ""), "\(name)"),
                                       preferredStyle: .alert)
 
         let leave = UIAlertAction(title: String(localized: "Leave"), style: .destructive) { [weak self] _ in
@@ -918,7 +918,7 @@ final class ListViewController: UITableViewController {
                 // Always replace the loading message, even if this screen is gone.
                 switch result {
                 case .success:
-                    SwiftMessages.show(message: String(format: String(localized: "👋 You left the collaboration on %@"), "\(name)"))
+                    SwiftMessages.show(message: String(format: NSLocalizedString("👋 You left the collaboration on %@", comment: ""), "\(name)"))
                     guard let self = self else { return }
                     self.navigationController?.popViewController(animated: true)
                 case .failure(let error):
@@ -1256,19 +1256,19 @@ extension ListViewController {
         if section == dataSource.snapshot().indexOfSection(Section.content) {
             if watchlistItems != nil, dataSource.snapshot().numberOfItems(inSection: Section.content) == 0 {
                 if list.isSmartList, currentFilter == .none, searchQuery.isEmpty {
-                    emptyLabel.text = "Nothing matches this Smart List right now.\nTry loosening its conditions."
+                    emptyLabel.text = String(localized: "Nothing matches this Smart List right now.\nTry loosening its conditions.")
                 } else if list.itemCount == 0, list.user.isCurrentUser {
-                    emptyLabel.text = "Your list seems to be empty.\nTry adding something in it: a movie,\na tv show, an episode or a season.\nOr don't. Do as you wish."
+                    emptyLabel.text = String(localized: "Your list seems to be empty.\nTry adding something in it: a movie,\na tv show, an episode or a season.\nOr don't. Do as you wish.")
                 } else if list.itemCount == 0 {
-                    emptyLabel.text = "This list seems to be empty.\nI wouldn't like it but it's your call."
+                    emptyLabel.text = String(localized: "This list seems to be empty.\nI wouldn't like it but it's your call.")
                 } else if currentFilter == .none {
                     if searchQuery.isEmpty {
-                        emptyLabel.text = "This list seems to be empty...\nDo you hear that? No. Nothing..."
+                        emptyLabel.text = String(localized: "This list seems to be empty...\nDo you hear that? No. Nothing...")
                     } else {
-                        emptyLabel.text = "Trying to search for something that's not there?\nTry something else..."
+                        emptyLabel.text = String(localized: "Trying to search for something that's not there?\nTry something else...")
                     }
                 } else {
-                    emptyLabel.text = "There's nothing to see now.\nMaybe try another filter.\nYou never know what you could find."
+                    emptyLabel.text = String(localized: "There's nothing to see now.\nMaybe try another filter.\nYou never know what you could find.")
                 }
 
                 return emptyView
@@ -1471,7 +1471,7 @@ extension ListViewController: ListTableViewCellDelegate {
         if action == .user {
             if let type = list.type, type == "official" {
                 let alert = UIAlertController(title: String(localized: "Trakt Official List"),
-                                              message: "This is an official list created and maintained by Trakt.",
+                                              message: String(localized: "This is an official list created and maintained by Trakt."),
                                               preferredStyle: .alert)
                 let okay = UIAlertAction(title: String(localized: "Okay"), style: .default) { [weak self] _ in
                     guard let self = self else { return }

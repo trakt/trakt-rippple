@@ -131,7 +131,7 @@ final class SearchViewController: UITableViewController {
         } else if isExplicitUserSearch {
             navigationItem.subtitle = nil
         } else {
-            navigationItem.subtitle = isSearching ? "Loading..." : String(format: String(localized: "%@ top result%@"), "\(suggestions.count)", "\(suggestions.count == 1 ? "" : "s")")
+            navigationItem.subtitle = isSearching ? "Loading..." : String(format: NSLocalizedString("%@ top result%@", comment: ""), "\(suggestions.count)", "\(suggestions.count == 1 ? "" : "s")")
         }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
 
@@ -140,7 +140,7 @@ final class SearchViewController: UITableViewController {
             if isExplicitUserSearch {
                 snapshot.appendItems([.user(CellConfig(identifier: "Go to user @\(userSearchQuery.lowercased())",
                                                        cardType: .alone,
-                                                       title: String(format: String(localized: "Go to user @%@"), "\(userSearchQuery.lowercased())"),
+                                                       title: String(format: NSLocalizedString("Go to user @%@", comment: ""), "\(userSearchQuery.lowercased())"),
                                                        subtitle: nil,
                                                        query: userSearchQuery,
                                                        segue: ""))])
@@ -151,20 +151,20 @@ final class SearchViewController: UITableViewController {
 
             snapshot.appendItems([.search(CellConfig(identifier: "Movies with \"\(searchQuery)\"",
                                                      cardType: .top,
-                                                     title: String(format: String(localized: "Movies with \"%@\""), "\(searchQuery)"),
+                                                     title: String(format: NSLocalizedString("Movies with \"%@\"", comment: ""), "\(searchQuery)"),
                                                      subtitle: nil,
                                                      query: searchQuery,
                                                      segue: "results"), .search(type: .movie, query: searchQuery))])
 
             snapshot.appendItems([.search(CellConfig(identifier: "TV Shows with \"\(searchQuery)\"",
                                                      cardType: .middle,
-                                                     title: String(format: String(localized: "TV Shows with \"%@\""), "\(searchQuery)"),
+                                                     title: String(format: NSLocalizedString("TV Shows with \"%@\"", comment: ""), "\(searchQuery)"),
                                                      subtitle: nil,
                                                      query: searchQuery,
                                                      segue: "results"), .search(type: .show, query: searchQuery))])
             snapshot.appendItems([.search(CellConfig(identifier: "People with \"\(searchQuery)\"",
                                                      cardType: .middle,
-                                                     title: String(format: String(localized: "People with \"%@\""), "\(searchQuery)"),
+                                                     title: String(format: NSLocalizedString("People with \"%@\"", comment: ""), "\(searchQuery)"),
                                                      subtitle: nil,
                                                      query: searchQuery,
                                                      segue: "people"), .search(type: .person, query: searchQuery))])
@@ -172,21 +172,21 @@ final class SearchViewController: UITableViewController {
             if canSearchUser {
                 snapshot.appendItems([.search(CellConfig(identifier: "Lists with \"\(searchQuery)\"",
                                                          cardType: .middle,
-                                                         title: String(format: String(localized: "Lists with \"%@\""), "\(searchQuery)"),
+                                                         title: String(format: NSLocalizedString("Lists with \"%@\"", comment: ""), "\(searchQuery)"),
                                                          subtitle: nil,
                                                          query: searchQuery,
                                                          segue: "lists"), .search(type: .list, query: searchQuery))])
 
                 snapshot.appendItems([.user(CellConfig(identifier: "Go to user @\(userSearchQuery.lowercased())",
                                                        cardType: .bottom,
-                                                       title: String(format: String(localized: "Go to user @%@"), "\(userSearchQuery.lowercased())"),
+                                                       title: String(format: NSLocalizedString("Go to user @%@", comment: ""), "\(userSearchQuery.lowercased())"),
                                                        subtitle: nil,
                                                        query: userSearchQuery,
                                                        segue: ""))])
             } else {
                 snapshot.appendItems([.search(CellConfig(identifier: "Lists with \"\(searchQuery)\"",
                                                          cardType: .bottom,
-                                                         title: String(format: String(localized: "Lists with \"%@\""), "\(searchQuery)"),
+                                                         title: String(format: NSLocalizedString("Lists with \"%@\"", comment: ""), "\(searchQuery)"),
                                                          subtitle: nil,
                                                          query: searchQuery,
                                                          segue: "lists"), .search(type: .list, query: searchQuery))])
@@ -659,11 +659,11 @@ extension SearchViewController {
 
                         switch moyaResponse.statusCode {
                         case 404:
-                            alertController.message = String(format: String(localized: "A profile for @%@ could not be found."), "\(id)")
+                            alertController.message = String(format: NSLocalizedString("A profile for @%@ could not be found.", comment: ""), "\(id)")
                         case 401:
-                            alertController.message = "This profile is private.\nFollow this profile on trakt and you'll be able to see this profile once your follow request is accepted."
+                            alertController.message = String(localized: "This profile is private.\nFollow this profile on trakt and you'll be able to see this profile once your follow request is accepted.")
                         default:
-                            alertController.message = String(format: String(localized: "Sorry, an unexpected error occurred (%@)."), "\(moyaResponse.statusCode)")
+                            alertController.message = String(format: NSLocalizedString("Sorry, an unexpected error occurred (%@).", comment: ""), "\(moyaResponse.statusCode)")
                         }
 
                         self.present(alertController, animated: true)
@@ -678,7 +678,7 @@ extension SearchViewController {
                     let ok = UIAlertAction(title: String(localized: "Okay"), style: .cancel)
                     alertController.addAction(ok)
 
-                    alertController.message = String(format: String(localized: "Sorry, an unexpected error occurred (%@)."), "\(error)")
+                    alertController.message = String(format: NSLocalizedString("Sorry, an unexpected error occurred (%@).", comment: ""), "\(error)")
 
                     self.present(alertController, animated: true)
                 }

@@ -72,9 +72,9 @@ final class UserFavoritesViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = String(format: String(localized: "An error occurred while fetching your personal recommendations.\n%@"), "\(error.localizedDescription)")
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching your personal recommendations.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
-                errorLabel.text = "An error occurred while fetching your personal recommendations..."
+                errorLabel.text = String(localized: "An error occurred while fetching your personal recommendations...")
             }
         }
     }
@@ -109,10 +109,10 @@ final class UserFavoritesViewController: UITableViewController {
             }
 
             if !user.isCurrentUser {
-                navigationItem.title = String(format: String(localized: "%@'s Favorites"), "\(user.username)")
+                navigationItem.title = String(format: NSLocalizedString("%@'s Favorites", comment: ""), "\(user.username)")
             }
 
-            searchController.searchBar.placeholder = String(format: String(localized: "Search %@"), "\(navigationItem.title ?? "")")
+            searchController.searchBar.placeholder = String(format: NSLocalizedString("Search %@", comment: ""), "\(navigationItem.title ?? "")")
         }
     }
 

@@ -114,7 +114,7 @@ final class OpenActionsTableViewCell: TintedCanvasTableViewCell, UICollectionVie
                 UIPasteboard.general.url = entry.url
             }
 
-            let shareAction = UIAction(title: "Share...",
+            let shareAction = UIAction(title: String(localized: "Share..."),
                                        image: UIImage(systemName: "square.and.arrow.up")) { _ in
                 let activity = UIActivityViewController(activityItems: [entry.url],
                                                         applicationActivities: nil)

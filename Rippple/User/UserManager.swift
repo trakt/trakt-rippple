@@ -243,7 +243,7 @@ final class UserManager {
         // Launch asks for the settings twice, and both requests can fail.
         if let alert = settingsErrorAlert, alert.presentingViewController != nil, !alert.isBeingDismissed { return }
         let alert = UIAlertController(title: String(localized: "Unable to Restore Session"),
-                                      message: String(format: String(localized: "An error occurred when restoring your session with Trakt.\nYou can ‘Retry‘ now, ‘Sign Out‘ or get more information on Trakt's Status page or from Trakt Support.\n\n%@"), "\(error.localizedDescription)"),
+                                      message: String(format: NSLocalizedString("An error occurred when restoring your session with Trakt.\nYou can ‘Retry‘ now, ‘Sign Out‘ or get more information on Trakt's Status page or from Trakt Support.\n\n%@", comment: ""), "\(error.localizedDescription)"),
                                       preferredStyle: .alert)
 
         alert.addAction(UIAlertAction(title: String(localized: "Trakt Status"), style: .default, handler: { _ in
