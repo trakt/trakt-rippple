@@ -21,7 +21,7 @@ struct SharingView: View {
     private let URLServices = ["Trakt", "Rippple", "TMDb", "IMDb"]
 
     @State private var selectedImageType: String = "Poster"
-    private let imageTypes = ["Poster", String(localized: "Backdrop without Title"), String(localized: "Backdrop with Title")]
+    private let imageTypes = ["Poster", "Backdrop without Title", "Backdrop with Title"]
 
     var body: some View {
         NavigationView {
@@ -34,7 +34,7 @@ struct SharingView: View {
                         if enableText {
                             Picker("Format", selection: $selectedTextFormat) {
                                 ForEach(textFormats, id: \.self) { format in
-                                    Text(format).tag(format)
+                                    Text(NSLocalizedString(format, comment: "")).tag(format)
                                 }
                             }.pickerStyle(.navigationLink)
                         }

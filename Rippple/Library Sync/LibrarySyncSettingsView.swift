@@ -152,7 +152,8 @@ struct LibrarySyncSettingsView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { count in
-                Text("\(count == 0 ? "Nothing in your Trakt Library needs to be removed right now." : "\(count) \(count == 1 ? "item" : "items") in your Trakt Library \(count == 1 ? "is" : "are") not in your folders and will be removed now.") From then on, anything in your Trakt Library that is not in your folders is removed, including items added from other apps and files Rippple could not identify. Items Trakt syncs from Plex or Jellyfin are kept. The items in your folders get the dates of their files in your Trakt Library. Add to Library and Remove from Library are turned off in Rippple on all your devices.")
+                let summary = count == 0 ? String(localized: "Nothing in your Trakt Library needs to be removed right now.") : String(format: NSLocalizedString("%@ %@ in your Trakt Library %@ not in your folders and will be removed now.", comment: ""), "\(count)", count == 1 ? "item" : "items", count == 1 ? "is" : "are")
+                Text("\(summary) From then on, anything in your Trakt Library that is not in your folders is removed, including items added from other apps and files Rippple could not identify. Items Trakt syncs from Plex or Jellyfin are kept. The items in your folders get the dates of their files in your Trakt Library. Add to Library and Remove from Library are turned off in Rippple on all your devices.")
             }
             .alert(String(format: NSLocalizedString("Remove %@ items from your Trakt Library?", comment: ""), "\(snapshot.pendingRemovalCount)"), isPresented: $isConfirmingRemovals) {
                 Button("Remove", role: .destructive) {
