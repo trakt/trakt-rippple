@@ -134,21 +134,21 @@ final class ListStatsTableViewCell: TintedCanvasTableViewCell {
         watchedMovies.method = .easeInOut
         watchedMovies.formatBlock = { [weak self] value in
             guard let self = self else { return "0" }
-            return "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0") of \((self.mediaItems ?? [MediaModel]()).filter { $0.movie != nil }.count)"
+            return String(format: String(localized: "%@ of %@"), "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0")", "\((self.mediaItems ?? [MediaModel]()).filter { $0.movie != nil }.count)")
         }
 
         watchedShows.text = "0"
         watchedShows.method = .easeInOut
         watchedShows.formatBlock = { [weak self] value in
             guard let self = self else { return "0" }
-            return "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0") of \((self.mediaItems ?? [MediaModel]()).filter { $0.showShow != nil }.count)"
+            return String(format: String(localized: "%@ of %@"), "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0")", "\((self.mediaItems ?? [MediaModel]()).filter { $0.showShow != nil }.count)")
         }
 
         watchedEpisodes.text = "0"
         watchedEpisodes.method = .easeInOut
         watchedEpisodes.formatBlock = { [weak self] value in
             guard let self = self else { return "0" }
-            return "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0") of \((self.mediaItems ?? [MediaModel]()).filter { $0.listedEpisode != nil }.count)"
+            return String(format: String(localized: "%@ of %@"), "\(self.numberFormatter.string(from: NSNumber(value: Int(value))) ?? "0")", "\((self.mediaItems ?? [MediaModel]()).filter { $0.listedEpisode != nil }.count)")
         }
 
         rated.text = "0"

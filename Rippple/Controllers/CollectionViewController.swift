@@ -228,7 +228,7 @@ final class CollectionViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = "An error occurred while fetching your collection.\n\(error.localizedDescription)"
+                errorLabel.text = String(format: String(localized: "An error occurred while fetching your collection.\n%@"), "\(error.localizedDescription)")
             } else {
                 errorLabel.text = "An error occurred while fetching your collection..."
             }
@@ -249,27 +249,27 @@ final class CollectionViewController: UITableViewController {
             switch currentFilter {
             case .all:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
-                navigationItem.title = "Library"
-                navigationItem.subtitle = "All"
+                navigationItem.title = String(localized: "Library")
+                navigationItem.subtitle = String(localized: "All")
             case .movies:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
-                navigationItem.title = "Library"
-                navigationItem.subtitle = "Movies"
+                navigationItem.title = String(localized: "Library")
+                navigationItem.subtitle = String(localized: "Movies")
             case .shows:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
-                navigationItem.title = "Library"
-                navigationItem.subtitle = "Shows"
+                navigationItem.title = String(localized: "Library")
+                navigationItem.subtitle = String(localized: "Shows")
             case .episodes:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
-                navigationItem.title = "Library"
-                navigationItem.subtitle = "Episodes"
+                navigationItem.title = String(localized: "Library")
+                navigationItem.subtitle = String(localized: "Episodes")
             }
 
             if !user.isCurrentUser {
-                navigationItem.title = "\(user.username)'s Library"
+                navigationItem.title = String(format: String(localized: "%@'s Library"), "\(user.username)")
             }
 
-            searchController.searchBar.placeholder = "Search \(navigationItem.title ?? "")"
+            searchController.searchBar.placeholder = String(format: String(localized: "Search %@"), "\(navigationItem.title ?? "")")
 
             reset()
         }
@@ -697,74 +697,74 @@ final class CollectionViewController: UITableViewController {
                 completion([])
                 return
             }
-            let all = UIAction(title: "All", image: nil, state: self.currentFilter == .all ? .on : .off) { [weak self] _ in
+            let all = UIAction(title: String(localized: "All"), image: nil, state: self.currentFilter == .all ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .all
             }
 
-            let movies = UIAction(title: "Movies", image: nil, state: self.currentFilter == .movies ? .on : .off) { [weak self] _ in
+            let movies = UIAction(title: String(localized: "Movies"), image: nil, state: self.currentFilter == .movies ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .movies
             }
 
-            let shows = UIAction(title: "Shows", image: nil, state: self.currentFilter == .shows ? .on : .off) { [weak self] _ in
+            let shows = UIAction(title: String(localized: "Shows"), image: nil, state: self.currentFilter == .shows ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .shows
             }
 
-            let episodes = UIAction(title: "Episodes", image: nil, state: self.currentFilter == .episodes ? .on : .off) { [weak self] _ in
+            let episodes = UIAction(title: String(localized: "Episodes"), image: nil, state: self.currentFilter == .episodes ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .episodes
             }
 
-            let filters = UIMenu(title: "What do you want to see?", options: .displayInline, children: [all, movies, shows, episodes])
+            let filters = UIMenu(title: String(localized: "What do you want to see?"), options: .displayInline, children: [all, movies, shows, episodes])
 
-            let added = UIAction(title: "Recently Added", image: nil, state: self.currentSorting == .listed ? .on : .off) { [weak self] _ in
+            let added = UIAction(title: String(localized: "Recently Added"), image: nil, state: self.currentSorting == .listed ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .listed
             }
 
-            let title = UIAction(title: "Title", image: nil, state: self.currentSorting == .title ? .on : .off) { [weak self] _ in
+            let title = UIAction(title: String(localized: "Title"), image: nil, state: self.currentSorting == .title ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .title
             }
 
-            let release = UIAction(title: "Release Date", image: nil, state: self.currentSorting == .releaseDate ? .on : .off) { [weak self] _ in
+            let release = UIAction(title: String(localized: "Release Date"), image: nil, state: self.currentSorting == .releaseDate ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .releaseDate
             }
 
-            let runtime = UIAction(title: "Runtime", image: nil, state: self.currentSorting == .runtime ? .on : .off) { [weak self] _ in
+            let runtime = UIAction(title: String(localized: "Runtime"), image: nil, state: self.currentSorting == .runtime ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .runtime
             }
 
-            let weightedRating = UIAction(title: "Weighted Ratings", image: nil, state: self.currentSorting == .weightedRating ? .on : .off) { [weak self] _ in
+            let weightedRating = UIAction(title: String(localized: "Weighted Ratings"), image: nil, state: self.currentSorting == .weightedRating ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .weightedRating
             }
 
-            let rating = UIAction(title: "Ratings", image: nil, state: self.currentSorting == .rating ? .on : .off) { [weak self] _ in
+            let rating = UIAction(title: String(localized: "Ratings"), image: nil, state: self.currentSorting == .rating ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .rating
             }
 
-            let votes = UIAction(title: "Votes", image: nil, state: self.currentSorting == .votes ? .on : .off) { [weak self] _ in
+            let votes = UIAction(title: String(localized: "Votes"), image: nil, state: self.currentSorting == .votes ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .votes
             }
 
-            let percentCompleted = UIAction(title: "Percent Completed", image: nil, state: self.currentSorting == .percentCompleted ? .on : .off) { [weak self] _ in
+            let percentCompleted = UIAction(title: String(localized: "Percent Completed"), image: nil, state: self.currentSorting == .percentCompleted ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .percentCompleted
             }
 
-            let random = UIAction(title: "Random", image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
+            let random = UIAction(title: String(localized: "Random"), image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .random
             }
 
-            let sorting = UIMenu(title: "Sort By", children: [added, title, release, runtime, weightedRating, rating, votes, percentCompleted, random])
+            let sorting = UIMenu(title: String(localized: "Sort By"), children: [added, title, release, runtime, weightedRating, rating, votes, percentCompleted, random])
 
             completion([filters, sorting])
         }
@@ -876,14 +876,14 @@ extension CollectionViewController {
         let media = MediaModel(item: collectionItem)
 
         let remove = UIContextualAction(style: .normal,
-                                        title: "Remove") { _, _, boolValue in
+                                        title: String(localized: "Remove")) { _, _, boolValue in
             media.removeFromCollection()
             boolValue(true)
         }
         remove.image = UIImage(systemName: "minus.circle.fill")
         remove.backgroundColor = .systemRed
 
-        let notes = UIContextualAction(style: .normal, title: "Notes") { _, _, boolValue in
+        let notes = UIContextualAction(style: .normal, title: String(localized: "Notes")) { _, _, boolValue in
             NotesManager.shared.showNotes(for: collectionItem)
             boolValue(true)
         }
@@ -928,7 +928,7 @@ extension CollectionViewController: ListStatsTableViewCellDelegate {
             sorting = .percentCompleted
         }
 
-        let progressViewController = ListProgressViewController(source: .library(title: navigationItem.title ?? "Library"),
+        let progressViewController = ListProgressViewController(source: .library(title: navigationItem.title ?? String(localized: "Library")),
                                                                 user: user,
                                                                 progressContext: progressContext,
                                                                 sorting: sorting.rawValue)

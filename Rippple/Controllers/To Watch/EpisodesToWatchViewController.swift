@@ -132,7 +132,7 @@ final class EpisodesToWatchViewController: UITableViewController {
         snapshot.appendSections([Section.stories, Section.header, Section.content(nil, nil), Section.footer])
 
         if isFirstLoad == false, UserDefaults.standard.bool(forKey: "EpisodeToWatchSettings.upcoming"), upcomingModels.isEmpty == false {
-            snapshot.appendItems([Wrapper.anticipatedHeader(UpcomingLabelManager.shared.label, "See more"),
+            snapshot.appendItems([Wrapper.anticipatedHeader(UpcomingLabelManager.shared.label, String(localized: "See more")),
                                   Wrapper.stories(upcomingModels)], toSection: Section.stories)
         }
 
@@ -175,7 +175,7 @@ final class EpisodesToWatchViewController: UITableViewController {
                         remainingModels = models.filter { pinned.shows.contains($0.show!) == false }
                     }
                     if remainingModels.isEmpty == false {
-                        snapshot.appendItems([Wrapper.subheader("Up Next", "\(episodeCount(in: remainingModels)) behind", nil, nil)], toSection: section)
+                        snapshot.appendItems([Wrapper.subheader(String(localized: "Up Next"), String(format: String(localized: "%@ behind"), "\(episodeCount(in: remainingModels))"), nil, nil)], toSection: section)
                     }
                 }
             }
@@ -250,10 +250,10 @@ final class EpisodesToWatchViewController: UITableViewController {
 
         let query = searchQuery
         var configuration = UIContentUnavailableConfiguration.search()
-        configuration.text = "No matches found"
-        configuration.secondaryText = "There are no local matches for “\(query)”."
+        configuration.text = String(localized: "No matches found")
+        configuration.secondaryText = String(format: String(localized: "There are no local matches for “%@”."), "\(query)")
         configuration.button = .plain()
-        configuration.button.title = "Continue Search Online"
+        configuration.button.title = String(localized: "Continue Search Online")
         configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in
             guard let self = self else { return }
             (self.parent as? ToWatchViewController)?.continueSearch(for: query)
@@ -544,7 +544,7 @@ extension EpisodesToWatchViewController {
             guard let show = media.showProgressShow else { return nil }
 
             let episodes = UIContextualAction(style: .normal,
-                                              title: "Episodes") { _, _, boolValue in
+                                              title: String(localized: "Episodes")) { _, _, boolValue in
                 self.performSegue(withIdentifier: ViewControllerSegue.seasons.rawValue, sender: show)
                 boolValue(true)
             }
@@ -552,7 +552,7 @@ extension EpisodesToWatchViewController {
             episodes.backgroundColor = UIColor(resource: .ripppleGray).lighter()
 
             let hide = UIContextualAction(style: .normal,
-                                          title: "Hide") { _, _, boolValue in
+                                          title: String(localized: "Hide")) { _, _, boolValue in
                 media.hide(from: .progressWatched)
                 boolValue(true)
             }
@@ -560,7 +560,7 @@ extension EpisodesToWatchViewController {
             hide.backgroundColor = UIColor(resource: .ripppleGray).darker()
 
             let drop = UIContextualAction(style: .normal,
-                                          title: "Drop") { _, _, boolValue in
+                                          title: String(localized: "Drop")) { _, _, boolValue in
                 media.show?.drop()
                 boolValue(true)
             }
@@ -570,7 +570,7 @@ extension EpisodesToWatchViewController {
             var pin: UIContextualAction
             if show.isPinned {
                 pin = UIContextualAction(style: .normal,
-                                         title: "Unpin") { _, _, boolValue in
+                                         title: String(localized: "Unpin")) { _, _, boolValue in
                     show.unpin()
                     boolValue(true)
                 }
@@ -578,7 +578,7 @@ extension EpisodesToWatchViewController {
                 pin.backgroundColor = UIColor(resource: .ripppleGray)
             } else {
                 pin = UIContextualAction(style: .normal,
-                                         title: "Pin") { _, _, boolValue in
+                                         title: String(localized: "Pin")) { _, _, boolValue in
                     show.pin()
                     boolValue(true)
                 }
@@ -645,10 +645,10 @@ extension EpisodesToWatchViewController {
         links += settings.otherLists.sorted { $0.rank < $1.rank }
             .filter { $0.enabled }
             .compactMap { ToWatchLink(list: $0.list, smartSearch: $0.smartSearch) }
-        let excludedShows = [segueAction(title: "Hidden from Progress", imageName: "eye.slash", segue: .hidden),
-                             segueAction(title: "Completed Shows", imageName: "checkmark.circle", segue: .completed),
-                             segueAction(title: "Dropped Shows", imageName: "minus.circle", segue: .dropped)]
-        let configuration = segueAction(title: "Configuration", imageName: "slider.horizontal.3", segue: .settings)
+        let excludedShows = [segueAction(title: String(localized: "Hidden from Progress"), imageName: "eye.slash", segue: .hidden),
+                             segueAction(title: String(localized: "Completed Shows"), imageName: "checkmark.circle", segue: .completed),
+                             segueAction(title: String(localized: "Dropped Shows"), imageName: "minus.circle", segue: .dropped)]
+        let configuration = segueAction(title: String(localized: "Configuration"), imageName: "slider.horizontal.3", segue: .settings)
         return [UIMenu(options: .displayInline, children: links.map { $0.action(from: self) }),
                 UIMenu(options: .displayInline, children: excludedShows),
                 UIMenu(options: .displayInline, children: [configuration])]

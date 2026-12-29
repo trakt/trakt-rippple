@@ -41,7 +41,7 @@ final class PurchaseViewController: UIViewController {
                 purchaseButton.setAttributedTitle("Loading...".attributedString, for: .normal)
                 purchaseButton.isUserInteractionEnabled = false
             case .error:
-                purchaseButton.setAttributedTitle("Try Again".attributedString, for: .normal)
+                purchaseButton.setAttributedTitle(String(localized: "Try Again").attributedString, for: .normal)
                 purchaseButton.isUserInteractionEnabled = true
             case .content:
                 purchaseButton.setAttributedTitle(self.subscriptionAttributedTitle, for: .normal)
@@ -115,11 +115,11 @@ final class PurchaseViewController: UIViewController {
             if traitCollection.userInterfaceIdiom == .phone {
                 preferredStyle = .actionSheet
             }
-            let alertController = UIAlertController(title: "Something went wrong",
+            let alertController = UIAlertController(title: String(localized: "Something went wrong"),
                                                     message: "Rippple couldn't get the product information on the App Store. Please check your internet connection, your App Store account, and try again.",
                                                     preferredStyle: preferredStyle)
 
-            let retry = UIAlertAction(title: "Try Again", style: .default) { [weak self] _ in
+            let retry = UIAlertAction(title: String(localized: "Try Again"), style: .default) { [weak self] _ in
                 guard let self = self else { return }
                 self.productManager.reloadProducts()
             }

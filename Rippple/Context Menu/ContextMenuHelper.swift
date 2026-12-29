@@ -232,7 +232,7 @@ class ContextMenuHelper: NSObject {
     }
 
     var menu: UIMenu {
-        guard let media = media else { return UIMenu(title: "Somthing wrong happened. Try again.", children: []) }
+        guard let media = media else { return UIMenu(title: String(localized: "Somthing wrong happened. Try again."), children: []) }
         let openInSubmenu = makeOpenInSubmenu(for: media)
 
         let share = UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
@@ -375,7 +375,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: "\(list.privacy.rawValue.localizedCapitalized) · Collaborator",
+                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -506,7 +506,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: "\(list.privacy.rawValue.localizedCapitalized) · Collaborator",
+                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -726,7 +726,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: "\(list.privacy.rawValue.localizedCapitalized) · Collaborator",
+                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -826,7 +826,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: "\(list.privacy.rawValue.localizedCapitalized) · Collaborator",
+                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -874,7 +874,7 @@ class ContextMenuHelper: NSObject {
             let shareSubmenu = UIMenu(title: "", options: .displayInline, children: shareActions)
             let sharingSubmenu = UIMenu(title: "", options: .displayInline, children: [share, openInSubmenu])
 
-            return UIMenu(title: "\(show.title) Season \(season.number)", children: [watchSubmenu, toWatchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
+            return UIMenu(title: String(format: String(localized: "%@ Season %@"), "\(show.title)", "\(season.number)"), children: [watchSubmenu, toWatchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
         case .list:
             fatalError()
         case .showProgress:
@@ -883,7 +883,7 @@ class ContextMenuHelper: NSObject {
     }
 
     var toWatchMenu: UIMenu {
-        guard let media = media else { return UIMenu(title: "Somthing wrong happened. Try again.", children: []) }
+        guard let media = media else { return UIMenu(title: String(localized: "Somthing wrong happened. Try again."), children: []) }
         let openInSubmenu = makeOpenInSubmenu(for: media)
 
         let share = UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
@@ -998,7 +998,7 @@ class ContextMenuHelper: NSObject {
     }
 
     var quickStackMenu: UIMenu {
-        guard let media = media else { return UIMenu(title: "Somthing wrong happened. Try again.", children: []) }
+        guard let media = media else { return UIMenu(title: String(localized: "Somthing wrong happened. Try again."), children: []) }
 
         switch media {
         case .movie(let movie):
@@ -1064,7 +1064,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: "\(list.privacy.rawValue.localizedCapitalized) · Collaborator",
+                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -1154,7 +1154,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: "\(list.privacy.rawValue.localizedCapitalized) · Collaborator",
+                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -1244,7 +1244,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: "\(list.privacy.rawValue.localizedCapitalized) · Collaborator",
+                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -1318,7 +1318,7 @@ class ContextMenuHelper: NSObject {
                         for list in CollaborationsManager.shared.collaborations.filter({ !$0.name.localizedStandardContains("[couchmoney.tv]") }) {
                             let isListed = listed?.contains(list) == true
                             let add = await UIAction(title: "\(list.name.emojiUnescapedString)",
-                                                     subtitle: "\(list.privacy.rawValue.localizedCapitalized) · Collaborator",
+                                                     subtitle: String(format: String(localized: "%@ · Collaborator"), "\(list.privacy.rawValue.localizedCapitalized)"),
                                                      state: isListed ? .on : .off) { [weak self] _ in
                                 guard let self = self else { return }
                                 if isListed {
@@ -1344,7 +1344,7 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(lists)
             }
 
-            return UIMenu(title: "\(show.title) Season \(season.number)", children: listsActions)
+            return UIMenu(title: String(format: String(localized: "%@ Season %@"), "\(show.title)", "\(season.number)"), children: listsActions)
         case .list:
             fatalError()
         case .showProgress:
@@ -1353,7 +1353,7 @@ class ContextMenuHelper: NSObject {
     }
 
     var quickTrackMenu: UIMenu {
-        guard let media = media else { return UIMenu(title: "Somthing wrong happened. Try again.", children: []) }
+        guard let media = media else { return UIMenu(title: String(localized: "Somthing wrong happened. Try again."), children: []) }
 
         switch media {
         case .movie(let movie):
@@ -1486,7 +1486,7 @@ class ContextMenuHelper: NSObject {
             }
             watchActions.append(markWatched)
 
-            return UIMenu(title: "\(show.title) Season \(season.number)", children: watchActions)
+            return UIMenu(title: String(format: String(localized: "%@ Season %@"), "\(show.title)", "\(season.number)"), children: watchActions)
         case .list:
             fatalError()
         case .showProgress:
@@ -1495,7 +1495,7 @@ class ContextMenuHelper: NSObject {
     }
 
     var quickShareMenu: UIMenu {
-        guard let media = media else { return UIMenu(title: "Somthing wrong happened. Try again.", children: []) }
+        guard let media = media else { return UIMenu(title: String(localized: "Somthing wrong happened. Try again."), children: []) }
 
         let share = UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
             guard let self = self else { return }
@@ -1568,7 +1568,7 @@ class ContextMenuHelper: NSObject {
                 self.writeComment(media: self.media)
             }
 
-            return UIMenu(title: "\(show.title) Season \(season.number)", children: [UIMenu(title: "", options: .displayInline, children: [write]), share])
+            return UIMenu(title: String(format: String(localized: "%@ Season %@"), "\(show.title)", "\(season.number)"), children: [UIMenu(title: "", options: .displayInline, children: [write]), share])
         case .list:
             fatalError()
         case .showProgress:
@@ -1607,7 +1607,7 @@ class ContextMenuHelper: NSObject {
                         UIMenu(options: .displayInline, children: actions)]
         }
 
-        return UIMenu(title: "Open In",
+        return UIMenu(title: String(localized: "Open In"),
                       image: UIImage(systemName: "arrow.up.forward"),
                       children: children)
     }
@@ -1657,7 +1657,7 @@ class ContextMenuHelper: NSObject {
     }
 
     fileprivate func addToWatchlist() {
-        SwiftMessages.show(message: "Adding to Watchlist...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Watchlist..."), style: .loading)
         let addedMedia: MediaModel? = media
 
         TraktAPIProvider.provider.request(TraktAPIService.addToWatchlist(item: watchlistItem),
@@ -1673,27 +1673,27 @@ class ContextMenuHelper: NSObject {
                     DispatchQueue.main.async {
                         WatchlistManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "🕒 Added to Watchlist")
+                        SwiftMessages.show(message: String(localized: "🕒 Added to Watchlist"))
                         addedMedia?.donate(.addToWatchlist)
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     fileprivate func removeFromWatchlist() {
-        SwiftMessages.show(message: "Removing from Watchlist...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Removing from Watchlist..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.removeFromWatchlist(item: watchlistItem),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { /* [weak self] */ result in
@@ -1708,26 +1708,26 @@ class ContextMenuHelper: NSObject {
                     DispatchQueue.main.async {
                         WatchlistManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "🕒 Removed from Watchlist")
+                        SwiftMessages.show(message: String(localized: "🕒 Removed from Watchlist"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     fileprivate func addToRecommendations() {
-        SwiftMessages.show(message: "Adding to Favorites...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Favorites..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.addToRecommendations(item: watchlistItem),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { /* [weak self] */ result in
@@ -1742,26 +1742,26 @@ class ContextMenuHelper: NSObject {
                     DispatchQueue.main.async {
                         UserFavoritesManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "⭐️ Added to Favorites")
+                        SwiftMessages.show(message: String(localized: "⭐️ Added to Favorites"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     fileprivate func removeFromRecommendations() {
-        SwiftMessages.show(message: "Removing from Favorites...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Removing from Favorites..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.removeFromRecommendations(item: watchlistItem),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { /* [weak self] */ result in
@@ -1776,19 +1776,19 @@ class ContextMenuHelper: NSObject {
                     DispatchQueue.main.async {
                         UserFavoritesManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "⭐️ Removed from Favorites")
+                        SwiftMessages.show(message: String(localized: "⭐️ Removed from Favorites"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -1799,7 +1799,7 @@ class ContextMenuHelper: NSObject {
     }
 
     fileprivate func removeFromCollection() {
-        SwiftMessages.show(message: "Removing from Library...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Removing from Library..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.removeFromCollection(item: watchlistItem),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { /* [weak self] */ result in
@@ -1814,19 +1814,19 @@ class ContextMenuHelper: NSObject {
                     DispatchQueue.main.async {
                         CollectionManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "📚 Removed from Library")
+                        SwiftMessages.show(message: String(localized: "📚 Removed from Library"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -1864,7 +1864,7 @@ class ContextMenuHelper: NSObject {
                 UIApplication.shared.present(SFSafariViewController(url: traktURL))
             }
         } else {
-            SwiftMessages.show(message: "😓 Couldn't open Trakt", style: .standout)
+            SwiftMessages.show(message: String(localized: "😓 Couldn't open Trakt"), style: .standout)
         }
     }
 
@@ -1906,18 +1906,18 @@ class ContextMenuHelper: NSObject {
 
                     if response.statusCode == 201 {
                         DispatchQueue.main.async {
-                            SwiftMessages.show(message: "✅ Added to list")
+                            SwiftMessages.show(message: String(localized: "✅ Added to list"))
                             onListChangedTransmitter.broadcast([list])
                         }
                     }
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                 }
             }
         }
@@ -1937,18 +1937,18 @@ class ContextMenuHelper: NSObject {
 
                     if response.statusCode == 200 {
                         DispatchQueue.main.async {
-                            SwiftMessages.show(message: "❎ Removed from list")
+                            SwiftMessages.show(message: String(localized: "❎ Removed from list"))
                             onListChangedTransmitter.broadcast([list])
                         }
                     }
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Removing failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Removing failed"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Removing failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Removing failed"), style: .error(error))
                 }
             }
         }

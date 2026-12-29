@@ -126,7 +126,7 @@ struct BadgeAppIconView: View {
             var text: String
             switch settings.badgeSetting {
             case .notSupported:
-                text = "App Icon Badge isn't supported."
+                text = String(localized: "App Icon Badge isn't supported.")
             case .disabled:
                 text = "⚠️ You need to enable Badges in your device's Settings>Rippple>Notifications."
             case .enabled:

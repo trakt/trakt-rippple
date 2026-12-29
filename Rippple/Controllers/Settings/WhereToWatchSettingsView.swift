@@ -25,9 +25,9 @@ struct WhereToWatchSettingsView: View {
         RipppleForm {
             Section {
                 Picker("Display Mode", selection: $selectedMode) {
-                    Text("All Providers").tag("Display All")
-                    Text("Favorites Only").tag("Only Favorites")
-                    Text("Never Display").tag("Disabled")
+                    Text("All Providers").tag(String(localized: "Display All"))
+                    Text("Favorites Only").tag(String(localized: "Only Favorites"))
+                    Text("Never Display").tag(String(localized: "Disabled"))
                 }.pickerStyle(.menu)
                 if selectedMode != "Disabled" {
                     Toggle("Display in Lists", isOn: $displayInLists)
@@ -99,7 +99,7 @@ struct WhereToWatchSettingsView: View {
                                             .stroke(.gray.opacity(0.3), lineWidth: 1)
                                     )
                                 }
-                                Text(provider.name ?? "Unknown")
+                                Text(provider.name ?? String(localized: "Unknown"))
                             }
                         }.onDelete { offset in
                             CountryManager.shared.favoriteProviders.remove(atOffsets: offset)
@@ -130,7 +130,7 @@ struct WhereToWatchSettingsView: View {
                                             .stroke(.gray.opacity(0.3), lineWidth: 1)
                                     )
                                 }
-                                Text(provider.name ?? "Unknown")
+                                Text(provider.name ?? String(localized: "Unknown"))
                                 Spacer()
                                 Button {
                                     if favorites.contains(where: { $0 == provider }) {

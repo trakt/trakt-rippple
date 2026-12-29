@@ -106,9 +106,9 @@ final class NotesComposerSession: ComposerSession {
             break
         }
 
-        var configuration = ComposerConfiguration(title: "Compose",
+        var configuration = ComposerConfiguration(title: String(localized: "Compose"),
                                                   subtitle: NotesComposerSession.title(for: attachment),
-                                                  placeholder: "Add your Notes",
+                                                  placeholder: String(localized: "Add your Notes"),
                                                   subject: subject,
                                                   subjectDetail: nil,
                                                   tools: tools,
@@ -118,10 +118,10 @@ final class NotesComposerSession: ComposerSession {
                                                   dismissTitle: nil,
                                                   isPrivacyLocked: [.movie, .show, .season, .episode, .person].contains(attachment))
         if case .watchlist(let watchlistType) = context, watchlistType.canEdit == false {
-            configuration.title = "\(watchlistType.user.username)'s Notes"
+            configuration.title = String(format: String(localized: "%@'s Notes"), "\(watchlistType.user.username)")
             configuration.tools = []
             configuration.isReadOnly = true
-            configuration.dismissTitle = "Okay"
+            configuration.dismissTitle = String(localized: "Okay")
         }
         return configuration
     }
@@ -134,7 +134,7 @@ final class NotesComposerSession: ComposerSession {
 
     func submitTitle(for draft: ComposerDraft) -> String {
         if isDeleting(draft) {
-            return "Delete"
+            return String(localized: "Delete")
         }
         return noteItem.note.identifier == 0 ? "Save" : "Update"
     }
@@ -153,10 +153,10 @@ final class NotesComposerSession: ComposerSession {
 
     func cancelPolicy(for draft: ComposerDraft) -> ComposerCancelPolicy {
         guard draft != initialDraft else { return .dismiss }
-        return .confirm(title: "Discard Changes?",
-                        message: "Keep editing your notes or discard your changes.",
-                        keepTitle: "Keep Editing",
-                        loseTitle: "Discard")
+        return .confirm(title: String(localized: "Discard Changes?"),
+                        message: String(localized: "Keep editing your notes or discard your changes."),
+                        keepTitle: String(localized: "Keep Editing"),
+                        loseTitle: String(localized: "Discard"))
     }
 
     func submit(_ draft: ComposerDraft,
@@ -164,7 +164,7 @@ final class NotesComposerSession: ComposerSession {
                 anchor: UIBarButtonItem,
                 completion: @escaping (ComposerSubmitOutcome) -> Void) {
         guard let service = service(for: draft) else {
-            SwiftMessages.show(message: "😓 Notes can’t be saved on this item")
+            SwiftMessages.show(message: String(localized: "😓 Notes can’t be saved on this item"))
             completion(.keptOpen)
             return
         }
@@ -174,7 +174,7 @@ final class NotesComposerSession: ComposerSession {
             guard case .watchlist(let watchlistType) = context else { return nil }
             return watchlistType
         }()
-        SwiftMessages.show(message: "\(isDeleting ? "Deleting" : "Saving") Notes...", style: .loading)
+        SwiftMessages.show(message: String(format: String(localized: "%@ Notes..."), "\(isDeleting ? "Deleting" : "Saving")"), style: .loading)
 
         TraktAPIProvider.provider.request(service,
                                           callbackQueue: .global(qos: .userInitiated)) { result in
@@ -188,7 +188,7 @@ final class NotesComposerSession: ComposerSession {
                         NotesManager.shared.refresh()
                     }
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "📝 Notes \(isDeleting ? "deleted" : "saved")")
+                        SwiftMessages.show(message: String(format: String(localized: "📝 Notes %@"), "\(isDeleting ? "deleted" : "saved")"))
                         completion(.completed)
                     }
                 } catch {
@@ -205,7 +205,7 @@ final class NotesComposerSession: ComposerSession {
     private static func fail(_ error: Error, completion: @escaping (ComposerSubmitOutcome) -> Void) {
         NotesManager.shared.refresh()
         DispatchQueue.main.async {
-            SwiftMessages.show(message: "😓 Error saving notes", style: .error(error))
+            SwiftMessages.show(message: String(localized: "😓 Error saving notes"), style: .error(error))
             completion(.failed)
         }
     }
@@ -260,15 +260,15 @@ final class NotesComposerSession: ComposerSession {
 
     private static func title(for attachment: NoteAttachementType) -> String {
         switch attachment {
-        case .movie: return "Movie Notes"
-        case .show: return "Show Notes"
-        case .season: return "Season Notes"
-        case .episode: return "Episode Notes"
-        case .person: return "People Notes"
-        case .history: return "History Notes"
-        case .collection: return "Library Notes"
-        case .rating: return "Rating Notes"
-        case .unknown: return "Notes"
+        case .movie: return String(localized: "Movie Notes")
+        case .show: return String(localized: "Show Notes")
+        case .season: return String(localized: "Season Notes")
+        case .episode: return String(localized: "Episode Notes")
+        case .person: return String(localized: "People Notes")
+        case .history: return String(localized: "History Notes")
+        case .collection: return String(localized: "Library Notes")
+        case .rating: return String(localized: "Rating Notes")
+        case .unknown: return String(localized: "Notes")
         }
     }
 

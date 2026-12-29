@@ -111,7 +111,7 @@ final class MarkWatchedProgressActionViewController: UIViewController {
                             self.dismiss(animated: true, completion: nil)
                             onMarkWatchedTransmitter.broadcast(self.media)
                             AppManager.shared.isUserInteractionEnabled = true
-                            SwiftMessages.show(message: "✅ Added to watched history")
+                            SwiftMessages.show(message: String(localized: "✅ Added to watched history"))
                         }
                     } catch {
                         print("Error marking watched movie \(error)")
@@ -141,7 +141,7 @@ final class MarkWatchedProgressActionViewController: UIViewController {
 
                         DispatchQueue.main.async {
                             AppManager.shared.isUserInteractionEnabled = true
-                            SwiftMessages.show(message: "✅ Added to watched history")
+                            SwiftMessages.show(message: String(localized: "✅ Added to watched history"))
                             if self.unwatched == nil {
                                 onMarkWatchedTransmitter.broadcast(self.media)
                                 self.dismiss(animated: true, completion: nil)
@@ -179,7 +179,7 @@ final class MarkWatchedProgressActionViewController: UIViewController {
                             self.dismiss(animated: true, completion: nil)
                             onMarkWatchedTransmitter.broadcast(self.media)
                             AppManager.shared.isUserInteractionEnabled = true
-                            SwiftMessages.show(message: "✅ Added to watched history")
+                            SwiftMessages.show(message: String(localized: "✅ Added to watched history"))
                         }
                     } catch {
                         print("Error marking watched season \(error)")
@@ -212,7 +212,7 @@ final class MarkWatchedProgressActionViewController: UIViewController {
                                 self.dismiss(animated: true, completion: nil)
                                 onMarkWatchedTransmitter.broadcast(self.media)
                                 AppManager.shared.isUserInteractionEnabled = true
-                                SwiftMessages.show(message: "✅ Added \(episodes.count) to history")
+                                SwiftMessages.show(message: String(format: String(localized: "✅ Added %@ to history"), "\(episodes.count)"))
                             }
                         } catch {
                             print("Error marking watched show \(error)")
@@ -244,7 +244,7 @@ final class MarkWatchedProgressActionViewController: UIViewController {
                                 self.dismiss(animated: true, completion: nil)
                                 onMarkWatchedTransmitter.broadcast(self.media)
                                 AppManager.shared.isUserInteractionEnabled = true
-                                SwiftMessages.show(message: "✅ Added to watched history")
+                                SwiftMessages.show(message: String(localized: "✅ Added to watched history"))
                             }
                         } catch {
                             print("Error marking watched show \(error)")

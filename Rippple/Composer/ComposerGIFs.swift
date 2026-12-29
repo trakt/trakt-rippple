@@ -36,7 +36,7 @@ final class ComposerGIFCell: UICollectionViewCell {
         isAccessibilityElement = true
         accessibilityTraits = [.button, .image]
         accessibilityLabel = "GIF"
-        accessibilityHint = "Attaches this GIF to your comment."
+        accessibilityHint = String(localized: "Attaches this GIF to your comment.")
     }
 
     @available(*, unavailable)

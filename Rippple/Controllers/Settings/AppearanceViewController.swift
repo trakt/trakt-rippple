@@ -85,7 +85,7 @@ final class AppearanceViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         if section == 0 {
-            return "Apply the app tint color to backgrounds and cards."
+            return String(localized: "Apply the app tint color to backgrounds and cards.")
         }
 
         if section == 2 {
@@ -102,13 +102,13 @@ final class AppearanceViewController: UITableViewController {
         if section == 1 {
             switch UIApplication.shared.currentUserInterfaceStyle {
             case .unspecified:
-                return "Always two there are, no more, no less."
+                return String(localized: "Always two there are, no more, no less.")
             case .light:
                 return "In a dark place we find ourselves, and a little more knowledge LIGHTS our way."
             case .dark:
                 return "Once you start down the DARK path, forever will it dominate your destiny."
             @unknown default:
-                return "Always two there are, no more, no less."
+                return String(localized: "Always two there are, no more, no less.")
             }
         } else {
             return nil
@@ -124,9 +124,9 @@ final class AppearanceViewController: UITableViewController {
         #endif
 
         if section == 1 {
-            return "Your Side Choose <(-_-)>"
+            return String(localized: "Your Side Choose <(-_-)>")
         } else if section == 0 {
-            return "Tint Color"
+            return String(localized: "Tint Color")
         } else {
             return nil
         }

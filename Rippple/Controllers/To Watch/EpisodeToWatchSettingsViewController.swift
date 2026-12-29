@@ -38,9 +38,9 @@ extension EpisodeToWatchGroupMode {
     var label: String {
         switch self {
         case .byLists:
-            return "By Lists"
+            return String(localized: "By Lists")
         case .singleList:
-            return "In One List"
+            return String(localized: "In One List")
         }
     }
 }
@@ -99,19 +99,19 @@ struct EpisodeToWatchListItem: Codable, Identifiable, Hashable {
         if let list {
             return list.name.emojiUnescapedString
         }
-        return "A List"
+        return String(localized: "A List")
     }
 
     var subtitle: String? {
         switch kind {
         case .smartSearch:
-            return "Smart Search"
+            return String(localized: "Smart Search")
         case .customList:
             return list?.isSmartList == true ? "Smart List" : "Custom List"
         case .likedList:
-            return "Liked List"
+            return String(localized: "Liked List")
         case .collaboration:
-            return "Collaboration"
+            return String(localized: "Collaboration")
         }
     }
 
@@ -542,14 +542,14 @@ struct EpisodeToWatchSettingsView: View {
     var body: some View {
         RipppleList {
             Section {
-                toggleRow(title: "Watched",
+                toggleRow(title: String(localized: "Watched"),
                           value: Binding(get: { viewModel.watched },
                                          set: { viewModel.setWatched($0) }))
                 watchlistedRow
-                toggleRow(title: "Favorites",
+                toggleRow(title: String(localized: "Favorites"),
                           value: Binding(get: { viewModel.recommended },
                                          set: { viewModel.setRecommended($0) }))
-                toggleRow(title: "Collected",
+                toggleRow(title: String(localized: "Collected"),
                           value: Binding(get: { viewModel.collected },
                                          set: { viewModel.setCollected($0) }))
             } header: {
@@ -566,7 +566,7 @@ struct EpisodeToWatchSettingsView: View {
                 HStack {
                     Text("And also for shows in:")
                     Spacer()
-                    Button(editMode == .active ? "Done" : "Edit") {
+                    Button(editMode == .active ? String(localized: "Done") : String(localized: "Edit")) {
                         editMode = editMode == .active ? .inactive : .active
                     }
                 }
@@ -791,16 +791,16 @@ struct AddListPickerView: View {
     var body: some View {
         NavigationStack {
             RipppleList {
-                listSection(title: "Custom Lists",
+                listSection(title: String(localized: "Custom Lists"),
                             lists: viewModel.availableCustomLists.filter { !$0.isSmartList },
                             kind: .customList)
-                listSection(title: "Smart Lists",
+                listSection(title: String(localized: "Smart Lists"),
                             lists: viewModel.availableCustomLists.filter { $0.isSmartList },
                             kind: .customList)
-                listSection(title: "Liked Lists",
+                listSection(title: String(localized: "Liked Lists"),
                             lists: viewModel.availableLikedLists,
                             kind: .likedList)
-                listSection(title: "Collaborations",
+                listSection(title: String(localized: "Collaborations"),
                             lists: viewModel.availableCollaborations,
                             kind: .collaboration)
                 smartSearchSection
@@ -816,7 +816,7 @@ struct AddListPickerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText,
                         placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: "Search")
+                        prompt: String(localized: "Search"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
@@ -861,7 +861,7 @@ struct AddListPickerView: View {
                                                                smartSearch: smartSearch,
                                                                list: nil)
                     selectionRow(id: id,
-                                 title: smartSearch.name ?? "A Smart Search",
+                                 title: smartSearch.name ?? String(localized: "A Smart Search"),
                                  subtitle: itemCountText(count: smartSearch.count))
                 }
             }
@@ -881,7 +881,7 @@ struct AddListPickerView: View {
                                                                list: list)
                     selectionRow(id: id,
                                  title: list.name.emojiUnescapedString,
-                                 subtitle: list.isSmartList ? list.description ?? "Smart List" : itemCountText(count: list.itemCount))
+                                 subtitle: list.isSmartList ? list.description ?? String(localized: "Smart List") : itemCountText(count: list.itemCount))
                 }
             }
         }
@@ -931,7 +931,7 @@ struct AddListPickerView: View {
 
     private func itemCountText(count: Int?) -> String {
         let value = count ?? 0
-        return value == 1 ? "1 item" : "\(value) items"
+        return value == 1 ? "1 item" : String(format: String(localized: "%@ items"), "\(value)")
     }
 
     private func addItem(with id: String) {

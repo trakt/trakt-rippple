@@ -36,45 +36,45 @@ enum AppIconIdentifier: String, Hashable, CaseIterable {
         case .original:
             return "Rippple"
         case .red:
-            return "Red"
+            return String(localized: "Red")
         case .orange:
-            return "Orange"
+            return String(localized: "Orange")
         case .yellow:
-            return "Yellow"
+            return String(localized: "Yellow")
         case .green:
-            return "Green"
+            return String(localized: "Green")
         case .mint:
-            return "Mint"
+            return String(localized: "Mint")
         case .teal:
-            return "Teal"
+            return String(localized: "Teal")
         case .cyan:
-            return "Cyan"
+            return String(localized: "Cyan")
         case .blue:
-            return "Blue"
+            return String(localized: "Blue")
         case .indigo:
-            return "Indigo"
+            return String(localized: "Indigo")
         case .purple:
-            return "Purple"
+            return String(localized: "Purple")
         case .pink:
-            return "Pink"
+            return String(localized: "Pink")
         case .brown:
-            return "Brown"
+            return String(localized: "Brown")
         case .pride:
-            return "Pride"
+            return String(localized: "Pride")
         case .prism:
-            return "Prism"
+            return String(localized: "Prism")
         case .monochrome:
-            return "Monochrome"
+            return String(localized: "Monochrome")
         case .graphite:
-            return "Graphite"
+            return String(localized: "Graphite")
         case .shadow:
-            return "Shadow"
+            return String(localized: "Shadow")
         case .ghost:
-            return "Ghost"
+            return String(localized: "Ghost")
         case .unity:
-            return "Unity"
+            return String(localized: "Unity")
         case .peace:
-            return "Peace"
+            return String(localized: "Peace")
         }
     }
 
@@ -112,11 +112,11 @@ enum AppIconPreviewAppearance: String, CaseIterable, Identifiable {
     var name: String {
         switch self {
         case .default:
-            return "Default"
+            return String(localized: "Default")
         case .dark:
-            return "Dark"
+            return String(localized: "Dark")
         case .clear:
-            return "Clear"
+            return String(localized: "Clear")
         }
     }
 }

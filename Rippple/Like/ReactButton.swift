@@ -14,9 +14,9 @@ let (onCommentReactTransmitter, onCommentReactReceiver) = Receiver<Int64>.make(w
 final class ReactButton: TitleOnlyButton {
     var comment: Comment! {
         didSet {
-            setTitle(comment.userReacted ? "Reacted" : "React", for: .normal)
+            setTitle(comment.userReacted ? String(localized: "Reacted") : String(localized: "React"), for: .normal)
 
-            let actions = UIMenu(title: "React",
+            let actions = UIMenu(title: String(localized: "React"),
                                  children: ReactionsManager.shared.possibleReactions.map { reaction in
                                      if self.comment.userReacted(with: reaction.emoji) {
                                          UIAction(title: "\(reaction.emoji) \(reaction.type.capitalized)",
@@ -56,7 +56,7 @@ final class ReactButton: TitleOnlyButton {
         onCommentReactReceiver.listen { [weak self] commentId in
             guard let self = self else { return }
             if self.comment.identifier == commentId {
-                self.setTitle(comment.userReacted ? "Reacted" : "React", for: .normal)
+                self.setTitle(comment.userReacted ? String(localized: "Reacted") : String(localized: "React"), for: .normal)
             }
         }.disposed(by: disposeBag)
     }

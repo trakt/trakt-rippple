@@ -47,9 +47,9 @@ final class SeasonButtonCollectionViewCell: UICollectionViewCell {
     }
 
     private func setupSeason(season: Season, show: Show) {
-        title.text = "Season \(season.number)"
+        title.text = String(format: String(localized: "Season %@"), "\(season.number)")
         if let episodeCount = season.airedEpisodes {
-            subtitle.text = "\(episodeCount) aired"
+            subtitle.text = String(format: String(localized: "%@ aired"), "\(episodeCount)")
         } else {
             subtitle.text = ""
         }

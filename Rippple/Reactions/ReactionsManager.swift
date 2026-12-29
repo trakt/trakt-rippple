@@ -118,7 +118,7 @@ extension Comment {
             case .success(let moyaResponse):
                 do {
                     _ = try moyaResponse.filterSuccessfulStatusCodes()
-                    SwiftMessages.show(message: "👍 Reaction added")
+                    SwiftMessages.show(message: String(localized: "👍 Reaction added"))
                     ReactionsManager.shared.userReactions.append(.init(reactedAt: .now,
                                                                        reaction: reaction,
                                                                        type: "comment",
@@ -126,10 +126,10 @@ extension Comment {
                     ReactionsManager.shared.refreshUserCommentsReactions()
                     onCommentReactTransmitter.broadcast(identifier)
                 } catch {
-                    SwiftMessages.show(message: "😓 Reaction failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Reaction failed"), style: .error(error))
                 }
             case .failure(let error):
-                SwiftMessages.show(message: "😓 Reaction failed", style: .error(error))
+                SwiftMessages.show(message: String(localized: "😓 Reaction failed"), style: .error(error))
             }
         }
     }
@@ -140,15 +140,15 @@ extension Comment {
             case .success(let moyaResponse):
                 do {
                     _ = try moyaResponse.filterSuccessfulStatusCodes()
-                    SwiftMessages.show(message: "👍 Reaction removed")
+                    SwiftMessages.show(message: String(localized: "👍 Reaction removed"))
                     ReactionsManager.shared.userReactions.removeAll { $0.reaction == reaction && $0.type == "comment" && $0.comment?.identifier == identifier }
                     ReactionsManager.shared.refreshUserCommentsReactions()
                     onCommentReactTransmitter.broadcast(identifier)
                 } catch {
-                    SwiftMessages.show(message: "😓 Reaction failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Reaction failed"), style: .error(error))
                 }
             case .failure(let error):
-                SwiftMessages.show(message: "😓 Reaction failed", style: .error(error))
+                SwiftMessages.show(message: String(localized: "😓 Reaction failed"), style: .error(error))
             }
         }
     }

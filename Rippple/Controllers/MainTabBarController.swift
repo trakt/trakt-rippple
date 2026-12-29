@@ -47,13 +47,13 @@ final class MainTabBarController: UITabBarController {
 
     private lazy var tabStore: [Tab: UITab] = {
         var store = [Tab: UITab]()
-        store[.browse] = UITab(title: "Browse",
+        store[.browse] = UITab(title: String(localized: "Browse"),
                                image: UIImage(systemName: "sparkles.rectangle.stack"),
                                identifier: Tab.browse.rawValue,
                                viewControllerProvider: { _ in
                                    UIStoryboard(name: "Browse", bundle: nil).instantiateInitialViewController()!
                                })
-        store[.shelf] = UITab(title: "Shelf",
+        store[.shelf] = UITab(title: String(localized: "Shelf"),
                               image: UIImage(systemName: "square.grid.3x1.below.line.grid.1x2"),
                               identifier: Tab.shelf.rawValue,
                               viewControllerProvider: { _ in
@@ -61,86 +61,86 @@ final class MainTabBarController: UITabBarController {
                                   browseViewController.followsShelfConfig = true
                                   return StyledNavigationController(rootViewController: browseViewController)
                               })
-        store[.comments] = UITab(title: "Comments",
+        store[.comments] = UITab(title: String(localized: "Comments"),
                                  image: UIImage(systemName: "text.bubble"),
                                  identifier: Tab.comments.rawValue,
                                  viewControllerProvider: { _ in
                                      StyledNavigationController(rootViewController: CommentsTabViewController())
                                  })
-        store[.purchase] = UITab(title: "Unlock",
+        store[.purchase] = UITab(title: String(localized: "Unlock"),
                                  image: UIImage(systemName: "fireworks"),
                                  identifier: Tab.purchase.rawValue,
                                  viewControllerProvider: { _ in
                                      UIStoryboard(name: "Main", bundle: nil).instantiateViewController(identifier: "subscribe in split")
                                  })
-        store[.toWatch] = UITab(title: "To Watch",
+        store[.toWatch] = UITab(title: String(localized: "To Watch"),
                                 image: UIImage(systemName: "checklist"),
                                 identifier: Tab.toWatch.rawValue,
                                 viewControllerProvider: { _ in
                                     UIStoryboard(name: "Main", bundle: nil).instantiateViewController(identifier: "To Watch")
                                 })
-        store[.history] = UITab(title: "History",
+        store[.history] = UITab(title: String(localized: "History"),
                                 image: UIImage(systemName: "memories"),
                                 identifier: Tab.history.rawValue,
                                 viewControllerProvider: { _ in
                                     UIStoryboard(name: "Main", bundle: nil).instantiateViewController(identifier: "Activities")
                                 })
-        store[.lists] = UITab(title: "Lists",
+        store[.lists] = UITab(title: String(localized: "Lists"),
                               image: UIImage(systemName: "text.justify.left"),
                               identifier: Tab.lists.rawValue,
                               viewControllerProvider: { _ in
                                   UIStoryboard(name: "Main", bundle: nil).instantiateViewController(identifier: "Lists")
                               })
         store[.lists]?.isSpringLoaded = true
-        store[.search] = UISearchTab(title: "Search",
+        store[.search] = UISearchTab(title: String(localized: "Search"),
                                      image: UIImage(systemName: "magnifyingglass"),
                                      identifier: Tab.search.rawValue,
                                      viewControllerProvider: { _ in
                                          UIStoryboard(name: "Main", bundle: nil).instantiateViewController(identifier: "Search")
                                      })
-        store[.watchlist] = UITab(title: "Watchlist",
+        store[.watchlist] = UITab(title: String(localized: "Watchlist"),
                                   image: UIImage(systemName: "bookmark"),
                                   identifier: Tab.watchlist.rawValue,
                                   viewControllerProvider: { _ in
                                       StyledNavigationController(rootViewController: UIStoryboard(name: "Main", bundle: nil).instantiateViewController(identifier: "WatchlistViewController"))
                                   })
-        store[.recommended] = UITab(title: "Favorites",
+        store[.recommended] = UITab(title: String(localized: "Favorites"),
                                     image: UIImage(systemName: "star"),
                                     identifier: Tab.recommended.rawValue,
                                     viewControllerProvider: { _ in
                                         StyledNavigationController(rootViewController: UIStoryboard(name: "Main", bundle: nil).instantiateViewController(identifier: "UserFavoritesViewController"))
                                     })
-        store[.collection] = UITab(title: "Library",
+        store[.collection] = UITab(title: String(localized: "Library"),
                                    image: UIImage(systemName: "book"),
                                    identifier: Tab.collection.rawValue,
                                    viewControllerProvider: { _ in
                                        StyledNavigationController(rootViewController: UIStoryboard(name: "Main", bundle: nil).instantiateViewController(identifier: "CollectionViewController"))
                                    })
-        store[.watched] = UITab(title: "Watched",
+        store[.watched] = UITab(title: String(localized: "Watched"),
                                 image: UIImage(systemName: "checkmark"),
                                 identifier: Tab.watched.rawValue,
                                 viewControllerProvider: { _ in
                                     StyledNavigationController(rootViewController: UIStoryboard(name: "Main", bundle: nil).instantiateViewController(identifier: "WatchedViewController"))
                                 })
-        store[.ratings] = UITab(title: "Ratings",
+        store[.ratings] = UITab(title: String(localized: "Ratings"),
                                 image: UIImage(systemName: "heart"),
                                 identifier: Tab.ratings.rawValue,
                                 viewControllerProvider: { _ in
                                     StyledNavigationController(rootViewController: UIStoryboard(name: "Main", bundle: nil).instantiateViewController(identifier: "RatingsViewController"))
                                 })
-        store[.profile] = UITab(title: "Profile",
+        store[.profile] = UITab(title: String(localized: "Profile"),
                                 image: profileTabImage,
                                 identifier: Tab.profile.rawValue,
                                 viewControllerProvider: { _ in
                                     UIStoryboard(name: "Profile", bundle: nil).instantiateInitialViewController()!
                                 })
-        store[.calendar] = UITab(title: "Calendar",
+        store[.calendar] = UITab(title: String(localized: "Calendar"),
                                  image: UIImage(systemName: "calendar.day.timeline.left"),
                                  identifier: Tab.calendar.rawValue,
                                  viewControllerProvider: { _ in
                                      UIStoryboard(name: "Calendar", bundle: nil).instantiateInitialViewController()!
                                  })
-        store[.wall] = UITab(title: "Wall",
+        store[.wall] = UITab(title: String(localized: "Wall"),
                              image: UIImage(systemName: "rectangle.grid.3x2"),
                              identifier: Tab.wall.rawValue,
                              viewControllerProvider: { _ in
@@ -292,7 +292,7 @@ final class MainTabBarController: UITabBarController {
                 return
             }
 
-            let customizeTabs = UIAction(title: "Customize Tabs",
+            let customizeTabs = UIAction(title: String(localized: "Customize Tabs"),
                                          image: UIImage(systemName: "slider.horizontal.3"),
                                          handler: { [weak self] _ in
                                              guard let self = self else { return }
@@ -303,7 +303,7 @@ final class MainTabBarController: UITabBarController {
             case .purchase:
                 break
             case .toWatch:
-                let remove = UIAction(title: "Remove To Watch",
+                let remove = UIAction(title: String(localized: "Remove To Watch"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -313,7 +313,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .history:
-                let remove = UIAction(title: "Remove History",
+                let remove = UIAction(title: String(localized: "Remove History"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -323,7 +323,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .lists:
-                let remove = UIAction(title: "Remove Lists",
+                let remove = UIAction(title: String(localized: "Remove Lists"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -335,7 +335,7 @@ final class MainTabBarController: UITabBarController {
             case .search:
                 break
             case .profile:
-                let remove = UIAction(title: "Remove Profile",
+                let remove = UIAction(title: String(localized: "Remove Profile"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -345,7 +345,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .watchlist:
-                let remove = UIAction(title: "Remove Watchlist",
+                let remove = UIAction(title: String(localized: "Remove Watchlist"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -355,7 +355,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .recommended:
-                let remove = UIAction(title: "Remove Favorites",
+                let remove = UIAction(title: String(localized: "Remove Favorites"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -365,7 +365,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .collection:
-                let remove = UIAction(title: "Remove Library",
+                let remove = UIAction(title: String(localized: "Remove Library"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -375,7 +375,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .watched:
-                let remove = UIAction(title: "Remove Watched",
+                let remove = UIAction(title: String(localized: "Remove Watched"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -385,7 +385,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .ratings:
-                let remove = UIAction(title: "Remove Ratings",
+                let remove = UIAction(title: String(localized: "Remove Ratings"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -395,7 +395,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .calendar:
-                let remove = UIAction(title: "Remove Calendar",
+                let remove = UIAction(title: String(localized: "Remove Calendar"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -405,7 +405,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .browse:
-                let remove = UIAction(title: "Remove Browse",
+                let remove = UIAction(title: String(localized: "Remove Browse"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -415,7 +415,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
 
-                let hideTabBar = UIAction(title: "Hide Tab Bar",
+                let hideTabBar = UIAction(title: String(localized: "Hide Tab Bar"),
                                           image: UIImage(systemName: "apps.iphone.badge.plus"),
                                           handler: { [weak self] _ in
                                               guard let self = self else { return }
@@ -426,7 +426,7 @@ final class MainTabBarController: UITabBarController {
                                           })
                 manageActions.append(hideTabBar)
             case .shelf:
-                let remove = UIAction(title: "Remove Shelf",
+                let remove = UIAction(title: String(localized: "Remove Shelf"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -436,7 +436,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .comments:
-                let remove = UIAction(title: "Remove Comments",
+                let remove = UIAction(title: String(localized: "Remove Comments"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -446,7 +446,7 @@ final class MainTabBarController: UITabBarController {
                                       })
                 manageActions.append(remove)
             case .wall:
-                let remove = UIAction(title: "Remove Wall",
+                let remove = UIAction(title: String(localized: "Remove Wall"),
                                       image: UIImage(systemName: "xmark.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
@@ -467,7 +467,7 @@ final class MainTabBarController: UITabBarController {
                 case .purchase:
                     continue
                 case .toWatch:
-                    let swapAction = UIAction(title: "Swap with To Watch",
+                    let swapAction = UIAction(title: String(localized: "Swap with To Watch"),
                                               image: UIImage(systemName: "checklist"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -476,7 +476,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .history:
-                    let swapAction = UIAction(title: "Swap with History",
+                    let swapAction = UIAction(title: String(localized: "Swap with History"),
                                               image: UIImage(systemName: "memories"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -485,7 +485,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .lists:
-                    let swapAction = UIAction(title: "Swap with Lists",
+                    let swapAction = UIAction(title: String(localized: "Swap with Lists"),
                                               image: UIImage(systemName: "text.justify.left"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -496,7 +496,7 @@ final class MainTabBarController: UITabBarController {
                 case .search:
                     break
                 case .profile:
-                    let swapAction = UIAction(title: "Swap with Profile",
+                    let swapAction = UIAction(title: String(localized: "Swap with Profile"),
                                               image: UIImage(systemName: "person.crop.circle"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -505,7 +505,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .watchlist:
-                    let swapAction = UIAction(title: "Swap with Watchlist",
+                    let swapAction = UIAction(title: String(localized: "Swap with Watchlist"),
                                               image: UIImage(systemName: "bookmark"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -514,7 +514,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .recommended:
-                    let swapAction = UIAction(title: "Swap with Favorites",
+                    let swapAction = UIAction(title: String(localized: "Swap with Favorites"),
                                               image: UIImage(systemName: "star"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -523,7 +523,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .collection:
-                    let swapAction = UIAction(title: "Swap with Library",
+                    let swapAction = UIAction(title: String(localized: "Swap with Library"),
                                               image: UIImage(systemName: "book"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -532,7 +532,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .watched:
-                    let swapAction = UIAction(title: "Swap with Watched",
+                    let swapAction = UIAction(title: String(localized: "Swap with Watched"),
                                               image: UIImage(systemName: "checkmark"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -541,7 +541,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .ratings:
-                    let swapAction = UIAction(title: "Swap with Ratings",
+                    let swapAction = UIAction(title: String(localized: "Swap with Ratings"),
                                               image: UIImage(systemName: "heart"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -550,7 +550,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .calendar:
-                    let swapAction = UIAction(title: "Swap with Calendar",
+                    let swapAction = UIAction(title: String(localized: "Swap with Calendar"),
                                               image: UIImage(systemName: "calendar.day.timeline.left"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -559,7 +559,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .browse:
-                    let swapAction = UIAction(title: "Swap with Browse",
+                    let swapAction = UIAction(title: String(localized: "Swap with Browse"),
                                               image: UIImage(systemName: "sparkles.rectangle.stack"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -568,7 +568,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .shelf:
-                    let swapAction = UIAction(title: "Swap with Shelf",
+                    let swapAction = UIAction(title: String(localized: "Swap with Shelf"),
                                               image: UIImage(systemName: "square.grid.3x1.below.line.grid.1x2"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -577,7 +577,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .comments:
-                    let swapAction = UIAction(title: "Swap with Comments",
+                    let swapAction = UIAction(title: String(localized: "Swap with Comments"),
                                               image: UIImage(systemName: "text.bubble"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -586,7 +586,7 @@ final class MainTabBarController: UITabBarController {
                                               })
                     swapActions.append(swapAction)
                 case .wall:
-                    let swapAction = UIAction(title: "Swap with Wall",
+                    let swapAction = UIAction(title: String(localized: "Swap with Wall"),
                                               image: UIImage(systemName: "rectangle.grid.3x2"),
                                               handler: { [weak self] _ in
                                                   guard let self = self else { return }
@@ -605,7 +605,7 @@ final class MainTabBarController: UITabBarController {
                 case .purchase:
                     continue
                 case .toWatch:
-                    let replaceAction = UIAction(title: "Replace with To Watch",
+                    let replaceAction = UIAction(title: String(localized: "Replace with To Watch"),
                                                  image: UIImage(systemName: "checklist"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -616,7 +616,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .history:
-                    let replaceAction = UIAction(title: "Replace with History",
+                    let replaceAction = UIAction(title: String(localized: "Replace with History"),
                                                  image: UIImage(systemName: "memories"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -627,7 +627,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .lists:
-                    let replaceAction = UIAction(title: "Replace with Lists",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Lists"),
                                                  image: UIImage(systemName: "text.justify.left"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -640,7 +640,7 @@ final class MainTabBarController: UITabBarController {
                 case .search:
                     break
                 case .profile:
-                    let replaceAction = UIAction(title: "Replace with Profile",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Profile"),
                                                  image: UIImage(systemName: "person.crop.circle"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -651,7 +651,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .watchlist:
-                    let replaceAction = UIAction(title: "Replace with Watchlist",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Watchlist"),
                                                  image: UIImage(systemName: "bookmark"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -662,7 +662,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .recommended:
-                    let replaceAction = UIAction(title: "Replace with Favorites",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Favorites"),
                                                  image: UIImage(systemName: "star"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -673,7 +673,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .collection:
-                    let replaceAction = UIAction(title: "Replace with Library",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Library"),
                                                  image: UIImage(systemName: "book"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -684,7 +684,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .watched:
-                    let replaceAction = UIAction(title: "Replace with Watched",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Watched"),
                                                  image: UIImage(systemName: "checkmark"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -695,7 +695,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .ratings:
-                    let replaceAction = UIAction(title: "Replace with Ratings",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Ratings"),
                                                  image: UIImage(systemName: "heart"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -706,7 +706,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .calendar:
-                    let replaceAction = UIAction(title: "Replace with Calendar",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Calendar"),
                                                  image: UIImage(systemName: "calendar.day.timeline.left"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -717,7 +717,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .wall:
-                    let replaceAction = UIAction(title: "Replace with Wall",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Wall"),
                                                  image: UIImage(systemName: "rectangle.grid.3x2"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -728,7 +728,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .shelf:
-                    let replaceAction = UIAction(title: "Replace with Shelf",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Shelf"),
                                                  image: UIImage(systemName: "square.grid.3x1.below.line.grid.1x2"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -739,7 +739,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .comments:
-                    let replaceAction = UIAction(title: "Replace with Comments",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Comments"),
                                                  image: UIImage(systemName: "text.bubble"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }
@@ -750,7 +750,7 @@ final class MainTabBarController: UITabBarController {
                                                  })
                     replaceActions.append(replaceAction)
                 case .browse:
-                    let replaceAction = UIAction(title: "Replace with Browse",
+                    let replaceAction = UIAction(title: String(localized: "Replace with Browse"),
                                                  image: UIImage(systemName: "sparkles.rectangle.stack"),
                                                  handler: { [weak self] _ in
                                                      guard let self = self else { return }

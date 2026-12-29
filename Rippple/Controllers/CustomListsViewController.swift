@@ -45,13 +45,13 @@ final class CustomListsViewController: UITableViewController {
             guard case .list(let list, let isLiked) = item, isLiked == false else { return }
 
             if list.isSmartList {
-                SwiftMessages.show(message: "Deleting List...", style: .loading)
+                SwiftMessages.show(message: String(localized: "Deleting List..."), style: .loading)
                 ListsManager.shared.delete(smartList: list) { result in
                     switch result {
                     case .success:
-                        SwiftMessages.show(message: "👍 Your list has been deleted")
+                        SwiftMessages.show(message: String(localized: "👍 Your list has been deleted"))
                     case .failure(let error):
-                        SwiftMessages.show(message: "😓 Error deleting", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Error deleting"), style: .error(error))
                     }
                 }
                 return
@@ -64,20 +64,20 @@ final class CustomListsViewController: UITableViewController {
 
             if SessionManager.shared.isLoggedOut { return }
 
-            SwiftMessages.show(message: "Deleting List...", style: .loading)
+            SwiftMessages.show(message: String(localized: "Deleting List..."), style: .loading)
 
             TraktAPIProvider.provider.request(.deleteList(id: list.identifiers.trakt!), callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
                 switch result {
                 case .success:
                     DispatchQueue.main.async {
                         ListsManager.shared.refresh()
-                        SwiftMessages.show(message: "👍 Your list has been deleted")
+                        SwiftMessages.show(message: String(localized: "👍 Your list has been deleted"))
                     }
                 case .failure(let error):
                     DispatchQueue.main.async {
                         print("customLists request failure \(error)")
                         ListsManager.shared.refresh()
-                        SwiftMessages.show(message: "😓 Error deleting", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Error deleting"), style: .error(error))
                     }
                 }
             }
@@ -112,7 +112,7 @@ final class CustomListsViewController: UITableViewController {
                     DispatchQueue.main.async {
                         print("customLists request failure \(error)")
                         ListsManager.shared.refresh()
-                        SwiftMessages.show(message: "😓 Error reordering", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Error reordering"), style: .error(error))
                     }
                 }
             }
@@ -149,9 +149,9 @@ final class CustomListsViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = "An error occurred while fetching your lists.\n\(error.localizedDescription)"
+                errorLabel.text = String(format: String(localized: "An error occurred while fetching your lists.\n%@"), "\(error.localizedDescription)")
             } else {
-                errorLabel.text = "An error occurred while fetching your lists..."
+                errorLabel.text = String(localized: "An error occurred while fetching your lists...")
             }
         }
     }
@@ -216,9 +216,9 @@ final class CustomListsViewController: UITableViewController {
         }
 
         if user.isCurrentUser {
-            navigationItem.title = "Your Lists"
+            navigationItem.title = String(localized: "Your Lists")
         } else {
-            navigationItem.title = "\(user.username)'s Lists"
+            navigationItem.title = String(format: String(localized: "%@'s Lists"), "\(user.username)")
             navigationItem.rightBarButtonItems = nil
         }
 
@@ -226,7 +226,7 @@ final class CustomListsViewController: UITableViewController {
         searchController.delegate = self
         searchController.searchResultsUpdater = listsSearchResults
         searchController.showsSearchResultsController = true
-        searchController.searchBar.placeholder = "Search Lists"
+        searchController.searchBar.placeholder = String(localized: "Search Lists")
         navigationItem.searchController = searchController
         navigationItem.hidesSearchBarWhenScrolling = true
         definesPresentationContext = true
@@ -415,7 +415,7 @@ final class CustomListsViewController: UITableViewController {
         let isEditingNow = !tableView.isEditing
         tableView.setEditing(isEditingNow, animated: true)
 
-        sender.title = isEditingNow ? "Done" : "Edit"
+        sender.title = isEditingNow ? String(localized: "Done") : String(localized: "Edit")
 
         applySnapshot(animating: true, reload: true)
     }
@@ -431,7 +431,7 @@ final class CustomListsViewController: UITableViewController {
             snapshot.appendSections([.loading])
             snapshot.appendItems([.spacer(100)], toSection: .loading)
         } else if error != nil {
-            listsSubtitle = "Error"
+            listsSubtitle = String(localized: "Error")
             snapshot.appendSections([.error])
             snapshot.appendItems([.spacer(101)], toSection: .error)
         } else {
@@ -460,7 +460,7 @@ final class CustomListsViewController: UITableViewController {
             if smartLists.isEmpty == false {
                 let smartItems = smartLists.map { Wrapper.list($0, isLiked: false) }
                 snapshot.appendSections([.smart])
-                snapshot.appendItems([.spacer(11), .header("Smart Lists", "\(smartLists.count) list\(smartLists.count > 1 ? "s" : "")")], toSection: .smart)
+                snapshot.appendItems([.spacer(11), .header(String(localized: "Smart Lists"), String(format: String(localized: "%@ list%@"), "\(smartLists.count)", "\(smartLists.count > 1 ? "s" : "")"))], toSection: .smart)
                 snapshot.appendItems(smartItems, toSection: .smart)
                 if reload {
                     snapshot.reloadItems(smartItems)
@@ -471,7 +471,7 @@ final class CustomListsViewController: UITableViewController {
                 // Liked lists
                 snapshot.appendSections([.liked])
                 snapshot.appendItems([.spacer(10)], toSection: .liked)
-                snapshot.appendItems([Wrapper.header("Lists you Like", "\(likedLists.count) list\(likedLists.count > 1 ? "s" : "")")])
+                snapshot.appendItems([Wrapper.header(String(localized: "Lists you Like"), String(format: String(localized: "%@ list%@"), "\(likedLists.count)", "\(likedLists.count > 1 ? "s" : "")"))])
                 let likedItems = likedLists.map { Wrapper.list($0, isLiked: true) }
                 snapshot.appendItems(likedItems, toSection: .liked)
             }
@@ -479,8 +479,8 @@ final class CustomListsViewController: UITableViewController {
 
         if !showLoading, error == nil {
             listsSubtitle = user.isCurrentUser
-                ? "\(lists.count) curated, \(smartLists.count) smart, \(likedLists.count) liked"
-                : (smartLists.isEmpty ? "\(lists.count) curated" : "\(lists.count) curated, \(smartLists.count) smart")
+                ? String(format: String(localized: "%@ curated, %@ smart, %@ liked"), "\(lists.count)", "\(smartLists.count)", "\(likedLists.count)")
+                : (smartLists.isEmpty ? String(format: String(localized: "%@ curated"), "\(lists.count)") : String(format: String(localized: "%@ curated, %@ smart"), "\(lists.count)", "\(smartLists.count)"))
         }
         navigationItem.subtitle = searchController.isActive ? listsSearchResults.subtitle : listsSubtitle
         DispatchQueue.main.async {
@@ -733,10 +733,10 @@ extension CustomListsViewController: ListTableViewCellDelegate {
             openList(list)
         } else if action == .user {
             if let type = list.type, type == "official" {
-                let alert = UIAlertController(title: "Trakt Official List",
+                let alert = UIAlertController(title: String(localized: "Trakt Official List"),
                                               message: "This is an official list created and maintained by Trakt.",
                                               preferredStyle: .alert)
-                let okay = UIAlertAction(title: "Okay", style: .default) { [weak self] _ in
+                let okay = UIAlertAction(title: String(localized: "Okay"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
 
                     self.dismiss(animated: true)
@@ -827,7 +827,7 @@ extension CustomListsViewController: UITableViewDropDelegate {
     }
 
     private func add(models: [MediaModel], to list: List) {
-        SwiftMessages.show(message: "Adding to List...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to List..."), style: .loading)
 
         if UserDefaults.standard.bool(forKey: "GeneralSettings.addtowatchlistautolistsync") {
             MediaModel.addShowsToWatchlistUndercover(medias: models)
@@ -844,19 +844,19 @@ extension CustomListsViewController: UITableViewDropDelegate {
 
                     DispatchQueue.main.async {
                         onListChangedTransmitter.broadcast([list])
-                        SwiftMessages.show(message: "✅ Added \(models.count) to list")
+                        SwiftMessages.show(message: String(format: String(localized: "✅ Added %@ to list"), "\(models.count)"))
                     }
 
                 } catch {
                     print("Error adding to recommendations \(error)")
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 print("Error adding to recommendations \(error)")
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                 }
             }
         }
@@ -864,7 +864,7 @@ extension CustomListsViewController: UITableViewDropDelegate {
 
     private func addToCollection(models: [MediaModel]) {
         guard !LibrarySyncLock.shared.refusesManualChange() else { return }
-        SwiftMessages.show(message: "Adding to Library...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Library..."), style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToCollection(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
             switch result {
@@ -876,26 +876,26 @@ extension CustomListsViewController: UITableViewDropDelegate {
 
                     DispatchQueue.main.async {
                         CollectionManager.shared.refresh()
-                        SwiftMessages.show(message: "📚 Added \(models.count) to Library")
+                        SwiftMessages.show(message: String(format: String(localized: "📚 Added %@ to Library"), "\(models.count)"))
                     }
 
                 } catch {
                     print("Error adding to collection \(error)")
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 print("Error adding to collection \(error)")
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     private func addToRecommendations(models: [MediaModel]) {
-        SwiftMessages.show(message: "Adding to Favorites...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Favorites..."), style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToRecommendations(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
             switch result {
@@ -907,26 +907,26 @@ extension CustomListsViewController: UITableViewDropDelegate {
 
                     DispatchQueue.main.async {
                         UserFavoritesManager.shared.refresh()
-                        SwiftMessages.show(message: "⭐️ Added \(models.count) to Favorites")
+                        SwiftMessages.show(message: String(format: String(localized: "⭐️ Added %@ to Favorites"), "\(models.count)"))
                     }
 
                 } catch {
                     print("Error adding to recommendations \(error)")
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 print("Error adding to recommendations \(error)")
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     private func addToWatchlist(models: [MediaModel]) {
-        SwiftMessages.show(message: "Adding to Watchlist...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Watchlist..."), style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToWatchlist(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
             switch result {
@@ -938,19 +938,19 @@ extension CustomListsViewController: UITableViewDropDelegate {
 
                     DispatchQueue.main.async {
                         WatchlistManager.shared.refresh()
-                        SwiftMessages.show(message: "🕒 Added \(models.count) to Watchlist")
+                        SwiftMessages.show(message: String(format: String(localized: "🕒 Added %@ to Watchlist"), "\(models.count)"))
                     }
 
                 } catch {
                     print("Error adding to watchlist \(error)")
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 print("Error adding to watchlist \(error)")
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -959,14 +959,14 @@ extension CustomListsViewController: UITableViewDropDelegate {
 
 extension CustomListsViewController: UISearchControllerDelegate {
     func willPresentSearchController(_ searchController: UISearchController) {
-        navigationItem.title = "Lists"
+        navigationItem.title = String(localized: "Lists")
         navigationItem.setRightBarButtonItems(nil, animated: false)
         listsSearchResults.loadViewIfNeeded()
         navigationItem.subtitle = listsSearchResults.subtitle
     }
 
     func willDismissSearchController(_ searchController: UISearchController) {
-        navigationItem.title = user.isCurrentUser ? "Your Lists" : "\(user.username)'s Lists"
+        navigationItem.title = user.isCurrentUser ? String(localized: "Your Lists") : String(format: String(localized: "%@'s Lists"), "\(user.username)")
         navigationItem.setRightBarButtonItems(listBarButtonItems, animated: false)
         navigationItem.subtitle = listsSubtitle
     }

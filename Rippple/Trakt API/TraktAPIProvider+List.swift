@@ -251,11 +251,11 @@ enum ListCollaboratorError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingIdentifier:
-            return "This list couldn't be found."
+            return String(localized: "This list couldn't be found.")
         case .limitReached:
-            return "This list has reached its collaborator limit."
+            return String(localized: "This list has reached its collaborator limit.")
         case .signedOut:
-            return "You need to be signed in."
+            return String(localized: "You need to be signed in.")
         }
     }
 }

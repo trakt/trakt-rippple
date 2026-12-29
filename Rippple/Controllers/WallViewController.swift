@@ -102,75 +102,75 @@ final class WallViewController: StyledNavigationController {
             let shows = SmartSearch.smartSearches(for: .show)
             let elements = shows.map { action(for: $0.savedFilter) }
             if elements.isEmpty {
-                completion([UIAction(title: "No TV Shows Smart Searches", attributes: [.disabled], handler: { _ in })])
+                completion([UIAction(title: String(localized: "No TV Shows Smart Searches"), attributes: [.disabled], handler: { _ in })])
             } else {
                 completion(elements)
             }
         }
-        let showsSmartMenu = UIMenu(title: "TV Smart Searches", children: [showsSmartDeferred])
+        let showsSmartMenu = UIMenu(title: String(localized: "TV Smart Searches"), children: [showsSmartDeferred])
 
         // Movies Smart Searches
         let moviesSmartDeferred = UIDeferredMenuElement.uncached { completion in
             let movies = SmartSearch.smartSearches(for: .movie)
             let elements = movies.map { action(for: $0.savedFilter) }
             if elements.isEmpty {
-                completion([UIAction(title: "No Movies Smart Searches", attributes: [.disabled], handler: { _ in })])
+                completion([UIAction(title: String(localized: "No Movies Smart Searches"), attributes: [.disabled], handler: { _ in })])
             } else {
                 completion(elements)
             }
         }
-        let moviesSmartMenu = UIMenu(title: "Movies Smart Searches", children: [moviesSmartDeferred])
+        let moviesSmartMenu = UIMenu(title: String(localized: "Movies Smart Searches"), children: [moviesSmartDeferred])
 
         // Your Lists
         let yourListsDeferred = UIDeferredMenuElement.uncached { completion in
             let lists = ListsManager.shared.lists
             let elements = lists.map { action(for: $0.savedFilter) }
             if elements.isEmpty {
-                completion([UIAction(title: "No Lists", attributes: [.disabled], handler: { _ in })])
+                completion([UIAction(title: String(localized: "No Lists"), attributes: [.disabled], handler: { _ in })])
             } else {
                 completion(elements)
             }
         }
-        let yourListsMenu = UIMenu(title: "Custom Lists", children: [yourListsDeferred])
+        let yourListsMenu = UIMenu(title: String(localized: "Custom Lists"), children: [yourListsDeferred])
 
         // Smart Lists
         let smartListsDeferred = UIDeferredMenuElement.uncached { completion in
             let smartLists = ListsManager.shared.smartLists
             let elements = smartLists.map { action(for: $0.savedFilter) }
             if elements.isEmpty {
-                completion([UIAction(title: "No Smart Lists", attributes: [.disabled], handler: { _ in })])
+                completion([UIAction(title: String(localized: "No Smart Lists"), attributes: [.disabled], handler: { _ in })])
             } else {
                 completion(elements)
             }
         }
-        let smartListsMenu = UIMenu(title: "Smart Lists", children: [smartListsDeferred])
+        let smartListsMenu = UIMenu(title: String(localized: "Smart Lists"), children: [smartListsDeferred])
 
         // Liked Lists
         let likedListsDeferred = UIDeferredMenuElement.uncached { completion in
             guard let likedLists = self.likedLists else {
-                completion([UIAction(title: "No Liked Lists", attributes: [.disabled], handler: { _ in })])
+                completion([UIAction(title: String(localized: "No Liked Lists"), attributes: [.disabled], handler: { _ in })])
                 return
             }
             let elements = likedLists.map { action(for: $0.savedFilter) }
             if elements.isEmpty {
-                completion([UIAction(title: "No Liked Lists", attributes: [.disabled], handler: { _ in })])
+                completion([UIAction(title: String(localized: "No Liked Lists"), attributes: [.disabled], handler: { _ in })])
             } else {
                 completion(elements)
             }
         }
-        let likedListsMenu = UIMenu(title: "Liked Lists", children: [likedListsDeferred])
+        let likedListsMenu = UIMenu(title: String(localized: "Liked Lists"), children: [likedListsDeferred])
 
         // Collaborations
         let collaborationsDeferred = UIDeferredMenuElement.uncached { completion in
             let collaborations = CollaborationsManager.shared.collaborations
             let elements = collaborations.map { action(for: $0.savedFilter) }
             if elements.isEmpty {
-                completion([UIAction(title: "No Collaborations", attributes: [.disabled], handler: { _ in })])
+                completion([UIAction(title: String(localized: "No Collaborations"), attributes: [.disabled], handler: { _ in })])
             } else {
                 completion(elements)
             }
         }
-        let collaborationsMenu = UIMenu(title: "Collaborations", children: [collaborationsDeferred])
+        let collaborationsMenu = UIMenu(title: String(localized: "Collaborations"), children: [collaborationsDeferred])
 
         return UIMenu(children: [quickPicks, yourListsMenu, smartListsMenu, likedListsMenu, collaborationsMenu, showsSmartMenu, moviesSmartMenu])
     }

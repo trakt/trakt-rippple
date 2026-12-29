@@ -31,11 +31,11 @@ struct CalendarMovieRelease: Codable, Hashable {
         var tag: String {
             switch self {
             case .premiere:
-                return "Premiere"
+                return String(localized: "Premiere")
             case .physical:
-                return "Physical Release"
+                return String(localized: "Physical Release")
             case .streaming:
-                return "Start Streaming"
+                return String(localized: "Start Streaming")
             }
         }
     }

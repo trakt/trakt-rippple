@@ -61,7 +61,7 @@ final class G1BrowseCollectionViewCell: UICollectionViewCell {
                     subtitle.isHidden = true
                 }
                 if let airedEpisodes = show.airedEpisodes {
-                    meta.text = "\(airedEpisodes) episode\(airedEpisodes > 1 ? "s" : "")"
+                    meta.text = String(format: String(localized: "%@ episode%@"), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")")
                     meta.isHidden = false
                 } else {
                     meta.isHidden = true
@@ -80,10 +80,10 @@ final class G1BrowseCollectionViewCell: UICollectionViewCell {
             case .season(let season, let show):
                 backdrop.media = show.mediaModel
                 title.text = show.title
-                subtitle.text = season.title ?? "Season \(season.number)"
+                subtitle.text = season.title ?? String(format: String(localized: "Season %@"), "\(season.number)")
                 subtitle.isHidden = false
                 if let airedEpisodes = season.airedEpisodes {
-                    meta.text = "\(airedEpisodes) episode\(airedEpisodes > 1 ? "s" : "")"
+                    meta.text = String(format: String(localized: "%@ episode%@"), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")")
                     meta.isHidden = false
                 } else {
                     meta.isHidden = true
@@ -108,17 +108,17 @@ final class G1BrowseCollectionViewCell: UICollectionViewCell {
                     }
                 } else {
                     backdrop.media = show.mediaModel
-                    subtitle.text = "Unknown next episode"
+                    subtitle.text = String(localized: "Unknown next episode")
                 }
 
                 if progress.toRewatchCount > 0 {
-                    meta.text = "\(progress.toRewatchCount) to rewatch"
+                    meta.text = String(format: String(localized: "%@ to rewatch"), "\(progress.toRewatchCount)")
                 } else {
                     let behind = progress.behind
                     if behind > 0 {
-                        meta?.text = "\(behind) behind"
+                        meta?.text = String(format: String(localized: "%@ behind"), "\(behind)")
                     } else {
-                        meta?.text = "At least one behind"
+                        meta?.text = String(localized: "At least one behind")
                     }
                 }
             default:

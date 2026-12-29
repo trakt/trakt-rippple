@@ -122,9 +122,9 @@ final class FollowManager {
             DispatchQueue.main.async {
                 switch result {
                 case .success:
-                    SwiftMessages.show(message: "👍 @\(user.slug) unfollowed")
+                    SwiftMessages.show(message: String(format: String(localized: "👍 @%@ unfollowed"), "\(user.slug)"))
                 case .failure(let error):
-                    SwiftMessages.show(message: "😓 Unfollow failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Unfollow failed"), style: .error(error))
                 }
             }
             self.refreshFollowing()
@@ -152,10 +152,10 @@ final class FollowManager {
                     switch result {
                     case .success:
                         remove(user: user)
-                        SwiftMessages.show(message: "👍 @\(user.slug) unfollowed")
+                        SwiftMessages.show(message: String(format: String(localized: "👍 @%@ unfollowed"), "\(user.slug)"))
                     case .failure(let error):
                         add(user: user)
-                        SwiftMessages.show(message: "😓 Unfollow failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Unfollow failed"), style: .error(error))
                     }
                 }
             }
@@ -167,10 +167,10 @@ final class FollowManager {
                     switch result {
                     case .success:
                         add(user: user)
-                        SwiftMessages.show(message: "👍 @\(user.slug) followed")
+                        SwiftMessages.show(message: String(format: String(localized: "👍 @%@ followed"), "\(user.slug)"))
                     case .failure(let error):
                         remove(user: user)
-                        SwiftMessages.show(message: "😓 Follow failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Follow failed"), style: .error(error))
                     }
                 }
             }

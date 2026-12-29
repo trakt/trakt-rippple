@@ -82,15 +82,15 @@ final class LikeManager {
                     do {
                         _ = try moyaResponse.filterSuccessfulStatusCodes()
                         remove(list: list)
-                        SwiftMessages.show(message: "👍 Like removed")
+                        SwiftMessages.show(message: String(localized: "👍 Like removed"))
                         onListLikedTransmitter.broadcast(list.identifiers)
                     } catch {
                         add(list: list)
-                        SwiftMessages.show(message: "😓 Unlike failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Unlike failed"), style: .error(error))
                     }
                 case .failure(let error):
                     add(list: list)
-                    SwiftMessages.show(message: "😓 Unlike failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Unlike failed"), style: .error(error))
                 }
             }
         } else {
@@ -103,15 +103,15 @@ final class LikeManager {
                         _ = try moyaResponse.filterSuccessfulStatusCodes()
 
                         add(list: list)
-                        SwiftMessages.show(message: "👍 List liked")
+                        SwiftMessages.show(message: String(localized: "👍 List liked"))
                         onListLikedTransmitter.broadcast(list.identifiers)
                     } catch {
                         remove(list: list)
-                        SwiftMessages.show(message: "😓 Like failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Like failed"), style: .error(error))
                     }
                 case .failure(let error):
                     remove(list: list)
-                    SwiftMessages.show(message: "😓 Like failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Like failed"), style: .error(error))
                 }
             }
         }

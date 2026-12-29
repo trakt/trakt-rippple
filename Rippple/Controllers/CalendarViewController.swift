@@ -177,12 +177,12 @@ final class CalendarViewController: UITableViewController {
             } else if date > now {
                 cell.title.text = "↑ \(headerDateFormatter.string(from: date))"
                 cell.title.textColor = .label
-                cell.subtitle?.text = "in \(abs(diff)) days"
+                cell.subtitle?.text = String(format: String(localized: "in %@ days"), "\(abs(diff))")
                 cell.subtitle?.textColor = .secondaryLabel
             } else {
                 cell.title.text = "↓ \(headerDateFormatter.string(from: date))"
                 cell.title.textColor = .secondaryLabel
-                cell.subtitle?.text = "\(abs(diff)) days ago"
+                cell.subtitle?.text = String(format: String(localized: "%@ days ago"), "\(abs(diff))")
                 cell.subtitle?.textColor = .secondaryLabel
             }
             return cell
@@ -280,7 +280,7 @@ final class CalendarViewController: UITableViewController {
         navigationItem.rightBarButtonItems = [down, up, .fixedSpace(), settings]
 
         navigationItem.style = .browser
-        navigationItem.title = "Calendar"
+        navigationItem.title = String(localized: "Calendar")
         navigationItem.subtitle = "Loading..."
     }
 
@@ -366,9 +366,9 @@ final class CalendarViewController: UITableViewController {
                 }
                 var notes = [movieRelease.tag]
                 if data.trendingMovies.contains(movieRelease.movie) {
-                    notes.append("🔥 Trending")
+                    notes.append(String(localized: "🔥 Trending"))
                 } else if data.anticipatedMovies.contains(movieRelease.movie) {
-                    notes.append("👀 Anticipated")
+                    notes.append(String(localized: "👀 Anticipated"))
                 }
                 var localizedCountry = "In unknown"
                 if let releaseCountryCode = movieRelease.releaseCountryCode {
@@ -394,7 +394,7 @@ final class CalendarViewController: UITableViewController {
                     meta += dateFormatter.string(from: firstAired)
                 }
                 if let network = media.show!.network {
-                    meta += " on \(network)"
+                    meta += String(format: String(localized: " on %@"), "\(network)")
                 }
                 var note: String?
                 if let show = media.show, data.trendingShows.contains(show) {
@@ -589,7 +589,7 @@ extension CalendarViewController {
         switch wrapper {
         case .media(let media, _, _):
             let hide = UIContextualAction(style: .normal,
-                                          title: "Hide") { _, _, boolValue in
+                                          title: String(localized: "Hide")) { _, _, boolValue in
                 if media.movie != nil {
                     media.hide(from: .calendar)
                     boolValue(true)
@@ -602,7 +602,7 @@ extension CalendarViewController {
             hide.backgroundColor = UIColor(resource: .ripppleGray).darker()
 
             let list = UIContextualAction(style: .normal,
-                                          title: "List") { _, _, boolValue in
+                                          title: String(localized: "List")) { _, _, boolValue in
                 let listViewController = UIStoryboard(name: "Actions", bundle: nil).instantiateViewController(identifier: "Lists Action") as! ListActionViewController
 
                 if media.show != nil {
@@ -892,42 +892,42 @@ private struct CalendarSettingsSwiftUIView: View {
     var body: some View {
         RipppleForm {
             Section {
-                CalendarSettingsToggleRow(title: "Include Your Shows",
+                CalendarSettingsToggleRow(title: String(localized: "Include Your Shows"),
                                           subtitle: "Adds episodes from shows you watch or keep in your watchlist, plus individually watchlisted episodes.",
                                           isOn: $myShows)
                 if myShows {
-                    CalendarSettingsToggleRow(title: "Only Shows in To Watch",
+                    CalendarSettingsToggleRow(title: String(localized: "Only Shows in To Watch"),
                                               subtitle: "Limits \"Include Your Shows\" to titles currently in Rippple's \"To Watch\" list.",
                                               isOn: $filtersShowToWatch)
                 }
-                CalendarSettingsToggleRow(title: "Include Trending Premieres",
+                CalendarSettingsToggleRow(title: String(localized: "Include Trending Premieres"),
                                           subtitle: "Adds trending show premieres from Trakt to your calendar.",
                                           isOn: $addTrendingShows)
-                CalendarSettingsToggleRow(title: "Include Anticipated Premieres",
+                CalendarSettingsToggleRow(title: String(localized: "Include Anticipated Premieres"),
                                           subtitle: "Adds anticipated show premieres from Trakt to your calendar.",
                                           isOn: $addAnticipatedShows)
-                CalendarSettingsToggleRow(title: "Hide \"Hidden from Calendar\"",
+                CalendarSettingsToggleRow(title: String(localized: "Hide \"Hidden from Calendar\""),
                                           subtitle: "When enabled, shows marked \"Hidden from Calendar\" are removed. When disabled, they remain visible but toned down.",
                                           isOn: $hideHiddenShows)
-                CalendarSettingsToggleRow(title: "Hide Recently Watched",
+                CalendarSettingsToggleRow(title: String(localized: "Hide Recently Watched"),
                                           subtitle: "When enabled, recently watched episodes are removed. When disabled, they remain visible but toned down.",
                                           isOn: $hideRecentlyWatchedShows)
             }
 
             Section {
-                CalendarSettingsToggleRow(title: "Include Your Movies",
-                                          subtitle: "Adds movies you watch or keep in your watchlist.",
+                CalendarSettingsToggleRow(title: String(localized: "Include Your Movies"),
+                                          subtitle: String(localized: "Adds movies you watch or keep in your watchlist."),
                                           isOn: $myMovies)
-                CalendarSettingsToggleRow(title: "Include Trending",
-                                          subtitle: "Adds trending movies from Trakt to your calendar.",
+                CalendarSettingsToggleRow(title: String(localized: "Include Trending"),
+                                          subtitle: String(localized: "Adds trending movies from Trakt to your calendar."),
                                           isOn: $addTrendingMovies)
-                CalendarSettingsToggleRow(title: "Include Anticipated",
+                CalendarSettingsToggleRow(title: String(localized: "Include Anticipated"),
                                           subtitle: "Adds anticipated movies from Trakt to your calendar.",
                                           isOn: $addAnticipatedMovies)
-                CalendarSettingsToggleRow(title: "Hide \"Hidden from Calendar\"",
+                CalendarSettingsToggleRow(title: String(localized: "Hide \"Hidden from Calendar\""),
                                           subtitle: "When enabled, movies marked \"Hidden from Calendar\" are removed. When disabled, they remain visible but toned down.",
                                           isOn: $hideHiddenMovies)
-                CalendarSettingsToggleRow(title: "Hide Watched",
+                CalendarSettingsToggleRow(title: String(localized: "Hide Watched"),
                                           subtitle: "When enabled, watched movies are removed. When disabled, they remain visible but toned down.",
                                           isOn: $hideRecentlyWatchedMovies)
             }

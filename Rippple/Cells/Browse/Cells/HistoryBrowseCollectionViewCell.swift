@@ -39,8 +39,13 @@ final class HistoryBrowseCollectionViewCell: UICollectionViewCell {
         }
     }
 
+    private let translations = MediaTranslations()
+
     var media: MediaModel? {
         didSet {
+            translations.bind(media) { [weak self] in
+                self?.label.text = self?.translations.title ?? self?.media?.movie?.title ?? self?.media?.show?.title
+            }
             guard let media = media else { return }
 
             commentCount.mode = .alone
@@ -48,13 +53,13 @@ final class HistoryBrowseCollectionViewCell: UICollectionViewCell {
             switch media {
             case .movie(let movie):
                 poster.movie = movie
-                label.text = movie.title
+                label.text = (translations.title ?? movie.title)
                 sublabel.text = movie.releaseYear != nil ? "\(movie.releaseYear!)" : ""
             case .show:
                 fatalError("This type is not handled")
             case .episode(let episode, let show):
                 poster.show = show
-                label.text = show.title
+                label.text = (translations.title ?? show.title)
                 sublabel.text = episode.localizedEpisodeNumber
             case .season:
                 fatalError("This type is not handled")

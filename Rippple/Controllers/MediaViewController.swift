@@ -1179,16 +1179,16 @@ final class MediaViewController: UITableViewController {
 
         switch media! {
         case .movie:
-            navigationItem.title = "Movie"
+            navigationItem.title = String(localized: "Movie")
             navigationItem.subtitle = media.mediaTitle
         case .show:
-            navigationItem.title = "Show"
+            navigationItem.title = String(localized: "Show")
             navigationItem.subtitle = media.mediaTitle
         case .episode:
-            navigationItem.title = "Episode"
+            navigationItem.title = String(localized: "Episode")
             navigationItem.subtitle = media.mediaTitle
         case .season:
-            navigationItem.title = "Season"
+            navigationItem.title = String(localized: "Season")
             navigationItem.subtitle = media.mediaTitle
         case .list:
             fatalError()
@@ -1441,10 +1441,10 @@ extension MediaViewController: ListTableViewCellDelegate {
             performSegue(withIdentifier: "list", sender: list)
         } else if action == .user {
             if let type = list.type, type == "official" {
-                let alert = UIAlertController(title: "Trakt Official List",
+                let alert = UIAlertController(title: String(localized: "Trakt Official List"),
                                               message: "This is an official list created and maintained by Trakt.",
                                               preferredStyle: .alert)
-                let okay = UIAlertAction(title: "Okay", style: .default) { [weak self] _ in
+                let okay = UIAlertAction(title: String(localized: "Okay"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
 
                     self.dismiss(animated: true)

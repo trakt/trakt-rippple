@@ -30,15 +30,15 @@ final class PulseViewController: UITableViewController {
 
         var title: String {
             switch self {
-            case .history: return "Watches"
-            case .ratings: return "Ratings"
-            case .comments: return "Comments"
-            case .notes: return "Notes"
-            case .lists: return "Lists"
-            case .watchlist: return "Watchlist"
-            case .favorites: return "Favorites"
-            case .collection: return "Library"
-            case .releases: return "Releases & Air Dates"
+            case .history: return String(localized: "Watches")
+            case .ratings: return String(localized: "Ratings")
+            case .comments: return String(localized: "Comments")
+            case .notes: return String(localized: "Notes")
+            case .lists: return String(localized: "Lists")
+            case .watchlist: return String(localized: "Watchlist")
+            case .favorites: return String(localized: "Favorites")
+            case .collection: return String(localized: "Library")
+            case .releases: return String(localized: "Releases & Air Dates")
             }
         }
     }
@@ -137,7 +137,7 @@ final class PulseViewController: UITableViewController {
     private func openAction(for media: MediaModel) -> ActivityAction? {
         guard let deeplink = media.deeplink else { return nil }
         return ActivityAction(type: .open,
-                              title: "Open \(media.mediaTitle)",
+                              title: String(format: String(localized: "Open %@"), "\(media.mediaTitle)"),
                               shortTitle: nil,
                               systemImageName: nil,
                               handler: {
@@ -153,8 +153,8 @@ final class PulseViewController: UITableViewController {
         guard let media = MediaModel(item: historyItem) else { return [] }
 
         let notes = ActivityAction(type: .note,
-                                   title: historyItem.noteItem == nil ? "Add History Note" : "Edit History Note",
-                                   shortTitle: historyItem.noteItem == nil ? "Add Note" : "Edit Note",
+                                   title: historyItem.noteItem == nil ? String(localized: "Add History Note") : String(localized: "Edit History Note"),
+                                   shortTitle: historyItem.noteItem == nil ? String(localized: "Add Note") : String(localized: "Edit Note"),
                                    systemImageName: "note.text",
                                    handler: {
                                        NotesManager.shared.showNotes(for: historyItem)
@@ -162,8 +162,8 @@ final class PulseViewController: UITableViewController {
                                    })
 
         let remove = ActivityAction(type: .delete,
-                                    title: "Remove from History",
-                                    shortTitle: "Remove",
+                                    title: String(localized: "Remove from History"),
+                                    shortTitle: String(localized: "Remove"),
                                     systemImageName: "trash.circle.fill",
                                     handler: { [weak self] in
                                         guard let self = self else { return }
@@ -172,15 +172,15 @@ final class PulseViewController: UITableViewController {
                                                                                             message: "Do you want to remove this from your watch history?",
                                                                                             preferredStyle: .actionSheet)
 
-                                        let cancel = UIAlertAction(title: "Don't remove", style: .cancel)
+                                        let cancel = UIAlertAction(title: String(localized: "Don't remove"), style: .cancel)
                                         confirmationAlertController.addAction(cancel)
 
-                                        let delete = UIAlertAction(title: "Remove", style: .destructive) { [weak self] _ in
+                                        let delete = UIAlertAction(title: String(localized: "Remove"), style: .destructive) { [weak self] _ in
                                             guard let self = self else { return }
                                             guard let window = self.view.window else { return }
                                             window.isUserInteractionEnabled = false
 
-                                            SwiftMessages.show(message: "Removing from History...", style: .loading)
+                                            SwiftMessages.show(message: String(localized: "Removing from History..."), style: .loading)
 
                                             TraktAPIProvider.provider.request(.removeFromHistory(id: historyItem.identifier),
                                                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
@@ -199,7 +199,7 @@ final class PulseViewController: UITableViewController {
                                                             try moyaResponse.filterSuccessfulStatusCodes()
                                                         DispatchQueue.main.async {
                                                             if response.statusCode == 200 {
-                                                                SwiftMessages.show(message: "🗑 Activity removed")
+                                                                SwiftMessages.show(message: String(localized: "🗑 Activity removed"))
                                                                 onRemoveWatchTransmitter.broadcast(historyItem.identifier)
                                                                 onRemoveWatchMediaTransmitter.broadcast(self.media)
                                                                 self.refresh()
@@ -207,12 +207,12 @@ final class PulseViewController: UITableViewController {
                                                         }
                                                     } catch {
                                                         DispatchQueue.main.async {
-                                                            SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                                            SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                                                         }
                                                     }
                                                 case .failure(let error):
                                                     DispatchQueue.main.async {
-                                                        SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                                        SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                                                     }
                                                 }
                                             }
@@ -281,8 +281,8 @@ final class PulseViewController: UITableViewController {
         let media = MediaModel(item: ratedItem)
 
         let notes = ActivityAction(type: .note,
-                                   title: ratedItem.noteItem == nil ? "Add Rating Note" : "Edit Rating Note",
-                                   shortTitle: ratedItem.noteItem == nil ? "Add Note" : "Edit Note",
+                                   title: ratedItem.noteItem == nil ? String(localized: "Add Rating Note") : String(localized: "Edit Rating Note"),
+                                   shortTitle: ratedItem.noteItem == nil ? String(localized: "Add Note") : String(localized: "Edit Note"),
                                    systemImageName: "note.text",
                                    handler: {
                                        NotesManager.shared.showNotes(for: ratedItem)
@@ -297,7 +297,7 @@ final class PulseViewController: UITableViewController {
                                         spoilerStrategy: .showAllSpoilers)
 
         let open = ActivityAction(type: .open,
-                                  title: "Open Comment",
+                                  title: String(localized: "Open Comment"),
                                   shortTitle: nil,
                                   systemImageName: nil,
                                   handler: {
@@ -306,20 +306,20 @@ final class PulseViewController: UITableViewController {
                                   })
 
         let delete = ActivityAction(type: .delete,
-                                    title: "Delete Comment",
-                                    shortTitle: "Delete",
+                                    title: String(localized: "Delete Comment"),
+                                    shortTitle: String(localized: "Delete"),
                                     systemImageName: "trash.circle.fill",
                                     handler: { [weak self] in
                                         guard let self = self else { return }
 
                                         let confirmationAlertController = UIAlertController(title: "⚠️",
-                                                                                            message: "Are you sure you want to delete this comment?",
+                                                                                            message: String(localized: "Are you sure you want to delete this comment?"),
                                                                                             preferredStyle: .alert)
 
-                                        let cancel = UIAlertAction(title: "Cancel", style: .cancel)
+                                        let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)
                                         confirmationAlertController.addAction(cancel)
 
-                                        let delete = UIAlertAction(title: "Yes, Delete Comment",
+                                        let delete = UIAlertAction(title: String(localized: "Yes, Delete Comment"),
                                                                    style: .destructive) { [weak self] _ in
                                             guard let self = self else { return }
                                             TraktAPIProvider.provider.request(.deleteComment(id: commentModel.comment.identifier),
@@ -331,11 +331,11 @@ final class PulseViewController: UITableViewController {
                                                     do {
                                                         if moyaResponse.statusCode == 409 {
                                                             DispatchQueue.main.async {
-                                                                let alertController = UIAlertController(title: "Can't Delete",
+                                                                let alertController = UIAlertController(title: String(localized: "Can't Delete"),
                                                                                                         message: "We cannot delete a comment that is older than 2 weeks or has at least one comment.",
                                                                                                         preferredStyle: .alert)
 
-                                                                let cancel = UIAlertAction(title: "Okay",
+                                                                let cancel = UIAlertAction(title: String(localized: "Okay"),
                                                                                            style: .cancel)
                                                                 alertController.addAction(cancel)
                                                                 self.present(alertController, animated: true)
@@ -345,18 +345,18 @@ final class PulseViewController: UITableViewController {
                                                                 try moyaResponse.filterSuccessfulStatusCodes()
 
                                                             DispatchQueue.main.async {
-                                                                SwiftMessages.show(message: "🗑 Comment deleted")
+                                                                SwiftMessages.show(message: String(localized: "🗑 Comment deleted"))
                                                                 self.refresh()
                                                             }
                                                         }
                                                     } catch {
                                                         DispatchQueue.main.async {
-                                                            SwiftMessages.show(message: "😓 Error deleting", style: .error(error))
+                                                            SwiftMessages.show(message: String(localized: "😓 Error deleting"), style: .error(error))
                                                         }
                                                     }
                                                 case .failure(let error):
                                                     DispatchQueue.main.async {
-                                                        SwiftMessages.show(message: "😓 Error deleting", style: .error(error))
+                                                        SwiftMessages.show(message: String(localized: "😓 Error deleting"), style: .error(error))
                                                     }
                                                 }
                                             }
@@ -371,26 +371,26 @@ final class PulseViewController: UITableViewController {
 
     private func buildNoteActivityActions(for noteItem: NoteItem) -> [ActivityAction] {
         let edit = ActivityAction(type: .note,
-                                  title: "Edit Note",
-                                  shortTitle: "Edit",
+                                  title: String(localized: "Edit Note"),
+                                  shortTitle: String(localized: "Edit"),
                                   systemImageName: "pencil.circle.fill",
                                   handler: {
                                       NotesManager.shared.showNotes(for: noteItem)
                                   })
 
         let delete = ActivityAction(type: .delete,
-                                    title: "Delete Note",
-                                    shortTitle: "Delete",
+                                    title: String(localized: "Delete Note"),
+                                    shortTitle: String(localized: "Delete"),
                                     systemImageName: "trash.circle.fill",
                                     handler: { [weak self] in
                                         guard let self else { return }
 
                                         let confirmationAlertController = UIAlertController(title: "⚠️",
-                                                                                            message: "Are you sure you want to delete this note?",
+                                                                                            message: String(localized: "Are you sure you want to delete this note?"),
                                                                                             preferredStyle: .alert)
-                                        confirmationAlertController.addAction(UIAlertAction(title: "Cancel",
+                                        confirmationAlertController.addAction(UIAlertAction(title: String(localized: "Cancel"),
                                                                                             style: .cancel))
-                                        confirmationAlertController.addAction(UIAlertAction(title: "Yes, Delete Note",
+                                        confirmationAlertController.addAction(UIAlertAction(title: String(localized: "Yes, Delete Note"),
                                                                                             style: .destructive) { _ in
                                                 self.deleteNote(noteItem: noteItem)
                                             })
@@ -402,7 +402,7 @@ final class PulseViewController: UITableViewController {
 
     private func buildListActivityActions(for list: List, item: WatchlistItem) -> [ActivityAction] {
         let open = ActivityAction(type: .open,
-                                  title: "Open \(list.name)",
+                                  title: String(format: String(localized: "Open %@"), "\(list.name)"),
                                   shortTitle: nil,
                                   systemImageName: nil,
                                   handler: {
@@ -412,8 +412,8 @@ final class PulseViewController: UITableViewController {
 
         let hasNote = item.notes?.isEmpty == false
         let notes = ActivityAction(type: .note,
-                                   title: hasNote ? "Edit List Note" : "Add List Note",
-                                   shortTitle: hasNote ? "Edit Note" : "Add Note",
+                                   title: hasNote ? String(localized: "Edit List Note") : String(localized: "Add List Note"),
+                                   shortTitle: hasNote ? String(localized: "Edit Note") : String(localized: "Add Note"),
                                    systemImageName: "note.text.badge.plus",
                                    handler: {
                                        NotesManager.shared.showNotes(for: WatchlistType.listItem(note: item.notes ?? "",
@@ -426,20 +426,20 @@ final class PulseViewController: UITableViewController {
                                    })
 
         let remove = ActivityAction(type: .delete,
-                                    title: "Remove from List",
-                                    shortTitle: "Remove",
+                                    title: String(localized: "Remove from List"),
+                                    shortTitle: String(localized: "Remove"),
                                     systemImageName: "trash.circle.fill",
                                     handler: { [weak self] in
                                         guard let self = self else { return }
 
                                         let confirmationAlertController = UIAlertController(title: "⚠️",
-                                                                                            message: "Are you sure you want to remove \(self.media.mediaTitle) from \(list.name.emojiUnescapedString)?",
+                                                                                            message: String(format: String(localized: "Are you sure you want to remove %@ from %@?"), "\(self.media.mediaTitle)", "\(list.name.emojiUnescapedString)"),
                                                                                             preferredStyle: .alert)
 
-                                        let cancel = UIAlertAction(title: "Cancel", style: .cancel)
+                                        let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)
                                         confirmationAlertController.addAction(cancel)
 
-                                        let delete = UIAlertAction(title: "Yes, Remove",
+                                        let delete = UIAlertAction(title: String(localized: "Yes, Remove"),
                                                                    style: .destructive) { _ in
                                             self.remove(from: list)
                                         }
@@ -462,8 +462,8 @@ final class PulseViewController: UITableViewController {
 
         let hasNote = media.collectionNoteItem != nil
         let notes = ActivityAction(type: .note,
-                                   title: hasNote ? "Edit Library Note" : "Add Library Note",
-                                   shortTitle: hasNote ? "Edit Note" : "Add Note",
+                                   title: hasNote ? String(localized: "Edit Library Note") : String(localized: "Add Library Note"),
+                                   shortTitle: hasNote ? String(localized: "Edit Note") : String(localized: "Add Note"),
                                    systemImageName: "note.text.badge.plus",
                                    handler: {
                                        NotesManager.shared.showCollectionNotes(for: media)
@@ -475,8 +475,8 @@ final class PulseViewController: UITableViewController {
     private func buildFavoriteActivityActions(for favoriteItem: WatchlistItem) -> [ActivityAction] {
         let hasNote = favoriteItem.notes?.isEmpty == false
         let notes = ActivityAction(type: .note,
-                                   title: hasNote ? "Edit Favorite Note" : "Add Favorite Note",
-                                   shortTitle: hasNote ? "Edit Note" : "Add Note",
+                                   title: hasNote ? String(localized: "Edit Favorite Note") : String(localized: "Add Favorite Note"),
+                                   shortTitle: hasNote ? String(localized: "Edit Note") : String(localized: "Add Note"),
                                    systemImageName: "note.text.badge.plus",
                                    handler: {
                                        guard let currentUser = UserManager.shared.currentUser else { return }
@@ -488,18 +488,18 @@ final class PulseViewController: UITableViewController {
                                    })
 
         let remove = ActivityAction(type: .delete,
-                                    title: "Remove from Favorites",
-                                    shortTitle: "Remove",
+                                    title: String(localized: "Remove from Favorites"),
+                                    shortTitle: String(localized: "Remove"),
                                     systemImageName: "trash.circle.fill",
                                     handler: { [weak self] in
                                         guard let self else { return }
 
                                         let confirmationAlertController = UIAlertController(title: "⚠️",
-                                                                                            message: "Are you sure you want to remove \(self.media.mediaTitle) from your favorites?",
+                                                                                            message: String(format: String(localized: "Are you sure you want to remove %@ from your favorites?"), "\(self.media.mediaTitle)"),
                                                                                             preferredStyle: .alert)
-                                        confirmationAlertController.addAction(UIAlertAction(title: "Cancel",
+                                        confirmationAlertController.addAction(UIAlertAction(title: String(localized: "Cancel"),
                                                                                             style: .cancel))
-                                        confirmationAlertController.addAction(UIAlertAction(title: "Yes, Remove",
+                                        confirmationAlertController.addAction(UIAlertAction(title: String(localized: "Yes, Remove"),
                                                                                             style: .destructive) { _ in
                                                 self.media.removeFromRecommendations()
                                             })
@@ -541,18 +541,18 @@ final class PulseViewController: UITableViewController {
 
                     if response.statusCode == 200 {
                         DispatchQueue.main.async {
-                            SwiftMessages.show(message: "🗑 Removed from \(list.name.emojiUnescapedString)")
+                            SwiftMessages.show(message: String(format: String(localized: "🗑 Removed from %@"), "\(list.name.emojiUnescapedString)"))
                             self.refresh()
                         }
                     }
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Removing failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Removing failed"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Removing failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Removing failed"), style: .error(error))
                 }
             }
         }
@@ -564,14 +564,14 @@ final class PulseViewController: UITableViewController {
     }
 
     private func activityTypeText(for activityItem: ActivityItem) -> String {
-        guard activityItem.activity != "Today" else { return "Today" }
+        guard activityItem.activity != "Today" else { return String(localized: "Today") }
         guard activityItem.date.timeIntervalSince1970 != 0 else { return activityItem.activity }
         let relativeDate = relativeDateTimeFormatter.localizedString(for: activityItem.date, relativeTo: .now)
         return "\(activityItem.activity), \(relativeDate)"
     }
 
     private func referenceDateText(for activityItem: ActivityItem) -> String {
-        activityItem.date.timeIntervalSince1970 == 0 ? "At Unknown Date" : activityItem.title
+        activityItem.date.timeIntervalSince1970 == 0 ? String(localized: "At Unknown Date") : activityItem.title
     }
 
     private func configureNotes(in cell: PulseTableViewCell, for activityItem: ActivityItem) {
@@ -582,7 +582,7 @@ final class PulseViewController: UITableViewController {
             cell.notes.isHiddenInStackView = false
             if activityItem.notes.isEmpty {
                 cell.notes.alpha = 0.7
-                cell.notes.activityText = "**Add Notes**"
+                cell.notes.activityText = String(localized: "**Add Notes**")
                 cell.notesPicto.image = UIImage(systemName: "plus.capsule.fill")
                 cell.notesPicto.isHiddenInStackView = false
             } else {
@@ -638,7 +638,7 @@ final class PulseViewController: UITableViewController {
         guard let window = view.window else { return }
         window.isUserInteractionEnabled = false
 
-        SwiftMessages.show(message: "Deleting Notes...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Deleting Notes..."), style: .loading)
 
         TraktAPIProvider.provider.request(.deleteNotes(id: noteItem.note.identifier),
                                           callbackQueue: .global(qos: .userInitiated)) { [weak self] result in
@@ -650,21 +650,21 @@ final class PulseViewController: UITableViewController {
                     _ = try moyaResponse.filterSuccessfulStatusCodes()
                     NotesManager.shared.refresh()
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "📝 Notes deleted")
+                        SwiftMessages.show(message: String(localized: "📝 Notes deleted"))
                         window.isUserInteractionEnabled = true
                         self.refresh()
                     }
                 } catch {
                     NotesManager.shared.refresh()
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Error deleting notes", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Error deleting notes"), style: .error(error))
                         window.isUserInteractionEnabled = true
                     }
                 }
             case .failure(let error):
                 NotesManager.shared.refresh()
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Error deleting notes", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Error deleting notes"), style: .error(error))
                     window.isUserInteractionEnabled = true
                 }
             }
@@ -677,7 +677,7 @@ final class PulseViewController: UITableViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.title = "Pulse"
+        navigationItem.title = String(localized: "Pulse")
         navigationItem.subtitle = "Loading..."
 
         tableView.register(UINib(nibName: "PulseTableViewCell", bundle: nil), forCellReuseIdentifier: "activity")
@@ -730,19 +730,19 @@ final class PulseViewController: UITableViewController {
     }
 
     private func configureOptionButton() {
-        let removeAllWatch = UIAction(title: "Remove All Watch",
+        let removeAllWatch = UIAction(title: String(localized: "Remove All Watch"),
                                       image: UIImage(systemName: "minus.circle"),
                                       attributes: .destructive,
                                       handler: { [weak self] _ in
                                           guard let self = self else { return }
                                           let confirmationAlertController = UIAlertController(title: "⚠️",
-                                                                                              message: "Are you sure you want to remove all watch?",
+                                                                                              message: String(localized: "Are you sure you want to remove all watch?"),
                                                                                               preferredStyle: .alert)
 
-                                          let cancel = UIAlertAction(title: "Cancel", style: .cancel)
+                                          let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)
                                           confirmationAlertController.addAction(cancel)
 
-                                          let delete = UIAlertAction(title: "Yes, Remove All Watch",
+                                          let delete = UIAlertAction(title: String(localized: "Yes, Remove All Watch"),
                                                                      style: .destructive) { [weak self] _ in
                                               guard let self = self else { return }
                                               switch self.media! {
@@ -755,19 +755,19 @@ final class PulseViewController: UITableViewController {
                                                           do {
                                                               _ = try moyaResponse.filterSuccessfulStatusCodes()
                                                               DispatchQueue.main.async {
-                                                                  SwiftMessages.show(message: "🗑 Watch removed")
+                                                                  SwiftMessages.show(message: String(localized: "🗑 Watch removed"))
                                                                   onRemoveWatchMediaTransmitter.broadcast(self.media)
                                                                   onRemoveMultipleMediaTransmitter.broadcast(self.media)
                                                                   self.refresh()
                                                               }
                                                           } catch {
                                                               DispatchQueue.main.async {
-                                                                  SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                                                  SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                                                               }
                                                           }
                                                       case .failure(let error):
                                                           DispatchQueue.main.async {
-                                                              SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                                              SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                                                           }
                                                       }
                                                   }
@@ -780,19 +780,19 @@ final class PulseViewController: UITableViewController {
                                                           do {
                                                               _ = try moyaResponse.filterSuccessfulStatusCodes()
                                                               DispatchQueue.main.async {
-                                                                  SwiftMessages.show(message: "🗑 Watch removed")
+                                                                  SwiftMessages.show(message: String(localized: "🗑 Watch removed"))
                                                                   onRemoveWatchMediaTransmitter.broadcast(self.media)
                                                                   onRemoveMultipleMediaTransmitter.broadcast(self.media)
                                                                   self.refresh()
                                                               }
                                                           } catch {
                                                               DispatchQueue.main.async {
-                                                                  SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                                                  SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                                                               }
                                                           }
                                                       case .failure(let error):
                                                           DispatchQueue.main.async {
-                                                              SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                                              SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                                                           }
                                                       }
                                                   }
@@ -805,19 +805,19 @@ final class PulseViewController: UITableViewController {
                                                           do {
                                                               _ = try moyaResponse.filterSuccessfulStatusCodes()
                                                               DispatchQueue.main.async {
-                                                                  SwiftMessages.show(message: "🗑 Watch removed")
+                                                                  SwiftMessages.show(message: String(localized: "🗑 Watch removed"))
                                                                   onRemoveWatchMediaTransmitter.broadcast(self.media)
                                                                   onRemoveMultipleMediaTransmitter.broadcast(self.media)
                                                                   self.refresh()
                                                               }
                                                           } catch {
                                                               DispatchQueue.main.async {
-                                                                  SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                                                  SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                                                               }
                                                           }
                                                       case .failure(let error):
                                                           DispatchQueue.main.async {
-                                                              SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                                              SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                                                           }
                                                       }
                                                   }
@@ -830,19 +830,19 @@ final class PulseViewController: UITableViewController {
                                                           do {
                                                               _ = try moyaResponse.filterSuccessfulStatusCodes()
                                                               DispatchQueue.main.async {
-                                                                  SwiftMessages.show(message: "🗑 Watch removed")
+                                                                  SwiftMessages.show(message: String(localized: "🗑 Watch removed"))
                                                                   onRemoveWatchMediaTransmitter.broadcast(self.media)
                                                                   onRemoveMultipleMediaTransmitter.broadcast(self.media)
                                                                   self.refresh()
                                                               }
                                                           } catch {
                                                               DispatchQueue.main.async {
-                                                                  SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                                                  SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                                                               }
                                                           }
                                                       case .failure(let error):
                                                           DispatchQueue.main.async {
-                                                              SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                                              SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                                                           }
                                                       }
                                                   }
@@ -863,7 +863,7 @@ final class PulseViewController: UITableViewController {
     }
 
     private func configureFilterButton() {
-        filterButtonItem.accessibilityLabel = "Filter Pulse"
+        filterButtonItem.accessibilityLabel = String(localized: "Filter Pulse")
         filterButtonItem.image = UIImage(systemName: "line.3.horizontal.decrease")
         filterButtonItem.menu = filterMenu()
         navigationItem.rightBarButtonItems?.append(filterButtonItem)
@@ -885,7 +885,7 @@ final class PulseViewController: UITableViewController {
                     self.filterButtonItem.menu = self.filterMenu()
                 }
             }
-            completion([UIMenu(title: "What do you want to see?", options: .displayInline, children: actions)])
+            completion([UIMenu(title: String(localized: "What do you want to see?"), options: .displayInline, children: actions)])
         }
         return UIMenu(children: [deferredMenuElement])
     }
@@ -912,8 +912,8 @@ final class PulseViewController: UITableViewController {
             snapshot.appendItems(filteredItems.map { .activity($0) })
         } else {
             snapshot.appendItems([.empty("😵",
-                                         "No Pulse",
-                                         "There are currently no activities to show",
+                                         String(localized: "No Pulse"),
+                                         String(localized: "There are currently no activities to show"),
                                          "Try changing your filters or come back later.")])
         }
         if reconfigure {
@@ -1095,7 +1095,7 @@ final class PulseViewController: UITableViewController {
                     }
 
                     let item = ActivityItem(type: .releases,
-                                            activity: "\(activity.releaseType.localizedCapitalized) Release",
+                                            activity: String(format: String(localized: "%@ Release"), "\(activity.releaseType.localizedCapitalized)"),
                                             title: "\(dateFormatter.string(from: activity.releaseDate))",
                                             notes: activity.note ?? "",
                                             meta: meta.joined(separator: " · "),
@@ -1128,7 +1128,7 @@ final class PulseViewController: UITableViewController {
                                                         activity: "Listed",
                                                         title: "\(dateFormatter.string(from: item.listedAt))",
                                                         notes: item.notes ?? "",
-                                                        meta: "Added to \(list.name)",
+                                                        meta: String(format: String(localized: "Added to %@"), "\(list.name)"),
                                                         date: item.listedAt,
                                                         systemImageName: "plus",
                                                         actions: buildListActivityActions(for: list, item: item),
@@ -1238,7 +1238,7 @@ final class PulseViewController: UITableViewController {
                         activityItems.append(item)
                     case .season(let season, _):
                         let item = ActivityItem(type: .ratings,
-                                                activity: "Rated \(season.localizedSeasonNumber)",
+                                                activity: String(format: String(localized: "Rated %@"), "\(season.localizedSeasonNumber)"),
                                                 title: "\(dateFormatter.string(from: ratedMediaItem.rateDate))",
                                                 notes: ratedMediaItem.note ?? "",
                                                 meta: "",
@@ -1250,7 +1250,7 @@ final class PulseViewController: UITableViewController {
                         activityItems.append(item)
                     case .episode(let episode, _):
                         let item = ActivityItem(type: .ratings,
-                                                activity: "Rated \(episode.localizedEpisodeNumber)",
+                                                activity: String(format: String(localized: "Rated %@"), "\(episode.localizedEpisodeNumber)"),
                                                 title: "\(dateFormatter.string(from: ratedMediaItem.rateDate))",
                                                 notes: ratedMediaItem.note ?? "",
                                                 meta: "",
@@ -1280,14 +1280,14 @@ final class PulseViewController: UITableViewController {
                     var meta = [String]()
                     switch noteItem.noteAttachement.type {
                     case .movie:
-                        meta.append("Movie Notes")
+                        meta.append(String(localized: "Movie Notes"))
                     case .show:
-                        meta.append("Show Notes")
+                        meta.append(String(localized: "Show Notes"))
                     case .season:
                         if let season = noteItem.season {
-                            meta.append(season.title ?? "Season \(season.number)")
+                            meta.append(season.title ?? String(format: String(localized: "Season %@"), "\(season.number)"))
                         } else {
-                            meta.append("Season Notes")
+                            meta.append(String(localized: "Season Notes"))
                         }
                     case .episode:
                         if let episode = noteItem.episode {
@@ -1296,23 +1296,23 @@ final class PulseViewController: UITableViewController {
                                 meta.append(title)
                             }
                         } else {
-                            meta.append("Episode Notes")
+                            meta.append(String(localized: "Episode Notes"))
                         }
                     default:
                         fatalError("This case shouldn't be handled here")
                     }
                     switch noteItem.note.privacy {
                     case .all:
-                        meta.append("Public")
+                        meta.append(String(localized: "Public"))
                     case .friends:
-                        meta.append("Friends")
+                        meta.append(String(localized: "Friends"))
                     case .me:
-                        meta.append("Private")
+                        meta.append(String(localized: "Private"))
                     case .unknown:
                         break
                     }
                     if noteItem.note.spoiler {
-                        meta.append("Spoiler Alert!")
+                        meta.append(String(localized: "Spoiler Alert!"))
                     }
 
                     let item = ActivityItem(type: .notes,
@@ -1362,13 +1362,13 @@ final class PulseViewController: UITableViewController {
                 let formatter = NumberFormatter()
                 formatter.numberStyle = .ordinal
                 for activity in activities {
-                    var header = "Watched"
+                    var header = String(localized: "Watched")
                     var systemImage = "checkmark"
                     if activity.action == .scrobble {
-                        header = "Scrobbled"
+                        header = String(localized: "Scrobbled")
                         systemImage = "play.fill"
                     } else if activity.action == .checkin {
-                        header = "Checked in"
+                        header = String(localized: "Checked in")
                         systemImage = "play.fill"
                     }
 
@@ -1391,7 +1391,7 @@ final class PulseViewController: UITableViewController {
                         activityItems.append(item)
                     } else {
                         let meta =
-                            "\(formatter.string(from: ordinalCount as NSNumber) ?? "1st") watch"
+                            String(format: String(localized: "%@ watch"), "\(formatter.string(from: ordinalCount as NSNumber) ?? "1st")")
                         let item = ActivityItem(type: .history,
                                                 activity: header,
                                                 title: "\(dateFormatter.string(from: activity.watchDate))",

@@ -50,17 +50,17 @@ enum ToWatchLink {
     private var title: String {
         switch self {
         case .pinnedShows:
-            return "Pinned Shows"
+            return String(localized: "Pinned Shows")
         case .pinnedMovies:
-            return "Pinned Movies"
+            return String(localized: "Pinned Movies")
         case .watchedShows:
-            return "Watched"
+            return String(localized: "Watched")
         case .watchlist:
-            return "Watchlist"
+            return String(localized: "Watchlist")
         case .favorites:
-            return "Favorites"
+            return String(localized: "Favorites")
         case .library:
-            return "Library"
+            return String(localized: "Library")
         case .list(let list):
             return list.name
         case .smartSearch(let smartSearch):

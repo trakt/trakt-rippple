@@ -32,7 +32,7 @@ final class CheckinView: UIView {
     private let title: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.text = "Checkin"
+        label.text = String(localized: "Checkin")
         label.font = .preferredFont(forTextStyle: .caption1).bold()
         label.textColor = .label
         label.numberOfLines = 1
@@ -42,7 +42,7 @@ final class CheckinView: UIView {
     private let subtitle: UILabel = {
         let label = UILabel()
         label.translatesAutoresizingMaskIntoConstraints = false
-        label.text = "In progress"
+        label.text = String(localized: "In progress")
         label.font = .preferredFont(forTextStyle: .caption2).bold()
         label.textColor = .secondaryLabel
         label.numberOfLines = 1

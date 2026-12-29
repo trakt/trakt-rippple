@@ -63,7 +63,7 @@ final class ListCollaboratorsViewController: UITableViewController {
             let cell = TintedCanvasTableViewCell(style: .default, reuseIdentifier: "info")
             cell.selectionStyle = .none
             let font = UIFont.preferredFont(forTextStyle: .subheadline)
-            let text = NSMutableAttributedString(string: "Collaborators can add and remove items on ")
+            let text = NSMutableAttributedString(string: String(localized: "Collaborators can add and remove items on "))
             text.append(NSAttributedString(string: self.list.name.emojiUnescapedString, attributes: [.font: font.bold()]))
             text.append(NSAttributedString(string: ".\nChoose from people who follow you."))
             var content = UIListContentConfiguration.cell()
@@ -98,7 +98,7 @@ final class ListCollaboratorsViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        navigationItem.title = "Collaborators"
+        navigationItem.title = String(localized: "Collaborators")
         let doneButton = UIBarButtonItem(barButtonSystemItem: .done,
                                          target: self,
                                          action: #selector(doneTapped))
@@ -117,7 +117,7 @@ final class ListCollaboratorsViewController: UITableViewController {
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
         searchController.hidesNavigationBarDuringPresentation = false
-        searchController.searchBar.placeholder = "Search name or username"
+        searchController.searchBar.placeholder = String(localized: "Search name or username")
         searchController.searchBar.tintColor = UIColor(asset: .globalTint)
         navigationItem.hidesSearchBarWhenScrolling = false
 
@@ -171,7 +171,7 @@ final class ListCollaboratorsViewController: UITableViewController {
                 guard let self = self, !_Concurrency.Task<Never, Never>.isCancelled else { return }
                 self.refreshControl?.endRefreshing()
                 if self.hasLoaded {
-                    SwiftMessages.show(message: "😓 Error refreshing collaborators", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Error refreshing collaborators"), style: .error(error))
                 } else {
                     self.error = error
                 }
@@ -242,9 +242,9 @@ final class ListCollaboratorsViewController: UITableViewController {
         if let error = error {
             var configuration = UIContentUnavailableConfiguration.empty()
             configuration.image = UIImage(systemName: "exclamationmark.triangle")
-            configuration.text = "Couldn’t Load Collaborators"
+            configuration.text = String(localized: "Couldn’t Load Collaborators")
             configuration.secondaryText = error.localizedDescription
-            configuration.button = textButton(title: "Try Again")
+            configuration.button = textButton(title: String(localized: "Try Again"))
             configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in
                 guard let self = self else { return }
                 self.load()
@@ -253,9 +253,9 @@ final class ListCollaboratorsViewController: UITableViewController {
         } else if hasLoaded, !hasPeople {
             var configuration = UIContentUnavailableConfiguration.empty()
             configuration.image = UIImage(systemName: "person.2")
-            configuration.text = "No Followers"
+            configuration.text = String(localized: "No Followers")
             configuration.secondaryText = "People who follow you can be added as collaborators. Ask your future collaborators to follow you first."
-            configuration.button = textButton(title: "Share Your Profile")
+            configuration.button = textButton(title: String(localized: "Share Your Profile"))
             configuration.buttonProperties.primaryAction = UIAction { _ in
                 guard let sharedURL = UserManager.shared.currentUser?.url else { return }
                 UIApplication.shared.present(UIActivityViewController(activityItems: [sharedURL],
@@ -279,7 +279,7 @@ final class ListCollaboratorsViewController: UITableViewController {
     private func button(for user: User) -> UIButton {
         let isCollaborator = collaborators.contains(user)
         var configuration = UIButton.Configuration.plain()
-        configuration.title = isCollaborator ? "Remove" : "Add"
+        configuration.title = isCollaborator ? String(localized: "Remove") : String(localized: "Add")
         configuration.baseForegroundColor = isCollaborator ? .systemRed : UIColor(asset: .globalTint)
         configuration.showsActivityIndicator = pendingUsers.contains(user)
 

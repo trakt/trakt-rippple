@@ -129,8 +129,8 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
                 let mediaModel = self.show.mediaModel
                 guard let progress = await mediaModel.progress() else {
                     title.text = "\([show.status?.capitalized].compactMap { $0 }.joined(separator: " · "))"
-                    subtitle.text = "Loading failed!"
-                    subtitle2.text = "Loading failed!"
+                    subtitle.text = String(localized: "Loading failed!")
+                    subtitle2.text = String(localized: "Loading failed!")
                     invalidateIntrinsicContentSize()
                     return
                 }
@@ -199,7 +199,7 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
         } else if numberOfSeason == 1 {
             seasonInfo += "1 Season"
         } else {
-            seasonInfo += "\(numberOfSeason) Seasons"
+            seasonInfo += String(format: String(localized: "%@ Seasons"), "\(numberOfSeason)")
         }
 
         if hours <= 0 {
@@ -219,10 +219,10 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
 
     func updateSubtitleWith(episodesWatched: Int, totalEpisodes: Int, hours: Int, minutes: Int) {
         if totalEpisodes == 0 {
-            subtitle.text = "No episode aired yet"
+            subtitle.text = String(localized: "No episode aired yet")
             return
         }
-        var text = "\(episodesWatched) of \(totalEpisodes) episodes watched"
+        var text = String(format: String(localized: "%@ of %@ episodes watched"), "\(episodesWatched)", "\(totalEpisodes)")
         if hours <= 0 {
             if minutes > 0 {
                 text += " (\(minutes)m)"
@@ -239,34 +239,34 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
 
     func updateSubtitle2With(episodesToWatch: Int, behind: Int, hours: Int, minutes: Int) {
         if behind > 0, behind < episodesToWatch {
-            subtitle2.text = "\(episodesToWatch) episodes left to watch, \(behind) behind"
+            subtitle2.text = String(format: String(localized: "%@ episodes left to watch, %@ behind"), "\(episodesToWatch)", "\(behind)")
             return
         }
 
         var text = ""
         if episodesToWatch == 0 {
             if show.status == "returning series" {
-                subtitle2.text = "You're up-to-date"
+                subtitle2.text = String(localized: "You're up-to-date")
                 return
             } else if show.status == "in production" {
-                subtitle2.text = "Not started yet"
+                subtitle2.text = String(localized: "Not started yet")
                 return
             } else if show.status == "planned" {
-                subtitle2.text = "Not started yet"
+                subtitle2.text = String(localized: "Not started yet")
                 return
             } else if show.status == "canceled" {
-                subtitle2.text = "You've watched all episodes"
+                subtitle2.text = String(localized: "You've watched all episodes")
                 return
             } else if show.status == "ended" {
-                subtitle2.text = "You've watched all episodes"
+                subtitle2.text = String(localized: "You've watched all episodes")
                 return
             } else {
-                text += "No episode"
+                text += String(localized: "No episode")
             }
         } else if episodesToWatch == 1 {
-            text = "\(episodesToWatch) episode"
+            text = String(format: String(localized: "%@ episode"), "\(episodesToWatch)")
         } else {
-            text = "\(episodesToWatch) episodes"
+            text = String(format: String(localized: "%@ episodes"), "\(episodesToWatch)")
         }
 
         if hours <= 0 {
@@ -280,7 +280,7 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
                 text += " (\(hours)h)"
             }
         }
-        text += " left to watch"
+        text += String(localized: " left to watch")
         subtitle2.text = text
     }
 

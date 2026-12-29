@@ -56,7 +56,7 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
         didSet {
             switch media! {
             case .movie:
-                title.text = "Pulse"
+                title.text = String(localized: "Pulse")
                 userFavoriteStatus?.media = media
                 collectedStatus?.media = media
                 watchlistedStatus?.media = media
@@ -69,7 +69,7 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
                 droppedStatus?.isHidden = true
                 listedStatus?.media = media
             case .show:
-                title.text = "Pulse"
+                title.text = String(localized: "Pulse")
                 userFavoriteStatus?.media = media
                 watchlistedStatus?.media = media
                 watchedStatus?.media = media
@@ -82,7 +82,7 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
                 droppedStatus?.media = media
                 listedStatus?.media = media
             case .episode:
-                title.text = "Pulse"
+                title.text = String(localized: "Pulse")
                 watchlistedStatus?.media = media
                 watchedStatus?.media = media
                 userFavoriteStatus?.isHidden = true
@@ -95,7 +95,7 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
                 droppedStatus?.isHidden = true
                 listedStatus?.media = media
             case .season:
-                title.text = "Pulse"
+                title.text = String(localized: "Pulse")
                 userFavoriteStatus?.isHidden = true
                 collectedStatus?.isHidden = true
                 watchlistedStatus?.media = media
@@ -162,9 +162,9 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
         let dateString = SubtitleFormatters.movieDisplay.string(from: date)
         let isUpcoming = date.compare(Date()) == .orderedDescending
         if isUpcoming {
-            return "Coming \(dateString) in \(country)"
+            return String(format: String(localized: "Coming %@ in %@"), "\(dateString)", "\(country)")
         }
-        return "Released \(dateString) in \(country)"
+        return String(format: String(localized: "Released %@ in %@"), "\(dateString)", "\(country)")
     }
 
     private func subtitleForShow(_ show: Show) -> String? {
@@ -180,9 +180,9 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
         case ShowTraktStatus.inProduction, ShowTraktStatus.planned:
             text = subtitleForPlannedOrInProductionShow(show)
         case ShowTraktStatus.canceled:
-            text = showYearNetworkStatusLine(show: show, statusWord: "Canceled")
+            text = showYearNetworkStatusLine(show: show, statusWord: String(localized: "Canceled"))
         case ShowTraktStatus.ended:
-            text = showYearNetworkStatusLine(show: show, statusWord: "Ended")
+            text = showYearNetworkStatusLine(show: show, statusWord: String(localized: "Ended"))
         default:
             break
         }
@@ -191,15 +191,15 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
 
     private func subtitleForReturningShow(_ show: Show) -> String {
         if let network = show.network, let year = show.releaseYear {
-            return "On \(network) since \(year)"
+            return String(format: String(localized: "On %@ since %@"), "\(network)", "\(year)")
         }
         if let network = show.network {
             return network
         }
         if let year = show.releaseYear {
-            return "Since \(year)"
+            return String(format: String(localized: "Since %@"), "\(year)")
         }
-        return "Returning"
+        return String(localized: "Returning")
     }
 
     private func subtitleForPlannedOrInProductionShow(_ show: Show) -> String {
@@ -208,9 +208,9 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
             return dateString + subtitleNetworkSuffix(show.network)
         }
         if let network = show.network {
-            return "Soon on \(network)"
+            return String(format: String(localized: "Soon on %@"), "\(network)")
         }
-        return "Coming soon"
+        return String(localized: "Coming soon")
     }
 
     private func showYearNetworkStatusLine(show: Show, statusWord: String) -> String {
@@ -227,7 +227,7 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
 
     private func subtitleForEpisode(_ episode: Episode, show: Show) -> String {
         guard let firstAired = episode.firstAired else {
-            return "No air date"
+            return String(localized: "No air date")
         }
         let dateString = SubtitleFormatters.airDateTime.string(from: firstAired)
         let prefix = firstAired < Date() ? "Aired" : "Airs"
@@ -236,7 +236,7 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
 
     private func subtitleForSeason(_ season: Season, show: Show) -> String {
         guard let firstAired = season.firstAired else {
-            return "No premiere date"
+            return String(localized: "No premiere date")
         }
         let dateString = SubtitleFormatters.airDateTime.string(from: firstAired)
         let prefix = firstAired < Date() ? "Premiered" : "Premieres"
@@ -245,7 +245,7 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
 
     private func subtitleNetworkSuffix(_ network: String?) -> String {
         guard let network = network, !network.isEmpty else { return "" }
-        return " on \(network)"
+        return String(format: String(localized: " on %@"), "\(network)")
     }
 
     private enum ShowTraktStatus {

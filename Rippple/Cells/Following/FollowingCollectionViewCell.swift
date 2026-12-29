@@ -75,11 +75,11 @@ final class FollowingCollectionViewCell: UICollectionViewCell {
             case .watching(let progress):
                 ringView.isHidden = false
                 ringView.updateProgress(progress, animated: false)
-                accessibilityValue = "Watching now"
+                accessibilityValue = String(localized: "Watching now")
             case .recent:
                 ringView.isHidden = false
                 ringView.updateProgress(0, animated: false)
-                accessibilityValue = "Watched recently"
+                accessibilityValue = String(localized: "Watched recently")
             case nil:
                 ringView.isHidden = true
                 accessibilityValue = nil

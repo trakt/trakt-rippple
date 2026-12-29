@@ -113,7 +113,7 @@ final class PeopleViewController: UITableViewController {
                 var count = 0
                 count += movies?.allMovies.count ?? 0
                 count += shows?.allShows.count ?? 0
-                navigationItem.subtitle = "\(count) Known Credits"
+                navigationItem.subtitle = String(format: String(localized: "%@ Known Credits"), "\(count)")
             }
             if isLoading == false,
                let person = person,
@@ -134,7 +134,7 @@ final class PeopleViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                navigationItem.subtitle = "Error!"
+                navigationItem.subtitle = String(localized: "Error!")
                 errorLabel.text = error.localizedDescription
             }
             tableView.reloadData()
@@ -152,72 +152,72 @@ final class PeopleViewController: UITableViewController {
 
         allJobs.removeAll()
 
-        allJobs.append(Jobs(title: "Actor in Movies",
+        allJobs.append(Jobs(title: String(localized: "Actor in Movies"),
                             isRecentlyWatched: false,
                             crew: nil,
                             cast: movies.cast,
                             knownFor: nil))
-        allJobs.append(Jobs(title: "Actor in TV shows", isRecentlyWatched: false, crew: nil, cast: shows.cast.filter { ($0.episodeCount ?? 0) != 0 }.sorted { $0.episodeCount ?? 0 > $1.episodeCount ?? 0 },
+        allJobs.append(Jobs(title: String(localized: "Actor in TV shows"), isRecentlyWatched: false, crew: nil, cast: shows.cast.filter { ($0.episodeCount ?? 0) != 0 }.sorted { $0.episodeCount ?? 0 > $1.episodeCount ?? 0 },
                             knownFor: nil))
 
-        allJobs.append(Jobs(title: "Creator for Movies", isRecentlyWatched: false, crew: movies.crew?.createdBy, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Creator for Movies"), isRecentlyWatched: false, crew: movies.crew?.createdBy, cast: nil,
                             knownFor: nil))
-        allJobs.append(Jobs(title: "Creator for TV shows", isRecentlyWatched: false, crew: shows.crew?.createdBy, cast: nil,
-                            knownFor: nil))
-
-        allJobs.append(Jobs(title: "Director for Movies", isRecentlyWatched: false, crew: movies.crew?.directing, cast: nil,
-                            knownFor: nil))
-        allJobs.append(Jobs(title: "Director for TV shows", isRecentlyWatched: false, crew: shows.crew?.directing, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Creator for TV shows"), isRecentlyWatched: false, crew: shows.crew?.createdBy, cast: nil,
                             knownFor: nil))
 
-        allJobs.append(Jobs(title: "Writing for Movies", isRecentlyWatched: false, crew: movies.crew?.writing, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Director for Movies"), isRecentlyWatched: false, crew: movies.crew?.directing, cast: nil,
                             knownFor: nil))
-        allJobs.append(Jobs(title: "Writing for TV shows", isRecentlyWatched: false, crew: shows.crew?.writing, cast: nil,
-                            knownFor: nil))
-
-        allJobs.append(Jobs(title: "Producer for Movies", isRecentlyWatched: false, crew: movies.crew?.production, cast: nil,
-                            knownFor: nil))
-        allJobs.append(Jobs(title: "Producer for TV shows", isRecentlyWatched: false, crew: shows.crew?.production, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Director for TV shows"), isRecentlyWatched: false, crew: shows.crew?.directing, cast: nil,
                             knownFor: nil))
 
-        allJobs.append(Jobs(title: "Art for Movies", isRecentlyWatched: false, crew: movies.crew?.art, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Writing for Movies"), isRecentlyWatched: false, crew: movies.crew?.writing, cast: nil,
                             knownFor: nil))
-        allJobs.append(Jobs(title: "Art for TV shows", isRecentlyWatched: false, crew: shows.crew?.art, cast: nil,
-                            knownFor: nil))
-
-        allJobs.append(Jobs(title: "Camera for Movies", isRecentlyWatched: false, crew: movies.crew?.camera, cast: nil,
-                            knownFor: nil))
-        allJobs.append(Jobs(title: "Camera for TV shows", isRecentlyWatched: false, crew: shows.crew?.camera, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Writing for TV shows"), isRecentlyWatched: false, crew: shows.crew?.writing, cast: nil,
                             knownFor: nil))
 
-        allJobs.append(Jobs(title: "Costume & Make-up for Movies", isRecentlyWatched: false, crew: movies.crew?.costumeAndMakeUp, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Producer for Movies"), isRecentlyWatched: false, crew: movies.crew?.production, cast: nil,
                             knownFor: nil))
-        allJobs.append(Jobs(title: "Costume & Make-up for TV shows", isRecentlyWatched: false, crew: shows.crew?.costumeAndMakeUp, cast: nil,
-                            knownFor: nil))
-
-        allJobs.append(Jobs(title: "Sound for Movies", isRecentlyWatched: false, crew: movies.crew?.sound, cast: nil,
-                            knownFor: nil))
-        allJobs.append(Jobs(title: "Sound for TV shows", isRecentlyWatched: false, crew: shows.crew?.sound, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Producer for TV shows"), isRecentlyWatched: false, crew: shows.crew?.production, cast: nil,
                             knownFor: nil))
 
-        allJobs.append(Jobs(title: "Visual Effects for Movies", isRecentlyWatched: false, crew: movies.crew?.visualEffects, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Art for Movies"), isRecentlyWatched: false, crew: movies.crew?.art, cast: nil,
                             knownFor: nil))
-        allJobs.append(Jobs(title: "Visual Effects for TV shows", isRecentlyWatched: false, crew: shows.crew?.visualEffects, cast: nil,
-                            knownFor: nil))
-
-        allJobs.append(Jobs(title: "Lighting for Movies", isRecentlyWatched: false, crew: movies.crew?.lighting, cast: nil,
-                            knownFor: nil))
-        allJobs.append(Jobs(title: "Lighting for TV shows", isRecentlyWatched: false, crew: shows.crew?.lighting, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Art for TV shows"), isRecentlyWatched: false, crew: shows.crew?.art, cast: nil,
                             knownFor: nil))
 
-        allJobs.append(Jobs(title: "Editing for Movies", isRecentlyWatched: false, crew: movies.crew?.editing, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Camera for Movies"), isRecentlyWatched: false, crew: movies.crew?.camera, cast: nil,
                             knownFor: nil))
-        allJobs.append(Jobs(title: "Editing for TV shows", isRecentlyWatched: false, crew: shows.crew?.editing, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Camera for TV shows"), isRecentlyWatched: false, crew: shows.crew?.camera, cast: nil,
                             knownFor: nil))
 
-        allJobs.append(Jobs(title: "Crew for Movies", isRecentlyWatched: false, crew: movies.crew?.crew, cast: nil,
+        allJobs.append(Jobs(title: String(localized: "Costume & Make-up for Movies"), isRecentlyWatched: false, crew: movies.crew?.costumeAndMakeUp, cast: nil,
                             knownFor: nil))
-        allJobs.append(Jobs(title: "Crew for TV shows",
+        allJobs.append(Jobs(title: String(localized: "Costume & Make-up for TV shows"), isRecentlyWatched: false, crew: shows.crew?.costumeAndMakeUp, cast: nil,
+                            knownFor: nil))
+
+        allJobs.append(Jobs(title: String(localized: "Sound for Movies"), isRecentlyWatched: false, crew: movies.crew?.sound, cast: nil,
+                            knownFor: nil))
+        allJobs.append(Jobs(title: String(localized: "Sound for TV shows"), isRecentlyWatched: false, crew: shows.crew?.sound, cast: nil,
+                            knownFor: nil))
+
+        allJobs.append(Jobs(title: String(localized: "Visual Effects for Movies"), isRecentlyWatched: false, crew: movies.crew?.visualEffects, cast: nil,
+                            knownFor: nil))
+        allJobs.append(Jobs(title: String(localized: "Visual Effects for TV shows"), isRecentlyWatched: false, crew: shows.crew?.visualEffects, cast: nil,
+                            knownFor: nil))
+
+        allJobs.append(Jobs(title: String(localized: "Lighting for Movies"), isRecentlyWatched: false, crew: movies.crew?.lighting, cast: nil,
+                            knownFor: nil))
+        allJobs.append(Jobs(title: String(localized: "Lighting for TV shows"), isRecentlyWatched: false, crew: shows.crew?.lighting, cast: nil,
+                            knownFor: nil))
+
+        allJobs.append(Jobs(title: String(localized: "Editing for Movies"), isRecentlyWatched: false, crew: movies.crew?.editing, cast: nil,
+                            knownFor: nil))
+        allJobs.append(Jobs(title: String(localized: "Editing for TV shows"), isRecentlyWatched: false, crew: shows.crew?.editing, cast: nil,
+                            knownFor: nil))
+
+        allJobs.append(Jobs(title: String(localized: "Crew for Movies"), isRecentlyWatched: false, crew: movies.crew?.crew, cast: nil,
+                            knownFor: nil))
+        allJobs.append(Jobs(title: String(localized: "Crew for TV shows"),
                             isRecentlyWatched: false,
                             crew: shows.crew?.crew,
                             cast: nil,
@@ -229,14 +229,14 @@ final class PeopleViewController: UITableViewController {
 
         let inHistory = castInHistory.sorted { lastSeen($0) ?? Date.distantPast > lastSeen($1) ?? Date.distantPast }
         if !inHistory.isEmpty {
-            allJobs.insert(Jobs(title: "You've last seen them in...",
+            allJobs.insert(Jobs(title: String(localized: "You've last seen them in..."),
                                 isRecentlyWatched: true,
                                 crew: nil,
                                 cast: inHistory,
                                 knownFor: nil), at: 0)
         }
         if knownFor?.isEmpty == false {
-            allJobs.insert(Jobs(title: "Known For",
+            allJobs.insert(Jobs(title: String(localized: "Known For"),
                                 isRecentlyWatched: false,
                                 crew: nil,
                                 cast: nil,
@@ -268,7 +268,7 @@ final class PeopleViewController: UITableViewController {
     }
 
     private func buildActionsMenu() -> UIMenu {
-        let share = UIAction(title: "Share",
+        let share = UIAction(title: String(localized: "Share"),
                              image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
             guard let self = self else { return }
             guard let sharedURL = URL(string: "https://app.trakt.tv/people/\(person!.ids.slugOrTraktId)") else { return }
@@ -320,7 +320,7 @@ final class PeopleViewController: UITableViewController {
         searchController.hidesNavigationBarDuringPresentation = true
         searchController.showsSearchResultsController = true
 
-        searchController.searchBar.placeholder = "Search title, role or character name"
+        searchController.searchBar.placeholder = String(localized: "Search title, role or character name")
         searchController.searchBar.tintColor = UIColor(asset: .globalTint)
         searchController.searchBar.delegate = self
         searchController.searchBar.barTintColor = nil

@@ -383,7 +383,7 @@ private enum RemoteNotificationsManagerError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            return "Remote notifications REST API is not configured."
+            return String(localized: "Remote notifications REST API is not configured.")
         case .invalidBaseURL:
             return "Remote notifications REST API base URL is invalid."
         case .invalidResponse:

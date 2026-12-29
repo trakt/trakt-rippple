@@ -81,8 +81,8 @@ final class PinnedMoviesViewController: UITableViewController {
             var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
             snapshot.appendSections([.empty])
             snapshot.appendItems([.empty("📌",
-                                         "No Pinned Movie",
-                                         "There are currently no pinned movie",
+                                         String(localized: "No Pinned Movie"),
+                                         String(localized: "There are currently no pinned movie"),
                                          "Pin a movie and you will be able to find them here later.")])
             DispatchQueue.main.async {
                 self.dataSource.apply(snapshot, animatingDifferences: false)

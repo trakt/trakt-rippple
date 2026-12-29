@@ -65,9 +65,9 @@ final class FriendsViewController: UITableViewController {
         navigationItem.style = .browser
 
         if user.isCurrentUser {
-            navigationItem.title = "Your Friends"
+            navigationItem.title = String(localized: "Your Friends")
         } else {
-            navigationItem.title = "\(user.username)'s Friends"
+            navigationItem.title = String(format: String(localized: "%@'s Friends"), "\(user.username)")
         }
 
         tableView.allowsFocus = false

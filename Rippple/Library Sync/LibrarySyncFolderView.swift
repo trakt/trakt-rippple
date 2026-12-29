@@ -22,7 +22,7 @@ struct LibrarySyncFolderView: View {
         RipppleForm {
             if let folder = folder {
                 Section {
-                    LibrarySyncInfoCell(symbol: "folder", title: "About Scanned Folders", paragraphs: [
+                    LibrarySyncInfoCell(symbol: "folder", title: String(localized: "About Scanned Folders"), paragraphs: [
                         "Rippple scans this folder and its sub-folders for video files (\(LibrarySyncFolderWatcher.videoExtensions.sorted().joined(separator: ", "))). Other files are ignored.",
                         "Is a file not identified? Rename it with the movie title and year, or the show title, season and episode, like “Movie Title (2010).mkv” or “Show Title S01E02.mkv”. Rippple picks it up at the next scan."
                     ])
@@ -47,7 +47,7 @@ struct LibrarySyncFolderView: View {
                 }
             }
         }.contentMargins(.top, 6, for: .scrollContent)
-            .searchable(text: $search, prompt: "Find a file, movie or episode")
+            .searchable(text: $search, prompt: String(localized: "Find a file, movie or episode"))
             .alert("Remove this folder from Library Sync?", isPresented: $isConfirmingRemoval) {
                 Button("Remove", role: .destructive) {
                     LibrarySyncManager.shared.removeFolder(folderID)
@@ -63,7 +63,7 @@ struct LibrarySyncFolderView: View {
 
     static func makeFilter(folderID: UUID) -> LibrarySyncFilter {
         let statuses: [LibrarySyncFile.Status] = [.synced, .notFound, .excluded, .pending, .failed]
-        return LibrarySyncFilter(accessibilityLabel: "Filter Files", options: statuses.map { status in
+        return LibrarySyncFilter(accessibilityLabel: String(localized: "Filter Files"), options: statuses.map { status in
             LibrarySyncFilter.Option(id: status.rawValue, title: LibrarySyncFolderView.label(for: status)) {
                 LibrarySyncManager.shared.snapshot.folders.first { $0.id == folderID }?.files.filter { $0.status == status }.count ?? 0
             }
@@ -102,7 +102,7 @@ struct LibrarySyncFolderView: View {
         let titles = file.media.map(\.title).joined(separator: "\n")
         switch file.status {
         case .synced: return titles
-        case .pending: return titles.isEmpty ? "Waiting to be identified" : titles
+        case .pending: return titles.isEmpty ? String(localized: "Waiting to be identified") : titles
         case .notFound, .failed, .excluded: return [titles, file.detail ?? LibrarySyncFolderView.label(for: file.status)].filter { !$0.isEmpty }.joined(separator: "\n")
         }
     }
@@ -129,11 +129,11 @@ struct LibrarySyncFolderView: View {
 
     private static func label(for status: LibrarySyncFile.Status) -> String {
         switch status {
-        case .synced: return "In your Trakt Library"
-        case .pending: return "Waiting"
-        case .notFound: return "Not found on Trakt"
-        case .excluded: return "Left out"
-        case .failed: return "Could not sync"
+        case .synced: return String(localized: "In your Trakt Library")
+        case .pending: return String(localized: "Waiting")
+        case .notFound: return String(localized: "Not found on Trakt")
+        case .excluded: return String(localized: "Left out")
+        case .failed: return String(localized: "Could not sync")
         }
     }
 }

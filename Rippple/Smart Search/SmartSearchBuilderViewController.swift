@@ -380,104 +380,104 @@ struct SmartSearch: Codable, Equatable, Hashable {
         case .movie:
             switch (contentKind, period) {
             case (.boxOffice, nil):
-                return "Box office"
+                return String(localized: "Box office")
             case (.trending, nil):
-                return "Trending"
+                return String(localized: "Trending")
             case (.anticipated, nil):
-                return "Anticipated"
+                return String(localized: "Anticipated")
             case (.popular, nil):
-                return "Popular"
+                return String(localized: "Popular")
             case (.recommended, .daily):
-                return "Favorited Today"
+                return String(localized: "Favorited Today")
             case (.recommended, .weekly):
-                return "Favorited This Week"
+                return String(localized: "Favorited This Week")
             case (.recommended, .monthly):
-                return "Favorited This Month"
+                return String(localized: "Favorited This Month")
             case (.recommended, .yearly):
-                return "Favorited This Year"
+                return String(localized: "Favorited This Year")
             case (.recommended, .all):
-                return "Favorited"
+                return String(localized: "Favorited")
             case (.played, .daily):
-                return "Played Today"
+                return String(localized: "Played Today")
             case (.played, .weekly):
-                return "Played This Week"
+                return String(localized: "Played This Week")
             case (.played, .monthly):
-                return "Played This Month"
+                return String(localized: "Played This Month")
             case (.played, .yearly):
-                return "Played This Year"
+                return String(localized: "Played This Year")
             case (.played, .all):
-                return "Played"
+                return String(localized: "Played")
             case (.watched, .daily):
-                return "Watched Today"
+                return String(localized: "Watched Today")
             case (.watched, .weekly):
-                return "Watched This Week"
+                return String(localized: "Watched This Week")
             case (.watched, .monthly):
-                return "Watched This Month"
+                return String(localized: "Watched This Month")
             case (.watched, .yearly):
-                return "Watched This Year"
+                return String(localized: "Watched This Year")
             case (.watched, .all):
-                return "Watched"
+                return String(localized: "Watched")
             case (.collected, .daily):
-                return "Collected Today"
+                return String(localized: "Collected Today")
             case (.collected, .weekly):
-                return "Collected This Week"
+                return String(localized: "Collected This Week")
             case (.collected, .monthly):
-                return "Collected This Month"
+                return String(localized: "Collected This Month")
             case (.collected, .yearly):
-                return "Collected This Year"
+                return String(localized: "Collected This Year")
             case (.collected, .all):
-                return "Collected"
+                return String(localized: "Collected")
             default:
                 fatalError()
             }
         case .show:
             switch (contentKind, period) {
             case (.trending, nil):
-                return "Trending"
+                return String(localized: "Trending")
             case (.anticipated, nil):
-                return "Anticipated"
+                return String(localized: "Anticipated")
             case (.popular, nil):
-                return "Popular"
+                return String(localized: "Popular")
             case (.recommended, .daily):
-                return "Favorited Today"
+                return String(localized: "Favorited Today")
             case (.recommended, .weekly):
-                return "Favorited This Week"
+                return String(localized: "Favorited This Week")
             case (.recommended, .monthly):
-                return "Favorited This Month"
+                return String(localized: "Favorited This Month")
             case (.recommended, .yearly):
-                return "Favorited This Year"
+                return String(localized: "Favorited This Year")
             case (.recommended, .all):
-                return "Favorited"
+                return String(localized: "Favorited")
             case (.played, .daily):
-                return "Played Today"
+                return String(localized: "Played Today")
             case (.played, .weekly):
-                return "Played This Week"
+                return String(localized: "Played This Week")
             case (.played, .monthly):
-                return "Played This Month"
+                return String(localized: "Played This Month")
             case (.played, .yearly):
-                return "Played This Year"
+                return String(localized: "Played This Year")
             case (.played, .all):
-                return "Played"
+                return String(localized: "Played")
             case (.watched, .daily):
-                return "Watched Today"
+                return String(localized: "Watched Today")
             case (.watched, .weekly):
-                return "Watched This Week"
+                return String(localized: "Watched This Week")
             case (.watched, .monthly):
-                return "Watched This Month"
+                return String(localized: "Watched This Month")
             case (.watched, .yearly):
-                return "Watched This Year"
+                return String(localized: "Watched This Year")
             case (.watched, .all):
-                return "Watched"
+                return String(localized: "Watched")
             case (.collected, .daily):
-                return "Collected Today"
+                return String(localized: "Collected Today")
             case (.collected, .weekly):
-                return "Collected This Week"
+                return String(localized: "Collected This Week")
             case (.collected, .monthly):
-                return "Collected This Month"
+                return String(localized: "Collected This Month")
             case (.collected, .yearly):
-                return "Collected This Year"
+                return String(localized: "Collected This Year")
             case (.collected, .all):
-                return "Collected"
+                return String(localized: "Collected")
             default:
                 fatalError()
             }
@@ -587,7 +587,7 @@ struct SmartSearch: Codable, Equatable, Hashable {
         var smartSearches = SmartSearch.smartSearches(for: contentType)
         smartSearches.append(self)
         SmartSearch.save(smartSearches: smartSearches, contentType: contentType)
-        SwiftMessages.show(message: "🤓 Smart Search Saved")
+        SwiftMessages.show(message: String(localized: "🤓 Smart Search Saved"))
     }
 
     func update() {
@@ -597,7 +597,7 @@ struct SmartSearch: Codable, Equatable, Hashable {
             smartSearches.insert(self, at: index)
         }
         SmartSearch.save(smartSearches: smartSearches, contentType: contentType)
-        SwiftMessages.show(message: "🤓 Smart Search Updated")
+        SwiftMessages.show(message: String(localized: "🤓 Smart Search Updated"))
     }
 
     func delete() {
@@ -606,7 +606,7 @@ struct SmartSearch: Codable, Equatable, Hashable {
             smartSearches.remove(at: index)
         }
         SmartSearch.save(smartSearches: smartSearches, contentType: contentType)
-        SwiftMessages.show(message: "🤓 Smart Search Deleted")
+        SwiftMessages.show(message: String(localized: "🤓 Smart Search Deleted"))
     }
 
     func move(at index: Int) {
@@ -701,7 +701,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
 
         switch smartSearch.contentType {
         case .movie:
-            attributedString.append(NSAttributedString(string: smartSearch.count == 1 ? "Movie" : "Movies", attributes: highAttributes))
+            attributedString.append(NSAttributedString(string: smartSearch.count == 1 ? String(localized: "Movie") : String(localized: "Movies"), attributes: highAttributes))
             switch (smartSearch.contentKind, smartSearch.period) {
             case (.boxOffice, nil):
                 attributedString.append(NSAttributedString(string: " that \(smartSearch.count == 1 ? "is" : "are") in the US ", attributes: lowAttributes))
@@ -755,7 +755,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                 fatalError()
             }
         case .show:
-            attributedString.append(NSAttributedString(string: smartSearch.count == 1 ? "TV Show" : "TV Shows", attributes: highAttributes))
+            attributedString.append(NSAttributedString(string: smartSearch.count == 1 ? String(localized: "TV Show") : String(localized: "TV Shows"), attributes: highAttributes))
             switch (smartSearch.contentKind, smartSearch.period) {
             case (.trending, nil):
                 attributedString.append(NSAttributedString(string: " that \(smartSearch.count == 1 ? "is" : "are") currently ", attributes: lowAttributes))
@@ -904,7 +904,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                         attributedString.append(NSAttributedString(string: " or ", attributes: lowAttributes))
                     }
                     if certification == "nr" {
-                        attributedString.append(NSAttributedString(string: "No Certification", attributes: highAttributes))
+                        attributedString.append(NSAttributedString(string: String(localized: "No Certification"), attributes: highAttributes))
                     } else {
                         attributedString.append(NSAttributedString(string: "\(certification.uppercased())", attributes: highAttributes))
                     }
@@ -936,7 +936,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                 let ignored = filter.value == "true" ? true : false
                 if ignored {
                     attributedString.append(NSAttributedString(string: " that I haven't ", attributes: lowAttributes))
-                    attributedString.append(NSAttributedString(string: "already watched", attributes: highAttributes))
+                    attributedString.append(NSAttributedString(string: String(localized: "already watched"), attributes: highAttributes))
                 }
             }
         }
@@ -994,7 +994,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         guard let attributedText = smartSearchLabel.attributedText else { return }
 
         let keyword = "already watched"
-        let delete = UIAction(title: "Remove \(keyword)", attributes: .destructive) { [weak self] _ in
+        let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(keyword)"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.remove(slug: "true", for: .ignoreWatched)
         }
@@ -1023,7 +1023,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         for language in split.sorted(by: { $0 < $1 }) {
             let locale = Locale(identifier: "en_US")
             let languageName = locale.localizedString(forLanguageCode: String(language)) ?? "??"
-            let delete = UIAction(title: "Remove \(languageName)", attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(languageName)"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(language), for: .languages)
             }
@@ -1054,7 +1054,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         for country in split.sorted(by: { $0 < $1 }) {
             let locale = Locale(identifier: "en_US")
             let countryName = locale.localizedString(forRegionCode: String(country)) ?? "??"
-            let delete = UIAction(title: "Remove \(countryName)", attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(countryName)"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(country), for: .countries)
             }
@@ -1083,7 +1083,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
 
         var previousRange: Range<String.Index>?
         for network in split.sorted(by: { $0 < $1 }) {
-            let delete = UIAction(title: "Remove \(network)", attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(network)"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(network), for: .networks)
             }
@@ -1111,7 +1111,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         let certificationsSplit = certificationsFilter.value.split(separator: ",")
 
         for certification in certificationsSplit {
-            let delete = UIAction(title: "Remove \(certification == "nr" ? "No Certification" : certification.uppercased())", attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(certification == "nr" ? "No Certification" : certification.uppercased())"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(certification), for: .certifications)
             }
@@ -1134,7 +1134,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         let split = filter.value.split(separator: ",")
 
         for status in split {
-            let delete = UIAction(title: "Remove \(status.capitalized)", attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(status.capitalized)"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(status), for: .status)
             }
@@ -1158,7 +1158,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
 
         for genre in genresSplit {
             let textGenre = "\(genre.replacingOccurrences(of: "-", with: " ").capitalized)"
-            let delete = UIAction(title: "Remove \(textGenre)", attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(format: String(localized: "Remove %@"), "\(textGenre)"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.remove(slug: String(genre), for: .genres)
             }
@@ -1189,14 +1189,14 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                 }
                 children.append(action)
             }
-            let menu = UIMenu(title: "Ratings", children: children)
+            let menu = UIMenu(title: String(localized: "Ratings"), children: children)
 
-            let resetDefault = UIAction(title: "Reset Default Values") { [weak self] _ in
+            let resetDefault = UIAction(title: String(localized: "Reset Default Values")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.ratings] = "75-100"
             }
 
-            let delete = UIAction(title: "Remove Condition", attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(localized: "Remove Condition"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters.removeValue(forKey: .ratings)
             }
@@ -1218,7 +1218,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                 children.append(action)
             }
 
-            let deleteFirst = UIAction(title: "Remove Start of Range", attributes: .destructive) { [weak self] _ in
+            let deleteFirst = UIAction(title: String(localized: "Remove Start of Range"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.ratings] = "\(ratingsSplit[1])-\(ratingsSplit[1])"
             }
@@ -1241,7 +1241,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                 children.append(action)
             }
 
-            let deleteSecond = UIAction(title: "Remove End of Range", attributes: .destructive) { [weak self] _ in
+            let deleteSecond = UIAction(title: String(localized: "Remove End of Range"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.ratings] = "\(ratingsSplit[0])-\(ratingsSplit[0])"
             }
@@ -1267,20 +1267,20 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         if runtimesSplit[0] == runtimesSplit[1] {
             var children = [UIAction]()
             for i in stride(from: 0, through: 500, by: 10) {
-                let action = UIAction(title: i > 1 ? "\(i) minutes" : "\(i) minute") { [weak self] _ in
+                let action = UIAction(title: i > 1 ? String(format: String(localized: "%@ minutes"), "\(i)") : String(format: String(localized: "%@ minute"), "\(i)")) { [weak self] _ in
                     guard let self = self else { return }
                     self.smartSearch.filters[.runtimes] = "\(i)-\(i)"
                 }
                 children.append(action)
             }
-            let menu = UIMenu(title: "Runtimes", children: children)
+            let menu = UIMenu(title: String(localized: "Runtimes"), children: children)
 
-            let resetDefault = UIAction(title: "Reset Default Values") { [weak self] _ in
+            let resetDefault = UIAction(title: String(localized: "Reset Default Values")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.runtimes] = "20-180"
             }
 
-            let delete = UIAction(title: "Remove Condition", attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(localized: "Remove Condition"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters.removeValue(forKey: .runtimes)
             }
@@ -1295,14 +1295,14 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         } else {
             var children = [UIAction]()
             for i in stride(from: 0, through: 500, by: 10) {
-                let action = UIAction(title: i > 1 ? "\(i) minutes" : "\(i) minute") { [weak self] _ in
+                let action = UIAction(title: i > 1 ? String(format: String(localized: "%@ minutes"), "\(i)") : String(format: String(localized: "%@ minute"), "\(i)")) { [weak self] _ in
                     guard let self = self else { return }
                     self.smartSearch.filters[.runtimes] = "\(i)-\(runtimesSplit[1])"
                 }
                 children.append(action)
             }
 
-            let deleteFirst = UIAction(title: "Remove Start of Range", attributes: .destructive) { [weak self] _ in
+            let deleteFirst = UIAction(title: String(localized: "Remove Start of Range"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.runtimes] = "\(runtimesSplit[1])-\(runtimesSplit[1])"
             }
@@ -1318,14 +1318,14 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
 
             children = [UIAction]()
             for i in stride(from: 0, through: 500, by: 10) {
-                let action = UIAction(title: i > 1 ? "\(i) minutes" : "\(i) minute") { [weak self] _ in
+                let action = UIAction(title: i > 1 ? String(format: String(localized: "%@ minutes"), "\(i)") : String(format: String(localized: "%@ minute"), "\(i)")) { [weak self] _ in
                     guard let self = self else { return }
                     self.smartSearch.filters[.runtimes] = "\(runtimesSplit[0])-\(i)"
                 }
                 children.append(action)
             }
 
-            let deleteSecond = UIAction(title: "Remove End of Range", attributes: .destructive) { [weak self] _ in
+            let deleteSecond = UIAction(title: String(localized: "Remove End of Range"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.runtimes] = "\(runtimesSplit[0])-\(runtimesSplit[0])"
             }
@@ -1357,7 +1357,7 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                 }
                 children.append(action)
             }
-            let yearsMenu = UIMenu(title: "Years", children: children)
+            let yearsMenu = UIMenu(title: String(localized: "Years"), children: children)
 
             let seventies = UIAction(title: "1970s") { [weak self] _ in
                 guard let self = self else { return }
@@ -1384,20 +1384,20 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                 self.smartSearch.filters[.years] = "2020-2028"
             }
 
-            let decades = UIMenu(title: "Decades", children: [seventies, eighties, nineties, twenties, tenies, twentytwenties])
+            let decades = UIMenu(title: String(localized: "Decades"), children: [seventies, eighties, nineties, twenties, tenies, twentytwenties])
 
-            let resetDefault = UIAction(title: "Reset Default Values") { [weak self] _ in
+            let resetDefault = UIAction(title: String(localized: "Reset Default Values")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "1880-2028"
             }
 
-            let delete = UIAction(title: "Remove Condition", attributes: .destructive) { [weak self] _ in
+            let delete = UIAction(title: String(localized: "Remove Condition"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters.removeValue(forKey: .years)
             }
 
             let year = Calendar.current.component(.year, from: Date())
-            let thisYear = UIAction(title: "This Year (\(year))") { [weak self] _ in
+            let thisYear = UIAction(title: String(format: String(localized: "This Year (%@)"), "\(year)")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "\(year)"
             }
@@ -1419,12 +1419,12 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                 children.append(action)
             }
 
-            let deleteFirst = UIAction(title: "Remove Start of Range", attributes: .destructive) { [weak self] _ in
+            let deleteFirst = UIAction(title: String(localized: "Remove Start of Range"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "\(yearsSplit[1])"
             }
 
-            let firstMenu = UIMenu(title: "Years", children: children)
+            let firstMenu = UIMenu(title: String(localized: "Years"), children: children)
 
             guard let range = attributedText.string.range(of: "\(yearsSplit[0])") else { return }
             if let frame = smartSearchLabel.boundingRect(forCharacterRange: NSRange(range, in: attributedText.string)) {
@@ -1443,12 +1443,12 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                 children.append(action)
             }
 
-            let deleteSecond = UIAction(title: "Remove End of Range", attributes: .destructive) { [weak self] _ in
+            let deleteSecond = UIAction(title: String(localized: "Remove End of Range"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.filters[.years] = "\(yearsSplit[0])"
             }
 
-            let secondMenu = UIMenu(title: "Years", children: children)
+            let secondMenu = UIMenu(title: String(localized: "Years"), children: children)
 
             guard let range = attributedText.string.range(of: "\(yearsSplit[1])") else { return }
             if let frame = smartSearchLabel.boundingRect(forCharacterRange: NSRange(range, in: attributedText.string)) {
@@ -1463,11 +1463,11 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
     private func placeContentTypeButton() {
         guard let attributedText = smartSearchLabel.attributedText else { return }
 
-        let movies = UIAction(title: smartSearch.count == 1 ? "Movie" : "Movies") { [weak self] _ in
+        let movies = UIAction(title: smartSearch.count == 1 ? String(localized: "Movie") : String(localized: "Movies")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.contentType = .movie
         }
-        let shows = UIAction(title: smartSearch.count == 1 ? "TV Show" : "TV Shows") { [weak self] _ in
+        let shows = UIAction(title: smartSearch.count == 1 ? String(localized: "TV Show") : String(localized: "TV Shows")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.contentType = .show
         }
@@ -1498,131 +1498,131 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
 
         switch smartSearch.contentType {
         case .movie:
-            let boxOffice = UIAction(title: "Box Office") { [weak self] _ in
+            let boxOffice = UIAction(title: String(localized: "Box Office")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .boxOffice
             }
-            let trending = UIAction(title: "Trending") { [weak self] _ in
+            let trending = UIAction(title: String(localized: "Trending")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .trending
             }
-            let popular = UIAction(title: "Popular") { [weak self] _ in
+            let popular = UIAction(title: String(localized: "Popular")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .popular
             }
-            let anticipated = UIAction(title: "Anticipated") { [weak self] _ in
+            let anticipated = UIAction(title: String(localized: "Anticipated")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .anticipated
             }
 
-            let collectedDaily = UIAction(title: "Today") { [weak self] _ in
+            let collectedDaily = UIAction(title: String(localized: "Today")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .collected
                 self.smartSearch.period = .daily
             }
-            let collectedWeekly = UIAction(title: "This Week") { [weak self] _ in
+            let collectedWeekly = UIAction(title: String(localized: "This Week")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .collected
                 self.smartSearch.period = .weekly
             }
-            let collectedMonthly = UIAction(title: "This Month") { [weak self] _ in
+            let collectedMonthly = UIAction(title: String(localized: "This Month")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .collected
                 self.smartSearch.period = .monthly
             }
-            let collectedYearly = UIAction(title: "This Year") { [weak self] _ in
+            let collectedYearly = UIAction(title: String(localized: "This Year")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .collected
                 self.smartSearch.period = .yearly
             }
-            let collectedAll = UIAction(title: "All Time") { [weak self] _ in
+            let collectedAll = UIAction(title: String(localized: "All Time")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .collected
                 self.smartSearch.period = .all
             }
 
-            let watchedDaily = UIAction(title: "Today") { [weak self] _ in
+            let watchedDaily = UIAction(title: String(localized: "Today")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .watched
                 self.smartSearch.period = .daily
             }
-            let watchedWeekly = UIAction(title: "This Week") { [weak self] _ in
+            let watchedWeekly = UIAction(title: String(localized: "This Week")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .watched
                 self.smartSearch.period = .weekly
             }
-            let watchedMonthly = UIAction(title: "This Month") { [weak self] _ in
+            let watchedMonthly = UIAction(title: String(localized: "This Month")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .watched
                 self.smartSearch.period = .monthly
             }
-            let watchedYearly = UIAction(title: "This Year") { [weak self] _ in
+            let watchedYearly = UIAction(title: String(localized: "This Year")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .watched
                 self.smartSearch.period = .yearly
             }
-            let watchedAll = UIAction(title: "All Time") { [weak self] _ in
+            let watchedAll = UIAction(title: String(localized: "All Time")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .watched
                 self.smartSearch.period = .all
             }
 
-            let playedDaily = UIAction(title: "Today") { [weak self] _ in
+            let playedDaily = UIAction(title: String(localized: "Today")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .played
                 self.smartSearch.period = .daily
             }
-            let playedWeekly = UIAction(title: "This Week") { [weak self] _ in
+            let playedWeekly = UIAction(title: String(localized: "This Week")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .played
                 self.smartSearch.period = .weekly
             }
-            let playedMonthly = UIAction(title: "This Month") { [weak self] _ in
+            let playedMonthly = UIAction(title: String(localized: "This Month")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .played
                 self.smartSearch.period = .monthly
             }
-            let playedYearly = UIAction(title: "This Year") { [weak self] _ in
+            let playedYearly = UIAction(title: String(localized: "This Year")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .played
                 self.smartSearch.period = .yearly
             }
-            let playedAll = UIAction(title: "All Time") { [weak self] _ in
+            let playedAll = UIAction(title: String(localized: "All Time")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .played
                 self.smartSearch.period = .all
             }
 
-            let recommendedDaily = UIAction(title: "Today") { [weak self] _ in
+            let recommendedDaily = UIAction(title: String(localized: "Today")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .recommended
                 self.smartSearch.period = .daily
             }
-            let recommendedWeekly = UIAction(title: "This Week") { [weak self] _ in
+            let recommendedWeekly = UIAction(title: String(localized: "This Week")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .recommended
                 self.smartSearch.period = .weekly
             }
-            let recommendedMonthly = UIAction(title: "This Month") { [weak self] _ in
+            let recommendedMonthly = UIAction(title: String(localized: "This Month")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .recommended
                 self.smartSearch.period = .monthly
             }
-            let recommendedYearly = UIAction(title: "This Year") { [weak self] _ in
+            let recommendedYearly = UIAction(title: String(localized: "This Year")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .recommended
                 self.smartSearch.period = .yearly
             }
-            let recommendedAll = UIAction(title: "All Time") { [weak self] _ in
+            let recommendedAll = UIAction(title: String(localized: "All Time")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .recommended
                 self.smartSearch.period = .all
             }
 
-            let collected = UIMenu(title: "Collected", children: [collectedDaily, collectedWeekly, collectedMonthly, collectedYearly, collectedAll])
-            let watched = UIMenu(title: "Watched", children: [watchedDaily, watchedWeekly, watchedMonthly, watchedYearly, watchedAll])
-            let played = UIMenu(title: "Played", children: [playedDaily, playedWeekly, playedMonthly, playedYearly, playedAll])
-            let recommended = UIMenu(title: "Favorited", children: [recommendedDaily, recommendedWeekly, recommendedMonthly, recommendedYearly, recommendedAll])
+            let collected = UIMenu(title: String(localized: "Collected"), children: [collectedDaily, collectedWeekly, collectedMonthly, collectedYearly, collectedAll])
+            let watched = UIMenu(title: String(localized: "Watched"), children: [watchedDaily, watchedWeekly, watchedMonthly, watchedYearly, watchedAll])
+            let played = UIMenu(title: String(localized: "Played"), children: [playedDaily, playedWeekly, playedMonthly, playedYearly, playedAll])
+            let recommended = UIMenu(title: String(localized: "Favorited"), children: [recommendedDaily, recommendedWeekly, recommendedMonthly, recommendedYearly, recommendedAll])
 
             let menu = UIMenu(children: [trending, popular, anticipated, recommended, played, watched, collected, boxOffice])
 
@@ -1636,127 +1636,127 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
                 }
             }
         case .show:
-            let trending = UIAction(title: "Trending") { [weak self] _ in
+            let trending = UIAction(title: String(localized: "Trending")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .trending
             }
-            let popular = UIAction(title: "Popular") { [weak self] _ in
+            let popular = UIAction(title: String(localized: "Popular")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .popular
             }
-            let anticipated = UIAction(title: "Anticipated") { [weak self] _ in
+            let anticipated = UIAction(title: String(localized: "Anticipated")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .anticipated
             }
 
-            let collectedDaily = UIAction(title: "Today") { [weak self] _ in
+            let collectedDaily = UIAction(title: String(localized: "Today")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .collected
                 self.smartSearch.period = .daily
             }
-            let collectedWeekly = UIAction(title: "This Week") { [weak self] _ in
+            let collectedWeekly = UIAction(title: String(localized: "This Week")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .collected
                 self.smartSearch.period = .weekly
             }
-            let collectedMonthly = UIAction(title: "This Month") { [weak self] _ in
+            let collectedMonthly = UIAction(title: String(localized: "This Month")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .collected
                 self.smartSearch.period = .monthly
             }
-            let collectedYearly = UIAction(title: "This Year") { [weak self] _ in
+            let collectedYearly = UIAction(title: String(localized: "This Year")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .collected
                 self.smartSearch.period = .yearly
             }
-            let collectedAll = UIAction(title: "All Time") { [weak self] _ in
+            let collectedAll = UIAction(title: String(localized: "All Time")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .collected
                 self.smartSearch.period = .all
             }
 
-            let watchedDaily = UIAction(title: "Today") { [weak self] _ in
+            let watchedDaily = UIAction(title: String(localized: "Today")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .watched
                 self.smartSearch.period = .daily
             }
-            let watchedWeekly = UIAction(title: "This Week") { [weak self] _ in
+            let watchedWeekly = UIAction(title: String(localized: "This Week")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .watched
                 self.smartSearch.period = .weekly
             }
-            let watchedMonthly = UIAction(title: "This Month") { [weak self] _ in
+            let watchedMonthly = UIAction(title: String(localized: "This Month")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .watched
                 self.smartSearch.period = .monthly
             }
-            let watchedYearly = UIAction(title: "This Year") { [weak self] _ in
+            let watchedYearly = UIAction(title: String(localized: "This Year")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .watched
                 self.smartSearch.period = .yearly
             }
-            let watchedAll = UIAction(title: "All Time") { [weak self] _ in
+            let watchedAll = UIAction(title: String(localized: "All Time")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .watched
                 self.smartSearch.period = .all
             }
 
-            let playedDaily = UIAction(title: "Today") { [weak self] _ in
+            let playedDaily = UIAction(title: String(localized: "Today")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .played
                 self.smartSearch.period = .daily
             }
-            let playedWeekly = UIAction(title: "This Week") { [weak self] _ in
+            let playedWeekly = UIAction(title: String(localized: "This Week")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .played
                 self.smartSearch.period = .weekly
             }
-            let playedMonthly = UIAction(title: "This Month") { [weak self] _ in
+            let playedMonthly = UIAction(title: String(localized: "This Month")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .played
                 self.smartSearch.period = .monthly
             }
-            let playedYearly = UIAction(title: "This Year") { [weak self] _ in
+            let playedYearly = UIAction(title: String(localized: "This Year")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .played
                 self.smartSearch.period = .yearly
             }
-            let playedAll = UIAction(title: "All Time") { [weak self] _ in
+            let playedAll = UIAction(title: String(localized: "All Time")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .played
                 self.smartSearch.period = .all
             }
 
-            let recommendedDaily = UIAction(title: "Today") { [weak self] _ in
+            let recommendedDaily = UIAction(title: String(localized: "Today")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .recommended
                 self.smartSearch.period = .daily
             }
-            let recommendedWeekly = UIAction(title: "This Week") { [weak self] _ in
+            let recommendedWeekly = UIAction(title: String(localized: "This Week")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .recommended
                 self.smartSearch.period = .weekly
             }
-            let recommendedMonthly = UIAction(title: "This Month") { [weak self] _ in
+            let recommendedMonthly = UIAction(title: String(localized: "This Month")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .recommended
                 self.smartSearch.period = .monthly
             }
-            let recommendedYearly = UIAction(title: "This Year") { [weak self] _ in
+            let recommendedYearly = UIAction(title: String(localized: "This Year")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .recommended
                 self.smartSearch.period = .yearly
             }
-            let recommendedAll = UIAction(title: "All Time") { [weak self] _ in
+            let recommendedAll = UIAction(title: String(localized: "All Time")) { [weak self] _ in
                 guard let self = self else { return }
                 self.smartSearch.contentKind = .recommended
                 self.smartSearch.period = .all
             }
 
-            let collected = UIMenu(title: "Collected", children: [collectedDaily, collectedWeekly, collectedMonthly, collectedYearly, collectedAll])
-            let watched = UIMenu(title: "Watched", children: [watchedDaily, watchedWeekly, watchedMonthly, watchedYearly, watchedAll])
-            let played = UIMenu(title: "Played", children: [playedDaily, playedWeekly, playedMonthly, playedYearly, playedAll])
-            let recommended = UIMenu(title: "Favorited", children: [recommendedDaily, recommendedWeekly, recommendedMonthly, recommendedYearly, recommendedAll])
+            let collected = UIMenu(title: String(localized: "Collected"), children: [collectedDaily, collectedWeekly, collectedMonthly, collectedYearly, collectedAll])
+            let watched = UIMenu(title: String(localized: "Watched"), children: [watchedDaily, watchedWeekly, watchedMonthly, watchedYearly, watchedAll])
+            let played = UIMenu(title: String(localized: "Played"), children: [playedDaily, playedWeekly, playedMonthly, playedYearly, playedAll])
+            let recommended = UIMenu(title: String(localized: "Favorited"), children: [recommendedDaily, recommendedWeekly, recommendedMonthly, recommendedYearly, recommendedAll])
             let menu = UIMenu(children: [trending, popular, anticipated, recommended, played, watched, collected])
 
             for kind in smartSearch.contentKindValue.split(separator: " ") {
@@ -1814,17 +1814,17 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
     }
 
     private func buildMenu() -> UIMenu {
-        let runtimeAction = UIAction(title: "Runtime") { [weak self] _ in
+        let runtimeAction = UIAction(title: String(localized: "Runtime")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.runtimes] = "20-180"
         }
 
-        let ratingsAction = UIAction(title: "Ratings") { [weak self] _ in
+        let ratingsAction = UIAction(title: String(localized: "Ratings")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.ratings] = "75-100"
         }
 
-        let ignoreWatched = UIAction(title: "Filter Watched", state: smartSearch.filters[.ignoreWatched] == "true" ? .on : .off) { [weak self] _ in
+        let ignoreWatched = UIAction(title: String(localized: "Filter Watched"), state: smartSearch.filters[.ignoreWatched] == "true" ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             if self.smartSearch.filters[.ignoreWatched] == "true" {
                 self.smartSearch.remove(slug: "true", for: .ignoreWatched)
@@ -1833,11 +1833,11 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
             }
         }
 
-        let genres = UIMenu(title: "Genres", children: [buildGenresMenu()])
-        let certifications = UIMenu(title: "Certifications", children: [buildCertificationsMenu()])
-        let networks = UIMenu(title: "Networks", children: [buildNetworkMenu()])
-        let countries = UIMenu(title: "Countries", children: [buildCountriesMenu()])
-        let languages = UIMenu(title: "Languages", children: [buildLanguagesMenu()])
+        let genres = UIMenu(title: String(localized: "Genres"), children: [buildGenresMenu()])
+        let certifications = UIMenu(title: String(localized: "Certifications"), children: [buildCertificationsMenu()])
+        let networks = UIMenu(title: String(localized: "Networks"), children: [buildNetworkMenu()])
+        let countries = UIMenu(title: String(localized: "Countries"), children: [buildCountriesMenu()])
+        let languages = UIMenu(title: String(localized: "Languages"), children: [buildLanguagesMenu()])
 
         if smartSearch.contentType == .movie {
             return UIMenu(children: [genres,
@@ -2225,38 +2225,38 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
         let current = smartSearch.filters[.status] ?? ""
         let split = current.split(separator: ",")
 
-        let returning = UIAction(title: "Returning Series",
+        let returning = UIAction(title: String(localized: "Returning Series"),
                                  attributes: split.contains("Returning Series") ? .disabled : [],
                                  state: split.contains("Returning Series") ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.add(slug: "returning series", for: .status)
         }
-        let production = UIAction(title: "In Production",
+        let production = UIAction(title: String(localized: "In Production"),
                                   attributes: split.contains("In Production") ? .disabled : [],
                                   state: split.contains("In Production") ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.add(slug: "in production", for: .status)
         }
-        let planned = UIAction(title: "Planned",
+        let planned = UIAction(title: String(localized: "Planned"),
                                attributes: split.contains("Planned") ? .disabled : [],
                                state: split.contains("Planned") ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.add(slug: "planned", for: .status)
         }
-        let canceled = UIAction(title: "Canceled",
+        let canceled = UIAction(title: String(localized: "Canceled"),
                                 attributes: split.contains("Canceled") ? .disabled : [],
                                 state: split.contains("Canceled") ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.add(slug: "canceled", for: .status)
         }
-        let ended = UIAction(title: "Ended",
+        let ended = UIAction(title: String(localized: "Ended"),
                              attributes: split.contains("Ended") ? .disabled : [],
                              state: split.contains("Ended") ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.add(slug: "ended", for: .status)
         }
 
-        return UIMenu(title: "Status", children: [returning, production, planned, canceled, ended])
+        return UIMenu(title: String(localized: "Status"), children: [returning, production, planned, canceled, ended])
     }
 
     private func buildReleaseYearMenu() -> UIMenu {
@@ -2285,20 +2285,20 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
             self.smartSearch.filters[.years] = "2020-2028"
         }
 
-        let decades = UIMenu(title: "Decades", children: [seventies, eighties, nineties, twenties, tenies, twentytwenties])
+        let decades = UIMenu(title: String(localized: "Decades"), children: [seventies, eighties, nineties, twenties, tenies, twentytwenties])
 
-        let resetDefault = UIAction(title: "Default (1880-2028)") { [weak self] _ in
+        let resetDefault = UIAction(title: String(localized: "Default (1880-2028)")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.years] = "1880-2028"
         }
 
         let year = Calendar.current.component(.year, from: Date())
-        let thisYear = UIAction(title: "This Year (\(year))") { [weak self] _ in
+        let thisYear = UIAction(title: String(format: String(localized: "This Year (%@)"), "\(year)")) { [weak self] _ in
             guard let self = self else { return }
             self.smartSearch.filters[.years] = "\(year)"
         }
 
-        return UIMenu(title: "Release Date", children: [thisYear, decades, resetDefault])
+        return UIMenu(title: String(localized: "Release Date"), children: [thisYear, decades, resetDefault])
     }
 
     @IBOutlet var smartSearchLabel: UILabel!
@@ -2317,10 +2317,10 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
 
         if let name = smartSearch.name {
             title = name
-            saveButton.title = "Update"
+            saveButton.title = String(localized: "Update")
         } else {
-            title = "Smart Search"
-            saveButton.title = "Save"
+            title = String(localized: "Smart Search")
+            saveButton.title = String(localized: "Save")
         }
     }
 
@@ -2337,12 +2337,12 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
     }
 
     private func promptForName() {
-        let alert = UIAlertController(title: "What's My Name?",
+        let alert = UIAlertController(title: String(localized: "What's My Name?"),
                                       message: "Type a name for your Smart Search. Tip: You'll be able to edit it later.",
                                       preferredStyle: .alert)
         alert.addTextField()
 
-        let submitAction = UIAlertAction(title: "Save", style: .default) { [unowned alert, weak self] _ in
+        let submitAction = UIAlertAction(title: String(localized: "Save"), style: .default) { [unowned alert, weak self] _ in
             guard let self = self else { return }
             let answer = alert.textFields![0]
 
@@ -2358,13 +2358,13 @@ final class SmartSearchBuilderViewController: SearchResultsViewController {
     }
 
     private func promptForNewName(currentName: String) {
-        let alert = UIAlertController(title: "What's My New Name?",
-                                      message: "Type a new name for your Smart Search.",
+        let alert = UIAlertController(title: String(localized: "What's My New Name?"),
+                                      message: String(localized: "Type a new name for your Smart Search."),
                                       preferredStyle: .alert)
         alert.addTextField()
         alert.textFields![0].text = currentName
 
-        let submitAction = UIAlertAction(title: "Update", style: .default) { [unowned alert, weak self] _ in
+        let submitAction = UIAlertAction(title: String(localized: "Update"), style: .default) { [unowned alert, weak self] _ in
             guard let self = self else { return }
             let answer = alert.textFields![0]
 

@@ -29,26 +29,26 @@ struct NotificationSettingsView: View {
         RipppleForm {
             NotificationsAboutSection(onTroubleshoot: onTroubleshoot)
 
-            toggleSection(title: "📢 Rippple Updates",
+            toggleSection(title: String(localized: "📢 Rippple Updates"),
                           footer: "Get a notification when Rippple is updated or when a new Weekly post is available. Blog posts includes Rippple Weekly Tracker. Delivered by realtime push notifications.",
                           settings: [.appUpdate, .blogPost])
 
-            toggleSection(title: "🔔 Check-in",
+            toggleSection(title: String(localized: "🔔 Check-in"),
                           footer: "Get a notification when checking in a movie that includes during or after-credits stinger.",
                           settings: [.stingerAlert])
 
-            toggleSection(title: "🔔 Anticipated",
+            toggleSection(title: String(localized: "🔔 Anticipated"),
                           footer: "Get a notification when a Movie or Show was Anticipated and is released. Scheduled locally on this device.",
                           settings: [.anticipatedMovie, .anticipatedShow])
 
-            toggleSection(title: "📢 Trending",
+            toggleSection(title: String(localized: "📢 Trending"),
                           footer: "Get a notification when a Movie or Show becomes trending. Delivered by realtime push notifications.",
                           settings: [.trendingMovie, .trendingShow])
 
-            toggleSection(title: "✨ Smart Episode Releases",
+            toggleSection(title: String(localized: "✨ Smart Episode Releases"),
                           settings: [.groupEpisodes, .reduceBasedOnProgress, .postponeNighttimeNotifications])
 
-            toggleSection(title: "🔔 Watchlist",
+            toggleSection(title: String(localized: "🔔 Watchlist"),
                           footer: "Manual release notifications are scheduled locally on this device.",
                           settings: [.watchlistMovieRelease,
                                      .watchlistDVDMovieRelease,
@@ -59,7 +59,7 @@ struct NotificationSettingsView: View {
                                      .watchlistSeasonFinale,
                                      .watchlistEpisodeRelease])
 
-            toggleSection(title: "🔔 To Watch",
+            toggleSection(title: String(localized: "🔔 To Watch"),
                           footer: "Manual release notifications are scheduled locally on this device.",
                           settings: [.toWatchMovieRelease,
                                      .toWatchDVDMovieRelease,
@@ -70,23 +70,23 @@ struct NotificationSettingsView: View {
                                      .toWatchSeasonFinale,
                                      .toWatchEpisodeRelease])
 
-            toggleSection(title: "📢 Comments",
-                          footer: "Delivered by realtime push notifications.",
+            toggleSection(title: String(localized: "📢 Comments"),
+                          footer: String(localized: "Delivered by realtime push notifications."),
                           settings: [.commentNewLike, .commentNewReply, .commentNewMention])
 
-            toggleSection(title: "📢 Activity",
-                          footer: "Delivered by realtime push notifications.",
+            toggleSection(title: String(localized: "📢 Activity"),
+                          footer: String(localized: "Delivered by realtime push notifications."),
                           settings: [.activityNewFollower, .activityNewFollowRequest, .activityNewCollaboration])
 
-            toggleSection(title: "🔄 Trakt Sync",
+            toggleSection(title: String(localized: "🔄 Trakt Sync"),
                           footer: "Keeps what you're watching and your Trakt activity up to date right away, even when Rippple is in the background. Delivered by silent push notifications: nothing is shown.",
                           settings: [.backgroundRefresh])
 
-            toggleSection(title: "🔔 Widgets",
+            toggleSection(title: String(localized: "🔔 Widgets"),
                           footer: "Get progress and success notifications for widget actions. Failures are always reported so you can open Rippple to try again. Delivered locally on this device.",
                           settings: [.widgetActionUpdates])
 
-            toggleSection(title: "🖼️ Artwork",
+            toggleSection(title: String(localized: "🖼️ Artwork"),
                           footer: "Show the artwork of the movie or show in its notifications.",
                           settings: [.attachArtwork])
         }
@@ -268,59 +268,59 @@ private enum NotificationSetting: CaseIterable, Hashable, Identifiable {
     var title: String {
         switch self {
         case .appUpdate:
-            return "App Update"
+            return String(localized: "App Update")
         case .blogPost:
-            return "New Weekly Post"
+            return String(localized: "New Weekly Post")
         case .stingerAlert:
-            return "Credits Stinger Alert"
+            return String(localized: "Credits Stinger Alert")
         case .anticipatedMovie:
-            return "Anticipated Movie"
+            return String(localized: "Anticipated Movie")
         case .anticipatedShow:
-            return "Anticipated Show"
+            return String(localized: "Anticipated Show")
         case .trendingMovie:
-            return "Trending Movie"
+            return String(localized: "Trending Movie")
         case .trendingShow:
-            return "Trending Show"
+            return String(localized: "Trending Show")
         case .groupEpisodes:
-            return "Group Binge Releases"
+            return String(localized: "Group Binge Releases")
         case .reduceBasedOnProgress:
-            return "Reduce Based on Progress"
+            return String(localized: "Reduce Based on Progress")
         case .postponeNighttimeNotifications:
-            return "Postpone Nighttime Notifications"
+            return String(localized: "Postpone Nighttime Notifications")
         case .watchlistMovieRelease, .toWatchMovieRelease:
-            return "Movie Released"
+            return String(localized: "Movie Released")
         case .watchlistDVDMovieRelease, .toWatchDVDMovieRelease:
-            return "Movie DVD & Blu-Ray Released"
+            return String(localized: "Movie DVD & Blu-Ray Released")
         case .watchlistStreamingMovieRelease, .toWatchStreamingMovieRelease:
-            return "Movie Streaming Released"
+            return String(localized: "Movie Streaming Released")
         case .watchlistShowPremiere, .toWatchShowPremiere:
-            return "TV show Premiere"
+            return String(localized: "TV show Premiere")
         case .watchlistSeasonPremiere, .toWatchSeasonPremiere:
-            return "Season Premiere"
+            return String(localized: "Season Premiere")
         case .watchlistShowFinale, .toWatchShowFinale:
-            return "TV show Finale"
+            return String(localized: "TV show Finale")
         case .watchlistSeasonFinale, .toWatchSeasonFinale:
-            return "Season Finale"
+            return String(localized: "Season Finale")
         case .watchlistEpisodeRelease, .toWatchEpisodeRelease:
-            return "Episode Released"
+            return String(localized: "Episode Released")
         case .commentNewLike:
-            return "New Reaction"
+            return String(localized: "New Reaction")
         case .commentNewReply:
-            return "New Reply"
+            return String(localized: "New Reply")
         case .commentNewMention:
-            return "New Mention"
+            return String(localized: "New Mention")
         case .activityNewFollower:
-            return "New Follower"
+            return String(localized: "New Follower")
         case .activityNewFollowRequest:
-            return "New Follow Request"
+            return String(localized: "New Follow Request")
         case .activityNewCollaboration:
-            return "New List Collaboration Invite"
+            return String(localized: "New List Collaboration Invite")
         case .backgroundRefresh:
-            return "Background Refresh"
+            return String(localized: "Background Refresh")
         case .widgetActionUpdates:
-            return "Widget Action Notifications"
+            return String(localized: "Widget Action Notifications")
         case .attachArtwork:
-            return "Attach Artwork"
+            return String(localized: "Attach Artwork")
         }
     }
 
@@ -549,9 +549,9 @@ final class NotificationSettingsViewController: RipppleHostingController<Notific
                 guard let self = self, self.isAwaitingForcedUploadResult else { return }
                 self.isAwaitingForcedUploadResult = false
                 if let error = error {
-                    SwiftMessages.show(message: "😓 Notification settings upload failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Notification settings upload failed"), style: .error(error))
                 } else {
-                    SwiftMessages.show(message: "✅ Notification settings uploaded")
+                    SwiftMessages.show(message: String(localized: "✅ Notification settings uploaded"))
                 }
             }
         }.disposed(by: disposeBag)
@@ -575,7 +575,7 @@ final class NotificationSettingsViewController: RipppleHostingController<Notific
             && UserDefaults.standard.string(forKey: "Rippple.endpointArnForSNS") != nil
         if canUploadRemotely {
             isAwaitingForcedUploadResult = true
-            SwiftMessages.show(message: "Uploading Notification Settings...", style: .loading)
+            SwiftMessages.show(message: String(localized: "Uploading Notification Settings..."), style: .loading)
         } else {
             SwiftMessages.show(message: "Push notifications aren't registered yet. See Troubleshoot Notifications.", style: .standout)
         }
@@ -585,7 +585,7 @@ final class NotificationSettingsViewController: RipppleHostingController<Notific
 
     private func updateUploadSettingsButton() {
         uploadSettingsBarButtonItem.style = hasPendingSettingsChanges ? .prominent : .plain
-        uploadSettingsBarButtonItem.accessibilityLabel = hasPendingSettingsChanges ? "Upload Changed Notification Settings" : "Upload Notification Settings"
+        uploadSettingsBarButtonItem.accessibilityLabel = hasPendingSettingsChanges ? String(localized: "Upload Changed Notification Settings") : String(localized: "Upload Notification Settings")
     }
 
     private func showTroubleshooting() {

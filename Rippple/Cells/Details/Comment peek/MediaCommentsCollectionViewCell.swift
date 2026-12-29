@@ -123,7 +123,7 @@ final class MediaCommentsCollectionViewCell: UICollectionViewCell {
                                             comment: comment)
         }
         if comment.isFiltered {
-            texts.append("Blocked User")
+            texts.append(String(localized: "Blocked User"))
             return
         }
 
@@ -134,7 +134,7 @@ final class MediaCommentsCollectionViewCell: UICollectionViewCell {
         }
 
         if comment.containsSpoiler {
-            texts.append("Spoiler Alert!")
+            texts.append(String(localized: "Spoiler Alert!"))
         }
 
         if let sentiments = sentiments {
@@ -147,11 +147,11 @@ final class MediaCommentsCollectionViewCell: UICollectionViewCell {
                 isBad = true
             }
             if isGood, isBad {
-                texts.append("● Neutral")
+                texts.append(String(localized: "● Neutral"))
             } else if isGood {
-                texts.append("▲ Positive")
+                texts.append(String(localized: "▲ Positive"))
             } else if isBad {
-                texts.append("▼ Negative")
+                texts.append(String(localized: "▼ Negative"))
             }
         }
     }

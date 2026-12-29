@@ -32,13 +32,13 @@ struct AutomationSettingsView: View {
         RipppleList {
             aboutSection
 
-            automationSection(title: "Keep in Watchlist", isOn: $watchlistAddBack) {
+            automationSection(title: String(localized: "Keep in Watchlist"), isOn: $watchlistAddBack) {
                 automationRow(.trigger, "When you **watch** an episode of a show that is in your Watchlist...")
                 automationRow(.action, "Automatically **add** the show back to your Watchlist.")
                 automationRow(.note, "Trakt removes a show from your Watchlist as soon as you start watching it. This brings it back automatically.")
             }
 
-            automationSection(title: "Remove Listed TV Shows", isOn: $removeShowToWatchFromList) {
+            automationSection(title: String(localized: "Remove Listed TV Shows"), isOn: $removeShowToWatchFromList) {
                 if hasTraktVIP == false {
                     automationRow(.warning, "Customizing To Watch requires Trakt VIP. Without it, this automation may not have any lists to update.")
                 }
@@ -50,7 +50,7 @@ struct AutomationSettingsView: View {
                 automationRow(.note, "Use this to turn your To Watch Custom Lists into self-cleaning watchlists. Only your personal Custom Lists are updated; Watchlist, Collection, Recommendations, Liked Lists, Collaborations and Smart Searches are left unchanged.")
             }
 
-            automationSection(title: "Remove Listed Movies", isOn: $removeMovieToWatchFromList) {
+            automationSection(title: String(localized: "Remove Listed Movies"), isOn: $removeMovieToWatchFromList) {
                 if hasTraktVIP == false {
                     automationRow(.warning, "Customizing To Watch requires Trakt VIP. Without it, this automation may not have any lists to update.")
                 }
@@ -62,19 +62,19 @@ struct AutomationSettingsView: View {
                 automationRow(.note, "Use this to turn your To Watch Custom Lists into self-cleaning watchlists. Only your personal Custom Lists are updated; Watchlist, Collection, Recommendations, Liked Lists, Collaborations and Smart Searches are left unchanged.")
             }
 
-            automationSection(title: "Remove Listed Episode", isOn: $removeEpisodeAutoWatchedSync) {
+            automationSection(title: String(localized: "Remove Listed Episode"), isOn: $removeEpisodeAutoWatchedSync) {
                 automationRow(.trigger, "When you **watch** an episode of a show...")
                 automationRow(.action, "Automatically **remove** that episode from any of your Custom Lists.")
                 automationRow(.warning, "This automation checks every list to find matching episodes, so it can take a while. Use it only if you manage episode-based lists yourself.")
             }
 
-            automationSection(title: "List → Watchlist", isOn: $addToWatchlistAutoListSync) {
+            automationSection(title: String(localized: "List → Watchlist"), isOn: $addToWatchlistAutoListSync) {
                 automationRow(.trigger, "When you **add** a show to any Custom List...")
                 automationRow(.action, "Automatically **add** the show to your Watchlist too.")
                 automationRow(.note, "Use this to keep your Watchlist filled while still organizing shows with Custom Lists.")
             }
 
-            automationSection(title: "Watch → Watchlist", isOn: $addToWatchlistAutoWatchedSync) {
+            automationSection(title: String(localized: "Watch → Watchlist"), isOn: $addToWatchlistAutoWatchedSync) {
                 automationRow(.trigger, "When you **watch** an episode of a show...")
                 automationRow(.action, "Automatically **add** the show to your Watchlist.")
                 automationRow(.note, "Use this if you want your Watchlist to also act as your Currently Watching list.")
@@ -139,13 +139,13 @@ private enum AutomationRowKind {
     var title: String {
         switch self {
         case .trigger:
-            return "Trigger"
+            return String(localized: "Trigger")
         case .action:
-            return "Action"
+            return String(localized: "Action")
         case .note:
-            return "Notes"
+            return String(localized: "Notes")
         case .warning:
-            return "Warning"
+            return String(localized: "Warning")
         }
     }
 

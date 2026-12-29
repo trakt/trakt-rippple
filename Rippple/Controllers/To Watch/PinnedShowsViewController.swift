@@ -80,8 +80,8 @@ class PinnedShowsViewController: UITableViewController {
             var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
             snapshot.appendSections([.empty])
             snapshot.appendItems([.empty("📌",
-                                         "No Pinned Show",
-                                         "There are currently no pinned show",
+                                         String(localized: "No Pinned Show"),
+                                         String(localized: "There are currently no pinned show"),
                                          "Pin a show and you will be able to find them here later.")])
             DispatchQueue.main.async {
                 self.dataSource.apply(snapshot, animatingDifferences: false)

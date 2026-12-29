@@ -169,9 +169,9 @@ final class SeasonsRatingsViewController: UIViewController {
         filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
         switch currentFilter {
         case .trakt:
-            navigationItem.title = "Trakt Ratings"
+            navigationItem.title = String(localized: "Trakt Ratings")
         case .yours:
-            navigationItem.title = "Your Ratings"
+            navigationItem.title = String(localized: "Your Ratings")
         }
     }
 

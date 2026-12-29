@@ -151,7 +151,7 @@ final class TraktStatusCheckManager {
                 let isTraktDown = (500..<600).contains(error.response?.statusCode ?? 0)
                 DispatchQueue.main.async {
                     if isTraktDown {
-                        SwiftMessages.show(message: "Trakt may be down", style: .outage)
+                        SwiftMessages.show(message: String(localized: "Trakt may be down"), style: .outage)
                     } else {
                         SwiftMessages.hideOutage()
                     }

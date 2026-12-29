@@ -72,7 +72,7 @@ final class UserFavoritesViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = "An error occurred while fetching your personal recommendations.\n\(error.localizedDescription)"
+                errorLabel.text = String(format: String(localized: "An error occurred while fetching your personal recommendations.\n%@"), "\(error.localizedDescription)")
             } else {
                 errorLabel.text = "An error occurred while fetching your personal recommendations..."
             }
@@ -94,25 +94,25 @@ final class UserFavoritesViewController: UITableViewController {
             case .none:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
                 service = .recommended(slug: user.slug, type: nil, extended: .full, sort: nil, pageInfo: .firstPage(with: 1000))
-                navigationItem.title = "Favorites"
-                navigationItem.subtitle = "All Items"
+                navigationItem.title = String(localized: "Favorites")
+                navigationItem.subtitle = String(localized: "All Items")
             case .movies:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
                 service = .recommended(slug: user.slug, type: .movies, extended: .full, sort: nil, pageInfo: .firstPage(with: 1000))
-                navigationItem.title = "Favorites"
-                navigationItem.subtitle = "Movies"
+                navigationItem.title = String(localized: "Favorites")
+                navigationItem.subtitle = String(localized: "Movies")
             case .shows:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
                 service = .recommended(slug: user.slug, type: .shows, extended: .full, sort: nil, pageInfo: .firstPage(with: 1000))
-                navigationItem.title = "Favorites"
-                navigationItem.subtitle = "Shows"
+                navigationItem.title = String(localized: "Favorites")
+                navigationItem.subtitle = String(localized: "Shows")
             }
 
             if !user.isCurrentUser {
-                navigationItem.title = "\(user.username)'s Favorites"
+                navigationItem.title = String(format: String(localized: "%@'s Favorites"), "\(user.username)")
             }
 
-            searchController.searchBar.placeholder = "Search \(navigationItem.title ?? "")"
+            searchController.searchBar.placeholder = String(format: String(localized: "Search %@"), "\(navigationItem.title ?? "")")
         }
     }
 
@@ -397,7 +397,7 @@ final class UserFavoritesViewController: UITableViewController {
     }
 
     private func menu() -> UIMenu {
-        let reorder = UIAction(title: "Reorder Items",
+        let reorder = UIAction(title: String(localized: "Reorder Items"),
                                image: UIImage(systemName: "arrow.up.arrow.down")) { [weak self] _ in
             guard let self = self else { return }
             let listReorderingViewController = ListReorderingViewController(destination: .favorites,
@@ -498,69 +498,69 @@ final class UserFavoritesViewController: UITableViewController {
                 completion([])
                 return
             }
-            let all = UIAction(title: "Everything", image: nil, state: self.currentFilter == .none ? .on : .off) { [weak self] _ in
+            let all = UIAction(title: String(localized: "Everything"), image: nil, state: self.currentFilter == .none ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .none
             }
 
-            let movies = UIAction(title: "Movies", image: nil, state: self.currentFilter == .movies ? .on : .off) { [weak self] _ in
+            let movies = UIAction(title: String(localized: "Movies"), image: nil, state: self.currentFilter == .movies ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .movies
             }
 
-            let shows = UIAction(title: "Shows", image: nil, state: self.currentFilter == .shows ? .on : .off) { [weak self] _ in
+            let shows = UIAction(title: String(localized: "Shows"), image: nil, state: self.currentFilter == .shows ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .shows
             }
 
-            let filters = UIMenu(title: "What do you want to see?", options: .displayInline, children: [all, movies, shows])
+            let filters = UIMenu(title: String(localized: "What do you want to see?"), options: .displayInline, children: [all, movies, shows])
 
-            let rank = UIAction(title: "Rank", image: nil, state: self.currentSorting == .rank ? .on : .off) { [weak self] _ in
+            let rank = UIAction(title: String(localized: "Rank"), image: nil, state: self.currentSorting == .rank ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .rank
             }
 
-            let added = UIAction(title: "Recently Added", image: nil, state: self.currentSorting == .listed ? .on : .off) { [weak self] _ in
+            let added = UIAction(title: String(localized: "Recently Added"), image: nil, state: self.currentSorting == .listed ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .listed
             }
 
-            let title = UIAction(title: "Title", image: nil, state: self.currentSorting == .title ? .on : .off) { [weak self] _ in
+            let title = UIAction(title: String(localized: "Title"), image: nil, state: self.currentSorting == .title ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .title
             }
 
-            let release = UIAction(title: "Release Date", image: nil, state: self.currentSorting == .releaseDate ? .on : .off) { [weak self] _ in
+            let release = UIAction(title: String(localized: "Release Date"), image: nil, state: self.currentSorting == .releaseDate ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .releaseDate
             }
 
-            let runtime = UIAction(title: "Runtime", image: nil, state: self.currentSorting == .runtime ? .on : .off) { [weak self] _ in
+            let runtime = UIAction(title: String(localized: "Runtime"), image: nil, state: self.currentSorting == .runtime ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .runtime
             }
 
-            let weightedRating = UIAction(title: "Weighted Ratings", image: nil, state: self.currentSorting == .weightedRating ? .on : .off) { [weak self] _ in
+            let weightedRating = UIAction(title: String(localized: "Weighted Ratings"), image: nil, state: self.currentSorting == .weightedRating ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .weightedRating
             }
 
-            let rating = UIAction(title: "Ratings", image: nil, state: self.currentSorting == .rating ? .on : .off) { [weak self] _ in
+            let rating = UIAction(title: String(localized: "Ratings"), image: nil, state: self.currentSorting == .rating ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .rating
             }
 
-            let votes = UIAction(title: "Votes", image: nil, state: self.currentSorting == .votes ? .on : .off) { [weak self] _ in
+            let votes = UIAction(title: String(localized: "Votes"), image: nil, state: self.currentSorting == .votes ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .votes
             }
 
-            let random = UIAction(title: "Random", image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
+            let random = UIAction(title: String(localized: "Random"), image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .random
             }
 
-            let sorting = UIMenu(title: "Sort By", children: [rank, added, title, release, runtime, weightedRating, rating, votes, random])
+            let sorting = UIMenu(title: String(localized: "Sort By"), children: [rank, added, title, release, runtime, weightedRating, rating, votes, random])
 
             completion([filters, sorting])
         }
@@ -672,7 +672,7 @@ extension UserFavoritesViewController {
         let media = MediaModel(item: watchlistItem)
 
         let remove = UIContextualAction(style: .normal,
-                                        title: "Remove") { _, _, boolValue in
+                                        title: String(localized: "Remove")) { _, _, boolValue in
             media.removeFromRecommendations()
             boolValue(true)
         }
@@ -681,7 +681,7 @@ extension UserFavoritesViewController {
 
         if UserManager.shared.isCurrentVIP {
             let note = UIContextualAction(style: .normal,
-                                          title: "Notes") { [weak self] _, _, boolValue in
+                                          title: String(localized: "Notes")) { [weak self] _, _, boolValue in
                 guard let self = self else { return }
                 self.promptForNote(on: watchlistItem)
                 boolValue(true)

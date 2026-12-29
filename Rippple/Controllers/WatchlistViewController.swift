@@ -74,9 +74,9 @@ final class WatchlistViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = "An error occurred while fetching your watchlist.\n\(error.localizedDescription)"
+                errorLabel.text = String(format: String(localized: "An error occurred while fetching your watchlist.\n%@"), "\(error.localizedDescription)")
             } else {
-                errorLabel.text = "An error occurred while fetching your watchlist..."
+                errorLabel.text = String(localized: "An error occurred while fetching your watchlist...")
             }
         }
     }
@@ -96,35 +96,35 @@ final class WatchlistViewController: UITableViewController {
             case .none:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
                 service = .watchlist(slug: user.slug, type: nil, extended: .full, sort: nil, pageInfo: .firstPage(with: 1000))
-                navigationItem.title = "Watchlist"
-                navigationItem.subtitle = "All Items"
+                navigationItem.title = String(localized: "Watchlist")
+                navigationItem.subtitle = String(localized: "All Items")
             case .movies:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
                 service = .watchlist(slug: user.slug, type: .movies, extended: .full, sort: nil, pageInfo: .firstPage(with: 1000))
-                navigationItem.title = "Watchlist"
-                navigationItem.subtitle = "Movies"
+                navigationItem.title = String(localized: "Watchlist")
+                navigationItem.subtitle = String(localized: "Movies")
             case .episodes:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
                 service = .watchlist(slug: user.slug, type: .episodes, extended: .full, sort: nil, pageInfo: .firstPage(with: 1000))
-                navigationItem.title = "Watchlist"
-                navigationItem.subtitle = "Episodes"
+                navigationItem.title = String(localized: "Watchlist")
+                navigationItem.subtitle = String(localized: "Episodes")
             case .shows:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
                 service = .watchlist(slug: user.slug, type: .shows, extended: .full, sort: nil, pageInfo: .firstPage(with: 1000))
-                navigationItem.title = "Watchlist"
-                navigationItem.subtitle = "Shows"
+                navigationItem.title = String(localized: "Watchlist")
+                navigationItem.subtitle = String(localized: "Shows")
             case .seasons:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
                 service = .watchlist(slug: user.slug, type: .seasons, extended: .full, sort: nil, pageInfo: .firstPage(with: 1000))
-                navigationItem.title = "Watchlist"
-                navigationItem.subtitle = "Seasons"
+                navigationItem.title = String(localized: "Watchlist")
+                navigationItem.subtitle = String(localized: "Seasons")
             }
 
             if !user.isCurrentUser {
-                navigationItem.title = "\(user.username)'s Watchlist"
+                navigationItem.title = String(format: String(localized: "%@'s Watchlist"), "\(user.username)")
             }
 
-            searchController.searchBar.placeholder = "Search \(navigationItem.title ?? "")"
+            searchController.searchBar.placeholder = String(format: String(localized: "Search %@"), "\(navigationItem.title ?? "")")
         }
     }
 
@@ -179,12 +179,12 @@ final class WatchlistViewController: UITableViewController {
     }
 
     private func menu() -> UIMenu {
-        let browseAsGrid = UIAction(title: "Show in Grid",
+        let browseAsGrid = UIAction(title: String(localized: "Show in Grid"),
                                     image: UIImage(systemName: "rectangle.grid.3x2")) { [weak self] _ in
             guard let self = self else { return }
             self.performSegue(withIdentifier: "grid", sender: nil)
         }
-        let reorder = UIAction(title: "Reorder Items",
+        let reorder = UIAction(title: String(localized: "Reorder Items"),
                                image: UIImage(systemName: "arrow.up.arrow.down")) { [weak self] _ in
             guard let self = self else { return }
             let listReorderingViewController = ListReorderingViewController(destination: .watchlist,
@@ -323,14 +323,14 @@ final class WatchlistViewController: UITableViewController {
         // Add released section first (if it has items) - items you can watch now
         if !releasedItems.isEmpty {
             snapshot.appendSections([.released])
-            snapshot.appendItems([.header("Released", "\(releasedItems.count) item\(releasedItems.count == 1 ? "" : "s")")], toSection: .released)
+            snapshot.appendItems([.header(String(localized: "Released"), String(format: String(localized: "%@ item%@"), "\(releasedItems.count)", "\(releasedItems.count == 1 ? "" : "s")"))], toSection: .released)
             snapshot.appendItems(releasedItems.map { Wrapper.watchlist($0) }, toSection: .released)
         }
 
         // Add unreleased section (if it has items) - upcoming items
         if !unreleasedItems.isEmpty {
             snapshot.appendSections([.unreleased])
-            snapshot.appendItems([.header("Unreleased", "\(unreleasedItems.count) item\(unreleasedItems.count == 1 ? "" : "s")")], toSection: .unreleased)
+            snapshot.appendItems([.header(String(localized: "Unreleased"), String(format: String(localized: "%@ item%@"), "\(unreleasedItems.count)", "\(unreleasedItems.count == 1 ? "" : "s")"))], toSection: .unreleased)
             snapshot.appendItems(unreleasedItems.map { Wrapper.watchlist($0) }, toSection: .unreleased)
         }
 
@@ -578,79 +578,79 @@ final class WatchlistViewController: UITableViewController {
                 completion([])
                 return
             }
-            let all = UIAction(title: "Everything", image: nil, state: self.currentFilter == .none ? .on : .off) { [weak self] _ in
+            let all = UIAction(title: String(localized: "Everything"), image: nil, state: self.currentFilter == .none ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .none
             }
 
-            let movies = UIAction(title: "Movies", image: nil, state: self.currentFilter == .movies ? .on : .off) { [weak self] _ in
+            let movies = UIAction(title: String(localized: "Movies"), image: nil, state: self.currentFilter == .movies ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .movies
             }
 
-            let shows = UIAction(title: "Shows", image: nil, state: self.currentFilter == .shows ? .on : .off) { [weak self] _ in
+            let shows = UIAction(title: String(localized: "Shows"), image: nil, state: self.currentFilter == .shows ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .shows
             }
 
-            let seasons = UIAction(title: "Seasons", image: nil, state: self.currentFilter == .seasons ? .on : .off) { [weak self] _ in
+            let seasons = UIAction(title: String(localized: "Seasons"), image: nil, state: self.currentFilter == .seasons ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .seasons
             }
 
-            let episodes = UIAction(title: "Episodes", image: nil, state: self.currentFilter == .episodes ? .on : .off) { [weak self] _ in
+            let episodes = UIAction(title: String(localized: "Episodes"), image: nil, state: self.currentFilter == .episodes ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .episodes
             }
 
-            let filters = UIMenu(title: "What do you want to see?", options: .displayInline, children: [all, movies, shows, seasons, episodes])
+            let filters = UIMenu(title: String(localized: "What do you want to see?"), options: .displayInline, children: [all, movies, shows, seasons, episodes])
 
-            let rank = UIAction(title: "Rank", image: nil, state: self.currentSorting == .rank ? .on : .off) { [weak self] _ in
+            let rank = UIAction(title: String(localized: "Rank"), image: nil, state: self.currentSorting == .rank ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .rank
             }
 
-            let added = UIAction(title: "Recently Added", image: nil, state: self.currentSorting == .listed ? .on : .off) { [weak self] _ in
+            let added = UIAction(title: String(localized: "Recently Added"), image: nil, state: self.currentSorting == .listed ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .listed
             }
 
-            let title = UIAction(title: "Title", image: nil, state: self.currentSorting == .title ? .on : .off) { [weak self] _ in
+            let title = UIAction(title: String(localized: "Title"), image: nil, state: self.currentSorting == .title ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .title
             }
 
-            let release = UIAction(title: "Release Date", image: nil, state: self.currentSorting == .releaseDate ? .on : .off) { [weak self] _ in
+            let release = UIAction(title: String(localized: "Release Date"), image: nil, state: self.currentSorting == .releaseDate ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .releaseDate
             }
 
-            let runtime = UIAction(title: "Runtime", image: nil, state: self.currentSorting == .runtime ? .on : .off) { [weak self] _ in
+            let runtime = UIAction(title: String(localized: "Runtime"), image: nil, state: self.currentSorting == .runtime ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .runtime
             }
 
-            let weightedRating = UIAction(title: "Weighted Ratings", image: nil, state: self.currentSorting == .weightedRating ? .on : .off) { [weak self] _ in
+            let weightedRating = UIAction(title: String(localized: "Weighted Ratings"), image: nil, state: self.currentSorting == .weightedRating ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .weightedRating
             }
 
-            let rating = UIAction(title: "Ratings", image: nil, state: self.currentSorting == .rating ? .on : .off) { [weak self] _ in
+            let rating = UIAction(title: String(localized: "Ratings"), image: nil, state: self.currentSorting == .rating ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .rating
             }
 
-            let votes = UIAction(title: "Votes", image: nil, state: self.currentSorting == .votes ? .on : .off) { [weak self] _ in
+            let votes = UIAction(title: String(localized: "Votes"), image: nil, state: self.currentSorting == .votes ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .votes
             }
 
-            let random = UIAction(title: "Random", image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
+            let random = UIAction(title: String(localized: "Random"), image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .random
             }
 
-            let sorting = UIMenu(title: "Sort By", children: [rank, added, title, release, runtime, weightedRating, rating, votes, random])
+            let sorting = UIMenu(title: String(localized: "Sort By"), children: [rank, added, title, release, runtime, weightedRating, rating, votes, random])
 
             completion([filters, sorting])
         }
@@ -766,7 +766,7 @@ extension WatchlistViewController {
         let media = MediaModel(item: watchlistItem)
 
         let remove = UIContextualAction(style: .normal,
-                                        title: "Remove") { _, _, boolValue in
+                                        title: String(localized: "Remove")) { _, _, boolValue in
             media.removeFromWatchlist()
             boolValue(true)
         }
@@ -775,7 +775,7 @@ extension WatchlistViewController {
 
         if UserManager.shared.isCurrentVIP {
             let note = UIContextualAction(style: .normal,
-                                          title: "Notes") { [weak self] _, _, boolValue in
+                                          title: String(localized: "Notes")) { [weak self] _, _, boolValue in
                 guard let self = self else { return }
                 self.promptForNote(on: watchlistItem)
                 boolValue(true)

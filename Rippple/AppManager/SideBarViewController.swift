@@ -76,23 +76,23 @@ class SidebarViewController: UIViewController {
                 switch list.privacy {
                 case .all:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: "by \(list.user.username) · \(subtitle(for: list))",
+                                               subtitle: String(format: String(localized: "by %@ · %@"), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "globe")))
                 case .me:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: "by \(list.user.username) · \(subtitle(for: list))",
+                                               subtitle: String(format: String(localized: "by %@ · %@"), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "lock")))
                 case .friends:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: "by \(list.user.username) · \(subtitle(for: list))",
+                                               subtitle: String(format: String(localized: "by %@ · %@"), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "lock.open")))
                 case .link:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: "by \(list.user.username) · \(subtitle(for: list))",
+                                               subtitle: String(format: String(localized: "by %@ · %@"), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "link")))
                 case .unknown:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: "by \(list.user.username) · \(subtitle(for: list))",
+                                               subtitle: String(format: String(localized: "by %@ · %@"), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage()))
                 }
             }
@@ -273,7 +273,7 @@ class SidebarViewController: UIViewController {
             profileView.profileButton.menu = UIMenu(children: [UIAction(title: "Open in New Window", image: UIImage(systemName: "macwindow.badge.plus")) { [weak self] _ in
                 guard let self = self else { return }
                 guard SessionManager.shared.isLoggedIn else { return }
-                SceneDelegate.openWindow(.profile, title: "Your Profile", from: self.view.window)
+                SceneDelegate.openWindow(.profile, title: String(localized: "Your Profile"), from: self.view.window)
             }])
         }
     }
@@ -798,13 +798,13 @@ extension SidebarViewController: UICollectionViewDropDelegate {
                     }
                 }
             } catch {
-                SwiftMessages.show(message: "Could not load dropped media", style: .error(error))
+                SwiftMessages.show(message: String(localized: "Could not load dropped media"), style: .error(error))
             }
         }
     }
 
     private func add(models: [MediaModel], to list: List) {
-        SwiftMessages.show(message: "Adding to List...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to List..."), style: .loading)
 
         if UserDefaults.standard.bool(forKey: "GeneralSettings.addtowatchlistautolistsync") {
             MediaModel.addShowsToWatchlistUndercover(medias: models)
@@ -821,17 +821,17 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         onListChangedTransmitter.broadcast([list])
-                        SwiftMessages.show(message: "✅ Added \(models.count) to list")
+                        SwiftMessages.show(message: String(format: String(localized: "✅ Added %@ to list"), "\(models.count)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                 }
             }
         }
@@ -839,7 +839,7 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
     private func addToCollection(models: [MediaModel]) {
         guard !LibrarySyncLock.shared.refusesManualChange() else { return }
-        SwiftMessages.show(message: "Adding to Library...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Library..."), style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToCollection(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
             switch result {
@@ -851,24 +851,24 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         CollectionManager.shared.refresh()
-                        SwiftMessages.show(message: "📚 Added \(models.count) to Library")
+                        SwiftMessages.show(message: String(format: String(localized: "📚 Added %@ to Library"), "\(models.count)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     private func addToRecommendations(models: [MediaModel]) {
-        SwiftMessages.show(message: "Adding to Favorites...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Favorites..."), style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToRecommendations(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
             switch result {
@@ -880,24 +880,24 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         UserFavoritesManager.shared.refresh()
-                        SwiftMessages.show(message: "⭐️ Added \(models.count) to Favorites")
+                        SwiftMessages.show(message: String(format: String(localized: "⭐️ Added %@ to Favorites"), "\(models.count)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     private func addToWatchlist(models: [MediaModel]) {
-        SwiftMessages.show(message: "Adding to Watchlist...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Watchlist..."), style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToWatchlist(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
             switch result {
@@ -909,17 +909,17 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         WatchlistManager.shared.refresh()
-                        SwiftMessages.show(message: "🕒 Added \(models.count) to Watchlist")
+                        SwiftMessages.show(message: String(format: String(localized: "🕒 Added %@ to Watchlist"), "\(models.count)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }

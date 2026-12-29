@@ -93,9 +93,9 @@ struct TraktLimitsView: View {
     private func title(for key: String) -> String {
         switch key {
         case "collection":
-            return "Library"
+            return String(localized: "Library")
         case "saved_filters":
-            return "Smart List"
+            return String(localized: "Smart List")
         default:
             return key.replacingOccurrences(of: "_", with: " ").capitalized
         }

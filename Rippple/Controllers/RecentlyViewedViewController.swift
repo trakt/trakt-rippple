@@ -16,7 +16,7 @@ final class RecentlyViewedViewController: UITableViewController {
     /// Items are synced without ratings, stats or status, so rows load the full movie or show to match other lists.
     private var fullMedia = [String: MediaModel]()
     private var requests = [String: Cancellable]()
-    private lazy var clearButton = UIBarButtonItem(title: "Clear All", style: .plain, target: self, action: #selector(clearAll))
+    private lazy var clearButton = UIBarButtonItem(title: String(localized: "Clear All"), style: .plain, target: self, action: #selector(clearAll))
 
     override func loadView() {
         tableView = TintedPlainTableView(frame: .zero, style: .grouped)
@@ -24,7 +24,7 @@ final class RecentlyViewedViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Recently Viewed"
+        title = String(localized: "Recently Viewed")
         navigationItem.style = .browser
         navigationItem.largeTitleDisplayMode = .never
         navigationItem.rightBarButtonItem = clearButton
@@ -50,12 +50,12 @@ final class RecentlyViewedViewController: UITableViewController {
 
     private func reloadItems() {
         items = RecentlyViewedManager.shared.items
-        navigationItem.subtitle = "\(items.count) item\(items.count == 1 ? "" : "s")"
+        navigationItem.subtitle = String(format: String(localized: "%@ item%@"), "\(items.count)", "\(items.count == 1 ? "" : "s")")
         clearButton.isEnabled = !items.isEmpty
         if items.isEmpty {
             var empty = UIContentUnavailableConfiguration.empty()
             empty.image = UIImage(systemName: "clock.arrow.circlepath")
-            empty.text = "Nothing Viewed Yet"
+            empty.text = String(localized: "Nothing Viewed Yet")
             empty.secondaryText = "Movies, shows and people you open will appear here, on all your devices."
             contentUnavailableConfiguration = empty
         } else {
@@ -152,7 +152,7 @@ final class RecentlyViewedViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
         let item = items[indexPath.row]
-        let delete = UIContextualAction(style: .destructive, title: "Delete") { _, _, completion in
+        let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { _, _, completion in
             RecentlyViewedManager.shared.remove(item)
             UISelectionFeedbackGenerator().selectionChanged()
             completion(true)
@@ -162,9 +162,9 @@ final class RecentlyViewedViewController: UITableViewController {
     }
 
     @objc private func clearAll() {
-        let alert = UIAlertController(title: "Clear Recently Viewed?", message: "This removes everything you recently viewed, on all your devices.", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        alert.addAction(UIAlertAction(title: "Clear All", style: .destructive) { _ in
+        let alert = UIAlertController(title: String(localized: "Clear Recently Viewed?"), message: "This removes everything you recently viewed, on all your devices.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Clear All"), style: .destructive) { _ in
             RecentlyViewedManager.shared.removeAll()
             UISelectionFeedbackGenerator().selectionChanged()
         })

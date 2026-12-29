@@ -96,14 +96,14 @@ final class TraktStatsViewController: UIViewController {
         var calendar = Calendar.current
         calendar.locale = Locale(identifier: "en_US")
 
-        let allTime = UIAction(title: "All Time Stats") { _ in
+        let allTime = UIAction(title: String(localized: "All Time Stats")) { _ in
             self.mode = .all(user: self.user)
             self.loadRequestedURL()
         }
         children.append(allTime)
 
         for year in getCurrentAndPreviousYears(from: .now, yearsBack: 5) {
-            let pastYears = UIAction(title: "\(year) in Review") { _ in
+            let pastYears = UIAction(title: String(format: String(localized: "%@ in Review"), "\(year)")) { _ in
                 self.mode = .yir(user: self.user, year: year)
                 self.loadRequestedURL()
             }
@@ -113,7 +113,7 @@ final class TraktStatsViewController: UIViewController {
         for date in getLastDaysOfPreviousMonths(from: .now, monthsBack: 6) {
             let formatter = DateFormatter()
             formatter.dateFormat = "MMMM"
-            let pastMonth = UIAction(title: "\(formatter.string(from: date)) in Review") { _ in
+            let pastMonth = UIAction(title: String(format: String(localized: "%@ in Review"), "\(formatter.string(from: date))")) { _ in
                 self.mode = .mir(user: self.user,
                                  month: calendar.component(.month, from: date),
                                  year: calendar.component(.year, from: date))

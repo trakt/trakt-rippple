@@ -83,28 +83,28 @@ struct SpoilersView: View {
             }
 
             Section("Episode Titles") {
-                spoilerToggle(title: "Episode details",
+                spoilerToggle(title: String(localized: "Episode details"),
                               description: "Episode titles stay protected until an episode is watched.",
                               isOn: protectsEpisodeTitlesInDetails)
 
-                spoilerToggle(title: "Lists",
+                spoilerToggle(title: String(localized: "Lists"),
                               description: "Episode titles stay protected in season and episode lists until they are watched.",
                               isOn: protectsEpisodeTitlesInLists)
 
-                spoilerToggle(title: "To Watch and Up Next",
+                spoilerToggle(title: String(localized: "To Watch and Up Next"),
                               description: "Episode titles stay protected in To Watch and Up Next until they are watched.",
                               isOn: protectsToWatchEpisodeTitles)
             }
 
             Section("Episode Images") {
-                spoilerToggle(title: "Episode images",
+                spoilerToggle(title: String(localized: "Episode images"),
                               description: "Show artwork replaces episode images until an episode is watched.",
                               isOn: protectsEpisodeImages)
             }
 
             Section("Cast & Crew") {
-                spoilerToggle(title: "Actor episode counts",
-                              description: "Actor episode counts stay protected.",
+                spoilerToggle(title: String(localized: "Actor episode counts"),
+                              description: String(localized: "Actor episode counts stay protected."),
                               isOn: protectsActorEpisodeCounts)
             }
         }

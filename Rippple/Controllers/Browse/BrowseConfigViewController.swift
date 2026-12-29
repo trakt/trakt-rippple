@@ -300,17 +300,17 @@ final class BrowseConfigManager {
             return """
             { "module": \"\(filter.name)\", "filter": { "section": "", "name": "", "path": "", "query": "" } }
             { "module": "C1", "showsTitle": false, "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": \"\(filter.query)\" }, "limit": 10 }
-            { "module": "L1", "filter": { "section": "shows", "name": "Most Watched \(filter.name) TV Shows", "path": "/shows/watched/monthly", "query": \"\(filter.query)\" } }
-            { "module": "L1", "filter": { "section": "shows", "name": "Most Popular \(filter.name) TV Shows", "path": "/shows/popular", "query": \"\(filter.query)\" } }
-            { "module": "L2", "filter": { "section": "shows", "name": "Most Anticipated \(filter.name) TV Shows", "path": "/shows/anticipated", "query": \"\(filter.query)\" } }
+            { "module": "L1", "filter": { "section": "shows", "name": String(format: String(localized: "Most Watched %@ TV Shows"), "\(filter.name)"), "path": "/shows/watched/monthly", "query": \"\(filter.query)\" } }
+            { "module": "L1", "filter": { "section": "shows", "name": String(format: String(localized: "Most Popular %@ TV Shows"), "\(filter.name)"), "path": "/shows/popular", "query": \"\(filter.query)\" } }
+            { "module": "L2", "filter": { "section": "shows", "name": String(format: String(localized: "Most Anticipated %@ TV Shows"), "\(filter.name)"), "path": "/shows/anticipated", "query": \"\(filter.query)\" } }
             """
         } else {
             return """
             { "module": \"\(filter.name)\", "filter": { "section": "", "name": "", "path": "", "query": "" } }
             { "module": "C1", "showsTitle": false, "filter": { "section": "movies", "name": "", "path": "/movies/trending", "query": \"\(filter.query)\", "limit": 10 } }
-            { "module": "L1", "filter": { "section": "movies", "name": "Most Watched \(filter.name) Movies", "path": "/movies/watched/monthly", "query": \"\(filter.query)\" } }
-            { "module": "L1", "filter": { "section": "movies", "name": "Most Popular \(filter.name) Movies", "path": "/movies/popular", "query": \"\(filter.query)\" } }
-            { "module": "L2", "filter": { "section": "movies", "name": "Most Anticipated \(filter.name) Movies", "path": "/movies/anticipated", "query": \"\(filter.query)\" } }
+            { "module": "L1", "filter": { "section": "movies", "name": String(format: String(localized: "Most Watched %@ Movies"), "\(filter.name)"), "path": "/movies/watched/monthly", "query": \"\(filter.query)\" } }
+            { "module": "L1", "filter": { "section": "movies", "name": String(format: String(localized: "Most Popular %@ Movies"), "\(filter.name)"), "path": "/movies/popular", "query": \"\(filter.query)\" } }
+            { "module": "L2", "filter": { "section": "movies", "name": String(format: String(localized: "Most Anticipated %@ Movies"), "\(filter.name)"), "path": "/movies/anticipated", "query": \"\(filter.query)\" } }
             """
         }
     }

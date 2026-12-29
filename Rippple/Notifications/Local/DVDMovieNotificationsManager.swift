@@ -83,14 +83,14 @@ final class DVDMovieNotificationsManager {
                 continue
             }
             guard isTurnedOn else {
-                run.log(.skipped, movieCalendarItem.movie.title, "Turned off in the notification settings")
+                run.log(.skipped, movieCalendarItem.movie.title, String(localized: "Turned off in the notification settings"))
                 continue
             }
 
-            if let request = scheduleNotification(for: movieCalendarItem, with: "DVD & Blu-ray Release", subtitle: "") {
+            if let request = scheduleNotification(for: movieCalendarItem, with: String(localized: "DVD & Blu-ray Release"), subtitle: "") {
                 requests.append(request)
             } else {
-                run.log(.skipped, movieCalendarItem.movie.title, "Already released")
+                run.log(.skipped, movieCalendarItem.movie.title, String(localized: "Already released"))
             }
         }
         if otherMovieCount > 0 {
@@ -192,9 +192,9 @@ final class DVDMovieNotificationsManager {
         content.subtitle = subtitle
         if let country = movieCalendarItem.movie.country {
             let localizedCountry = Locale(identifier: "en_US").localizedCountry(for: country)
-            content.body = "\(movieCalendarItem.movie.title) is released today in \(localizedCountry)"
+            content.body = String(format: String(localized: "%@ is released today in %@"), "\(movieCalendarItem.movie.title)", "\(localizedCountry)")
         } else {
-            content.body = "\(movieCalendarItem.movie.title) is released today."
+            content.body = String(format: String(localized: "%@ is released today."), "\(movieCalendarItem.movie.title)")
         }
         content.threadIdentifier = "\(movieCalendarItem.movie.identifiers.trakt!)"
 

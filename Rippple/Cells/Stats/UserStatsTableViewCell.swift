@@ -180,7 +180,7 @@ final class UserStatsTableViewCell: TintedCanvasTableViewCell {
 
         minutes.method = .easeInOut
         minutes.formatBlock = { [weak self] value in
-            guard let self = self else { return "0 min" }
+            guard let self = self else { return String(localized: "0 min") }
             if value > 60 * 24 {
                 self.dateFormatter.allowedUnits = [.day]
             } else if value > 60 {
@@ -395,14 +395,14 @@ final class StatsVIPNudgeView: UIView {
         icon.isAccessibilityElement = false
 
         let title = UILabel()
-        title.text = "Advanced Stats"
+        title.text = String(localized: "Advanced Stats")
         title.font = .preferredFont(forTextStyle: .headline)
         title.textColor = .label
         title.adjustsFontForContentSizeCategory = true
         title.numberOfLines = 0
 
         let subtitle = UILabel()
-        subtitle.text = "With Trakt VIP"
+        subtitle.text = String(localized: "With Trakt VIP")
         subtitle.font = .preferredFont(forTextStyle: .footnote)
         subtitle.textColor = .secondaryLabel
         subtitle.adjustsFontForContentSizeCategory = true
@@ -413,7 +413,7 @@ final class StatsVIPNudgeView: UIView {
         text.spacing = 2
 
         let button = TitleOnlyButton(frame: .zero)
-        button.setTitle("Get VIP", for: .normal)
+        button.setTitle(String(localized: "Get VIP"), for: .normal)
         button.titleLabel?.font = .preferredFont(forTextStyle: .headline)
         button.titleLabel?.adjustsFontForContentSizeCategory = true
         button.setContentHuggingPriority(.required, for: .horizontal)

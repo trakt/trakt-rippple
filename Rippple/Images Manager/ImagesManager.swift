@@ -185,17 +185,17 @@ final class ImagesManager {
 
         var name: String {
             switch self {
-            case .balanced: return "Balanced"
-            case .offlineFirst: return "Offline"
-            case .alwaysFresh: return "Freshest"
+            case .balanced: return String(localized: "Balanced")
+            case .offlineFirst: return String(localized: "Offline")
+            case .alwaysFresh: return String(localized: "Freshest")
             }
         }
 
         var description: String {
             switch self {
-            case .balanced: return "Balances caching and freshness."
-            case .offlineFirst: return "Prioritizes cached images."
-            case .alwaysFresh: return "Prioritizes fresh (online) images."
+            case .balanced: return String(localized: "Balances caching and freshness.")
+            case .offlineFirst: return String(localized: "Prioritizes cached images.")
+            case .alwaysFresh: return String(localized: "Prioritizes fresh (online) images.")
             }
         }
     }
@@ -378,17 +378,17 @@ final class ImagesManager {
     private func expirationDescription(_ expiration: StorageExpiration) -> String {
         switch expiration {
         case .never:
-            return "Never"
+            return String(localized: "Never")
         case .expired:
-            return "Expired"
+            return String(localized: "Expired")
         case .seconds(let seconds):
             let interval = TimeInterval(seconds)
-            return ImagesManager.expirationFormatter.string(from: interval) ?? "\(Int(seconds)) seconds"
+            return ImagesManager.expirationFormatter.string(from: interval) ?? String(format: String(localized: "%@ seconds"), "\(Int(seconds))")
         case .days(let days):
             if days == 1 {
-                return "1 day"
+                return String(localized: "1 day")
             }
-            return "\(days) days"
+            return String(format: String(localized: "%@ days"), "\(days)")
         default:
             return ""
         }

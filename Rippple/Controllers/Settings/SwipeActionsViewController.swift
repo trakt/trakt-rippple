@@ -13,13 +13,13 @@ final class SwipeActionsViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        title = "Swipe Options"
+        title = String(localized: "Swipe Options")
     }
 
     private let disposeBag = DisposeBag()
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        return "Right To Left Swipe"
+        return String(localized: "Right To Left Swipe")
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
@@ -30,34 +30,34 @@ final class SwipeActionsViewController: UITableViewController {
         let cell = super.tableView(tableView, cellForRowAt: indexPath)
 
         if indexPath.row == 0 {
-            cell.textLabel?.text = "First (Default) Action"
+            cell.textLabel?.text = String(localized: "First (Default) Action")
             if let swipeDefault = UserDefaults.standard.object(forKey: "Swipe.ToWatch.default") as? String {
                 if swipeDefault == "checkin" {
-                    cell.detailTextLabel?.text = "Check-in"
+                    cell.detailTextLabel?.text = String(localized: "Check-in")
                 } else if swipeDefault == "watched" {
-                    cell.detailTextLabel?.text = "Watched Now"
+                    cell.detailTextLabel?.text = String(localized: "Watched Now")
                 } else if swipeDefault == "watched_released" {
-                    cell.detailTextLabel?.text = "Watched when Released"
+                    cell.detailTextLabel?.text = String(localized: "Watched when Released")
                 } else {
-                    cell.detailTextLabel?.text = "Check-in"
+                    cell.detailTextLabel?.text = String(localized: "Check-in")
                 }
             } else {
-                cell.detailTextLabel?.text = "Check-in"
+                cell.detailTextLabel?.text = String(localized: "Check-in")
             }
         } else {
-            cell.textLabel?.text = "Secondary Action"
+            cell.textLabel?.text = String(localized: "Secondary Action")
             if let swipeDefault = UserDefaults.standard.object(forKey: "Swipe.ToWatch.secondary") as? String {
                 if swipeDefault == "checkin" {
-                    cell.detailTextLabel?.text = "Check-in"
+                    cell.detailTextLabel?.text = String(localized: "Check-in")
                 } else if swipeDefault == "watched" {
-                    cell.detailTextLabel?.text = "Watched Now"
+                    cell.detailTextLabel?.text = String(localized: "Watched Now")
                 } else if swipeDefault == "watched_released" {
-                    cell.detailTextLabel?.text = "Watched when Released"
+                    cell.detailTextLabel?.text = String(localized: "Watched when Released")
                 } else {
-                    cell.detailTextLabel?.text = "Watched Now"
+                    cell.detailTextLabel?.text = String(localized: "Watched Now")
                 }
             } else {
-                cell.detailTextLabel?.text = "Watched Now"
+                cell.detailTextLabel?.text = String(localized: "Watched Now")
             }
         }
 
@@ -72,16 +72,16 @@ final class SwipeActionsViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true)
 
         if indexPath.row == 0 {
-            let alertController = UIAlertController(title: "Choose Wisely",
+            let alertController = UIAlertController(title: String(localized: "Choose Wisely"),
                                                     message: "What is the first action you want to see when swiping from right to left on an episode or movie?",
                                                     preferredStyle: .actionSheet)
 
-            let cancel = UIAlertAction(title: "Cancel", style: .cancel)
+            let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)
             alertController.addAction(cancel)
 
             if let swipeDefault = UserDefaults.standard.object(forKey: "Swipe.ToWatch.default") as? String {
                 if swipeDefault == "checkin" {
-                    let checkin = UIAlertAction(title: "Check-in ✓", style: .default) { [weak self] _ in
+                    let checkin = UIAlertAction(title: String(localized: "Check-in ✓"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("checkin", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -89,7 +89,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(checkin)
 
-                    let watched = UIAlertAction(title: "Watched Now", style: .default) { [weak self] _ in
+                    let watched = UIAlertAction(title: String(localized: "Watched Now"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -97,7 +97,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watched)
 
-                    let watchedReleased = UIAlertAction(title: "Watched when Released", style: .default) { [weak self] _ in
+                    let watchedReleased = UIAlertAction(title: String(localized: "Watched when Released"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched_released", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -105,7 +105,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watchedReleased)
                 } else if swipeDefault == "watched" {
-                    let checkin = UIAlertAction(title: "Check-in", style: .default) { [weak self] _ in
+                    let checkin = UIAlertAction(title: String(localized: "Check-in"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("checkin", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -113,7 +113,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(checkin)
 
-                    let watched = UIAlertAction(title: "Watched Now ✓", style: .default) { [weak self] _ in
+                    let watched = UIAlertAction(title: String(localized: "Watched Now ✓"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -121,7 +121,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watched)
 
-                    let watchedReleased = UIAlertAction(title: "Watched when Released", style: .default) { [weak self] _ in
+                    let watchedReleased = UIAlertAction(title: String(localized: "Watched when Released"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched_released", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -129,7 +129,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watchedReleased)
                 } else if swipeDefault == "watched_released" {
-                    let checkin = UIAlertAction(title: "Check-in", style: .default) { [weak self] _ in
+                    let checkin = UIAlertAction(title: String(localized: "Check-in"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("checkin", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -137,7 +137,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(checkin)
 
-                    let watched = UIAlertAction(title: "Watched Now", style: .default) { [weak self] _ in
+                    let watched = UIAlertAction(title: String(localized: "Watched Now"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -145,7 +145,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watched)
 
-                    let watchedReleased = UIAlertAction(title: "Watched when Released ✓", style: .default) { [weak self] _ in
+                    let watchedReleased = UIAlertAction(title: String(localized: "Watched when Released ✓"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched_released", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -153,7 +153,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watchedReleased)
                 } else {
-                    let checkin = UIAlertAction(title: "Check-in ✓", style: .default) { [weak self] _ in
+                    let checkin = UIAlertAction(title: String(localized: "Check-in ✓"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("checkin", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -161,7 +161,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(checkin)
 
-                    let watched = UIAlertAction(title: "Watched Now", style: .default) { [weak self] _ in
+                    let watched = UIAlertAction(title: String(localized: "Watched Now"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -169,7 +169,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watched)
 
-                    let watchedReleased = UIAlertAction(title: "Watched when Released", style: .default) { [weak self] _ in
+                    let watchedReleased = UIAlertAction(title: String(localized: "Watched when Released"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched_released", forKey: "Swipe.ToWatch.default")
                         UserDefaults.standard.synchronize()
@@ -178,7 +178,7 @@ final class SwipeActionsViewController: UITableViewController {
                     alertController.addAction(watchedReleased)
                 }
             } else {
-                let checkin = UIAlertAction(title: "Check-in ✓", style: .default) { [weak self] _ in
+                let checkin = UIAlertAction(title: String(localized: "Check-in ✓"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     UserDefaults.standard.setValue("checkin", forKey: "Swipe.ToWatch.default")
                     UserDefaults.standard.synchronize()
@@ -186,7 +186,7 @@ final class SwipeActionsViewController: UITableViewController {
                 }
                 alertController.addAction(checkin)
 
-                let watched = UIAlertAction(title: "Watched Now", style: .default) { [weak self] _ in
+                let watched = UIAlertAction(title: String(localized: "Watched Now"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     UserDefaults.standard.setValue("watched", forKey: "Swipe.ToWatch.default")
                     UserDefaults.standard.synchronize()
@@ -194,7 +194,7 @@ final class SwipeActionsViewController: UITableViewController {
                 }
                 alertController.addAction(watched)
 
-                let watchedReleased = UIAlertAction(title: "Watched when Released", style: .default) { [weak self] _ in
+                let watchedReleased = UIAlertAction(title: String(localized: "Watched when Released"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     UserDefaults.standard.setValue("watched_released", forKey: "Swipe.ToWatch.default")
                     UserDefaults.standard.synchronize()
@@ -207,16 +207,16 @@ final class SwipeActionsViewController: UITableViewController {
 
             present(alertController, animated: true)
         } else if indexPath.row == 1 {
-            let alertController = UIAlertController(title: "Choose Carefully",
+            let alertController = UIAlertController(title: String(localized: "Choose Carefully"),
                                                     message: "What is the second action you want to see when swiping from right to left on an episode or movie?",
                                                     preferredStyle: .actionSheet)
 
-            let cancel = UIAlertAction(title: "Cancel", style: .cancel)
+            let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)
             alertController.addAction(cancel)
 
             if let swipeDefault = UserDefaults.standard.object(forKey: "Swipe.ToWatch.secondary") as? String {
                 if swipeDefault == "checkin" {
-                    let checkin = UIAlertAction(title: "Check-in ✓", style: .default) { [weak self] _ in
+                    let checkin = UIAlertAction(title: String(localized: "Check-in ✓"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("checkin", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -224,7 +224,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(checkin)
 
-                    let watched = UIAlertAction(title: "Watched Now", style: .default) { [weak self] _ in
+                    let watched = UIAlertAction(title: String(localized: "Watched Now"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -232,7 +232,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watched)
 
-                    let watchedReleased = UIAlertAction(title: "Watched when Released", style: .default) { [weak self] _ in
+                    let watchedReleased = UIAlertAction(title: String(localized: "Watched when Released"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched_released", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -240,7 +240,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watchedReleased)
                 } else if swipeDefault == "watched" {
-                    let checkin = UIAlertAction(title: "Check-in", style: .default) { [weak self] _ in
+                    let checkin = UIAlertAction(title: String(localized: "Check-in"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("checkin", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -248,7 +248,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(checkin)
 
-                    let watched = UIAlertAction(title: "Watched Now ✓", style: .default) { [weak self] _ in
+                    let watched = UIAlertAction(title: String(localized: "Watched Now ✓"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -256,7 +256,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watched)
 
-                    let watchedReleased = UIAlertAction(title: "Watched when Released", style: .default) { [weak self] _ in
+                    let watchedReleased = UIAlertAction(title: String(localized: "Watched when Released"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched_released", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -264,7 +264,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watchedReleased)
                 } else if swipeDefault == "watched_released" {
-                    let checkin = UIAlertAction(title: "Check-in", style: .default) { [weak self] _ in
+                    let checkin = UIAlertAction(title: String(localized: "Check-in"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("checkin", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -272,7 +272,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(checkin)
 
-                    let watched = UIAlertAction(title: "Watched Now", style: .default) { [weak self] _ in
+                    let watched = UIAlertAction(title: String(localized: "Watched Now"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -280,7 +280,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watched)
 
-                    let watchedReleased = UIAlertAction(title: "Watched when Released ✓", style: .default) { [weak self] _ in
+                    let watchedReleased = UIAlertAction(title: String(localized: "Watched when Released ✓"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched_released", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -288,7 +288,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watchedReleased)
                 } else {
-                    let checkin = UIAlertAction(title: "Check-in", style: .default) { [weak self] _ in
+                    let checkin = UIAlertAction(title: String(localized: "Check-in"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("checkin", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -296,7 +296,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(checkin)
 
-                    let watched = UIAlertAction(title: "Watched Now ✓", style: .default) { [weak self] _ in
+                    let watched = UIAlertAction(title: String(localized: "Watched Now ✓"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -304,7 +304,7 @@ final class SwipeActionsViewController: UITableViewController {
                     }
                     alertController.addAction(watched)
 
-                    let watchedReleased = UIAlertAction(title: "Watched when Released", style: .default) { [weak self] _ in
+                    let watchedReleased = UIAlertAction(title: String(localized: "Watched when Released"), style: .default) { [weak self] _ in
                         guard let self = self else { return }
                         UserDefaults.standard.setValue("watched_released", forKey: "Swipe.ToWatch.secondary")
                         UserDefaults.standard.synchronize()
@@ -313,7 +313,7 @@ final class SwipeActionsViewController: UITableViewController {
                     alertController.addAction(watchedReleased)
                 }
             } else {
-                let checkin = UIAlertAction(title: "Check-in", style: .default) { [weak self] _ in
+                let checkin = UIAlertAction(title: String(localized: "Check-in"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     UserDefaults.standard.setValue("checkin", forKey: "Swipe.ToWatch.secondary")
                     UserDefaults.standard.synchronize()
@@ -321,7 +321,7 @@ final class SwipeActionsViewController: UITableViewController {
                 }
                 alertController.addAction(checkin)
 
-                let watched = UIAlertAction(title: "Watched Now ✓", style: .default) { [weak self] _ in
+                let watched = UIAlertAction(title: String(localized: "Watched Now ✓"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     UserDefaults.standard.setValue("watched", forKey: "Swipe.ToWatch.secondary")
                     UserDefaults.standard.synchronize()
@@ -329,7 +329,7 @@ final class SwipeActionsViewController: UITableViewController {
                 }
                 alertController.addAction(watched)
 
-                let watchedReleased = UIAlertAction(title: "Watched when Released", style: .default) { [weak self] _ in
+                let watchedReleased = UIAlertAction(title: String(localized: "Watched when Released"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     UserDefaults.standard.setValue("watched_released", forKey: "Swipe.ToWatch.secondary")
                     UserDefaults.standard.synchronize()

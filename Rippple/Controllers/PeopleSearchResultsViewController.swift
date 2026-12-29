@@ -105,7 +105,7 @@ final class PeopleSearchResultsViewController: UITableViewController {
                     snapshot.appendSections([.content])
                     snapshot.appendItems(searchResults.map { Wrapper.people($0) })
                     DispatchQueue.main.async {
-                        self.navigationItem.subtitle = "\(searchResults.count) result\(searchResults.count < 2 ? "" : "s")"
+                        self.navigationItem.subtitle = String(format: String(localized: "%@ result%@"), "\(searchResults.count)", "\(searchResults.count < 2 ? "" : "s")")
                         self.dataSource.apply(snapshot, animatingDifferences: false)
                     }
                 } catch {
@@ -115,7 +115,7 @@ final class PeopleSearchResultsViewController: UITableViewController {
                     var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
                     snapshot.appendSections([.error])
                     DispatchQueue.main.async {
-                        self.navigationItem.subtitle = "Error"
+                        self.navigationItem.subtitle = String(localized: "Error")
                         self.dataSource.apply(snapshot, animatingDifferences: false)
                     }
                 }
@@ -126,7 +126,7 @@ final class PeopleSearchResultsViewController: UITableViewController {
                 var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
                 snapshot.appendSections([.error])
                 DispatchQueue.main.async {
-                    self.navigationItem.subtitle = "Error"
+                    self.navigationItem.subtitle = String(localized: "Error")
                     self.dataSource.apply(snapshot, animatingDifferences: false)
                 }
             }

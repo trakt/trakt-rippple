@@ -145,13 +145,13 @@ struct SmartListConversationView: View {
     var editPrompt: (() -> Void)?
 
     private var header: String {
-        conversation.seconds == 1 ? "Thought for 1 second" : "Thought for \(conversation.seconds) seconds"
+        conversation.seconds == 1 ? "Thought for 1 second" : String(format: String(localized: "Thought for %@ seconds"), "\(conversation.seconds)")
     }
 
     /// "Thinking… 12s", then "Thinking… 1m 15s".
     private func thinking(at date: Date) -> String {
         let seconds = max(0, Int(date.timeIntervalSince(conversation.startDate)))
-        return seconds < 60 ? "Thinking… \(seconds)s" : "Thinking… \(seconds / 60)m \(seconds % 60)s"
+        return seconds < 60 ? String(format: String(localized: "Thinking… %@s"), "\(seconds)") : String(format: String(localized: "Thinking… %@m %@s"), "\(seconds / 60)", "\(seconds % 60)")
     }
 
     var body: some View {
@@ -190,7 +190,7 @@ struct SmartListConversationView: View {
                     editPrompt?()
                 }
                 .accessibilityAddTraits(editPrompt == nil ? [] : .isButton)
-                .accessibilityHint(editPrompt == nil ? "" : "Edits the request.")
+                .accessibilityHint(editPrompt == nil ? "" : String(localized: "Edits the request."))
                 .accessibilityAction {
                     guard conversation.isThinking == false else { return }
                     editPrompt?()
@@ -269,7 +269,7 @@ private struct SmartListCopyLine: View {
             isCopied = true
             UIAccessibility.post(notification: .announcement, argument: "Copied")
         } label: {
-            Text(isCopied ? "Copied" : "Copy conversation")
+            Text(isCopied ? String(localized: "Copied") : String(localized: "Copy conversation"))
                 .font(.subheadline)
                 .foregroundStyle(Color(uiColor: .tertiaryLabel))
                 .contentTransition(.opacity)

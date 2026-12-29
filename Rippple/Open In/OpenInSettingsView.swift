@@ -96,7 +96,7 @@ struct OpenInSettingsView: View {
                     Text("Actions")
                     Spacer()
                     if !openActionItems.isEmpty {
-                        Button(editMode.isEditing ? "Done" : "Edit") {
+                        Button(editMode.isEditing ? String(localized: "Done") : String(localized: "Edit")) {
                             withAnimation {
                                 editMode = editMode.isEditing ? .inactive : .active
                             }
@@ -313,7 +313,7 @@ struct OpenInSettingsView: View {
 
     private func deleteConfirmationMessage(for offsets: IndexSet?) -> String {
         guard let offsets else {
-            return "This cannot be undone."
+            return String(localized: "This cannot be undone.")
         }
 
         let items = actionItems(at: offsets)
@@ -484,7 +484,7 @@ struct OpenInItemEditView: View {
                     }
                 }
             }
-            .navigationTitle(isNew ? "New" : "Edit")
+            .navigationTitle(isNew ? String(localized: "New") : String(localized: "Edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -548,7 +548,7 @@ struct OpenInItemEditView: View {
 private enum OpenActionURLTemplateValidator {
     static func validationMessage(for template: String) -> String? {
         guard !template.isEmpty else {
-            return "Enter a URL template."
+            return String(localized: "Enter a URL template.")
         }
 
         guard template.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else {
@@ -567,19 +567,19 @@ private enum OpenActionURLTemplateValidator {
         }
 
         guard URL(string: sampleResolvedTemplate)?.scheme != nil else {
-            return "Enter a valid URL template."
+            return String(localized: "Enter a valid URL template.")
         }
 
         if ["http", "https"].contains(scheme.lowercased()),
            components.host?.isEmpty ?? true {
-            return "HTTP URLs need a host, like example.com."
+            return String(localized: "HTTP URLs need a host, like example.com.")
         }
 
         let hasDestination = components.host?.isEmpty == false ||
             components.path.isEmpty == false ||
             components.query?.isEmpty == false
         guard hasDestination else {
-            return "Add a host or path after the URL scheme."
+            return String(localized: "Add a host or path after the URL scheme.")
         }
 
         return nil
@@ -600,14 +600,14 @@ private enum OpenActionURLTemplateValidator {
                 let variableName = String(template[variableStart..<closingBraceIndex])
                 guard validVariableNames.contains(variableName) else {
                     if variableName.isEmpty {
-                        return "Remove the empty variable placeholder."
+                        return String(localized: "Remove the empty variable placeholder.")
                     }
-                    return "Unknown variable {\(variableName)}. Use one of the variable chips."
+                    return String(format: String(localized: "Unknown variable {%@}. Use one of the variable chips."), "\(variableName)")
                 }
 
                 index = template.index(after: closingBraceIndex)
             case "}":
-                return "Remove the unmatched closing brace."
+                return String(localized: "Remove the unmatched closing brace.")
             default:
                 index = template.index(after: index)
             }

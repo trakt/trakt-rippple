@@ -44,9 +44,9 @@ final class NotesListViewController: UITableViewController {
         case .empty:
             let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
             cell.emoji.text = "🫙"
-            cell.title.text = "No Notes"
+            cell.title.text = String(localized: "No Notes")
             cell.subtitle.text = "Add Notes to movies, TV shows, episodes, seasons, collection, ratings and history items."
-            cell.body.text = "Then come back to see them here..."
+            cell.body.text = String(localized: "Then come back to see them here...")
             cell.action.isHidden = true
             return cell
         case .loading:
@@ -117,7 +117,7 @@ final class NotesListViewController: UITableViewController {
         switch item {
         case .notes(let noteItem):
             let delete = UIContextualAction(style: .normal,
-                                            title: "Delete") { _, _, boolValue in
+                                            title: String(localized: "Delete")) { _, _, boolValue in
                 self.deleteNote(noteItem: noteItem)
                 boolValue(true)
             }
@@ -137,7 +137,7 @@ final class NotesListViewController: UITableViewController {
         guard let window = view.window else { return }
         window.isUserInteractionEnabled = false
 
-        SwiftMessages.show(message: "Deleting Notes...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Deleting Notes..."), style: .loading)
 
         TraktAPIProvider.provider.request(.deleteNotes(id: noteItem.note.identifier),
                                           callbackQueue: .global(qos: .userInitiated)) { result in
@@ -147,13 +147,13 @@ final class NotesListViewController: UITableViewController {
                     _ = try moyaResponse.filterSuccessfulStatusCodes()
                     NotesManager.shared.refresh()
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "📝 Notes deleted")
+                        SwiftMessages.show(message: String(localized: "📝 Notes deleted"))
                         window.isUserInteractionEnabled = true
                     }
                 } catch {
                     NotesManager.shared.refresh()
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Error deleting notes", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Error deleting notes"), style: .error(error))
                         window.isUserInteractionEnabled = true
                     }
                 }
@@ -161,7 +161,7 @@ final class NotesListViewController: UITableViewController {
                 print("Notes deleting failed! \(error)")
                 NotesManager.shared.refresh()
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Error deleting notes", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Error deleting notes"), style: .error(error))
                     window.isUserInteractionEnabled = true
                 }
             }

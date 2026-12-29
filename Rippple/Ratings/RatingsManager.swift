@@ -167,7 +167,7 @@ final class RatingsManager {
 
         if rating == 0 {
             // remove rating
-            SwiftMessages.show(message: "Removing Rating...", style: .loading)
+            SwiftMessages.show(message: String(localized: "Removing Rating..."), style: .loading)
 
             TraktAPIProvider.provider.request(removeRatingService(for: media),
                                               callbackQueue: .global(qos: .userInitiated)) { [weak self] result in
@@ -200,7 +200,7 @@ final class RatingsManager {
             }
         } else {
             // rating
-            SwiftMessages.show(message: "Adding Rating...", style: .loading)
+            SwiftMessages.show(message: String(localized: "Adding Rating..."), style: .loading)
 
             TraktAPIProvider.provider.request(addRatingService(for: media, and: rating),
                                               callbackQueue: .global(qos: .userInitiated)) { [weak self] result in

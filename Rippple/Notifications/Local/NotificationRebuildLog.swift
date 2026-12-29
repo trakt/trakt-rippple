@@ -170,10 +170,10 @@ enum LocalNotificationSchedule {
     @MainActor
     static var incompleteShowInputsReason: String? {
         if EpisodeToWatchManager.shared.sourceRefreshFailed {
-            return "The last To Watch refresh was incomplete"
+            return String(localized: "The last To Watch refresh was incomplete")
         }
         if WatchlistManager.shared.hasLoaded == false {
-            return "The watchlist has not loaded yet"
+            return String(localized: "The watchlist has not loaded yet")
         }
         return nil
     }
@@ -181,13 +181,13 @@ enum LocalNotificationSchedule {
     @MainActor
     static var incompleteMovieInputsReason: String? {
         if MovieToWatchManager.shared.isFirstLoad {
-            return "To Watch has not loaded yet"
+            return String(localized: "To Watch has not loaded yet")
         }
         if MovieToWatchManager.shared.lastRefreshFailed {
-            return "The last To Watch refresh was incomplete"
+            return String(localized: "The last To Watch refresh was incomplete")
         }
         if WatchlistManager.shared.hasLoaded == false {
-            return "The watchlist has not loaded yet"
+            return String(localized: "The watchlist has not loaded yet")
         }
         return nil
     }

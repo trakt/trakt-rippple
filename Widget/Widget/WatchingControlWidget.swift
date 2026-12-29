@@ -176,7 +176,7 @@ private struct WatchingControlWidgetEntryView: View {
                 HStack(spacing: 10) {
                     mediaButton(controlSize: controlSize)
                     processingActionButton(systemImage: "arrow.clockwise",
-                                           accessibilityLabel: "Refresh currently watching",
+                                           accessibilityLabel: String(localized: "Refresh currently watching"),
                                            controlSize: controlSize,
                                            intent: RefreshWatchingControlWidgetIntent())
                 }
@@ -282,14 +282,14 @@ private struct WatchingControlWidgetEntryView: View {
     private func shortcutButton(controlSize: CGFloat) -> some View {
         if let shortcut = entry.configuration.shortcut {
             actionButton(systemImage: "command",
-                         accessibilityLabel: "Run selected shortcut",
+                         accessibilityLabel: String(localized: "Run selected shortcut"),
                          controlSize: controlSize,
                          foregroundStyle: mainActionColor.opacity(0.9),
                          backgroundStyle: mainActionColor.opacity(0.16),
                          intent: RunSystemShortcutIntent(shortcut: shortcut))
         } else {
             actionButton(systemImage: "gearshape",
-                         accessibilityLabel: "Configure a shortcut",
+                         accessibilityLabel: String(localized: "Configure a shortcut"),
                          controlSize: controlSize,
                          foregroundStyle: mainActionColor.opacity(0.35),
                          backgroundStyle: mainActionColor.opacity(0.08),
@@ -320,7 +320,7 @@ private struct WatchingControlWidgetEntryView: View {
 
     private func cancelButton(controlSize: CGFloat) -> some View {
         processingActionButton(systemImage: "xmark",
-                               accessibilityLabel: "Cancel current check-in",
+                               accessibilityLabel: String(localized: "Cancel current check-in"),
                                controlSize: controlSize,
                                foregroundStyle: .red.opacity(cancelIsEnabled ? 0.9 : 0.35),
                                backgroundStyle: .red.opacity(cancelIsEnabled ? 0.2 : 0.08),
@@ -410,11 +410,11 @@ private struct WatchingControlWidgetEntryView: View {
         let details = item.subtitle.map { " \($0)" } ?? ""
         switch item.state {
         case .currentlyWatching:
-            return "Currently watching \(item.title)\(details)"
+            return String(format: String(localized: "Currently watching %@%@"), "\(item.title)", "\(details)")
         case .lastWatched:
-            return "Last watched \(item.title)\(details)"
+            return String(format: String(localized: "Last watched %@%@"), "\(item.title)", "\(details)")
         case .nextEpisode:
-            return "Next episode \(item.title)\(details)"
+            return String(format: String(localized: "Next episode %@%@"), "\(item.title)", "\(details)")
         }
     }
 }
@@ -434,7 +434,7 @@ private extension WatchingControlWidgetItem {
                                                        traktIdentifier: 0,
                                                        tmdbIdentifier: nil,
                                                        tmdbMediaType: "tv",
-                                                       title: "Currently Watching",
+                                                       title: String(localized: "Currently Watching"),
                                                        subtitle: "S01E01",
                                                        deeplink: URL(string: "ripl://")!,
                                                        showTraktIdentifier: 0,

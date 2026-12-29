@@ -112,7 +112,7 @@ struct PurchaseConfirmationView: View {
                         didOpenVIPLink = true
                     }
                 } label: {
-                    Text(showOverlay ? "Loading..." : "Confirm")
+                    Text(showOverlay ? "Loading..." : String(localized: "Confirm"))
                         .padding([.trailing, .leading], 50)
                         .bold()
                         .foregroundStyle(Color(uiColor: .ripppleTintContrastingLabel))

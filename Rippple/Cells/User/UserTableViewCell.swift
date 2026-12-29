@@ -132,13 +132,13 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
             privateStatus?.isHidden = !user.isPrivate
 
             if let date = user.joinDate {
-                memberSinceLabel?.text = "Member since \(dateFormatter.string(from: date))"
+                memberSinceLabel?.text = String(format: String(localized: "Member since %@"), "\(dateFormatter.string(from: date))")
             } else {
                 memberSinceLabel?.text = ""
             }
 
             if user.isDirector ?? false {
-                VIPLabel?.text = "DIRECTOR"
+                VIPLabel?.text = String(localized: "DIRECTOR")
                 VIPView?.isHidden = false
             } else {
                 if user.isVip ?? false {
@@ -191,7 +191,7 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
     private var fetchedUser: User! {
         didSet {
             if let date = fetchedUser.joinDate {
-                memberSinceLabel?.text = "Member since \(dateFormatter.string(from: date))"
+                memberSinceLabel?.text = String(format: String(localized: "Member since %@"), "\(dateFormatter.string(from: date))")
             } else {
                 memberSinceLabel?.text = ""
             }
@@ -199,7 +199,7 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
             privateStatus?.isHidden = !fetchedUser.isPrivate
 
             if fetchedUser.isDirector ?? false {
-                VIPLabel?.text = "DIRECTOR"
+                VIPLabel?.text = String(localized: "DIRECTOR")
                 VIPView?.isHidden = false
             } else {
                 if fetchedUser.isVip ?? false {

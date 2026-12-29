@@ -16,13 +16,18 @@ final class TopBrowseCollectionViewCell: UICollectionViewCell {
     @IBOutlet var sublabel: UILabel?
 
     var notes: String?
+    private let translations = MediaTranslations()
+
     var media: MediaModel! {
         didSet {
+            translations.bind(media) { [weak self] in
+                self?.label?.text = self?.translations.title ?? self?.media?.movie?.title ?? self?.media?.show?.title
+            }
             switch media! {
             case .movie(let movie):
                 backdrop.media = media
                 logo.media = media
-                label?.text = movie.title
+                label?.text = (translations.title ?? movie.title)
                 var info = [String]()
                 if let notes = notes {
                     sublabel?.text = notes
@@ -41,10 +46,10 @@ final class TopBrowseCollectionViewCell: UICollectionViewCell {
                 let media = show.mediaModel
                 backdrop.media = media
                 logo.media = media
-                label?.text = show.title
+                label?.text = (translations.title ?? show.title)
                 var info = [String]()
                 if let airedEpisodes = show.airedEpisodes, airedEpisodes != 0 {
-                    info.append("\(airedEpisodes) episode\(airedEpisodes > 1 ? "s" : "")")
+                    info.append(String(format: String(localized: "%@ episode%@"), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")"))
                 } else if let release = show.releaseYear {
                     info.append("\(release)")
                 }

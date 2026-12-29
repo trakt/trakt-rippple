@@ -160,9 +160,9 @@ struct MonthInReviewCard: View {
     }
 
     private var footerText: String {
-        if isLoading { return "Loading...\n " }
+        if isLoading { return String(localized: "Loading...\n ") }
         if let errorText { return errorText }
-        return "\(totalWatches) plays\n\(formatMinutes(totalMinutes)) watching"
+        return String(format: String(localized: "%@ plays\n%@ watching"), "\(totalWatches)", "\(formatMinutes(totalMinutes))")
     }
 
     private func formatMinutes(_ minutesTotal: Int) -> String {
@@ -269,13 +269,13 @@ struct MonthInReviewCard: View {
                             }
                         } catch {
                             await MainActor.run {
-                                self.errorText = "Monthly stats with clear visualizations!"
+                                self.errorText = String(localized: "Monthly stats with clear visualizations!")
                                 self.isLoading = false
                             }
                         }
                     case .failure:
                         await MainActor.run {
-                            self.errorText = "Monthly stats with clear visualizations!"
+                            self.errorText = String(localized: "Monthly stats with clear visualizations!")
                             self.isLoading = false
                         }
                     }
@@ -355,9 +355,9 @@ struct YearInReviewCard: View {
     }()
 
     private var footerText: String {
-        if isLoading { return "Loading...\n " }
+        if isLoading { return String(localized: "Loading...\n ") }
         if let errorText { return errorText }
-        return "\(totalWatches) plays\n\(formatMinutes(totalMinutes)) watching"
+        return String(format: String(localized: "%@ plays\n%@ watching"), "\(totalWatches)", "\(formatMinutes(totalMinutes))")
     }
 
     private func formatMinutes(_ minutesTotal: Int) -> String {

@@ -21,7 +21,7 @@ struct SharingView: View {
     private let URLServices = ["Trakt", "Rippple", "TMDb", "IMDb"]
 
     @State private var selectedImageType: String = "Poster"
-    private let imageTypes = ["Poster", "Backdrop without Title", "Backdrop with Title"]
+    private let imageTypes = ["Poster", String(localized: "Backdrop without Title"), String(localized: "Backdrop with Title")]
 
     var body: some View {
         NavigationView {

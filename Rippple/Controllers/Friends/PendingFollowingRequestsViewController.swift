@@ -48,7 +48,7 @@ final class PendingFollowingRequestsViewController: UITableViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.title = "Pending Following Requests"
+        navigationItem.title = String(localized: "Pending Following Requests")
 
         tableView.allowsFocus = false
         tableView.register(UINib(nibName: "UserInListTableViewCell", bundle: nil), forCellReuseIdentifier: "user")

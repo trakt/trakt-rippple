@@ -130,14 +130,14 @@ final class ListActionViewController: UITableViewController {
                     } catch {
                         DispatchQueue.main.async {
                             print("Listed request JSON mapping failed! \(error)")
-                            SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                            SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                         }
                         continuation.resume(returning: nil)
                     }
                 case .failure(let error):
                     DispatchQueue.main.async {
                         print("Listed request failure \(error)")
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                     continuation.resume(returning: nil)
                 }
@@ -196,7 +196,7 @@ extension ListActionViewController {
 
         if indexPath.section == 1 {
             if indexPath.row == 0 {
-                cell.titleLabel.text = "Watchlist"
+                cell.titleLabel.text = String(localized: "Watchlist")
                 cell.privacyImageView.image = nil
 
                 switch media {
@@ -217,7 +217,7 @@ extension ListActionViewController {
                     cell.accessoryIndicator.image = UIImage(systemName: "circle")
                 }
             } else {
-                cell.titleLabel.text = "Library"
+                cell.titleLabel.text = String(localized: "Library")
                 cell.privacyImageView.image = nil
 
                 cell.card.cardType = .bottom
@@ -431,7 +431,7 @@ extension ListActionViewController {
         DispatchQueue.main.async {
             if let index = self.lists.firstIndex(of: list) {
                 if let cell = self.tableView.cellForRow(at: IndexPath(row: index, section: 2)) as? ListActionTableViewCell {
-                    cell.titleLabel.text = "Adding to \(list.name.emojiUnescapedString)..."
+                    cell.titleLabel.text = String(format: String(localized: "Adding to %@..."), "\(list.name.emojiUnescapedString)")
                 }
             }
         }
@@ -460,14 +460,14 @@ extension ListActionViewController {
                 } catch {
                     DispatchQueue.main.async {
                         print("List items request JSON mapping failed! \(error)")
-                        SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                         self.reload(list: list)
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     print("List items request failure \(error)")
-                    SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                     self.reload(list: list)
                 }
             }
@@ -480,7 +480,7 @@ extension ListActionViewController {
         DispatchQueue.main.async {
             if let index = self.lists.firstIndex(of: list) {
                 if let cell = self.tableView.cellForRow(at: IndexPath(row: index, section: 2)) as? ListActionTableViewCell {
-                    cell.titleLabel.text = "Removing from \(list.name.emojiUnescapedString)..."
+                    cell.titleLabel.text = String(format: String(localized: "Removing from %@..."), "\(list.name.emojiUnescapedString)")
                 }
             }
         }
@@ -503,14 +503,14 @@ extension ListActionViewController {
                 } catch {
                     DispatchQueue.main.async {
                         print("List items request JSON mapping failed! \(error)")
-                        SwiftMessages.show(message: "😓 Removing failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Removing failed"), style: .error(error))
                         self.reload(list: list)
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     print("List items request failure \(error)")
-                    SwiftMessages.show(message: "😓 Removing failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Removing failed"), style: .error(error))
                     self.reload(list: list)
                 }
             }

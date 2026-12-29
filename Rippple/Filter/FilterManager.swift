@@ -87,7 +87,7 @@ final class FilterManager {
 
         let slug = user.identifiers.slugOrTraktId
 
-        SwiftMessages.show(message: "Blocking \(user.username)...", style: .loading)
+        SwiftMessages.show(message: String(format: String(localized: "Blocking %@..."), "\(user.username)"), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.hideUser(section: .comments,
                                                                    slug: slug),
@@ -101,18 +101,18 @@ final class FilterManager {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: "🔇 \(user.username) blocked")
+                        SwiftMessages.show(message: String(format: String(localized: "🔇 %@ blocked"), "\(user.username)"))
                         userBlockedTransmitter.broadcast(user)
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -125,7 +125,7 @@ final class FilterManager {
 
         let slug = user.identifiers.slugOrTraktId
 
-        SwiftMessages.show(message: "Unblocking \(user.username)...", style: .loading)
+        SwiftMessages.show(message: String(format: String(localized: "Unblocking %@..."), "\(user.username)"), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.unhideUser(section: .comments,
                                                                      slug: slug),
@@ -139,18 +139,18 @@ final class FilterManager {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: "🔈 \(user.username) unblocked")
+                        SwiftMessages.show(message: String(format: String(localized: "🔈 %@ unblocked"), "\(user.username)"))
                         userBlockedTransmitter.broadcast(user)
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }

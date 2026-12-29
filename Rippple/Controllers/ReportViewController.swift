@@ -25,9 +25,9 @@ enum ReportTarget {
     fileprivate var title: String {
         switch self {
         case .comment:
-            return "Report Comment"
+            return String(localized: "Report Comment")
         case .user:
-            return "Report User"
+            return String(localized: "Report User")
         }
     }
 
@@ -150,7 +150,7 @@ struct ReportView: View {
             .alert(item: $alert) { alert in
                 Alert(title: Text(alert.title),
                       message: Text(alert.message),
-                      dismissButton: .default(Text(alert.shouldDismiss ? "Done" : "Okay")) {
+                      dismissButton: .default(Text(alert.shouldDismiss ? String(localized: "Done") : String(localized: "Okay"))) {
                           guard alert.shouldDismiss else { return }
 
                           dismiss()
@@ -200,7 +200,7 @@ struct ReportView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityValue(selectedReason == reason ? "Selected" : "Not selected")
+                .accessibilityValue(selectedReason == reason ? String(localized: "Selected") : String(localized: "Not selected"))
             }
         } header: {
             Text("What happened?")
@@ -284,17 +284,17 @@ struct ReportView: View {
 
         switch result {
         case .sent:
-            alert = ReportAlert(title: "Report Sent",
+            alert = ReportAlert(title: String(localized: "Report Sent"),
                                 message: "Thank you for speaking up. Trakt's moderation team will review your report.",
                                 shouldDismiss: true,
                                 shouldBlock: shouldBlock)
         case .alreadyReported:
-            alert = ReportAlert(title: "Report Already Sent",
+            alert = ReportAlert(title: String(localized: "Report Already Sent"),
                                 message: "Trakt already has your report. Thank you for speaking up.",
                                 shouldDismiss: true,
                                 shouldBlock: shouldBlock)
         case .failed:
-            alert = ReportAlert(title: "Couldn't Send Report",
+            alert = ReportAlert(title: String(localized: "Couldn't Send Report"),
                                 message: "Your report wasn't sent and no additional action was taken. Please try again.",
                                 shouldDismiss: false,
                                 shouldBlock: false)
@@ -306,29 +306,29 @@ private extension ReportReason {
     var title: String {
         switch self {
         case .spoilers:
-            return "Undisclosed spoilers"
+            return String(localized: "Undisclosed spoilers")
         case .language:
-            return "Wrong language"
+            return String(localized: "Wrong language")
         case .abusive:
-            return "Abusive or harassing"
+            return String(localized: "Abusive or harassing")
         case .spam:
-            return "Spam"
+            return String(localized: "Spam")
         case .bigotry:
-            return "Hate or bigotry"
+            return String(localized: "Hate or bigotry")
         case .political:
-            return "Political content"
+            return String(localized: "Political content")
         case .offTopic:
-            return "Off topic"
+            return String(localized: "Off topic")
         case .support:
-            return "Support request"
+            return String(localized: "Support request")
         case .duplicate:
-            return "Duplicate"
+            return String(localized: "Duplicate")
         case .tooShort:
-            return "Too short"
+            return String(localized: "Too short")
         case .adult:
-            return "Adult content"
+            return String(localized: "Adult content")
         case .other:
-            return "Other"
+            return String(localized: "Other")
         }
     }
 }

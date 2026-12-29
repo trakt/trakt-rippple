@@ -83,14 +83,14 @@ final class StreamingMovieNotificationsManager {
                 continue
             }
             guard isTurnedOn else {
-                run.log(.skipped, movieCalendarItem.movie.title, "Turned off in the notification settings")
+                run.log(.skipped, movieCalendarItem.movie.title, String(localized: "Turned off in the notification settings"))
                 continue
             }
 
-            if let request = scheduleNotification(for: movieCalendarItem, with: "Streaming Release", subtitle: "") {
+            if let request = scheduleNotification(for: movieCalendarItem, with: String(localized: "Streaming Release"), subtitle: "") {
                 requests.append(request)
             } else {
-                run.log(.skipped, movieCalendarItem.movie.title, "Already released")
+                run.log(.skipped, movieCalendarItem.movie.title, String(localized: "Already released"))
             }
         }
         if otherMovieCount > 0 {
@@ -192,9 +192,9 @@ final class StreamingMovieNotificationsManager {
         content.subtitle = subtitle
         if let country = movieCalendarItem.movie.country {
             let localizedCountry = Locale(identifier: "en_US").localizedCountry(for: country)
-            content.body = "\(movieCalendarItem.movie.title) is available to stream today in \(localizedCountry)"
+            content.body = String(format: String(localized: "%@ is available to stream today in %@"), "\(movieCalendarItem.movie.title)", "\(localizedCountry)")
         } else {
-            content.body = "\(movieCalendarItem.movie.title) is available to stream today."
+            content.body = String(format: String(localized: "%@ is available to stream today."), "\(movieCalendarItem.movie.title)")
         }
         content.threadIdentifier = "\(movieCalendarItem.movie.identifiers.trakt!)"
 

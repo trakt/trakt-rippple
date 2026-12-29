@@ -185,8 +185,8 @@ final class MediaBackdropView: UIView {
 
     private func setup() {
         isAccessibilityElement = true
-        accessibilityLabel = "Backdrop"
-        accessibilityHint = "Opens the image browser"
+        accessibilityLabel = String(localized: "Backdrop")
+        accessibilityHint = String(localized: "Opens the image browser")
         accessibilityTraits = [.image, .button]
 
         previewBackdropImageView.scale = 0.3

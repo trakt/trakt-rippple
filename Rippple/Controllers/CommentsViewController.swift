@@ -296,19 +296,19 @@ final class CommentsViewController: UITableViewController {
 
         switch coordinator.type! {
         case .user(let user):
-            title = "Profile"
+            title = String(localized: "Profile")
             navigationItem.subtitle = user.username
             if user.isCurrentUser {
-                emptyLabel.text = "No comments."
+                emptyLabel.text = String(localized: "No comments.")
             } else if user.isBlocked {
-                emptyLabel.text = "You've blocked this user."
+                emptyLabel.text = String(localized: "You've blocked this user.")
             } else {
                 emptyLabel.text = "Nothing to see here, move along folks.\nThis user didn't comment a thing."
             }
             if user.isCurrentUser {
                 navigationItem.rightBarButtonItems = nil
             } else {
-                let shareAction = UIAction(title: "Share Profile") { _ in
+                let shareAction = UIAction(title: String(localized: "Share Profile")) { _ in
                     guard let sharedURL = user.url else { return }
                     UIApplication.shared.present(UIActivityViewController(activityItems: [sharedURL],
                                                                           applicationActivities: nil))
@@ -324,10 +324,10 @@ final class CommentsViewController: UITableViewController {
                 moreActionsButtonItem.menu = moreMenu()
             }
         case .replies(let commentModel, _):
-            title = "Comment and Replies"
+            title = String(localized: "Comment and Replies")
             navigationItem.subtitle = commentModel.media.mediaTitle
             moreActionsButtonItem.image = UIImage(systemName: "flag")
-            moreActionsButtonItem.accessibilityLabel = "Report"
+            moreActionsButtonItem.accessibilityLabel = String(localized: "Report")
             emptyLabel.text = "No replies yet.\nNew replies may appear with a delay due to caching."
             footnoteLabel.text = "New replies may appear with a delay due to caching."
             if commentModel.comment.isFiltered || commentModel.isOwnComment {
@@ -347,10 +347,10 @@ final class CommentsViewController: UITableViewController {
                 moreActionsButtonItem.menu = moreMenu()
             }
             if commentModel.comment.user.isBlocked {
-                emptyLabel.text = "You've blocked this user."
+                emptyLabel.text = String(localized: "You've blocked this user.")
             }
         case .media(let media):
-            navigationItem.title = "Comments"
+            navigationItem.title = String(localized: "Comments")
             navigationItem.subtitle = media.mediaTitle
             switch media {
             case .movie:
@@ -388,7 +388,7 @@ final class CommentsViewController: UITableViewController {
             navigationItem.rightBarButtonItems = nil
         case .preview:
             navigationItem.rightBarButtonItems = nil
-            title = "Preview"
+            title = String(localized: "Preview")
         }
 
         animationViewContainer.tintColor = UIColor(asset: .globalTint)
@@ -589,7 +589,7 @@ final class CommentsViewController: UITableViewController {
             case .preview(let commentModel):
                 if !coordinator.type.isPreviewReply {
                     // media + rating
-                    snapshot.appendItems([Wrapper.media(commentModel.media, "media without action")], toSection: Section.header)
+                    snapshot.appendItems([Wrapper.media(commentModel.media, String(localized: "media without action"))], toSection: Section.header)
                     snapshot.appendItems([Wrapper.rating(commentModel.media)], toSection: Section.header)
                 }
             case .feed, .forYou, .trending:
@@ -824,14 +824,14 @@ extension CommentsViewController {
         case .user(let user):
             guard !user.isCurrentUser else { return nil }
 
-            let report = UIAction(title: "Report User",
+            let report = UIAction(title: String(localized: "Report User"),
                                   image: UIImage(systemName: "flag")) { [weak self] _ in
                 guard let self = self else { return }
                 self.presentReport(.user(user))
             }
 
             if user.isBlocked {
-                let unblock = UIAction(title: "Unblock User", attributes: .destructive) { [weak self] _ in
+                let unblock = UIAction(title: String(localized: "Unblock User"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     user.unblock()
                     self.moreActionsButtonItem.menu = self.moreMenu()
@@ -839,7 +839,7 @@ extension CommentsViewController {
                 return UIMenu(title: user.username, children: [unblock, report])
             } else {
                 var menuChildren: [UIMenuElement] = []
-                let block = UIAction(title: "Block User", attributes: .destructive) { [weak self] _ in
+                let block = UIAction(title: String(localized: "Block User"), attributes: .destructive) { [weak self] _ in
                     guard let self = self else { return }
                     user.block()
                     if let navigationController = self.navigationController {
@@ -851,21 +851,21 @@ extension CommentsViewController {
                 menuChildren.append(report)
 
                 if FollowManager.shared.isPendingFollowing(user: user) {
-                    let unfollow = UIAction(title: "Cancel Follow", attributes: .destructive) { [weak self] _ in
+                    let unfollow = UIAction(title: String(localized: "Cancel Follow"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         FollowManager.shared.unfollow(user: user)
                         self.moreActionsButtonItem.menu = self.moreMenu()
                     }
                     menuChildren.append(unfollow)
                 } else if FollowManager.shared.followed(user: user) {
-                    let unfollow = UIAction(title: "Unfollow", attributes: .destructive) { [weak self] _ in
+                    let unfollow = UIAction(title: String(localized: "Unfollow"), attributes: .destructive) { [weak self] _ in
                         guard let self = self else { return }
                         FollowManager.shared.follow(user: user)
                         self.moreActionsButtonItem.menu = self.moreMenu()
                     }
                     menuChildren.append(unfollow)
                 } else {
-                    let follow = UIAction(title: "Follow") { [weak self] _ in
+                    let follow = UIAction(title: String(localized: "Follow")) { [weak self] _ in
                         guard let self = self else { return }
                         FollowManager.shared.follow(user: user)
                         self.moreActionsButtonItem.menu = self.moreMenu()
@@ -879,7 +879,7 @@ extension CommentsViewController {
             guard !commentModel.isOwnComment else { return nil }
 
             let comment = commentModel.comment
-            let block = UIAction(title: "Block User",
+            let block = UIAction(title: String(localized: "Block User"),
                                  image: UIImage(systemName: "person.slash"),
                                  attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
@@ -889,12 +889,12 @@ extension CommentsViewController {
                 }
                 self.moreActionsButtonItem.menu = self.moreMenu()
             }
-            let reportUser = UIAction(title: "Report User",
+            let reportUser = UIAction(title: String(localized: "Report User"),
                                       image: UIImage(systemName: "flag")) { [weak self] _ in
                 guard let self = self else { return }
                 self.presentReport(.user(comment.user))
             }
-            let reportComment = UIAction(title: "Report Comment",
+            let reportComment = UIAction(title: String(localized: "Report Comment"),
                                          image: UIImage(systemName: "exclamationmark.bubble")) { [weak self] _ in
                 guard let self = self else { return }
                 self.presentReport(.comment(comment))
@@ -920,35 +920,35 @@ extension CommentsViewController {
     }
 
     private func sortMenu() -> UIMenu {
-        let newest = UIAction(title: "Newest First", state: coordinator.sort == .newest ? .on : .off) { [weak self] _ in
+        let newest = UIAction(title: String(localized: "Newest First"), state: coordinator.sort == .newest ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.coordinator.sort = CommentsSort.newest
             self.sortActionButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
             self.sortActionButtonItem.menu = self.sortMenu()
         }
 
-        let oldest = UIAction(title: "Oldest First", state: coordinator.sort == .oldest ? .on : .off) { [weak self] _ in
+        let oldest = UIAction(title: String(localized: "Oldest First"), state: coordinator.sort == .oldest ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.coordinator.sort = CommentsSort.oldest
             self.sortActionButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
             self.sortActionButtonItem.menu = self.sortMenu()
         }
 
-        let likes = UIAction(title: "Most Reacted First", state: coordinator.sort == .likes ? .on : .off) { [weak self] _ in
+        let likes = UIAction(title: String(localized: "Most Reacted First"), state: coordinator.sort == .likes ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.coordinator.sort = CommentsSort.likes
             self.sortActionButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
             self.sortActionButtonItem.menu = self.sortMenu()
         }
 
-        let reply = UIAction(title: "Most Replied First", state: coordinator.sort == .replies ? .on : .off) { [weak self] _ in
+        let reply = UIAction(title: String(localized: "Most Replied First"), state: coordinator.sort == .replies ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.coordinator.sort = CommentsSort.replies
             self.sortActionButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
             self.sortActionButtonItem.menu = self.sortMenu()
         }
 
-        return UIMenu(title: "Sort by...", children: [newest, oldest, likes, reply])
+        return UIMenu(title: String(localized: "Sort by..."), children: [newest, oldest, likes, reply])
     }
 }
 
@@ -1042,7 +1042,7 @@ extension CommentsViewController {
             let cell = tableView.cellForRow(at: indexPath) as! LastWatchedTableViewCell
             if let media = cell.media {
                 let share = UIContextualAction(style: .normal,
-                                               title: "Share") { _, _, boolValue in
+                                               title: String(localized: "Share")) { _, _, boolValue in
                     guard let sharedURL = media.traktWebsiteMediaLink else { return }
                     let activityViewController = UIActivityViewController(activityItems: [sharedURL], applicationActivities: nil)
                     UIApplication.shared.present(activityViewController)
@@ -1052,7 +1052,7 @@ extension CommentsViewController {
                 share.image = UIImage(systemName: "arrow.up.circle.fill")
 
                 let comment = UIContextualAction(style: .normal,
-                                                 title: "Write") { [weak self] _, _, boolValue in
+                                                 title: String(localized: "Write")) { [weak self] _, _, boolValue in
                     guard let self = self else { return }
                     self.showNewCommentComposer(for: media)
                     boolValue(true)
@@ -1061,7 +1061,7 @@ extension CommentsViewController {
                 comment.image = UIImage(systemName: "pencil.circle.fill")
 
                 let notes = UIContextualAction(style: .normal,
-                                               title: "Notes") { _, _, boolValue in
+                                               title: String(localized: "Notes")) { _, _, boolValue in
                     NotesManager.shared.showNotes(for: media)
                     boolValue(true)
                 }
@@ -1089,7 +1089,7 @@ extension CommentsViewController {
             let cell = tableView.cellForRow(at: indexPath) as! LastWatchedTableViewCell
             if let media = cell.media, let show = media.show {
                 let next = UIContextualAction(style: .normal,
-                                              title: "Next") { _, _, boolValue in
+                                              title: String(localized: "Next")) { _, _, boolValue in
                     let nextEpisodeToWatchNavigationController = UIStoryboard(name: "Actions", bundle: nil).instantiateViewController(identifier: "next episode") as! UINavigationController
 
                     if let nextEpisodeViewController = nextEpisodeToWatchNavigationController.topViewController as? MediaShowNextLoadingViewController {
@@ -1103,7 +1103,7 @@ extension CommentsViewController {
                 next.backgroundColor = UIColor(resource: .ripppleGray).lighter()
 
                 let episodes = UIContextualAction(style: .normal,
-                                                  title: "Episodes") { _, _, boolValue in
+                                                  title: String(localized: "Episodes")) { _, _, boolValue in
                     self.performSegue(withIdentifier: ViewControllerSegue.seasons.rawValue, sender: show)
                     boolValue(true)
                 }
@@ -1322,13 +1322,13 @@ extension CommentsViewController: CommentTableViewCellDelegate {
         guard let commentModel = cell.commentModel else { return nil }
 
         if commentModel.isOwnComment {
-            let edit = UIAction(title: "Edit Comment",
+            let edit = UIAction(title: String(localized: "Edit Comment"),
                                 image: UIImage(systemName: "pencil")) { [weak self] _ in
                 guard let self = self else { return }
                 self.showComposer(for: commentModel.comment,
                                   media: commentModel.media)
             }
-            let delete = UIAction(title: "Delete Comment",
+            let delete = UIAction(title: String(localized: "Delete Comment"),
                                   image: UIImage(systemName: "trash"),
                                   attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
@@ -1337,17 +1337,17 @@ extension CommentsViewController: CommentTableViewCellDelegate {
             return UIMenu(children: [edit, delete])
         }
 
-        let blockUser = UIAction(title: "Block User",
+        let blockUser = UIAction(title: String(localized: "Block User"),
                                  image: UIImage(systemName: "person.slash"),
                                  attributes: .destructive) { _ in
             commentModel.comment.filter()
         }
-        let reportUser = UIAction(title: "Report User",
+        let reportUser = UIAction(title: String(localized: "Report User"),
                                   image: UIImage(systemName: "flag")) { [weak self] _ in
             guard let self = self else { return }
             self.presentReport(.user(commentModel.comment.user))
         }
-        let reportComment = UIAction(title: "Report Comment",
+        let reportComment = UIAction(title: String(localized: "Report Comment"),
                                      image: UIImage(systemName: "exclamationmark.bubble")) { [weak self] _ in
             guard let self = self else { return }
             self.presentReport(.comment(commentModel.comment))
@@ -1357,10 +1357,10 @@ extension CommentsViewController: CommentTableViewCellDelegate {
 
     private func confirmDelete(_ commentModel: CommentModel) {
         let alertController = UIAlertController(title: nil,
-                                                message: "Are you sure you want to delete this comment?",
+                                                message: String(localized: "Are you sure you want to delete this comment?"),
                                                 preferredStyle: .alert)
-        alertController.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        alertController.addAction(UIAlertAction(title: "Yes, Delete Comment",
+        alertController.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alertController.addAction(UIAlertAction(title: String(localized: "Yes, Delete Comment"),
                                                 style: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.deleteComment(commentModel)
@@ -1377,10 +1377,10 @@ extension CommentsViewController: CommentTableViewCellDelegate {
                 do {
                     if moyaResponse.statusCode == 409 {
                         DispatchQueue.main.async {
-                            let alertController = UIAlertController(title: "Can't Delete",
+                            let alertController = UIAlertController(title: String(localized: "Can't Delete"),
                                                                     message: "We cannot delete a comment that is older than 2 weeks or has at least one comment.",
                                                                     preferredStyle: .alert)
-                            alertController.addAction(UIAlertAction(title: "Okay", style: .cancel))
+                            alertController.addAction(UIAlertAction(title: String(localized: "Okay"), style: .cancel))
                             self.present(alertController, animated: true)
                         }
                     } else {
@@ -1388,17 +1388,17 @@ extension CommentsViewController: CommentTableViewCellDelegate {
 
                         DispatchQueue.main.async {
                             commentPostedTransmitter.broadcast(commentModel)
-                            SwiftMessages.show(message: "🗑 Comment deleted")
+                            SwiftMessages.show(message: String(localized: "🗑 Comment deleted"))
                         }
                     }
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Error deleting", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Error deleting"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Error deleting", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Error deleting"), style: .error(error))
                 }
             }
         }

@@ -44,7 +44,7 @@ class DroppedShowsViewController: UITableViewController {
             }
 
             cell.infoImage.isHidden = true
-            cell.title.text = "About Dropped Shows"
+            cell.title.text = String(localized: "About Dropped Shows")
 
             let customStyle = UIImage.SymbolConfiguration(font: UIFont.preferredFont(forTextStyle: .footnote))
 
@@ -107,7 +107,7 @@ class DroppedShowsViewController: UITableViewController {
             var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
             snapshot.appendSections([.empty])
             snapshot.appendItems([.empty("👊",
-                                         "No Dropped Show",
+                                         String(localized: "No Dropped Show"),
                                          "There are currently no dropped shows in your To Watch",
                                          "")])
             DispatchQueue.main.async {

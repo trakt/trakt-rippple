@@ -128,31 +128,31 @@ final class WidgetIntentNotificationsManager {
     private func title(for action: Action, state: State) -> String {
         switch (action, state) {
         case (.checkIn, .loading):
-            return "Checking in…"
+            return String(localized: "Checking in…")
         case (.checkIn, .success):
-            return "Checked in"
+            return String(localized: "Checked in")
         case (.checkIn, .failure(.checkInAlreadyInProgress)):
-            return "You’re already checked in"
+            return String(localized: "You’re already checked in")
         case (.checkIn, .failure(.generic)):
-            return "Check-in failed"
+            return String(localized: "Check-in failed")
         case (.markWatched, .loading):
-            return "Updating history…"
+            return String(localized: "Updating history…")
         case (.markWatched, .success):
-            return "Added to history"
+            return String(localized: "Added to history")
         case (.markWatched, .failure):
-            return "History update failed"
+            return String(localized: "History update failed")
         case (.refreshCurrentlyWatching, .loading):
-            return "Refreshing…"
+            return String(localized: "Refreshing…")
         case (.refreshCurrentlyWatching, .success):
-            return "Up to date"
+            return String(localized: "Up to date")
         case (.refreshCurrentlyWatching, .failure):
-            return "Couldn’t refresh"
+            return String(localized: "Couldn’t refresh")
         case (.cancelCheckIn, .loading):
-            return "Canceling check-in…"
+            return String(localized: "Canceling check-in…")
         case (.cancelCheckIn, .success):
-            return "Check-in canceled"
+            return String(localized: "Check-in canceled")
         case (.cancelCheckIn, .failure):
-            return "Couldn’t cancel check-in"
+            return String(localized: "Couldn’t cancel check-in")
         }
     }
 
@@ -173,15 +173,15 @@ final class WidgetIntentNotificationsManager {
         case (.markWatched(let media), .failure):
             return "Something went wrong while adding \(media.description) to your watched history. Open Rippple to try again from the app."
         case (.refreshCurrentlyWatching, .loading):
-            return "Checking for your latest activity."
+            return String(localized: "Checking for your latest activity.")
         case (.refreshCurrentlyWatching, .success):
-            return "Your latest activity is now up to date."
+            return String(localized: "Your latest activity is now up to date.")
         case (.refreshCurrentlyWatching, .failure):
             return "Something went wrong while refreshing your latest activity. Open Rippple to try again from the app."
         case (.cancelCheckIn(let media), .loading):
-            return media.map { "Canceling your check-in to \($0.description)." } ?? "Canceling your current check-in."
+            return media.map { "Canceling your check-in to \($0.description)." } ?? String(localized: "Canceling your current check-in.")
         case (.cancelCheckIn(let media), .success):
-            return media.map { "Your check-in to \($0.description) has been canceled." } ?? "Your check-in has been canceled."
+            return media.map { "Your check-in to \($0.description) has been canceled." } ?? String(localized: "Your check-in has been canceled.")
         case (.cancelCheckIn(let media), .failure):
             return media.map { "Something went wrong while canceling your check-in to \($0.description). Open Rippple to try again from the app." }
                 ?? "Something went wrong while canceling your check-in. Open Rippple to try again from the app."

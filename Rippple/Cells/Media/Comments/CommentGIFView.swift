@@ -43,7 +43,7 @@ final class CommentGIFView: UIView {
         imageView.layer.cornerCurve = .continuous
         imageView.backgroundColor = .secondarySystemFill
         imageView.isAccessibilityElement = true
-        imageView.accessibilityLabel = "Attached GIF"
+        imageView.accessibilityLabel = String(localized: "Attached GIF")
         addSubview(imageView)
 
         statusButton.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: 18, weight: .medium), forImageIn: .normal)
@@ -174,7 +174,7 @@ final class CommentGIFView: UIView {
         guard let url = URL(string: gif.url), url.scheme?.lowercased() == "https", url.host != nil else {
             reset()
             isHidden = false
-            showPlaceholder(symbol: "exclamationmark.triangle", accessibilityLabel: "GIF unavailable")
+            showPlaceholder(symbol: "exclamationmark.triangle", accessibilityLabel: String(localized: "GIF unavailable"))
             return
         }
         guard attachmentURL != url || self.isSpoilerBlurred != isSpoilerBlurred else { return }
@@ -227,7 +227,7 @@ final class CommentGIFView: UIView {
         statusButton.setImage(symbol.flatMap { UIImage(systemName: $0) }, for: .normal)
         statusButton.isUserInteractionEnabled = canRetry
         statusButton.accessibilityTraits = canRetry ? .button : .image
-        statusButton.accessibilityHint = canRetry ? "Double-tap to retry loading the GIF." : nil
+        statusButton.accessibilityHint = canRetry ? String(localized: "Double-tap to retry loading the GIF.") : nil
         statusButton.accessibilityLabel = accessibilityLabel
         statusButton.isHidden = false
         updateHeightConstraint()
@@ -262,12 +262,12 @@ final class CommentGIFView: UIView {
         let requestIdentifier = UUID()
         self.requestIdentifier = requestIdentifier
         imageView.isHidden = true
-        showPlaceholder(symbol: nil, accessibilityLabel: "Loading GIF")
+        showPlaceholder(symbol: nil, accessibilityLabel: String(localized: "Loading GIF"))
 
         // Spoiler GIFs show a blurred still frame; blurring every animated frame would be costly.
         let isBlurred = isSpoilerBlurred
         let loadsStillFrame = isBlurred || UIAccessibility.isReduceMotionEnabled
-        imageView.accessibilityLabel = isBlurred ? "Blurred GIF. Open comment to view spoiler." : "Attached GIF"
+        imageView.accessibilityLabel = isBlurred ? String(localized: "Blurred GIF. Open comment to view spoiler.") : String(localized: "Attached GIF")
         imageView.setGIF(url: url, stillFrame: loadsStillFrame, blurred: isBlurred) { [weak self] result in
             guard let self = self, self.requestIdentifier == requestIdentifier else { return }
             switch result {
@@ -283,7 +283,7 @@ final class CommentGIFView: UIView {
                 self.updateHeightConstraint()
                 self.setNeedsLayout()
             case .failure:
-                self.showPlaceholder(symbol: "exclamationmark.triangle", accessibilityLabel: "GIF couldn’t load", canRetry: true)
+                self.showPlaceholder(symbol: "exclamationmark.triangle", accessibilityLabel: String(localized: "GIF couldn’t load"), canRetry: true)
             }
         }
     }

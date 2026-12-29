@@ -33,7 +33,7 @@ final class SocialActivitiesViewController: UITableViewController {
         case .empty:
             let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
             cell.emoji.text = "👀"
-            cell.title.text = "No Activity Yet"
+            cell.title.text = String(localized: "No Activity Yet")
             cell.subtitle.text = "No one you follow has watched, rated, commented on, or added this to their watchlist yet."
             cell.body.text = nil
             cell.body.isHidden = true
@@ -42,8 +42,8 @@ final class SocialActivitiesViewController: UITableViewController {
         case .error:
             let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
             cell.emoji.text = "😓"
-            cell.title.text = "Unable to Load"
-            cell.subtitle.text = "Social activities could not be loaded."
+            cell.title.text = String(localized: "Unable to Load")
+            cell.subtitle.text = String(localized: "Social activities could not be loaded.")
             cell.body.text = nil
             cell.body.isHidden = true
             cell.action.isHidden = true
@@ -93,7 +93,7 @@ final class SocialActivitiesViewController: UITableViewController {
         }
 
         navigationItem.style = .browser
-        navigationItem.title = "Social Activity"
+        navigationItem.title = String(localized: "Social Activity")
         navigationItem.subtitle = media.mediaTitle
         navigationItem.largeTitleDisplayMode = .never
 

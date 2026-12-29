@@ -38,7 +38,7 @@ final class SidebarProfileView: UIView {
     let profileButton: UIButton = {
         let button = UIButton(type: .custom)
         button.focusEffect = nil
-        button.accessibilityLabel = "Profile"
+        button.accessibilityLabel = String(localized: "Profile")
         return button
     }()
 
@@ -72,7 +72,7 @@ final class SidebarProfileView: UIView {
     private let watchingButton: UIButton = {
         let button = UIButton(type: .custom)
         button.focusEffect = nil
-        button.accessibilityLabel = "Currently Watching"
+        button.accessibilityLabel = String(localized: "Currently Watching")
         button.toolTip = "Currently Watching"
         return button
     }()
@@ -171,7 +171,7 @@ final class SidebarProfileView: UIView {
     }
 
     private func update(user: User?) {
-        nameLabel.text = user?.name ?? "Profile"
+        nameLabel.text = user?.name ?? String(localized: "Profile")
         username = user?.username
         updateSubtitle(watchingItem: WatchingManager.shared.watchingItem)
 
@@ -201,7 +201,7 @@ final class SidebarProfileView: UIView {
 
     private func updateSubtitle(watchingItem: WatchingItem?) {
         if let title = watchingItem?.show?.title ?? watchingItem?.movie?.title {
-            subtitleLabel.text = "Watching \(title)"
+            subtitleLabel.text = String(format: String(localized: "Watching %@"), "\(title)")
         } else {
             subtitleLabel.text = username
         }

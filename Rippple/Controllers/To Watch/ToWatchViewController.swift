@@ -68,7 +68,7 @@ final class ToWatchViewController: UIViewController {
 
     private func updateNavigationTitle() {
         navigationItem.style = .browser
-        navigationItem.title = "To Watch"
+        navigationItem.title = String(localized: "To Watch")
         navigationItem.subtitle = currentSubtitle()
     }
 
@@ -79,7 +79,7 @@ final class ToWatchViewController: UIViewController {
         case .movies:
             return MovieToWatchManager.shared.status == .loading ? "Checking for new Movies..." : "Movies"
         case .episodes:
-            return EpisodeToWatchManager.shared.status == .loading ? ToWatchViewController.episodesLoadingSubtitle() : "Episodes"
+            return EpisodeToWatchManager.shared.status == .loading ? ToWatchViewController.episodesLoadingSubtitle() : String(localized: "Episodes")
         }
     }
 
@@ -109,9 +109,9 @@ final class ToWatchViewController: UIViewController {
                 switch status {
                 case .loading:
                     // self.loadingView.alpha = 1.0
-                    self.crossfadeSubtitle(to: "Checking for new Movies...")
+                    self.crossfadeSubtitle(to: String(localized: "Checking for new Movies..."))
                 case .content:
-                    self.crossfadeSubtitle(to: "Movies")
+                    self.crossfadeSubtitle(to: String(localized: "Movies"))
                 }
             }
         }.disposed(by: disposeBag)
@@ -125,7 +125,7 @@ final class ToWatchViewController: UIViewController {
                     // self.loadingView.alpha = 1.0
                     self.crossfadeSubtitle(to: ToWatchViewController.episodesLoadingSubtitle())
                 case .content:
-                    self.crossfadeSubtitle(to: "Episodes")
+                    self.crossfadeSubtitle(to: String(localized: "Episodes"))
                 }
             }
         }.disposed(by: disposeBag)
@@ -157,12 +157,12 @@ final class ToWatchViewController: UIViewController {
     /// The shows left to check once they are known; the upcoming episodes are fetched after the last one.
     private static func episodesLoadingSubtitle() -> String {
         guard let showsLeftToCheck = EpisodeToWatchManager.shared.previewShowsLeftToCheck else {
-            return "Checking for new episodes…"
+            return String(localized: "Checking for new episodes…")
         }
         guard showsLeftToCheck > 0 else {
-            return "Checking upcoming episodes…"
+            return String(localized: "Checking upcoming episodes…")
         }
-        return "Checking \(showsLeftToCheck) \(showsLeftToCheck == 1 ? "show" : "shows")…"
+        return String(format: String(localized: "Checking %@ %@…"), "\(showsLeftToCheck)", "\(showsLeftToCheck == 1 ? "show" : "shows")")
     }
 
     private func updateBarButtonItems() {
@@ -191,7 +191,7 @@ final class ToWatchViewController: UIViewController {
     private func updateSearchTarget() {
         guard isViewLoaded else { return }
 
-        searchController.searchBar.placeholder = "Quick Search"
+        searchController.searchBar.placeholder = String(localized: "Quick Search")
 
         let query = searchController.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let moviesSearchController = children.first(where: { $0 is MoviesToWatchViewController }) as? ToWatchSearchable

@@ -36,7 +36,7 @@ final class RatingsStatTableViewCell: TintedCanvasTableViewCell {
         rating.format = "%d"
         votes.method = .easeInOut
         votes.formatBlock = { [weak self] value in
-            guard let self = self else { return "0 vote" }
+            guard let self = self else { return String(localized: "0 vote") }
             return "\(self.votesFormatter.string(from: NSNumber(value: Int(value))) ?? "0") \(value > 1 ? "votes" : "vote")"
         }
 
@@ -64,7 +64,7 @@ final class RatingsStatTableViewCell: TintedCanvasTableViewCell {
             updateBarColors()
 
             action.showsMenuAsPrimaryAction = true
-            let everyRating = UIAction(title: "All") { [weak self] _ in
+            let everyRating = UIAction(title: String(localized: "All")) { [weak self] _ in
                 guard let self = self else { return }
                 guard let delegate = self.delegate else { return }
                 delegate.updateFilteredRatings(filteredRatings: Array(1...10))
@@ -101,7 +101,7 @@ final class RatingsStatTableViewCell: TintedCanvasTableViewCell {
             }
             let exactly = UIMenu(title: "Exactly...", children: children)
 
-            action.menu = UIMenu(title: "What Ratings do you want to see?", children: [everyRating, above, below, exactly])
+            action.menu = UIMenu(title: String(localized: "What Ratings do you want to see?"), children: [everyRating, above, below, exactly])
         }
     }
 

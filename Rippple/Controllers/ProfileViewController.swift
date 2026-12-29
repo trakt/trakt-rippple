@@ -18,7 +18,7 @@ final class ProfileViewController: UIViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.title = "Your Profile"
+        navigationItem.title = String(localized: "Your Profile")
 
         onSettingsChangedReceiver.listen { [weak self] _ in
             guard let self = self else { return }

@@ -104,8 +104,8 @@ final class MediaPosterView: UIView {
 
     private func setup() {
         isAccessibilityElement = true
-        accessibilityLabel = "Poster"
-        accessibilityHint = "Opens the image browser"
+        accessibilityLabel = String(localized: "Poster")
+        accessibilityHint = String(localized: "Opens the image browser")
         accessibilityTraits = [.image, .button]
 
         loadingIndicator.tintColor = UIColor(asset: .globalTint)

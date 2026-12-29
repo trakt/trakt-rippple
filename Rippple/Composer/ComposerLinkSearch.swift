@@ -36,7 +36,7 @@ struct ComposerLink {
             detail = "Season"
         case .episode(let episode, let show):
             identifiers = show.identifiers
-            detail = episode.title ?? "Episode"
+            detail = episode.title ?? String(localized: "Episode")
         case .list, .showProgress:
             return nil
         }
@@ -58,7 +58,7 @@ struct ComposerLink {
               ComposerLink.isSafe(url) else { return nil }
         title = person.name
         let characters = characters.filter { $0.isEmpty == false }
-        let roles = (characters.isEmpty ? [] : ["as \(characters.joined(separator: ", "))"]) + jobs.filter { $0.isEmpty == false }
+        let roles = (characters.isEmpty ? [] : [String(format: String(localized: "as %@"), "\(characters.joined(separator: ", "))")]) + jobs.filter { $0.isEmpty == false }
         detail = roles.isEmpty ? (person.knownForDepartment?.capitalized ?? "Person") : roles.joined(separator: " · ")
         self.url = url
         media = nil
@@ -70,7 +70,7 @@ struct ComposerLink {
         let name = ComposerLink.cleanCharacterName(character)
         guard name.isEmpty == false, let link = ComposerLink(person: person, characters: [character]) else { return nil }
         title = name
-        detail = "Played by \(person.name)"
+        detail = String(format: String(localized: "Played by %@"), "\(person.name)")
         url = link.url
         media = nil
         self.person = person

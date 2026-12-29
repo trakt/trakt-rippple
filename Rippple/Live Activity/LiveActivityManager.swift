@@ -105,7 +105,7 @@ final class LiveActivityManager {
         let widgetModel: WidgetModel
         if let movie = watchingItem.movie {
             imageMedia = movie.mediaModel
-            widgetModel = WidgetModel(label: "Now Watching",
+            widgetModel = WidgetModel(label: String(localized: "Now Watching"),
                                       title: movie.title,
                                       subtitle: movie.releaseYear.map(String.init) ?? "",
                                       behind: nil,
@@ -116,7 +116,7 @@ final class LiveActivityManager {
                                       endDate: watchingItem.expireDate)
         } else if let show = watchingItem.show {
             imageMedia = show.mediaModel
-            widgetModel = WidgetModel(label: "Now Watching",
+            widgetModel = WidgetModel(label: String(localized: "Now Watching"),
                                       title: show.title,
                                       subtitle: watchingItem.episode?.localizedEpisodeNumber,
                                       behind: nil,

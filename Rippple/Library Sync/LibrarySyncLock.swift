@@ -66,7 +66,7 @@ final class LibrarySyncLock {
     /// True, with a message, when a manual change to the Library would be undone by Add and Remove.
     func refusesManualChange() -> Bool {
         guard locksLibrary, let owner = owner else { return false }
-        SwiftMessages.show(message: "Library Sync on \(owner.deviceName) manages your Library")
+        SwiftMessages.show(message: String(format: String(localized: "Library Sync on %@ manages your Library"), "\(owner.deviceName)"))
         return true
     }
 
@@ -110,7 +110,7 @@ final class LibrarySyncLock {
         let name = UIDevice.current.name
         guard ["Mac", "iPad", "iPhone"].contains(name) else { return name }
         var buffer = [CChar](repeating: 0, count: 256)
-        guard gethostname(&buffer, buffer.count) == 0 else { return "a Mac" }
+        guard gethostname(&buffer, buffer.count) == 0 else { return String(localized: "a Mac") }
         let host = String(cString: buffer).replacingOccurrences(of: ".local", with: "").replacingOccurrences(of: "-", with: " ")
         return host.isEmpty ? "a Mac" : host
     }

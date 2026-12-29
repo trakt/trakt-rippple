@@ -203,9 +203,9 @@ extension CommentModel {
 
         let userAttributedString: NSAttributedString
         if comment.parentIdentifier != 0 {
-            userAttributedString = await markdownUserParser.parse("by **\(comment.user.name)**")
+            userAttributedString = await markdownUserParser.parse(String(format: String(localized: "by **%@**"), "\(comment.user.name)"))
         } else {
-            userAttributedString = await markdownUserParser.parse("\(commentLabel.rawValue) by **\(comment.user.name)**")
+            userAttributedString = await markdownUserParser.parse(String(format: String(localized: "%@ by **%@**"), "\(commentLabel.rawValue)", "\(comment.user.name)"))
         }
 
         await publish(commentAttributedString: commentAttributedString,

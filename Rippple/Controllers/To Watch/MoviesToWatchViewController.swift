@@ -135,7 +135,7 @@ final class MoviesToWatchViewController: UITableViewController {
         snapshot.appendSections([Section.stories, Section.header, Section.content(nil, nil), Section.footer])
 
         if isFirstLoad == false, UserDefaults.standard.bool(forKey: "MovieToWatchSettings.upcoming"), upcomingModels.isEmpty == false {
-            snapshot.appendItems([Wrapper.anticipatedHeader(UpcomingLabelManager.shared.label, "See more"),
+            snapshot.appendItems([Wrapper.anticipatedHeader(UpcomingLabelManager.shared.label, String(localized: "See more")),
                                   Wrapper.stories(upcomingModels)], toSection: Section.stories)
         }
 
@@ -178,7 +178,7 @@ final class MoviesToWatchViewController: UITableViewController {
                         remainingModels = models.filter { pinned.shows.contains($0.movie!) == false }
                     }
                     if remainingModels.isEmpty == false {
-                        snapshot.appendItems([Wrapper.subheader("To Watch", remainingModels.count > 1 ? "\(remainingModels.count) movies" : "\(remainingModels.count) movie", nil, nil)], toSection: section)
+                        snapshot.appendItems([Wrapper.subheader(String(localized: "To Watch"), remainingModels.count > 1 ? String(format: String(localized: "%@ movies"), "\(remainingModels.count)") : String(format: String(localized: "%@ movie"), "\(remainingModels.count)"), nil, nil)], toSection: section)
                     }
                 }
             }
@@ -224,10 +224,10 @@ final class MoviesToWatchViewController: UITableViewController {
 
         let query = searchQuery
         var configuration = UIContentUnavailableConfiguration.search()
-        configuration.text = "No matches found"
-        configuration.secondaryText = "There are no local matches for “\(query)”."
+        configuration.text = String(localized: "No matches found")
+        configuration.secondaryText = String(format: String(localized: "There are no local matches for “%@”."), "\(query)")
         configuration.button = .plain()
-        configuration.button.title = "Continue Search Online"
+        configuration.button.title = String(localized: "Continue Search Online")
         configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in
             guard let self = self else { return }
             (self.parent as? ToWatchViewController)?.continueSearch(for: query)
@@ -477,7 +477,7 @@ extension MoviesToWatchViewController {
             var pin: UIContextualAction
             if movie.isPinned {
                 pin = UIContextualAction(style: .normal,
-                                         title: "Unpin") { _, _, boolValue in
+                                         title: String(localized: "Unpin")) { _, _, boolValue in
                     movie.unpin()
                     boolValue(true)
                 }
@@ -485,7 +485,7 @@ extension MoviesToWatchViewController {
                 pin.backgroundColor = UIColor(resource: .ripppleGray)
             } else {
                 pin = UIContextualAction(style: .normal,
-                                         title: "Pin") { _, _, boolValue in
+                                         title: String(localized: "Pin")) { _, _, boolValue in
                     movie.pin()
                     boolValue(true)
                 }

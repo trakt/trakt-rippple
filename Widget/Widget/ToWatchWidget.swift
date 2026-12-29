@@ -16,7 +16,7 @@ struct ToWatchWidgetConfigurationIntent: WidgetConfigurationIntent {
     static let description = IntentDescription("Configures whether the widget shows episodes or movies and which action appears beside each item.")
 
     @Parameter(title: "Content",
-               description: "The type of items to show in the widget.",
+               description: String(localized: "The type of items to show in the widget."),
                default: ToWatchWidgetContent.episodes)
     var content: ToWatchWidgetContent
 
@@ -87,9 +87,9 @@ enum ToWatchWidgetEmptyState {
 
     var title: String {
         switch self {
-        case .signedOut: return "You’re signed out"
-        case .notSynced: return "Not synced yet"
-        case .caughtUp: return "You’re all caught up"
+        case .signedOut: return String(localized: "You’re signed out")
+        case .notSynced: return String(localized: "Not synced yet")
+        case .caughtUp: return String(localized: "You’re all caught up")
         }
     }
 
@@ -104,9 +104,9 @@ enum ToWatchWidgetEmptyState {
     func description(for content: ToWatchWidgetContent) -> String {
         switch self {
         case .signedOut:
-            return "Sign in with Trakt to see your To Watch."
+            return String(localized: "Sign in with Trakt to see your To Watch.")
         case .notSynced:
-            return "Open Rippple to sync your To Watch."
+            return String(localized: "Open Rippple to sync your To Watch.")
         case .caughtUp:
             return content == .episodes ? "No episodes are waiting to be watched." : "No movies are waiting to be watched."
         }
@@ -251,7 +251,7 @@ private struct ToWatchWidgetEntryView: View {
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Open Rippple")
+        .accessibilityHint(String(localized: "Open Rippple"))
     }
 }
 
@@ -342,14 +342,14 @@ private struct ToWatchWidgetRow: View {
         case .none:
             return ""
         case .checkIn:
-            return "Check in to \(mediaDescription)"
+            return String(format: String(localized: "Check in to %@"), "\(mediaDescription)")
         case .markWatched:
-            return "Mark \(mediaDescription) watched"
+            return String(format: String(localized: "Mark %@ watched"), "\(mediaDescription)")
         }
     }
 
     private var contentAccessibilityLabel: String {
-        var components = ["Open \(title)"]
+        var components = [String(format: String(localized: "Open %@"), "\(title)")]
         if let primaryDetails {
             components.append(primaryDetails)
         }
@@ -478,17 +478,17 @@ struct ToWatchWidget_Previews: PreviewProvider {
     static var previews: some View {
         Group {
             emptyState(.caughtUp, content: .episodes)
-                .previewDisplayName("Episodes · Caught up")
+                .previewDisplayName(String(localized: "Episodes · Caught up"))
             emptyState(.signedOut, content: .episodes)
-                .previewDisplayName("Episodes · Signed out")
+                .previewDisplayName(String(localized: "Episodes · Signed out"))
             emptyState(.notSynced, content: .episodes)
-                .previewDisplayName("Episodes · Not synced")
+                .previewDisplayName(String(localized: "Episodes · Not synced"))
             emptyState(.caughtUp, content: .movies)
-                .previewDisplayName("Movies · Caught up")
+                .previewDisplayName(String(localized: "Movies · Caught up"))
             emptyState(.signedOut, content: .movies)
-                .previewDisplayName("Movies · Signed out")
+                .previewDisplayName(String(localized: "Movies · Signed out"))
             emptyState(.notSynced, content: .movies)
-                .previewDisplayName("Movies · Not synced")
+                .previewDisplayName(String(localized: "Movies · Not synced"))
         }
     }
 

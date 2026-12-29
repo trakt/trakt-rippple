@@ -522,13 +522,13 @@ final class WhereToWatchTableViewCell: TintedCanvasTableViewCell, UICollectionVi
             if loading {
                 cell.info.text = "Loading..."
             } else if error {
-                cell.info.text = "Oops, an error occurred!"
+                cell.info.text = String(localized: "Oops, an error occurred!")
             } else if hiddenBySettings {
-                cell.info.text = "Nothing matches your settings."
+                cell.info.text = String(localized: "Nothing matches your settings.")
             } else if empty {
-                cell.info.text = "JustWatch doesn't know yet."
+                cell.info.text = String(localized: "JustWatch doesn't know yet.")
             } else {
-                cell.info.text = "Provided by JustWatch via TMDb."
+                cell.info.text = String(localized: "Provided by JustWatch via TMDb.")
             }
             return cell
         } else {

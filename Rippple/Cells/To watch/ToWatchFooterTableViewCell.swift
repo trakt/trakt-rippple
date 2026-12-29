@@ -90,21 +90,21 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                     // Counts up while a refresh runs, ending on the total.
                     let showsLeftToCheck = EpisodeToWatchManager.shared.previewShowsLeftToCheck ?? 0
                     let checkedShows = Self.counted(max(totalShowsChecked - showsLeftToCheck, 0), singular: "show")
-                    var lines = ["We checked \(checkedShows)\(Self.sourceSuffix(sourceNames))."]
+                    var lines = [String(format: String(localized: "We checked %@%@."), "\(checkedShows)", "\(Self.sourceSuffix(sourceNames))")]
                     var highlightedText = [checkedShows] + sourceNames
 
                     var excludedShows = [String]()
                     if hiddenShows > 0 {
-                        excludedShows.append("\(hiddenShows) hidden \(Self.pluralized("show", count: hiddenShows))")
-                        highlightedText.append("\(hiddenShows) hidden")
+                        excludedShows.append(String(format: String(localized: "%@ hidden %@"), "\(hiddenShows)", "\(Self.pluralized("show", count: hiddenShows))"))
+                        highlightedText.append(String(format: String(localized: "%@ hidden"), "\(hiddenShows)"))
                     }
                     if completedShows > 0 {
-                        excludedShows.append("\(completedShows) completed \(Self.pluralized("show", count: completedShows))")
-                        highlightedText.append("\(completedShows) completed")
+                        excludedShows.append(String(format: String(localized: "%@ completed %@"), "\(completedShows)", "\(Self.pluralized("show", count: completedShows))"))
+                        highlightedText.append(String(format: String(localized: "%@ completed"), "\(completedShows)"))
                     }
                     if droppedShows > 0 {
-                        excludedShows.append("\(droppedShows) dropped \(Self.pluralized("show", count: droppedShows))")
-                        highlightedText.append("\(droppedShows) dropped")
+                        excludedShows.append(String(format: String(localized: "%@ dropped %@"), "\(droppedShows)", "\(Self.pluralized("show", count: droppedShows))"))
+                        highlightedText.append(String(format: String(localized: "%@ dropped"), "\(droppedShows)"))
                     }
 
                     let remainingShows = Self.remaining(count: showsToWatchCount, singular: "show")
@@ -112,9 +112,9 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                     var availabilitySentences = [String]()
                     if excludedShows.isEmpty == false {
                         if repeatsCheckedShowCount {
-                            availabilitySentences.append("We excluded \(Self.joined(excludedShows)).")
+                            availabilitySentences.append(String(format: String(localized: "We excluded %@."), "\(Self.joined(excludedShows))"))
                         } else {
-                            availabilitySentences.append("After excluding \(Self.joined(excludedShows)), \(remainingShows.lowercased()).")
+                            availabilitySentences.append(String(format: String(localized: "After excluding %@, %@."), "\(Self.joined(excludedShows))", "\(remainingShows.lowercased())"))
                         }
                     } else if repeatsCheckedShowCount == false {
                         availabilitySentences.append("\(remainingShows).")
@@ -126,14 +126,14 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                         (showsLeftToCheck > 0 && availabilitySentences.isEmpty)
                     if models.isEmpty == false {
                         if needsStandaloneAvailability {
-                            availabilitySentences.append("\(Self.counted(showCount, singular: "show")) \(showCount == 1 ? "has" : "have") episodes ready to watch.")
+                            availabilitySentences.append(String(format: String(localized: "%@ %@ episodes ready to watch."), "\(Self.counted(showCount, singular: "show"))", "\(showCount == 1 ? "has" : "have")"))
                             highlightedText.append(Self.counted(showCount, singular: "show"))
                         } else if showsToWatchCount == 1, showCount == 1 {
-                            availabilitySentences.append("It has episodes ready to watch.")
+                            availabilitySentences.append(String(localized: "It has episodes ready to watch."))
                         } else if showCount == 1 {
-                            availabilitySentences.append("One of them has episodes ready to watch.")
+                            availabilitySentences.append(String(localized: "One of them has episodes ready to watch."))
                         } else {
-                            availabilitySentences.append("Of those, \(showCount) have episodes ready to watch.")
+                            availabilitySentences.append(String(format: String(localized: "Of those, %@ have episodes ready to watch."), "\(showCount)"))
                             highlightedText.append("\(showCount)")
                         }
                     }
@@ -143,13 +143,13 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
 
                     if models.isEmpty == false,
                        let duration = dateFormatter.string(from: TimeInterval(timeToWatch * 60)) {
-                        lines.append("About \(duration) in total.")
+                        lines.append(String(format: String(localized: "About %@ in total."), "\(duration)"))
                         highlightedText.append(duration)
                     }
 
                     let attributedString = ToWatchFooterTableViewCell.footerText(lines: lines, highlightedText: highlightedText)
 
-                    let content = Content(title: "\(ToWatchFooterTableViewCell.counted(episodeCount, singular: "episode")) to watch",
+                    let content = Content(title: String(format: String(localized: "%@ to watch"), "\(ToWatchFooterTableViewCell.counted(episodeCount, singular: "episode"))"),
                                           text: attributedString)
 
                     DispatchQueue.main.async {
@@ -191,14 +191,14 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
                     if models.isEmpty {
                         let checkedSources = sourceNames.isEmpty
                             ? "We checked for movies."
-                            : "We checked your \(Self.joined(sourceNames)) \(Self.pluralized("list", count: sourceNames.count))."
+                            : String(format: String(localized: "We checked your %@ %@."), "\(Self.joined(sourceNames))", "\(Self.pluralized("list", count: sourceNames.count))")
                         lines = [checkedSources]
                     } else {
                         let movies = Self.counted(movieCount, singular: "movie")
-                        var resultLines = ["We found \(movies)\(Self.sourceSuffix(sourceNames))."]
+                        var resultLines = [String(format: String(localized: "We found %@%@."), "\(movies)", "\(Self.sourceSuffix(sourceNames))")]
                         highlightedText.append(movies)
                         if let duration = dateFormatter.string(from: TimeInterval(timeToWatch * 60)) {
-                            resultLines.append("About \(duration) in total.")
+                            resultLines.append(String(format: String(localized: "About %@ in total."), "\(duration)"))
                             highlightedText.append(duration)
                         }
                         lines = resultLines
@@ -206,7 +206,7 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
 
                     let attributedString = ToWatchFooterTableViewCell.footerText(lines: lines, highlightedText: highlightedText)
 
-                    let content = Content(title: "\(ToWatchFooterTableViewCell.counted(movieCount, singular: "movie")) to watch",
+                    let content = Content(title: String(format: String(localized: "%@ to watch"), "\(ToWatchFooterTableViewCell.counted(movieCount, singular: "movie"))"),
                                           text: attributedString)
 
                     DispatchQueue.main.async {
@@ -229,11 +229,11 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
     private static func remaining(count: Int, singular: String) -> String {
         switch count {
         case 0:
-            return "No \(pluralized(singular, count: count)) remain"
+            return String(format: String(localized: "No %@ remain"), "\(pluralized(singular, count: count))")
         case 1:
-            return "\(counted(count, singular: singular)) remains"
+            return String(format: String(localized: "%@ remains"), "\(counted(count, singular: singular))")
         default:
-            return "\(counted(count, singular: singular)) remain"
+            return String(format: String(localized: "%@ remain"), "\(counted(count, singular: singular))")
         }
     }
 
@@ -244,15 +244,15 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
         case 1:
             return values[0]
         case 2:
-            return "\(values[0]) and \(values[1])"
+            return String(format: String(localized: "%@ and %@"), "\(values[0])", "\(values[1])")
         default:
-            return "\(values.dropLast().joined(separator: ", ")), and \(values.last!)"
+            return String(format: String(localized: "%@, and %@"), "\(values.dropLast().joined(separator: ", "))", "\(values.last!)")
         }
     }
 
     private static func sourceSuffix(_ sourceNames: [String]) -> String {
         guard sourceNames.isEmpty == false else { return "" }
-        return " from your \(joined(sourceNames)) \(pluralized("list", count: sourceNames.count))"
+        return String(format: String(localized: " from your %@ %@"), "\(joined(sourceNames))", "\(pluralized("list", count: sourceNames.count))")
     }
 
     private func applyContent() {
@@ -318,8 +318,8 @@ final class ToWatchFooterTableViewCell: TintedCanvasTableViewCell {
         linksButton.preferredBehavioralStyle = .pad
         linksButton.showsMenuAsPrimaryAction = true
         linksButton.isPointerInteractionEnabled = true
-        linksButton.accessibilityLabel = "Lists"
-        linksButton.accessibilityHint = "Shows links to the lists behind To Watch"
+        linksButton.accessibilityLabel = String(localized: "Lists")
+        linksButton.accessibilityHint = String(localized: "Shows links to the lists behind To Watch")
         linksButton.addAction(UIAction { _ in
             UISelectionFeedbackGenerator().selectionChanged()
         }, for: .menuActionTriggered)

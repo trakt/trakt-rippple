@@ -52,7 +52,7 @@ final class SmartListPromptViewController: UIViewController, UITextViewDelegate,
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .ripppleViewBackground
-        title = "New Smart List"
+        title = String(localized: "New Smart List")
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in
             guard let self = self else { return }
             self.promptTask?.cancel()
@@ -72,7 +72,7 @@ final class SmartListPromptViewController: UIViewController, UITextViewDelegate,
         textView.returnKeyType = .next
         textView.delegate = self
 
-        placeholderLabel.text = "Type what you’d want or choose one below"
+        placeholderLabel.text = String(localized: "Type what you’d want or choose one below")
         placeholderLabel.font = font
         placeholderLabel.adjustsFontForContentSizeCategory = true
         placeholderLabel.textColor = .placeholderText
@@ -231,7 +231,7 @@ final class SmartListPromptViewController: UIViewController, UITextViewDelegate,
             self.submit()
         })
         item.style = .prominent
-        item.accessibilityLabel = "Next"
+        item.accessibilityLabel = String(localized: "Next")
         return item
     }
 
@@ -306,7 +306,7 @@ final class SmartListPromptViewController: UIViewController, UITextViewDelegate,
             "Building it yourself? Respect. I'll keep the seat warm.",
             "No problem. I wasn't that attached to it anyway."
         ]
-        answer(SmartListConversation(prompt: "Skip and build it myself", isSkipped: true), with: [
+        answer(SmartListConversation(prompt: String(localized: "Skip and build it myself"), isSkipped: true), with: [
             SmartListAssistant.Line(kind: .chose, text: replies.randomElement() ?? replies[0]),
             SmartListAssistant.Line(kind: .note, text: "Changed your mind? Tap your message to ask me after all.")
         ], draft: SmartListDraft())

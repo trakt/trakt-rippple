@@ -45,8 +45,13 @@ final class SeasonShowTableViewCell: TintedCanvasTableViewCell {
         }
     }
 
+    private let translations = MediaTranslations()
+
     var media: MediaModel! {
         didSet {
+            translations.bind(media) { [weak self] in
+                self?.title.text = self?.translations.seasonTitle ?? self?.media?.season?.title
+            }
             switch media {
             case .season(let season, let show):
                 setupSeason(season: season, show: show)
@@ -86,11 +91,11 @@ final class SeasonShowTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func setupSeason(season: Season, show: Show) {
-        title.text = season.title
+        title.text = (translations.seasonTitle ?? season.title)
         if let progress = progress, progress.completed > 0 {
-            subtitle.text = "\(progress.aired) aired - \(progress.completed) watched"
+            subtitle.text = String(format: String(localized: "%@ aired - %@ watched"), "\(progress.aired)", "\(progress.completed)")
         } else if let episodeCount = season.airedEpisodes {
-            subtitle.text = "\(episodeCount) aired"
+            subtitle.text = String(format: String(localized: "%@ aired"), "\(episodeCount)")
         } else {
             subtitle.text = ""
         }

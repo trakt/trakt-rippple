@@ -290,7 +290,7 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
 
     private func setupSeason(season: Season, show: Show) {
         titleLabel.text = "\(show.title)"
-        subtitleLabel.text = "Season \(season.number)"
+        subtitleLabel.text = String(format: String(localized: "Season %@"), "\(season.number)")
 
         commentCountLabel.media = .season(season, show)
 
@@ -345,7 +345,7 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
                                             comment: comment)
         }
         if comment.isFiltered {
-            texts.append("Blocked User")
+            texts.append(String(localized: "Blocked User"))
             return
         }
 
@@ -356,7 +356,7 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
         }
 
         if comment.containsSpoiler {
-            texts.append("Spoiler Alert!")
+            texts.append(String(localized: "Spoiler Alert!"))
         }
 
         if let sentiments = sentiments {
@@ -369,11 +369,11 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
                 isBad = true
             }
             if isGood, isBad {
-                texts.append("● Neutral")
+                texts.append(String(localized: "● Neutral"))
             } else if isGood {
-                texts.append("▲ Positive")
+                texts.append(String(localized: "▲ Positive"))
             } else if isBad {
-                texts.append("▼ Negative")
+                texts.append(String(localized: "▼ Negative"))
             }
         }
     }
@@ -433,13 +433,13 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
             likeButton?.isHidden = false
             replyButton?.isHidden = true // not available for replies
             editButton.isHidden = false
-            editButton.setTitle("Edit", for: .normal)
+            editButton.setTitle(String(localized: "Edit"), for: .normal)
             shareButton?.isHidden = false // not available for replies
         } else {
             likeButton?.isHidden = false
             replyButton?.isHidden = false // not available for replies
             editButton.isHidden = !comment.isReply
-            editButton.setTitle("Report", for: .normal)
+            editButton.setTitle(String(localized: "Report"), for: .normal)
             shareButton?.isHidden = false // not available for replies
         }
     }

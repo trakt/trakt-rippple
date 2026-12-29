@@ -60,10 +60,10 @@ struct AppIconChooserView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 iconSection(title: nil, identifiers: [.original])
-                iconSection(title: "Color Editions", identifiers: colorIcons)
-                iconSection(title: "Studio Editions", identifiers: studioIcons)
-                iconSection(title: "Community Editions", identifiers: specialIcons)
-                iconSection(title: "Stealth Editions", identifiers: stealthIcons)
+                iconSection(title: String(localized: "Color Editions"), identifiers: colorIcons)
+                iconSection(title: String(localized: "Studio Editions"), identifiers: studioIcons)
+                iconSection(title: String(localized: "Community Editions"), identifiers: specialIcons)
+                iconSection(title: String(localized: "Stealth Editions"), identifiers: stealthIcons)
             }
             .padding()
         }
@@ -189,7 +189,7 @@ struct AppIconChooserView: View {
         UIApplication.shared.setAlternateIconName(identifier.alternateIconName) { error in
             DispatchQueue.main.async {
                 if let error = error {
-                    errorMessage = "\(error.localizedDescription)\n\nRestarting the device can sometimes resolve this."
+                    errorMessage = String(format: String(localized: "%@\n\nRestarting the device can sometimes resolve this."), "\(error.localizedDescription)")
                     return
                 }
 

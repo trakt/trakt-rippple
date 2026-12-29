@@ -106,10 +106,10 @@ private final class MediaReactionsViewModel: ObservableObject {
     /// Subtitle of the sheet, following what the user already sent.
     var prompt: String {
         if hasReachedLimit {
-            return "Tap one to remove it."
+            return String(localized: "Tap one to remove it.")
         }
         if !held.isEmpty {
-            return "Another one? Up to 3."
+            return String(localized: "Another one? Up to 3.")
         }
         return hasCommunityReactions == false ? "Be the first to react! Up to 3." : "What's your reaction? Up to 3."
     }
@@ -135,7 +135,7 @@ private final class MediaReactionsViewModel: ObservableObject {
         heldRequest = MediaReactionsManager.shared.fetchHeldReactions(for: target) { [weak self] held in
             guard let self = self, !self.isMutating else { return }
             guard let held = held else {
-                SwiftMessages.show(message: "😓 Couldn't load your reactions")
+                SwiftMessages.show(message: String(localized: "😓 Couldn't load your reactions"))
                 return
             }
             self.held = self.ordered(held.map { $0.reaction })
@@ -150,7 +150,7 @@ private final class MediaReactionsViewModel: ObservableObject {
         isMutating = true
         let previous = held
         held = isRemoving ? held.filter { $0.type != reaction.type } : ordered(held + [reaction])
-        SwiftMessages.show(message: isRemoving ? "Removing reaction..." : "Adding reaction...", style: .loading)
+        SwiftMessages.show(message: isRemoving ? String(localized: "Removing reaction...") : String(localized: "Adding reaction..."), style: .loading)
 
         let completion: (Bool) -> Void = { [weak self] succeeded in
             guard let self = self else { return }

@@ -93,31 +93,31 @@ final class MirTableViewCell: TintedCanvasTableViewCell {
 
         switch month {
         case 1:
-            monthIn.text = "January in"
+            monthIn.text = String(localized: "January in")
         case 2:
-            monthIn.text = "February in"
+            monthIn.text = String(localized: "February in")
         case 3:
-            monthIn.text = "March in"
+            monthIn.text = String(localized: "March in")
         case 4:
-            monthIn.text = "April in"
+            monthIn.text = String(localized: "April in")
         case 5:
-            monthIn.text = "May in"
+            monthIn.text = String(localized: "May in")
         case 6:
-            monthIn.text = "June in"
+            monthIn.text = String(localized: "June in")
         case 7:
-            monthIn.text = "July in"
+            monthIn.text = String(localized: "July in")
         case 8:
-            monthIn.text = "August in"
+            monthIn.text = String(localized: "August in")
         case 9:
-            monthIn.text = "September in"
+            monthIn.text = String(localized: "September in")
         case 10:
-            monthIn.text = "October in"
+            monthIn.text = String(localized: "October in")
         case 11:
-            monthIn.text = "November in"
+            monthIn.text = String(localized: "November in")
         case 12:
-            monthIn.text = "December in"
+            monthIn.text = String(localized: "December in")
         default:
-            monthIn.text = "Month in"
+            monthIn.text = String(localized: "Month in")
         }
 
         // user last, year and month need to be set!
@@ -171,7 +171,7 @@ final class MirTableViewCell: TintedCanvasTableViewCell {
 
         minutes.method = .easeInOut
         minutes.formatBlock = { [weak self] value in
-            guard let self = self else { return "0 min" }
+            guard let self = self else { return String(localized: "0 min") }
             if value > 60 {
                 self.dateFormatter.allowedUnits = [.hour]
             } else {

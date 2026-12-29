@@ -158,7 +158,7 @@ private struct UpcomingWidgetEntryView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Nothing upcoming")
                     .font(.headline)
-                Text(entry.configuration.content == .episodes ? "No upcoming episodes were found." : "No upcoming movies were found.")
+                Text(entry.configuration.content == .episodes ? String(localized: "No upcoming episodes were found.") : String(localized: "No upcoming movies were found."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

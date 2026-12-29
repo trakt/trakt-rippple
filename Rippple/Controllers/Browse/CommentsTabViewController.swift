@@ -116,11 +116,11 @@ final class CommentsTabViewController: UIViewController {
     }
 
     private func configureBarButtonItems() {
-        orderBarButtonItem.accessibilityLabel = "Filter Comments"
-        orderBarButtonItem.accessibilityHint = "Choose a feed and media type"
+        orderBarButtonItem.accessibilityLabel = String(localized: "Filter Comments")
+        orderBarButtonItem.accessibilityHint = String(localized: "Choose a feed and media type")
         orderBarButtonItem.primaryAction = nil
         orderBarButtonItem.menu = orderMenu()
-        filterBarButtonItem.accessibilityLabel = "Filter For You Comments"
+        filterBarButtonItem.accessibilityLabel = String(localized: "Filter For You Comments")
         filterBarButtonItem.primaryAction = nil
         filterBarButtonItem.menu = forYouFilterMenu()
         updateRightBarButtonItems(animated: false)
@@ -176,22 +176,22 @@ final class CommentsTabViewController: UIViewController {
     }
 
     private func updateNavigationTitle() {
-        navigationItem.title = "Comments"
+        navigationItem.title = String(localized: "Comments")
 
         let feedSubtitle: String
         switch feedType {
         case .all:
-            feedSubtitle = "Latest"
+            feedSubtitle = String(localized: "Latest")
         case .trending:
-            feedSubtitle = "Trending"
+            feedSubtitle = String(localized: "Trending")
         case .forYou:
             switch currentFilter {
             case .all:
-                feedSubtitle = "For You"
+                feedSubtitle = String(localized: "For You")
             case .becauseYouWatchedOnly:
-                feedSubtitle = "Because You Watched"
+                feedSubtitle = String(localized: "Because You Watched")
             case .becauseYouFollowOnly:
-                feedSubtitle = "Because You Follow"
+                feedSubtitle = String(localized: "Because You Follow")
             }
         }
 
@@ -199,13 +199,13 @@ final class CommentsTabViewController: UIViewController {
         case .all:
             navigationItem.subtitle = feedSubtitle
         case .movies:
-            navigationItem.subtitle = "\(feedSubtitle) · Movies"
+            navigationItem.subtitle = String(format: String(localized: "%@ · Movies"), "\(feedSubtitle)")
         case .shows:
-            navigationItem.subtitle = "\(feedSubtitle) · Shows"
+            navigationItem.subtitle = String(format: String(localized: "%@ · Shows"), "\(feedSubtitle)")
         case .seasons:
-            navigationItem.subtitle = "\(feedSubtitle) · Seasons"
+            navigationItem.subtitle = String(format: String(localized: "%@ · Seasons"), "\(feedSubtitle)")
         case .episodes:
-            navigationItem.subtitle = "\(feedSubtitle) · Episodes"
+            navigationItem.subtitle = String(format: String(localized: "%@ · Episodes"), "\(feedSubtitle)")
         }
     }
 
@@ -219,19 +219,19 @@ final class CommentsTabViewController: UIViewController {
     }
 
     private func orderMenu() -> UIMenu {
-        let latest = UIAction(title: "Latest",
+        let latest = UIAction(title: String(localized: "Latest"),
                               state: feedType == .all ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.feedType = .all
         }
 
-        let trending = UIAction(title: "Trending",
+        let trending = UIAction(title: String(localized: "Trending"),
                                 state: feedType == .trending ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.feedType = .trending
         }
 
-        let forYou = UIAction(title: "For You",
+        let forYou = UIAction(title: String(localized: "For You"),
                               state: feedType == .forYou ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.feedType = .forYou
@@ -243,60 +243,60 @@ final class CommentsTabViewController: UIViewController {
     }
 
     private func mediaTypeMenu() -> UIMenu {
-        let all = UIAction(title: "Everything",
+        let all = UIAction(title: String(localized: "Everything"),
                            state: currentMediaType == .all ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.currentMediaType = .all
         }
 
-        let movies = UIAction(title: "Movies",
+        let movies = UIAction(title: String(localized: "Movies"),
                               state: currentMediaType == .movies ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.currentMediaType = .movies
         }
 
-        let shows = UIAction(title: "Shows",
+        let shows = UIAction(title: String(localized: "Shows"),
                              state: currentMediaType == .shows ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.currentMediaType = .shows
         }
 
-        let seasons = UIAction(title: "Seasons",
+        let seasons = UIAction(title: String(localized: "Seasons"),
                                state: currentMediaType == .seasons ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.currentMediaType = .seasons
         }
 
-        let episodes = UIAction(title: "Episodes",
+        let episodes = UIAction(title: String(localized: "Episodes"),
                                 state: currentMediaType == .episodes ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.currentMediaType = .episodes
         }
 
-        return UIMenu(title: "What do you want to see?",
+        return UIMenu(title: String(localized: "What do you want to see?"),
                       options: .displayInline,
                       children: [all, movies, shows, seasons, episodes])
     }
 
     private func forYouFilterMenu() -> UIMenu {
-        let all = UIAction(title: "For You",
+        let all = UIAction(title: String(localized: "For You"),
                            state: currentFilter == .all ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.applyForYouFilter(.all)
         }
 
-        let watched = UIAction(title: "Because You Watched",
+        let watched = UIAction(title: String(localized: "Because You Watched"),
                                state: currentFilter == .becauseYouWatchedOnly ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.applyForYouFilter(.becauseYouWatchedOnly)
         }
 
-        let follow = UIAction(title: "Because You Follow",
+        let follow = UIAction(title: String(localized: "Because You Follow"),
                               state: currentFilter == .becauseYouFollowOnly ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.applyForYouFilter(.becauseYouFollowOnly)
         }
 
-        return UIMenu(title: "What do you want to see?", children: [all, watched, follow])
+        return UIMenu(title: String(localized: "What do you want to see?"), children: [all, watched, follow])
     }
 }

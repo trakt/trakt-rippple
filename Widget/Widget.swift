@@ -119,7 +119,7 @@ struct RipppleOpenControlWidget: ControlWidget {
                     .symbolRenderingMode(.hierarchical)
             }
         }
-        .displayName("Open Rippple")
+        .displayName(String(localized: "Open Rippple"))
         .description("Open Rippple from system controls.")
     }
 }
@@ -132,7 +132,7 @@ struct RipppleOpenSearchControlWidget: ControlWidget {
                     .symbolRenderingMode(.hierarchical)
             }
         }
-        .displayName("Search with Rippple")
+        .displayName(String(localized: "Search with Rippple"))
         .description("Open Search in Rippple from system controls.")
     }
 }

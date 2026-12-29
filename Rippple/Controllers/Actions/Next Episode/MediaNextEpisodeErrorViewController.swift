@@ -50,10 +50,10 @@ extension MediaNextEpisodeErrorViewController {
         cell.actionImage.tintColor = UIColor(asset: .globalTint)
 
         if indexPath.row == 0 {
-            cell.actionTitle.text = "Retry"
+            cell.actionTitle.text = String(localized: "Retry")
             cell.actionImage.image = UIImage(systemName: "arrow.clockwise.circle")
         } else if indexPath.row == 1 {
-            cell.actionTitle.text = "Cancel"
+            cell.actionTitle.text = String(localized: "Cancel")
             cell.actionImage.image = UIImage(systemName: "xmark.circle")
         }
 

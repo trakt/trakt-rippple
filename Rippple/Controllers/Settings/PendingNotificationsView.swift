@@ -68,7 +68,7 @@ private final class PendingNotificationsStore: ObservableObject {
         let content = request.content
 
         return ScheduledNotification(identifier: request.identifier,
-                                     title: content.title.isEmpty ? "New Notification" : content.title,
+                                     title: content.title.isEmpty ? String(localized: "New Notification") : content.title,
                                      subtitle: content.subtitle,
                                      body: content.body,
                                      date: dateDescription(for: request))
@@ -88,9 +88,9 @@ private final class PendingNotificationsStore: ObservableObject {
     private func dateDescription(for request: UNNotificationRequest) -> String {
         guard let date = nextTriggerDate(for: request) else {
             if request.trigger == nil {
-                return "Immediate"
+                return String(localized: "Immediate")
             } else {
-                return "Unknown"
+                return String(localized: "Unknown")
             }
         }
 

@@ -92,7 +92,7 @@ final class WidgetManager {
             guard let self = self else { return }
             if let media = WatchedManager.shared.watchedMoviesMediaModels.first, let movie = media.movie {
                 media.backdropURL { url in
-                    let progress = WidgetModel(label: "Last Watched Movie",
+                    let progress = WidgetModel(label: String(localized: "Last Watched Movie"),
                                                title: movie.title,
                                                subtitle: (movie.releaseYear != nil) ? "\(movie.releaseYear!)" : "",
                                                image: url,
@@ -108,7 +108,7 @@ final class WidgetManager {
             guard let self = self else { return }
             if let media = WatchedManager.shared.watchedShowsMediaModels.first, let show = media.show {
                 media.backdropURL { url in
-                    let progress = WidgetModel(label: "Last Watched Show",
+                    let progress = WidgetModel(label: String(localized: "Last Watched Show"),
                                                title: show.title,
                                                subtitle: nil,
                                                image: url,
@@ -125,8 +125,8 @@ final class WidgetManager {
             self.storeEpisodesToWatchWidget(models: models)
             guard let model = models.first else {
                 let progress = WidgetModel(label: "",
-                                           title: "You did it!",
-                                           subtitle: "We couldn't find episodes for you to watch.",
+                                           title: String(localized: "You did it!"),
+                                           subtitle: String(localized: "We couldn't find episodes for you to watch."),
                                            image: nil,
                                            behind: nil,
                                            redacted: false,
@@ -140,17 +140,17 @@ final class WidgetManager {
                     let behind = progress.behind
                     var behindText: String?
                     if behind > 0 {
-                        behindText = "\(behind) behind"
+                        behindText = String(format: String(localized: "%@ behind"), "\(behind)")
                     }
                     if progress.toRewatchCount > 0 {
-                        behindText = "\(progress.toRewatchCount) to rewatch"
+                        behindText = String(format: String(localized: "%@ to rewatch"), "\(progress.toRewatchCount)")
                     }
                     var subtitle: String?
                     if let episodeToWatch = progress.nextEpisodeToWatch {
                         subtitle = episodeToWatch.localizedEpisodeNumber
                     }
                     let isFinale = progress.nextEpisodeToWatch?.isBingeableFinale
-                    let progress = WidgetModel(label: "Next Episode",
+                    let progress = WidgetModel(label: String(localized: "Next Episode"),
                                                title: show.title,
                                                subtitle: subtitle,
                                                image: url,
@@ -174,7 +174,7 @@ final class WidgetManager {
                     if let releaseYear = movie.releaseYear {
                         subtitle = "\(releaseYear)"
                     }
-                    let progress = WidgetModel(label: "Next Movie",
+                    let progress = WidgetModel(label: String(localized: "Next Movie"),
                                                title: movie.title,
                                                subtitle: subtitle,
                                                image: url,
@@ -184,8 +184,8 @@ final class WidgetManager {
                 }
             } else {
                 let progress = WidgetModel(label: "",
-                                           title: "You did it!",
-                                           subtitle: "We couldn't find movies for you to watch.",
+                                           title: String(localized: "You did it!"),
+                                           subtitle: String(localized: "We couldn't find movies for you to watch."),
                                            image: nil,
                                            behind: nil,
                                            redacted: false,
@@ -199,8 +199,8 @@ final class WidgetManager {
             self.storeUpcomingEpisodesWidget(models: models)
             guard let model = models.first else {
                 let progress = WidgetModel(label: "",
-                                           title: "TV not found",
-                                           subtitle: "We couldn't find an episode coming for you.",
+                                           title: String(localized: "TV not found"),
+                                           subtitle: String(localized: "We couldn't find an episode coming for you."),
                                            image: nil,
                                            behind: nil,
                                            redacted: false,
@@ -209,7 +209,7 @@ final class WidgetManager {
                 return
             }
             model.backdropURL { url in
-                let progress = WidgetModel(label: "Upcoming",
+                let progress = WidgetModel(label: String(localized: "Upcoming"),
                                            title: model.show!.title,
                                            subtitle: model.episode!.localizedEpisodeNumber,
                                            image: url,
@@ -229,8 +229,8 @@ final class WidgetManager {
             guard let self = self else { return }
             guard let model = models.first else {
                 let progress = WidgetModel(label: "",
-                                           title: "Movie not found",
-                                           subtitle: "We couldn't find a movie coming for you.",
+                                           title: String(localized: "Movie not found"),
+                                           subtitle: String(localized: "We couldn't find a movie coming for you."),
                                            image: nil,
                                            behind: nil,
                                            redacted: false,
@@ -243,7 +243,7 @@ final class WidgetManager {
                 if let releaseYear = model.movie!.releaseYear {
                     subtitle = "\(releaseYear)"
                 }
-                let progress = WidgetModel(label: "Hot & Upcoming",
+                let progress = WidgetModel(label: String(localized: "Hot & Upcoming"),
                                            title: model.movie!.title,
                                            subtitle: subtitle,
                                            image: url,
@@ -281,7 +281,7 @@ final class WidgetManager {
                     if let last = fetchedActivities.first {
                         if let movie = last.movie {
                             movie.mediaModel.backdropURL { url in
-                                let progress = WidgetModel(label: "Last Watched",
+                                let progress = WidgetModel(label: String(localized: "Last Watched"),
                                                            title: movie.title,
                                                            subtitle: (movie.releaseYear != nil) ? "\(movie.releaseYear!)" : "",
                                                            image: url,
@@ -294,7 +294,7 @@ final class WidgetManager {
                             }
                         } else if let show = last.show, let episode = last.episode {
                             show.mediaModel.backdropURL { url in
-                                let progress = WidgetModel(label: "Last Watched",
+                                let progress = WidgetModel(label: String(localized: "Last Watched"),
                                                            title: show.title,
                                                            subtitle: episode.localizedEpisodeNumber,
                                                            image: url,
@@ -495,12 +495,12 @@ final class WidgetManager {
 
     private func episodeBehindText(for progress: ShowProgress) -> String {
         if progress.toRewatchCount > 0 {
-            return "\(progress.toRewatchCount) to rewatch"
+            return String(format: String(localized: "%@ to rewatch"), "\(progress.toRewatchCount)")
         }
         if progress.behind > 0 {
-            return "\(progress.behind) behind"
+            return String(format: String(localized: "%@ behind"), "\(progress.behind)")
         }
-        return "At least one behind"
+        return String(localized: "At least one behind")
     }
 
     private func storeMoviesToWatchWidget(models: [MediaModel]) {
@@ -561,11 +561,11 @@ final class WidgetManager {
     private func upcomingWidgetLabel(for releaseType: CalendarMovieRelease.ReleaseType) -> String {
         switch releaseType {
         case .premiere:
-            return "Theatrical"
+            return String(localized: "Theatrical")
         case .physical:
-            return "Physical"
+            return String(localized: "Physical")
         case .streaming:
-            return "Digital"
+            return String(localized: "Digital")
         }
     }
 

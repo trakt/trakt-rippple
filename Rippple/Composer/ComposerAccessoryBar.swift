@@ -79,7 +79,7 @@ final class ComposerAccessoryBar: UIView {
         // The bar keeps its compact size so it never covers the text at large Dynamic Type sizes.
         maximumContentSizeCategory = .large
         accessibilityContainerType = .semanticGroup
-        accessibilityLabel = "Composer tools"
+        accessibilityLabel = String(localized: "Composer tools")
 
         applyTint()
         registerForTraitChanges([RipppleTintTrait.self, RipppleTintedAppearanceTrait.self, UITraitUserInterfaceStyle.self],
@@ -102,7 +102,7 @@ final class ComposerAccessoryBar: UIView {
                 ("italic", "Italic", .italic),
                 ("strikethrough", "Strikethrough", .strike),
                 ("highlighter", "Highlight", .highlight),
-                ("text.redaction", "Spoiler tags", .spoilerTags)
+                ("text.redaction", String(localized: "Spoiler tags"), .spoilerTags)
             ]
             for (symbol, label, action) in formatting {
                 formattingPill.addButton(makeButton(symbol: symbol, accessibilityLabel: label, action: action))

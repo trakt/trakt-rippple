@@ -13,8 +13,8 @@ import WidgetKit
 struct SingleWidgetProvider: IntentTimelineProvider {
     typealias Entry = SingleEntry
 
-    let emptyProgress = WidgetModel(title: "Nothing Found",
-                                    subtitle: "Nothing found for this kind of Widget right now.",
+    let emptyProgress = WidgetModel(title: String(localized: "Nothing Found"),
+                                    subtitle: String(localized: "Nothing found for this kind of Widget right now."),
                                     image: nil,
                                     behind: nil)
 
@@ -188,7 +188,7 @@ struct SingleWidgetProvider: IntentTimelineProvider {
 
                         let currentProgress = (now - start) / (end - start)
                         entry.date = Date.now
-                        entry.progress.label = "Now Watching"
+                        entry.progress.label = String(localized: "Now Watching")
                         entry.progress.progress = currentProgress
 
                         entries.append(entry)
@@ -197,12 +197,12 @@ struct SingleWidgetProvider: IntentTimelineProvider {
                             let futureProgress = Double(i) / 100.0
                             let futureNow = start + ((end - start) * futureProgress)
                             entry.date = Date(timeIntervalSinceReferenceDate: futureNow)
-                            entry.progress.label = "Now Watching"
+                            entry.progress.label = String(localized: "Now Watching")
                             entry.progress.progress = futureProgress
                             entries.append(entry)
                         }
 
-                        entry.progress.label = "Last Watched"
+                        entry.progress.label = String(localized: "Last Watched")
                         entry.date = endDate
                         entry.progress.progress = nil
                         entries.append(entry)
@@ -210,8 +210,8 @@ struct SingleWidgetProvider: IntentTimelineProvider {
                         entries.append(entry)
                     }
                 } else {
-                    let errorProgress = WidgetModel(title: "Nothing Found",
-                                                    subtitle: "Nothing found for this kind of Widget right now.",
+                    let errorProgress = WidgetModel(title: String(localized: "Nothing Found"),
+                                                    subtitle: String(localized: "Nothing found for this kind of Widget right now."),
                                                     image: nil,
                                                     behind: nil)
 
@@ -222,8 +222,8 @@ struct SingleWidgetProvider: IntentTimelineProvider {
                     entries.append(entry)
                 }
             } else {
-                let errorProgress = WidgetModel(title: "Error",
-                                                subtitle: "An unexpected error occurred.",
+                let errorProgress = WidgetModel(title: String(localized: "Error"),
+                                                subtitle: String(localized: "An unexpected error occurred."),
                                                 image: nil,
                                                 behind: nil)
 
@@ -311,10 +311,10 @@ struct SingleWidgetProvider: IntentTimelineProvider {
                         }
                     }
                 } else {
-                    behind = "\(behindCount) behind"
+                    behind = String(format: String(localized: "%@ behind"), "\(behindCount)")
                 }
                 if toRewatchCount > 0 {
-                    behind = "\(toRewatchCount) to rewatch"
+                    behind = String(format: String(localized: "%@ to rewatch"), "\(toRewatchCount)")
                 }
 
                 if let episodeToWatch = nextEpisodeToWatch {
@@ -362,8 +362,8 @@ struct SingleWidgetProvider: IntentTimelineProvider {
             entries.append(entry)
         } else {
             if WidgetType.isCustom(configuration.type?.identifier) {
-                let errorProgress = WidgetModel(title: "Nothing Found",
-                                                subtitle: "Nothing found for this search. Try another one.",
+                let errorProgress = WidgetModel(title: String(localized: "Nothing Found"),
+                                                subtitle: String(localized: "Nothing found for this search. Try another one."),
                                                 image: nil,
                                                 behind: nil)
 
@@ -374,7 +374,7 @@ struct SingleWidgetProvider: IntentTimelineProvider {
                 entries.append(entry)
             } else {
                 let errorProgress = WidgetModel(title: title,
-                                                subtitle: "Nothing found right now...",
+                                                subtitle: String(localized: "Nothing found right now..."),
                                                 image: nil,
                                                 behind: nil)
 
@@ -532,7 +532,7 @@ struct SingleWidgetEntryView: View {
 
 struct SingleWidget_Previews: PreviewProvider {
     static var previews: some View {
-        let progress = WidgetModel(label: "Widget Preview",
+        let progress = WidgetModel(label: String(localized: "Widget Preview"),
                                    title: "Stranger Things",
                                    subtitle: "S04E08",
                                    image: nil,

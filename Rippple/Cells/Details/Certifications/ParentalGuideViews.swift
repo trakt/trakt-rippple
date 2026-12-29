@@ -138,7 +138,7 @@ final class ParentalGuideTableViewCell: TintedCanvasTableViewCell {
     }
 
     func configure(category: ParentalGuide.Category, severity: ParentalGuide.Severity?, loading: Bool) {
-        let label = loading ? "Loading…" : severity?.title ?? "Unknown"
+        let label = loading ? String(localized: "Loading…") : severity?.title ?? String(localized: "Unknown")
         categoryLabel.text = category.title
         severityLabel.text = label
         indicator.backgroundColor = loading ? .quaternaryLabel : severity?.color ?? .quaternaryLabel

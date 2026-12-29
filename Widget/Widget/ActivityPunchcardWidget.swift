@@ -81,12 +81,12 @@ struct ActivityPunchcardWidget_Previews: PreviewProvider {
             ActivityPunchcardWidgetView(entry: ActivityPunchcardWidgetEntry(date: .now,
                                                                             activityCounts: [:]))
                 .previewContext(WidgetPreviewContext(family: .systemSmall))
-                .previewDisplayName("Small")
+                .previewDisplayName(String(localized: "Small"))
 
             ActivityPunchcardWidgetView(entry: ActivityPunchcardWidgetEntry(date: .now,
                                                                             activityCounts: [:]))
                 .previewContext(WidgetPreviewContext(family: .systemMedium))
-                .previewDisplayName("Medium")
+                .previewDisplayName(String(localized: "Medium"))
         }
     }
 }

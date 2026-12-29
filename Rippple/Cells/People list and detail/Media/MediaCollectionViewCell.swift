@@ -86,11 +86,11 @@ final class MediaCollectionViewCell: UICollectionViewCell {
                     if isRecentlyWatched, let lastWatchedDate = cast.recentlyWatchedAt {
                         additionalInfoLabel.isHidden = false
                         if lastWatchedDate > Date.now {
-                            additionalInfoLabel.text = "Just now..."
+                            additionalInfoLabel.text = String(localized: "Just now...")
                         } else if lastWatchedDate.timeIntervalSince1970 == 0 {
-                            additionalInfoLabel.text = "Unknown"
+                            additionalInfoLabel.text = String(localized: "Unknown")
                         } else {
-                            additionalInfoLabel.text = "\(dateComponentsFormatter.string(from: lastWatchedDate, to: Date.now) ?? "X") ago"
+                            additionalInfoLabel.text = String(format: String(localized: "%@ ago"), "\(dateComponentsFormatter.string(from: lastWatchedDate, to: Date.now) ?? "X")")
                         }
                     } else if let year = movie.releaseYear {
                         additionalInfoLabel.isHidden = false
@@ -100,14 +100,14 @@ final class MediaCollectionViewCell: UICollectionViewCell {
                     mediaTitleLabel.text = show.title
                     posterImageView.show = show
                     if isRecentlyWatched, let watchedEpisodes = watchedEpisodes {
-                        mediaTitleLabel.text = watchedEpisodes.count == 1 ? "1 episode" : "\(watchedEpisodes.count) episodes"
+                        mediaTitleLabel.text = watchedEpisodes.count == 1 ? String(localized: "1 episode") : String(format: String(localized: "%@ episodes"), "\(watchedEpisodes.count)")
                     }
                     if isRecentlyWatched, let lastWatchedDate = watchedEpisodes?.lastWatchedAt ?? cast.recentlyWatchedAt {
                         additionalInfoLabel.isHidden = false
                         if lastWatchedDate > Date.now {
-                            additionalInfoLabel.text = "Just now..."
+                            additionalInfoLabel.text = String(localized: "Just now...")
                         } else {
-                            let ago = "\(dateComponentsFormatter.string(from: lastWatchedDate, to: Date.now) ?? "X") ago"
+                            let ago = String(format: String(localized: "%@ ago"), "\(dateComponentsFormatter.string(from: lastWatchedDate, to: Date.now) ?? "X")")
                             additionalInfoLabel.text = watchedEpisodes?.count == 1 ? ago : "~\(ago)"
                         }
                     } else if let episodeCount = cast.episodeCount {
@@ -177,7 +177,7 @@ final class MediaCollectionViewCell: UICollectionViewCell {
     private func displayActorEpisodeCount(_ episodeCount: Int) {
         isDisplayingActorEpisodeCount = true
         additionalInfoLabel.isRedactedByDefault = UserDefaults.standard.bool(forKey: "GeneralSettings.actorEpisodeCountSpoilers")
-        additionalInfoLabel.text = episodeCount <= 1 ? "\(episodeCount) episode" : "\(episodeCount) episodes"
+        additionalInfoLabel.text = episodeCount <= 1 ? String(format: String(localized: "%@ episode"), "\(episodeCount)") : String(format: String(localized: "%@ episodes"), "\(episodeCount)")
         additionalInfoLabel.isHidden = false
     }
 }

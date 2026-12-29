@@ -29,34 +29,34 @@ final class RateTableViewCell: TintedCanvasTableViewCell {
             switch rating {
             case 1:
                 actionEmoji.text = "😴"
-                actionTitle.text = "1 - I fell asleep"
+                actionTitle.text = String(localized: "1 - I fell asleep")
             case 2:
                 actionEmoji.text = "😩"
-                actionTitle.text = "2 - Terrible"
+                actionTitle.text = String(localized: "2 - Terrible")
             case 3:
                 actionEmoji.text = "👎"
-                actionTitle.text = "3 - Bad"
+                actionTitle.text = String(localized: "3 - Bad")
             case 4:
                 actionEmoji.text = "🙁"
-                actionTitle.text = "4 - Poor"
+                actionTitle.text = String(localized: "4 - Poor")
             case 5:
                 actionEmoji.text = "😐"
-                actionTitle.text = "5 - Meh"
+                actionTitle.text = String(localized: "5 - Meh")
             case 6:
                 actionEmoji.text = "😌"
-                actionTitle.text = "6 - Fair"
+                actionTitle.text = String(localized: "6 - Fair")
             case 7:
                 actionEmoji.text = "👍"
-                actionTitle.text = "7 - Good"
+                actionTitle.text = String(localized: "7 - Good")
             case 8:
                 actionEmoji.text = "👏"
-                actionTitle.text = "8 - Great"
+                actionTitle.text = String(localized: "8 - Great")
             case 9:
                 actionEmoji.text = "👌"
-                actionTitle.text = "9 - Superb"
+                actionTitle.text = String(localized: "9 - Superb")
             case 10:
                 actionEmoji.text = "💯"
-                actionTitle.text = "10 - Masterpiece"
+                actionTitle.text = String(localized: "10 - Masterpiece")
             default:
                 fatalError()
             }

@@ -342,7 +342,7 @@ enum CalendarRelativeDateFormatter {
 
         let component = completedComponent(for: date, relativeTo: referenceDate)
         let value = formattedValue(component.value, unit: component.unit, unitsStyle: unitsStyle)
-        let formattedString = interval < 0 ? "\(value) ago" : "in \(value)"
+        let formattedString = interval < 0 ? String(format: String(localized: "%@ ago"), "\(value)") : String(format: String(localized: "in %@"), "\(value)")
 
         guard uppercaseFirstLetter else { return formattedString }
         return formattedString.prefix(1).uppercased() + String(formattedString.dropFirst())

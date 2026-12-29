@@ -161,8 +161,8 @@ final class LastWatchedTableViewCell: TintedCanvasTableViewCell {
         loadLastHistoryItem { [weak self] error in
             guard let self = self else { return }
             if let error = error {
-                self.title.text = "Error"
-                self.subtitle.text = "Tap to retry"
+                self.title.text = String(localized: "Error")
+                self.subtitle.text = String(localized: "Tap to retry")
                 self.meta.text = "\(error.localizedDescription)"
                 self.poster.movie = nil
                 self.poster.show = nil
@@ -207,7 +207,7 @@ final class LastWatchedTableViewCell: TintedCanvasTableViewCell {
             if let item = watching {
                 let media = MediaModel(item: item)
 
-                subtitle.text = "Now Watching"
+                subtitle.text = String(localized: "Now Watching")
 
                 let now = Date.now.timeIntervalSinceReferenceDate
                 let start = item.startDate.timeIntervalSinceReferenceDate
@@ -241,7 +241,7 @@ final class LastWatchedTableViewCell: TintedCanvasTableViewCell {
         didSet {
             if let item = lastItem {
                 let media = MediaModel(item: item)
-                subtitle.text = "Last Watched"
+                subtitle.text = String(localized: "Last Watched")
 
                 progress.isHidden = true
 
@@ -260,8 +260,8 @@ final class LastWatchedTableViewCell: TintedCanvasTableViewCell {
                     fatalError()
                 }
             } else {
-                title.text = "Nothing"
-                subtitle.text = "Last Watched"
+                title.text = String(localized: "Nothing")
+                subtitle.text = String(localized: "Last Watched")
                 meta.text = ""
                 poster.movie = nil
                 poster.show = nil

@@ -321,7 +321,7 @@ extension Show {
     func drop() {
         guard let traktId = identifiers.trakt else { return }
 
-        SwiftMessages.show(message: "Dropping Show...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Dropping Show..."), style: .loading)
 
         TraktAPIProvider.provider.request(.hideShow(section: .dropped,
                                                     id: traktId),
@@ -335,16 +335,16 @@ extension Show {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: "⏹️ Dropped")
+                        SwiftMessages.show(message: String(localized: "⏹️ Dropped"))
                     }
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }

@@ -103,13 +103,13 @@ final class OpenActionsTableViewCell: TintedCanvasTableViewCell, UICollectionVie
 
         return UIContextMenuConfiguration(identifier: nil,
                                           previewProvider: nil) { [weak self] _ in
-            let openAction = UIAction(title: "Open",
+            let openAction = UIAction(title: String(localized: "Open"),
                                       image: UIImage(systemName: "safari")) { [weak self] _ in
                 guard let self = self else { return }
                 self.delegate?.openInRowCell(self, didSelectURL: entry.url, for: entry.action)
             }
 
-            let copyAction = UIAction(title: "Copy Link",
+            let copyAction = UIAction(title: String(localized: "Copy Link"),
                                       image: UIImage(systemName: "doc.on.doc")) { _ in
                 UIPasteboard.general.url = entry.url
             }

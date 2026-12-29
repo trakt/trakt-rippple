@@ -71,8 +71,8 @@ class CommentsBrowseViewController: UIViewController {
         super.viewDidLoad()
 
         filterBarButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
-        filterBarButtonItem.accessibilityLabel = "Filter Comments"
-        filterBarButtonItem.accessibilityHint = "Choose comment filters"
+        filterBarButtonItem.accessibilityLabel = String(localized: "Filter Comments")
+        filterBarButtonItem.accessibilityHint = String(localized: "Choose comment filters")
         filterBarButtonItem.primaryAction = nil
         filterBarButtonItem.menu = filterMenu()
         navigationItem.rightBarButtonItems = [filterBarButtonItem]
@@ -126,22 +126,22 @@ class CommentsBrowseViewController: UIViewController {
     }
 
     private func updateNavigationTitle() {
-        navigationItem.title = "Comments"
+        navigationItem.title = String(localized: "Comments")
 
         let feedSubtitle: String
         switch feedType ?? .all {
         case .all:
-            feedSubtitle = "Latest"
+            feedSubtitle = String(localized: "Latest")
         case .trending:
-            feedSubtitle = "Trending"
+            feedSubtitle = String(localized: "Trending")
         case .forYou:
             switch currentFilter {
             case .all:
-                feedSubtitle = "For You"
+                feedSubtitle = String(localized: "For You")
             case .becauseYouWatchedOnly:
-                feedSubtitle = "Because You Watched"
+                feedSubtitle = String(localized: "Because You Watched")
             case .becauseYouFollowOnly:
-                feedSubtitle = "Because You Follow"
+                feedSubtitle = String(localized: "Because You Follow")
             }
         }
 
@@ -149,13 +149,13 @@ class CommentsBrowseViewController: UIViewController {
         case .all:
             navigationItem.subtitle = feedSubtitle
         case .movies:
-            navigationItem.subtitle = "\(feedSubtitle) · Movies"
+            navigationItem.subtitle = String(format: String(localized: "%@ · Movies"), "\(feedSubtitle)")
         case .shows:
-            navigationItem.subtitle = "\(feedSubtitle) · Shows"
+            navigationItem.subtitle = String(format: String(localized: "%@ · Shows"), "\(feedSubtitle)")
         case .seasons:
-            navigationItem.subtitle = "\(feedSubtitle) · Seasons"
+            navigationItem.subtitle = String(format: String(localized: "%@ · Seasons"), "\(feedSubtitle)")
         case .episodes:
-            navigationItem.subtitle = "\(feedSubtitle) · Episodes"
+            navigationItem.subtitle = String(format: String(localized: "%@ · Episodes"), "\(feedSubtitle)")
         }
     }
 
@@ -166,32 +166,32 @@ class CommentsBrowseViewController: UIViewController {
                 return
             }
 
-            let allMedia = UIAction(title: "Everything", state: self.currentMediaType == .all ? .on : .off) { [weak self] _ in
+            let allMedia = UIAction(title: String(localized: "Everything"), state: self.currentMediaType == .all ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentMediaType = .all
             }
 
-            let movies = UIAction(title: "Movies", state: self.currentMediaType == .movies ? .on : .off) { [weak self] _ in
+            let movies = UIAction(title: String(localized: "Movies"), state: self.currentMediaType == .movies ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentMediaType = .movies
             }
 
-            let shows = UIAction(title: "Shows", state: self.currentMediaType == .shows ? .on : .off) { [weak self] _ in
+            let shows = UIAction(title: String(localized: "Shows"), state: self.currentMediaType == .shows ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentMediaType = .shows
             }
 
-            let seasons = UIAction(title: "Seasons", state: self.currentMediaType == .seasons ? .on : .off) { [weak self] _ in
+            let seasons = UIAction(title: String(localized: "Seasons"), state: self.currentMediaType == .seasons ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentMediaType = .seasons
             }
 
-            let episodes = UIAction(title: "Episodes", state: self.currentMediaType == .episodes ? .on : .off) { [weak self] _ in
+            let episodes = UIAction(title: String(localized: "Episodes"), state: self.currentMediaType == .episodes ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentMediaType = .episodes
             }
 
-            let mediaTypes = UIMenu(title: "What do you want to see?",
+            let mediaTypes = UIMenu(title: String(localized: "What do you want to see?"),
                                     options: .displayInline,
                                     children: [allMedia, movies, shows, seasons, episodes])
 
@@ -200,22 +200,22 @@ class CommentsBrowseViewController: UIViewController {
                 return
             }
 
-            let allForYou = UIAction(title: "For You", state: self.forYouFilter == .all ? .on : .off) { [weak self] _ in
+            let allForYou = UIAction(title: String(localized: "For You"), state: self.forYouFilter == .all ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .all
             }
 
-            let watched = UIAction(title: "Because You Watched", state: self.forYouFilter == .becauseYouWatchedOnly ? .on : .off) { [weak self] _ in
+            let watched = UIAction(title: String(localized: "Because You Watched"), state: self.forYouFilter == .becauseYouWatchedOnly ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .becauseYouWatchedOnly
             }
 
-            let follow = UIAction(title: "Because You Follow", state: self.forYouFilter == .becauseYouFollowOnly ? .on : .off) { [weak self] _ in
+            let follow = UIAction(title: String(localized: "Because You Follow"), state: self.forYouFilter == .becauseYouFollowOnly ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .becauseYouFollowOnly
             }
 
-            let forYou = UIMenu(title: "For You",
+            let forYou = UIMenu(title: String(localized: "For You"),
                                 options: .displayInline,
                                 children: [allForYou, watched, follow])
             completion([mediaTypes, forYou])

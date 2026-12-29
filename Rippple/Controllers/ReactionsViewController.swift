@@ -37,9 +37,9 @@ final class ReactionsViewController: UITableViewController {
     private func updateSubtitle() {
         let count = currentPage?.itemCount ?? 0
         if let summary = reactionSummary {
-            navigationItem.subtitle = "\(count) reaction\(count > 1 ? "s" : "") · score \(summary.distribution.score)"
+            navigationItem.subtitle = String(format: String(localized: "%@ reaction%@ · score %@"), "\(count)", "\(count > 1 ? "s" : "")", "\(summary.distribution.score)")
         } else {
-            navigationItem.subtitle = "\(count) reaction\(count > 1 ? "s" : "")"
+            navigationItem.subtitle = String(format: String(localized: "%@ reaction%@"), "\(count)", "\(count > 1 ? "s" : "")")
         }
     }
 
@@ -178,7 +178,7 @@ final class ReactionsViewController: UITableViewController {
         snapshot.appendSections([.loading])
         dataSource.apply(snapshot, animatingDifferences: false)
 
-        navigationItem.title = "Reactions"
+        navigationItem.title = String(localized: "Reactions")
         navigationItem.largeTitleDisplayMode = .never
 
         animationViewContainer.tintColor = UIColor(asset: .globalTint)

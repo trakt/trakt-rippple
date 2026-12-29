@@ -205,7 +205,7 @@ final class WatchedViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = "An error occurred while fetching your watched list.\n\(error.localizedDescription)"
+                errorLabel.text = String(format: String(localized: "An error occurred while fetching your watched list.\n%@"), "\(error.localizedDescription)")
             } else {
                 errorLabel.text = "An error occurred while fetching your watched list..."
             }
@@ -234,8 +234,8 @@ final class WatchedViewController: UITableViewController {
                 } else {
                     watchedRequest = WatchedRequest(slug: user.slug, type: .movies, extended: .full)
                 }
-                navigationItem.title = "Watched Movies"
-                navigationItem.subtitle = "Movies"
+                navigationItem.title = String(localized: "Watched Movies")
+                navigationItem.subtitle = String(localized: "Movies")
             case .shows:
                 filterButtonItem.image = UIImage(systemName: "line.horizontal.3.decrease")
                 if user.isCurrentUser {
@@ -250,15 +250,15 @@ final class WatchedViewController: UITableViewController {
                 } else {
                     watchedRequest = WatchedRequest(slug: user.slug, type: .shows, extended: .fullnoseasons)
                 }
-                navigationItem.title = "Watched"
-                navigationItem.subtitle = "Shows"
+                navigationItem.title = String(localized: "Watched")
+                navigationItem.subtitle = String(localized: "Shows")
             }
 
             if !user.isCurrentUser {
-                navigationItem.title = "\(user.username)'s Watched"
+                navigationItem.title = String(format: String(localized: "%@'s Watched"), "\(user.username)")
             }
 
-            searchController.searchBar.placeholder = "Search \(navigationItem.title ?? "")"
+            searchController.searchBar.placeholder = String(format: String(localized: "Search %@"), "\(navigationItem.title ?? "")")
         }
     }
 
@@ -513,7 +513,7 @@ final class WatchedViewController: UITableViewController {
         animationViewContainer.tintColor = UIColor(asset: .globalTint)
         animationViewContainer.startAnimating()
 
-        filterButtonItem.primaryAction = UIAction(title: "Switch Between Movies and Shows",
+        filterButtonItem.primaryAction = UIAction(title: String(localized: "Switch Between Movies and Shows"),
                                                   image: UIImage(systemName: "line.horizontal.3.decrease")) { [weak self] _ in
             guard let self = self else { return }
             self.cycleFilter()
@@ -664,47 +664,47 @@ final class WatchedViewController: UITableViewController {
                 return
             }
 
-            let added = UIAction(title: "Watch Date", image: nil, state: self.currentSorting == .lastWatched ? .on : .off) { [weak self] _ in
+            let added = UIAction(title: String(localized: "Watch Date"), image: nil, state: self.currentSorting == .lastWatched ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .lastWatched
             }
 
-            let title = UIAction(title: "Title", image: nil, state: self.currentSorting == .title ? .on : .off) { [weak self] _ in
+            let title = UIAction(title: String(localized: "Title"), image: nil, state: self.currentSorting == .title ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .title
             }
 
-            let release = UIAction(title: "Release Date", image: nil, state: self.currentSorting == .releaseDate ? .on : .off) { [weak self] _ in
+            let release = UIAction(title: String(localized: "Release Date"), image: nil, state: self.currentSorting == .releaseDate ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .releaseDate
             }
 
-            let runtime = UIAction(title: "Runtime", image: nil, state: self.currentSorting == .runtime ? .on : .off) { [weak self] _ in
+            let runtime = UIAction(title: String(localized: "Runtime"), image: nil, state: self.currentSorting == .runtime ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .runtime
             }
 
-            let weightedRating = UIAction(title: "Weighted Ratings", image: nil, state: self.currentSorting == .weightedRating ? .on : .off) { [weak self] _ in
+            let weightedRating = UIAction(title: String(localized: "Weighted Ratings"), image: nil, state: self.currentSorting == .weightedRating ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .weightedRating
             }
 
-            let rating = UIAction(title: "Ratings", image: nil, state: self.currentSorting == .rating ? .on : .off) { [weak self] _ in
+            let rating = UIAction(title: String(localized: "Ratings"), image: nil, state: self.currentSorting == .rating ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .rating
             }
 
-            let votes = UIAction(title: "Votes", image: nil, state: self.currentSorting == .votes ? .on : .off) { [weak self] _ in
+            let votes = UIAction(title: String(localized: "Votes"), image: nil, state: self.currentSorting == .votes ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .votes
             }
 
-            let random = UIAction(title: "Random", image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
+            let random = UIAction(title: String(localized: "Random"), image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .random
             }
 
-            completion([UIMenu(title: "Sort By", options: .displayInline, children: [added, title, release, runtime, weightedRating, rating, votes, random])])
+            completion([UIMenu(title: String(localized: "Sort By"), options: .displayInline, children: [added, title, release, runtime, weightedRating, rating, votes, random])])
         }
 
         return UIMenu(children: [deferredMenuElement])
@@ -823,7 +823,7 @@ extension WatchedViewController {
         guard case Wrapper.watchlist(let watchedItem) = item else { return nil }
 
         let share = UIContextualAction(style: .normal,
-                                       title: "Share") { _, _, boolValue in
+                                       title: String(localized: "Share")) { _, _, boolValue in
             guard let sharedURL = MediaModel(item: watchedItem).traktWebsiteMediaLink else { return }
             let activityViewController = UIActivityViewController(activityItems: [sharedURL], applicationActivities: nil)
             UIApplication.shared.present(activityViewController)
@@ -833,7 +833,7 @@ extension WatchedViewController {
         share.image = UIImage(systemName: "arrow.up.circle.fill")
 
         let comment = UIContextualAction(style: .normal,
-                                         title: "Write") { [weak self] _, _, boolValue in
+                                         title: String(localized: "Write")) { [weak self] _, _, boolValue in
             guard let self = self else { return }
             if let composer = CommentComposerSession.makeViewController(media: MediaModel(item: watchedItem)) {
                 self.present(composer, animated: true)
@@ -844,8 +844,8 @@ extension WatchedViewController {
         comment.image = UIImage(systemName: "pencil.circle.fill")
 
         let recommend = UIContextualAction(style: .normal,
-                                           title: "Favorite") { _, _, boolValue in
-            SwiftMessages.show(message: "Adding to Favorites...", style: .loading)
+                                           title: String(localized: "Favorite")) { _, _, boolValue in
+            SwiftMessages.show(message: String(localized: "Adding to Favorites..."), style: .loading)
             TraktAPIProvider.provider.request(TraktAPIService.addToRecommendations(item: WatchlistedItem(models: [MediaModel(item: watchedItem)])),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { /* [weak self] */ result in
                 //                                                    guard let self = self else { return }
@@ -856,18 +856,18 @@ extension WatchedViewController {
 
                         DispatchQueue.main.async {
                             UserFavoritesManager.shared.refresh()
-                            SwiftMessages.show(message: "⭐️ Added to Favorites")
+                            SwiftMessages.show(message: String(localized: "⭐️ Added to Favorites"))
                             print("Recommendation successful \(response)")
                         }
 
                     } catch {
                         DispatchQueue.main.async {
-                            SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                            SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                         }
                     }
                 case .failure(let error):
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             }

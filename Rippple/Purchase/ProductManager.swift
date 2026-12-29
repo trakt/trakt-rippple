@@ -70,7 +70,7 @@ final class ProductManager {
 
     var monthlyPrice: String {
         guard let product = monthlySubscription else { return "" }
-        return "\(product.displayPrice) a month"
+        return String(format: String(localized: "%@ a month"), "\(product.displayPrice)")
     }
 
     var freeTrial: String? {
@@ -79,30 +79,30 @@ final class ProductManager {
             switch introductoryOffer.period.unit {
             case .day:
                 if introductoryOffer.period.value <= 1 {
-                    return "\(introductoryOffer.period.value) day"
+                    return String(format: String(localized: "%@ day"), "\(introductoryOffer.period.value)")
                 } else {
-                    return "\(introductoryOffer.period.value) days"
+                    return String(format: String(localized: "%@ days"), "\(introductoryOffer.period.value)")
                 }
             case .week:
                 if introductoryOffer.period.value <= 1 {
-                    return "\(introductoryOffer.period.value) week"
+                    return String(format: String(localized: "%@ week"), "\(introductoryOffer.period.value)")
                 } else {
-                    return "\(introductoryOffer.period.value) weeks"
+                    return String(format: String(localized: "%@ weeks"), "\(introductoryOffer.period.value)")
                 }
             case .month:
                 if introductoryOffer.period.value <= 1 {
-                    return "\(introductoryOffer.period.value) month"
+                    return String(format: String(localized: "%@ month"), "\(introductoryOffer.period.value)")
                 } else {
-                    return "\(introductoryOffer.period.value) months"
+                    return String(format: String(localized: "%@ months"), "\(introductoryOffer.period.value)")
                 }
             case .year:
                 if introductoryOffer.period.value <= 1 {
-                    return "\(introductoryOffer.period.value) year"
+                    return String(format: String(localized: "%@ year"), "\(introductoryOffer.period.value)")
                 } else {
-                    return "\(introductoryOffer.period.value) years"
+                    return String(format: String(localized: "%@ years"), "\(introductoryOffer.period.value)")
                 }
             @unknown default:
-                return "Some time"
+                return String(localized: "Some time")
             }
         }
         return nil

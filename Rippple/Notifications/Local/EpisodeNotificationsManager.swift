@@ -267,7 +267,7 @@ final class EpisodeNotificationsManager {
                     let logTitle = "\(showEpisodeCalendarItem.show.title) \(showEpisodeCalendarItem.episode.localizedEpisodeNumber)"
                     // Never schedule local episode notifications for dropped or hidden shows.
                     if shouldExcludeFromEpisodeNotifications(showEpisodeCalendarItem.show) {
-                        run.log(.skipped, logTitle, "The show is dropped or hidden")
+                        run.log(.skipped, logTitle, String(localized: "The show is dropped or hidden"))
                         continue
                     }
 
@@ -279,7 +279,7 @@ final class EpisodeNotificationsManager {
                         if isInToWatchOrWatchlist(showEpisodeCalendarItem.show,
                                                   toWatchShowIdentifiers: toWatchShowIdentifiers,
                                                   watchlistedShowIdentifiers: watchlistedShowIdentifiers) {
-                            run.log(.skipped, logTitle, "Turned off in the notification settings")
+                            run.log(.skipped, logTitle, String(localized: "Turned off in the notification settings"))
                         } else {
                             otherShowsEpisodeCount += 1
                         }
@@ -304,7 +304,7 @@ final class EpisodeNotificationsManager {
                                                                postponeNighttimeNotifications: postponeNighttimeNotifications) {
                         requests.append(request)
                     } else {
-                        run.log(.skipped, logTitle, "Already aired")
+                        run.log(.skipped, logTitle, String(localized: "Already aired"))
                     }
                 }
 
@@ -517,7 +517,7 @@ final class EpisodeNotificationsManager {
 
         let content = UNMutableNotificationContent()
         content.title = title
-        content.body = "\(groupCount) new episodes of \(showEpisodeItem.show.title) \(showEpisodeItem.episode.localizedSeasonNumber) \(delivery.groupedBodyText)" + networkSuffix(for: showEpisodeItem.show)
+        content.body = String(format: String(localized: "%@ new episodes of %@ %@ %@"), "\(groupCount)", "\(showEpisodeItem.show.title)", "\(showEpisodeItem.episode.localizedSeasonNumber)", "\(delivery.groupedBodyText)") + networkSuffix(for: showEpisodeItem.show)
         content.threadIdentifier = "\(showEpisodeItem.show.identifiers.trakt!)"
         content.userInfo = ["link": "ripl://shows/\(showEpisodeItem.show.identifiers.trakt!)/seasons/\(showEpisodeItem.episode.season)/episodes/\(showEpisodeItem.episode.number)",
                             "reduce_based_on_progress": reduceBasedOnProgress,
@@ -537,7 +537,7 @@ final class EpisodeNotificationsManager {
 
     private func networkSuffix(for show: Show) -> String {
         guard let network = show.network else { return "." }
-        return " on \(network)."
+        return String(format: String(localized: " on %@."), "\(network)")
     }
 
     private func notificationTriggerDate(for showEpisodeItem: ShowEpisodeCalendarItem, delivery: EpisodeNotificationDelivery) -> Date {
@@ -591,19 +591,19 @@ private enum EpisodeNotificationEvent: String {
     var title: String {
         switch self {
         case .newEpisode:
-            return "New Episode"
+            return String(localized: "New Episode")
         case .seriesPremiere:
-            return "Series Premiere"
+            return String(localized: "Series Premiere")
         case .seasonPremiere:
-            return "Season Premiere"
+            return String(localized: "Season Premiere")
         case .midSeasonPremiere:
-            return "Mid Season Premiere"
+            return String(localized: "Mid Season Premiere")
         case .midSeasonFinale:
-            return "Mid Season Finale"
+            return String(localized: "Mid Season Finale")
         case .seasonFinale:
-            return "Season Finale"
+            return String(localized: "Season Finale")
         case .seriesFinale:
-            return "Series Finale"
+            return String(localized: "Series Finale")
         }
     }
 
@@ -651,16 +651,16 @@ private enum EpisodeNotificationDelivery: String {
         case .realtime:
             return "is airing now"
         case .postponed:
-            return "was released overnight"
+            return String(localized: "was released overnight")
         }
     }
 
     var groupedBodyText: String {
         switch self {
         case .realtime:
-            return "are now available"
+            return String(localized: "are now available")
         case .postponed:
-            return "were released overnight"
+            return String(localized: "were released overnight")
         }
     }
 
