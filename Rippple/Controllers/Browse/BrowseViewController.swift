@@ -639,7 +639,7 @@ final class BrowseViewController: UITableViewController {
                 navigationItem.title = String(localized: "Shelf")
                 navigationItem.subtitle = nil
             } else {
-                navigationItem.subtitle = serviceFilter.map { StreamingServicesManager.shared.displayName(of: $0) } ?? (first.module == "Browse" ? String(localized: "Home") : NSLocalizedString("browse." + first.module, value: first.module, comment: ""))
+                navigationItem.subtitle = serviceFilter.map { StreamingServicesManager.shared.displayName(of: $0, name: $0.browseTitle) } ?? (first.module == "Browse" ? String(localized: "Home") : NSLocalizedString("browse." + first.module, value: first.module.localizedMediaMetadata, comment: ""))
             }
 
             // Home opens like a feed: the social activity, then a mix of titles, both without a title.
@@ -871,6 +871,7 @@ final class BrowseViewController: UITableViewController {
         if let gridViewController = segue.destination as? GridViewController,
            let savedFilter = sender as? SavedFilter {
             gridViewController.savedFilter = savedFilter
+            gridViewController.filterTitle = isDisplayingShelf ? savedFilter.name : savedFilter.browseTitle
         }
 
         if let commentsBrowseViewController = segue.destination as? CommentsBrowseViewController,
@@ -958,8 +959,8 @@ extension BrowseViewController {
 
     /// A service page's title already marks the US catalogue, so its own rails aren't marked again.
     private func headerTitle(for filter: SavedFilter) -> String {
-        let name = serviceFilter != nil ? filter.name : StreamingServicesManager.shared.displayName(of: filter)
-        return isDisplayingShelf ? name : NSLocalizedString("browse." + name, value: name, comment: "")
+        let name = isDisplayingShelf ? filter.name : filter.browseTitle
+        return serviceFilter != nil ? name : StreamingServicesManager.shared.displayName(of: filter, name: name)
     }
 }
 

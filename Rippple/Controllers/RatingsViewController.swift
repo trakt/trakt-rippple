@@ -209,7 +209,7 @@ final class RatingsViewController: UITableViewController {
         case .header(let header):
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! RatingsHeaderTableViewCell
             cell.title.text = header.title
-            cell.count.text = "\(header.count) \(header.count == 1 ? "item" : "items")"
+            cell.count.text = String(format: NSLocalizedString("%@ item%@", comment: ""), String(header.count), header.count == 1 ? "" : "s")
             return cell
         case .stats(let ratings):
             let cell = tableView.dequeueReusableCell(withIdentifier: "stats") as! RatingsStatTableViewCell

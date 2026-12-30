@@ -24,6 +24,7 @@ final class SentimentsTableViewCell: TintedCanvasTableViewCell {
 
         maximumContentSizeCategory = .large
 
+        SentimentsTableViewCell.dateFormatter.locale = .ripppleDisplay
         SentimentsTableViewCell.dateFormatter.unitsStyle = .abbreviated
         SentimentsTableViewCell.dateFormatter.dateTimeStyle = .numeric
         SentimentsTableViewCell.dateFormatter.formattingContext = .listItem

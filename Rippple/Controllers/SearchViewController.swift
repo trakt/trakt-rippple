@@ -131,7 +131,7 @@ final class SearchViewController: UITableViewController {
         } else if isExplicitUserSearch {
             navigationItem.subtitle = nil
         } else {
-            navigationItem.subtitle = isSearching ? "Loading..." : String(format: NSLocalizedString("%@ top result%@", comment: ""), "\(suggestions.count)", "\(suggestions.count == 1 ? "" : "s")")
+            navigationItem.subtitle = isSearching ? String(localized: "Loading...") : String(format: NSLocalizedString("%@ top result%@", comment: ""), "\(suggestions.count)", "\(suggestions.count == 1 ? "" : "s")")
         }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
 
@@ -245,10 +245,10 @@ final class SearchViewController: UITableViewController {
             cell.chevron.alpha = 1
             if item == .recentlyViewed {
                 cell.card.cardType = .top
-                cell.setup(with: "Recently Viewed")
+                cell.setup(with: String(localized: "Recently Viewed"))
             } else {
                 cell.card.cardType = RecentlyViewedManager.shared.items.isEmpty ? .alone : .bottom
-                cell.setup(with: "Smart Searches")
+                cell.setup(with: String(localized: "Smart Searches"))
             }
             return cell
         case .status(let title, let retry):

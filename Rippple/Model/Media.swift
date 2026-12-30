@@ -697,9 +697,9 @@ extension MediaModel {
         let content = UNMutableNotificationContent()
 
         let stingerMap: [(String, String)] = [
-            ("beforecreditsstinger", "before"),
-            ("duringcreditsstinger", "during"),
-            ("aftercreditsstinger", "after")
+            ("beforecreditsstinger", String(localized: "credits.before")),
+            ("duringcreditsstinger", String(localized: "credits.during")),
+            ("aftercreditsstinger", String(localized: "credits.after"))
         ]
 
         let found = stingerMap
@@ -708,7 +708,7 @@ extension MediaModel {
 
         guard !found.isEmpty else { return }
 
-        let joined = ListFormatter.localizedString(byJoining: found)
+        let joined = found.formatted(.list(type: .and).locale(.ripppleDisplay))
 
         content.title = String(localized: "Watch out 👀")
         content.subtitle = found.count == 1 ? String(format: NSLocalizedString("%@-credits stinger", comment: ""), "\(found.first!.capitalized)") : String(format: NSLocalizedString("%@-credits stingers", comment: ""), "\(joined.capitalized)")
@@ -1517,11 +1517,23 @@ extension MediaModel {
     }
 
     var rateMenu: UIMenu {
+        let ratings = [
+            "❌ " + String(localized: "0 - Remove Rating"),
+            "😴 " + String(localized: "1 - I fell asleep"),
+            "😩 " + String(localized: "2 - Terrible"),
+            "👎 " + String(localized: "3 - Bad"),
+            "🙁 " + String(localized: "4 - Poor"),
+            "😐 " + String(localized: "5 - Meh"),
+            "😌 " + String(localized: "6 - Fair"),
+            "👍 " + String(localized: "7 - Good"),
+            "👏 " + String(localized: "8 - Great"),
+            "👌 " + String(localized: "9 - Superb"),
+            "💯 " + String(localized: "10 - Masterpiece")
+        ]
         var rateActions = [UIAction]()
         if userRating == nil {
-            let ratings = ["😴 1 - I fell asleep", "😩 2 - Terrible", "👎 3 - Bad", "🙁 4 - Poor", "😐 5 - Meh", "😌 6 - Fair", "👍 7 - Good", "👏 8 - Great", "👌 9 - Superb", "💯 10 - Masterpiece"]
             for index in 1...10 {
-                let rateAction = UIAction(title: ratings[index - 1]) { _ in
+                let rateAction = UIAction(title: ratings[index]) { _ in
                     rate(rating: index) { error in
                         if error == nil {
                             SwiftMessages.show(message: String(localized: "🌟 Rating sent"))
@@ -1559,7 +1571,6 @@ extension MediaModel {
                 rateActions.append(rateAction)
             }
         } else {
-            let ratings = ["❌ 0 - Remove Rating", "😴 1 - I fell asleep", "😩 2 - Terrible", "👎 3 - Bad", "🙁 4 - Poor", "😐 5 - Meh", "😌 6 - Fair", "👍 7 - Good", "👏 8 - Great", "👌 9 - Superb", "💯 10 - Masterpiece"]
             for index in 0...10 {
                 let rateAction = UIAction(title: ratings[index], state: userRating == index ? .on : .off) { _ in
                     rate(rating: index) { error in

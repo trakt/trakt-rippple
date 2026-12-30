@@ -156,7 +156,7 @@ final class MoviesToWatchViewController: UITableViewController {
                 }
                 if items.isEmpty { continue }
                 snapshot.insertSections([section], beforeSection: Section.footer)
-                snapshot.appendItems([Wrapper.subheader(moviesInList.name, items.count > 1 ? String(format: NSLocalizedString("%@ movies", comment: ""), "\(items.count)") : String(format: NSLocalizedString("%@ movie", comment: ""), "\(items.count)"), moviesInList.sourceIdentifier, moviesInList.rowIdentifier)], toSection: section)
+                snapshot.appendItems([Wrapper.subheader(moviesInList.displayName, items.count > 1 ? String(format: NSLocalizedString("%@ movies", comment: ""), "\(items.count)") : String(format: NSLocalizedString("%@ movie", comment: ""), "\(items.count)"), moviesInList.sourceIdentifier, moviesInList.rowIdentifier)], toSection: section)
                 snapshot.appendItems(items.removingDuplicates().map { .content($0, moviesInList.rowIdentifier) }.removingDuplicates(),
                                      toSection: section)
             }
@@ -171,7 +171,7 @@ final class MoviesToWatchViewController: UITableViewController {
                 let items = models.filter { pinned.shows.contains($0.movie!) }
                 if items.isEmpty == false {
                     snapshot.insertSections([section], afterSection: Section.header)
-                    snapshot.appendItems([Wrapper.subheader(pinned.name, items.count > 1 ? String(format: NSLocalizedString("%@ movies", comment: ""), "\(items.count)") : String(format: NSLocalizedString("%@ movie", comment: ""), "\(items.count)"), pinned.sourceIdentifier, pinned.rowIdentifier)], toSection: section)
+                    snapshot.appendItems([Wrapper.subheader(pinned.displayName, items.count > 1 ? String(format: NSLocalizedString("%@ movies", comment: ""), "\(items.count)") : String(format: NSLocalizedString("%@ movie", comment: ""), "\(items.count)"), pinned.sourceIdentifier, pinned.rowIdentifier)], toSection: section)
                     snapshot.appendItems(items.removingDuplicates().map { .content($0, pinned.rowIdentifier) }.removingDuplicates(),
                                          toSection: section)
                     if MovieToWatchSettings.shared.hideDuplicates {

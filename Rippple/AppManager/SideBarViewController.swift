@@ -20,7 +20,7 @@ class SidebarViewController: UIViewController {
     private let profileView = SidebarProfileView()
 
     private func subtitle(for list: List) -> String {
-        return "\(list.itemCount ?? 0) \((list.itemCount ?? 0) <= 1 ? "item" : "items")"
+        return String(format: NSLocalizedString("%@ item%@", comment: ""), String(list.itemCount ?? 0), (list.itemCount ?? 0) <= 1 ? "" : "s")
     }
 
     private var lists = [List]() {
@@ -344,7 +344,7 @@ extension SidebarViewController {
 
         let headerRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { cell, _, item in
             var content = UIListContentConfiguration.header()
-            content.text = NSLocalizedString(item.title, comment: "")
+            content.text = item.title.map { NSLocalizedString($0, comment: "") }
 //            content.textProperties.font = UIFont.preferredFont(forTextStyle: .headline)
             cell.contentConfiguration = content
 

@@ -60,7 +60,11 @@ final class MediaViewController: UITableViewController {
 
     private func bindNavigationTitle() {
         translations.bind(media) { [weak self] in
-            if let self = self, self.navigationItem.subtitle != nil {
+            guard let self = self else { return }
+            if let button = self.navigationItem.rightBarButtonItem, let menu = button.menu {
+                button.menu = UIMenu(title: self.media.menuTitle, children: menu.children)
+            }
+            if self.navigationItem.subtitle != nil {
                 self.navigationItem.subtitle = self.media.displayTitle(using: self.translations)
             }
         }
@@ -233,29 +237,29 @@ final class MediaViewController: UITableViewController {
         snapshot.appendSections([.links])
 
         if TraktAPIProvider.source.token != nil, media.movie != nil || media.showShow != nil {
-            snapshot.appendItems([.link("Read the Trivia", URL(string: "https://trivia")!)])
+            snapshot.appendItems([.link(String(localized: "Read the Trivia"), URL(string: "https://trivia")!)])
             linkCount += 1
         }
 
         switch media! {
         case .movie:
-            snapshot.appendItems([.link("Watch Trailers & more", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link(String(localized: "Watch Trailers & more"), URL(string: "https://trailers")!)])
             linkCount += 1
         case .show:
-            snapshot.appendItems([.link("Watch Opening Credits & more", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link(String(localized: "Watch Opening Credits & more"), URL(string: "https://trailers")!)])
             linkCount += 1
         case .season:
-            snapshot.appendItems([.link("Watch Recaps & more", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link(String(localized: "Watch Recaps & more"), URL(string: "https://trailers")!)])
             linkCount += 1
         case .episode:
-            snapshot.appendItems([.link("Watch Clips & more", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link(String(localized: "Watch Clips & more"), URL(string: "https://trailers")!)])
             linkCount += 1
         case .list, .showProgress:
             break
         }
 
         if let homepage = media.homepageURL {
-            snapshot.appendItems([.link("Open Official Website", homepage)])
+            snapshot.appendItems([.link(String(localized: "Open Official Website"), homepage)])
             linkCount += 1
         }
 
@@ -851,7 +855,7 @@ final class MediaViewController: UITableViewController {
         let deferredElement = UIDeferredMenuElement.uncached { completion in
             completion(self.menuDelegate.menu.children)
         }
-        let menu = UIMenu(title: menuDelegate.menu.title,
+        let menu = UIMenu(title: media.menuTitle,
                           children: [deferredElement])
         let mainActions = UIBarButtonItem(image: UIImage(systemName: "ellipsis"),
                                           menu: menu)

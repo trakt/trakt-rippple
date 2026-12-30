@@ -50,6 +50,7 @@ struct MediaSegueObject {
 
 final class GridViewController: UICollectionViewController {
     var savedFilter: SavedFilter!
+    var filterTitle: String?
 
     private let contextMenu = ContextMenuHelper()
 
@@ -213,7 +214,7 @@ final class GridViewController: UICollectionViewController {
         loadGeneration += 1
         let generation = loadGeneration
         loadedUSCatalogue = StreamingServicesManager.shared.usesUSCatalogue(path: savedFilter.path, query: savedFilter.query)
-        let subtitle = loadedUSCatalogue ? String(format: NSLocalizedString("%@ (US)", comment: ""), "\(savedFilter.name)") : savedFilter.name
+        let subtitle = StreamingServicesManager.shared.displayName(of: savedFilter, name: filterTitle ?? savedFilter.wallTitle)
 
         _Concurrency.Task {
             do {

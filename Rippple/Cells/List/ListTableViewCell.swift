@@ -252,12 +252,12 @@ final class ListTableViewCell: TintedCanvasTableViewCell {
             if list.isSmartList {
                 itemsCountLabel?.isHidden = true
             } else if list.privacy.self == .me {
-                likesCountLabel?.text = "\(list.itemCount ?? 0) \((list.itemCount ?? 0) <= 1 ? "item" : "items")"
+                likesCountLabel?.text = String(format: NSLocalizedString("%@ item%@", comment: ""), String(list.itemCount ?? 0), (list.itemCount ?? 0) <= 1 ? "" : "s")
                 itemsCountLabel?.isHidden = true
             } else {
                 itemsCountLabel?.isHidden = false
-                likesCountLabel?.text = "\(list.likes) \(list.likes <= 1 ? "like" : "likes")"
-                itemsCountLabel?.text = "\(list.itemCount ?? 0) \((list.itemCount ?? 0) <= 1 ? "item" : "items")"
+                likesCountLabel?.text = String(format: NSLocalizedString("%@ like%@", comment: ""), String(list.likes), list.likes <= 1 ? "" : "s")
+                itemsCountLabel?.text = String(format: NSLocalizedString("%@ item%@", comment: ""), String(list.itemCount ?? 0), (list.itemCount ?? 0) <= 1 ? "" : "s")
             }
 
             if collectionView != nil {

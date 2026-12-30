@@ -204,13 +204,13 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
 
         if hours <= 0 {
             if minutes > 0 {
-                seasonInfo += " (\(minutes)m)"
+                seasonInfo += " (" + String(format: NSLocalizedString("%@m", comment: ""), String(minutes)) + ")"
             }
         } else {
             if minutes > 0 {
-                seasonInfo += " (\(hours)h \(minutes)m)"
+                seasonInfo += " (" + String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes)) + ")"
             } else {
-                seasonInfo += " (\(hours)h)"
+                seasonInfo += " (" + String(format: NSLocalizedString("%@h", comment: ""), String(hours)) + ")"
             }
         }
         text.append(seasonInfo)
@@ -225,13 +225,13 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
         var text = String(format: NSLocalizedString("%@ of %@ episodes watched", comment: ""), "\(episodesWatched)", "\(totalEpisodes)")
         if hours <= 0 {
             if minutes > 0 {
-                text += " (\(minutes)m)"
+                text += " (" + String(format: NSLocalizedString("%@m", comment: ""), String(minutes)) + ")"
             }
         } else {
             if minutes > 0 {
-                text += " (\(hours)h \(minutes)m)"
+                text += " (" + String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes)) + ")"
             } else {
-                text += " (\(hours)h)"
+                text += " (" + String(format: NSLocalizedString("%@h", comment: ""), String(hours)) + ")"
             }
         }
         subtitle.text = text
@@ -271,16 +271,16 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
 
         if hours <= 0 {
             if minutes > 0 {
-                text += " (\(minutes)m)"
+                text += " (" + String(format: NSLocalizedString("%@m", comment: ""), String(minutes)) + ")"
             }
         } else {
             if minutes > 0 {
-                text += " (\(hours)h \(minutes)m)"
+                text += " (" + String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes)) + ")"
             } else {
-                text += " (\(hours)h)"
+                text += " (" + String(format: NSLocalizedString("%@h", comment: ""), String(hours)) + ")"
             }
         }
-        text += String(localized: " left to watch")
+        text = String(format: NSLocalizedString("%@ left to watch", comment: ""), text)
         subtitle2.text = text
     }
 

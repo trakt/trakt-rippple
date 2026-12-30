@@ -61,6 +61,7 @@ final class MediaCommentsCollectionViewCell: UICollectionViewCell {
             avatarImageView.clipsToBounds = true
         }
 
+        MediaCommentsCollectionViewCell.dateFormatter.locale = .ripppleDisplay
         MediaCommentsCollectionViewCell.dateFormatter.unitsStyle = .abbreviated
         MediaCommentsCollectionViewCell.dateFormatter.dateTimeStyle = .numeric
         MediaCommentsCollectionViewCell.dateFormatter.formattingContext = .listItem

@@ -154,7 +154,7 @@ struct MonthInReviewCard: View {
         let calendar = Calendar.current
         let date = calendar.date(from: comps) ?? Date()
         let formatter = DateFormatter()
-        formatter.locale = .current
+        formatter.locale = .ripppleDisplay
         formatter.setLocalizedDateFormatFromTemplate("MMM")
         return formatter.string(from: date)
     }
@@ -170,12 +170,12 @@ struct MonthInReviewCard: View {
         let minutes = minutesTotal % 60
         if hours > 0 {
             if minutes > 0 {
-                return "\(hours)h \(minutes)m"
+                return String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
             } else {
-                return "\(hours)h"
+                return String(format: NSLocalizedString("%@h", comment: ""), String(hours))
             }
         } else {
-            return "\(minutes)m"
+            return String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
         }
     }
 
@@ -365,12 +365,12 @@ struct YearInReviewCard: View {
         let minutes = minutesTotal % 60
         if hours > 0 {
             if minutes > 0 {
-                return "\(hours)h \(minutes)m"
+                return String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
             } else {
-                return "\(hours)h"
+                return String(format: NSLocalizedString("%@h", comment: ""), String(hours))
             }
         } else {
-            return "\(minutes)m"
+            return String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
         }
     }
 

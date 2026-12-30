@@ -544,6 +544,7 @@ final class SentimentsPreviewViewController: UIViewController {
         bodyLabel.maximumContentSizeCategory = .large
         metaLabel.maximumContentSizeCategory = .large
 
+        SentimentsPreviewViewController.dateFormatter.locale = .ripppleDisplay
         SentimentsPreviewViewController.dateFormatter.unitsStyle = .abbreviated
         SentimentsPreviewViewController.dateFormatter.dateTimeStyle = .numeric
         SentimentsPreviewViewController.dateFormatter.formattingContext = .listItem

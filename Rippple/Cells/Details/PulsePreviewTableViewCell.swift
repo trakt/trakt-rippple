@@ -282,7 +282,7 @@ final class PulsePreviewTableViewCell: TintedCanvasTableViewCell {
 
         static let airDateTime: DateFormatter = {
             let f = DateFormatter()
-            f.locale = usLocale
+            f.locale = .ripppleDisplay
             f.dateStyle = .medium
             f.timeStyle = .short
             return f

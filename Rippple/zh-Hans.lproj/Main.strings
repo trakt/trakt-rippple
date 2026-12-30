@@ -18,14 +18,14 @@
 "9ks-uT-Cmb.text" = "发生错误…";
 "ADi-o5-qpv.text" = "此列表仅显示公开账户。\n私人账户的信息会保持私密。";
 "AvG-Rt-Des.text" = "6.0–6.9 · 一般";
-"Bad-Rt-Des.text" = "5.0–5.9 · 差";
+"Bad-Rt-Des.text" = "5.0–5.9 · 很差";
 "BzR-IG-vQR.text" = "你做到了！";
 "CK3-Ug-2Mo.text" = "还没有人赞过这条评论…";
 "CNv-HI-QGa.title" = "列表";
 "CT1-DP-mCh.title" = "待看";
 "DUD-TV-yVT.title" = "观看历史";
 "EXB-mv-QeV.text" = "发生错误…";
-"FWi-Ue-Wah.title" = "协作";
+"FWi-Ue-Wah.title" = "协作列表";
 "Ffo-gC-qmO.title" = "列表";
 "FiM-B2-AAs.normalTitle" = "重试";
 "G2X-gy-DGA.text" = "还没有好友";
@@ -35,7 +35,7 @@
 "IVD-tF-8eb.normalTitle" = "了解更多";
 "IXY-ac-Uwc.title" = "搜索";
 "Ifb-Yv-qjQ.text" = "暂无内容！";
-"IjH-zg-lDa.text" = "想看清单中还没有内容…";
+"IjH-zg-lDa.text" = "待看列表中还没有内容…";
 "Ilb-6f-yZq.text" = "发生错误…";
 "ImZ-fD-OL4.normalTitle" = "重试";
 "Ism-pL-umu.title" = "标题";
@@ -81,7 +81,7 @@
 "Wg2-ki-Cp4.text" = "尚未关注任何人";
 "XBg-OA-SNw.normalTitle" = "重试";
 "XD6-lr-Izc.normalTitle" = "重试";
-"Xs6-oR-pwt.text" = "9.5–10 · 杰作";
+"Xs6-oR-pwt.text" = "9.5–10 · 神作";
 "YER-1g-aLD.normalTitle" = "重试";
 "YLs-c9-72u.title" = "添加列表";
 "Ygg-pf-EyZ.title" = "你想看什么？";
@@ -133,7 +133,7 @@
 "v3y-oR-g4l.title" = "已看";
 "vBA-Fr-PsK.title" = "待看";
 "wMX-aF-nNQ.normalTitle" = "服务条款";
-"wb5-IT-dhP.title" = "想看清单";
+"wb5-IT-dhP.title" = "待看列表";
 "wkR-xU-97g.title" = "赞";
 "wqh-Ca-mfi.text" = "发生错误…";
 "x2d-NH-tI1.text" = "未找到季。\n🤷‍♂️";

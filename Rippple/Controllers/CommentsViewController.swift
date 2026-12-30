@@ -566,10 +566,10 @@ final class CommentsViewController: UITableViewController {
                                           Wrapper.followAndFriends(user),
                                           Wrapper.lastWatched(user),
                                           Wrapper.spacer(5.001),
-                                          Wrapper.link(.top, "History", "activities"),
-                                          Wrapper.link(.middle, "Ratings", "rated"),
-                                          Wrapper.link(.middle, "Lists", "lists"),
-                                          Wrapper.link(.bottom, "Notes", "notes"),
+                                          Wrapper.link(.top, String(localized: "profile.History"), "activities"),
+                                          Wrapper.link(.middle, String(localized: "Ratings"), "rated"),
+                                          Wrapper.link(.middle, String(localized: "Lists"), "lists"),
+                                          Wrapper.link(.bottom, String(localized: "Notes"), "notes"),
                                           Wrapper.spacer(5.002),
                                           Wrapper.stats(user)], toSection: Section.header)
                 } else {
@@ -578,9 +578,9 @@ final class CommentsViewController: UITableViewController {
                                           Wrapper.followAndFriends(user),
                                           Wrapper.lastWatched(user),
                                           Wrapper.spacer(5.001),
-                                          Wrapper.link(.top, "History", "activities"),
-                                          Wrapper.link(.middle, "Ratings", "rated"),
-                                          Wrapper.link(.bottom, "Lists", "lists"),
+                                          Wrapper.link(.top, String(localized: "profile.History"), "activities"),
+                                          Wrapper.link(.middle, String(localized: "Ratings"), "rated"),
+                                          Wrapper.link(.bottom, String(localized: "Lists"), "lists"),
                                           Wrapper.spacer(5.002),
                                           Wrapper.stats(user)], toSection: Section.header)
                 }
@@ -589,7 +589,7 @@ final class CommentsViewController: UITableViewController {
             case .preview(let commentModel):
                 if !coordinator.type.isPreviewReply {
                     // media + rating
-                    snapshot.appendItems([Wrapper.media(commentModel.media, String(localized: "media without action"))], toSection: Section.header)
+                    snapshot.appendItems([Wrapper.media(commentModel.media, "media without action")], toSection: Section.header)
                     snapshot.appendItems([Wrapper.rating(commentModel.media)], toSection: Section.header)
                 }
             case .feed, .forYou, .trending:

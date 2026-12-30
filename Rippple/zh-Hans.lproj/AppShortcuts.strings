@@ -1,9 +1,9 @@
-"Add media to my watchlist in ${applicationName}" = "用 ${applicationName} 将影视作品加入想看清单";
+"Add media to my watchlist in ${applicationName}" = "用 ${applicationName} 将影视作品加入待看列表";
 "Add something to my watchlist in ${applicationName}" = "在 ${applicationName} 里添加想看的作品";
-"Add this to my watchlist in ${applicationName}" = "用 ${applicationName} 将这个加入想看清单";
-"Cancel my check-in in ${applicationName}" = "在 ${applicationName} 中取消签到";
-"Check in to this with ${applicationName}" = "用 ${applicationName} 签到这部作品";
-"Check in with ${applicationName}" = "用 ${applicationName} 签到";
+"Add this to my watchlist in ${applicationName}" = "用 ${applicationName} 将这个加入待看列表";
+"Cancel my check-in in ${applicationName}" = "在 ${applicationName} 中取消“正在看”";
+"Check in to this with ${applicationName}" = "用 ${applicationName} 将这部作品标记为正在看";
+"Check in with ${applicationName}" = "用 ${applicationName} 正在看";
 "Find media in ${applicationName}" = "用 ${applicationName} 查找影视作品";
 "Find the next episode in ${applicationName}" = "在 ${applicationName} 中查找下一集";
 "Get my episodes to watch in ${applicationName}" = "获取 ${applicationName} 的待看单集";
@@ -19,5 +19,5 @@
 "Search for media in ${applicationName}" = "在 ${applicationName} 中搜索影视作品";
 "Show my episodes to watch in ${applicationName}" = "显示 ${applicationName} 的待看单集";
 "Show trending media in ${applicationName}" = "显示 ${applicationName} 热播影视";
-"Start a check-in in ${applicationName}" = "在 ${applicationName} 中开始签到";
-"Stop my current check-in in ${applicationName}" = "停止 ${applicationName} 当前的签到";
+"Start a check-in in ${applicationName}" = "在 ${applicationName} 中标记为正在看";
+"Stop my current check-in in ${applicationName}" = "停止 ${applicationName} 当前的“正在看”状态";

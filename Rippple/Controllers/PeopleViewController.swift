@@ -276,7 +276,7 @@ final class PeopleViewController: UITableViewController {
             UIApplication.shared.present(activityViewController)
         }
 
-        let privateNotes = UIAction(title: person!.noteItem == nil ? "Add Private Notes" : "Update Private Notes", image: UIImage(systemName: "note.text")) { [weak self] _ in
+        let privateNotes = UIAction(title: person!.noteItem == nil ? String(localized: "Add Private Notes") : String(localized: "Update Private Notes"), image: UIImage(systemName: "note.text")) { [weak self] _ in
             guard let self = self else { return }
             if let notes = person!.noteItem {
                 NotesManager.shared.showNotes(for: notes)

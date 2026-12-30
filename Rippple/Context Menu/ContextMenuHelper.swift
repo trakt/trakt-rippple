@@ -9,6 +9,24 @@
 import SafariServices
 import UIKit
 
+extension MediaModel {
+    var menuTitle: String {
+        let translatedTitle = MediaTranslations.cachedTitle(for: self)
+        switch self {
+        case .movie(let movie):
+            return translatedTitle ?? movie.title
+        case .show(let show), .showProgress(let show, _):
+            return translatedTitle ?? show.title
+        case .episode(let episode, let show):
+            return "\(translatedTitle ?? show.title) \(episode.localizedEpisodeNumber)"
+        case .season(let season, let show):
+            return String(format: NSLocalizedString("%@ Season %@", comment: ""), translatedTitle ?? show.title, String(season.number))
+        case .list(let list):
+            return list.name
+        }
+    }
+}
+
 class ContextMenuHelper: NSObject {
     var media: MediaModel! {
         didSet {
@@ -293,7 +311,7 @@ class ContextMenuHelper: NSObject {
             }
             shareActions.append(write)
 
-            let privateNotes = UIAction(title: media.noteItem == nil ? "Add Private Notes" : "Update Private Notes", image: UIImage(systemName: "note.text")) { [weak self] _ in
+            let privateNotes = UIAction(title: media.noteItem == nil ? String(localized: "Add Private Notes") : String(localized: "Update Private Notes"), image: UIImage(systemName: "note.text")) { [weak self] _ in
                 guard let self = self else { return }
                 NotesManager.shared.showNotes(for: self.media)
             }
@@ -407,7 +425,7 @@ class ContextMenuHelper: NSObject {
             let sharingSubmenu = UIMenu(title: "", options: .displayInline, children: [share, openInSubmenu])
             let toWatchSubmenu = UIMenu(title: "", options: .displayInline, children: toWatchActions)
 
-            return UIMenu(title: "\(movie.title)", children: [watchSubmenu, toWatchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
+            return UIMenu(title: media.menuTitle, children: [watchSubmenu, toWatchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
         case .show(let show):
             var watchActions = [UIAction]()
             var listsActions = [UIMenuElement]()
@@ -552,7 +570,7 @@ class ContextMenuHelper: NSObject {
             }
             shareActions.append(write)
 
-            let privateNotes = UIAction(title: media.noteItem == nil ? "Add Private Notes" : "Update Private Notes", image: UIImage(systemName: "note.text")) { [weak self] _ in
+            let privateNotes = UIAction(title: media.noteItem == nil ? String(localized: "Add Private Notes") : String(localized: "Update Private Notes"), image: UIImage(systemName: "note.text")) { [weak self] _ in
                 guard let self = self else { return }
                 NotesManager.shared.showNotes(for: self.media)
             }
@@ -620,7 +638,7 @@ class ContextMenuHelper: NSObject {
             let sharingSubmenu = UIMenu(title: "", options: .displayInline, children: [share, openInSubmenu])
             let toWatchSubmenu = UIMenu(title: "", options: .displayInline, children: toWatchActions)
 
-            return UIMenu(title: "\(show.title)", children: [watchSubmenu, toWatchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
+            return UIMenu(title: media.menuTitle, children: [watchSubmenu, toWatchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
         case .episode(let episode, let show):
             var watchActions = [UIAction]()
             var listsActions = [UIMenuElement]()
@@ -660,7 +678,7 @@ class ContextMenuHelper: NSObject {
             }
             shareActions.append(write)
 
-            let privateNotes = UIAction(title: media.noteItem == nil ? "Add Private Notes" : "Update Private Notes", image: UIImage(systemName: "note.text")) { [weak self] _ in
+            let privateNotes = UIAction(title: media.noteItem == nil ? String(localized: "Add Private Notes") : String(localized: "Update Private Notes"), image: UIImage(systemName: "note.text")) { [weak self] _ in
                 guard let self = self else { return }
                 NotesManager.shared.showNotes(for: self.media)
             }
@@ -757,7 +775,7 @@ class ContextMenuHelper: NSObject {
             let shareSubmenu = UIMenu(title: "", options: .displayInline, children: shareActions)
             let sharingSubmenu = UIMenu(title: "", options: .displayInline, children: [share, openInSubmenu])
 
-            return UIMenu(title: "\(show.title) \(episode.localizedEpisodeNumber)", children: [watchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
+            return UIMenu(title: media.menuTitle, children: [watchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
         case .season(let season, let show):
             var watchActions = [UIAction]()
             var listsActions = [UIMenuElement]()
@@ -776,7 +794,7 @@ class ContextMenuHelper: NSObject {
             }
             shareActions.append(write)
 
-            let privateNotes = UIAction(title: media.noteItem == nil ? "Add Private Notes" : "Update Private Notes", image: UIImage(systemName: "note.text")) { [weak self] _ in
+            let privateNotes = UIAction(title: media.noteItem == nil ? String(localized: "Add Private Notes") : String(localized: "Update Private Notes"), image: UIImage(systemName: "note.text")) { [weak self] _ in
                 guard let self = self else { return }
                 NotesManager.shared.showNotes(for: self.media)
             }
@@ -874,7 +892,7 @@ class ContextMenuHelper: NSObject {
             let shareSubmenu = UIMenu(title: "", options: .displayInline, children: shareActions)
             let sharingSubmenu = UIMenu(title: "", options: .displayInline, children: [share, openInSubmenu])
 
-            return UIMenu(title: String(format: NSLocalizedString("%@ Season %@", comment: ""), "\(show.title)", "\(season.number)"), children: [watchSubmenu, toWatchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
+            return UIMenu(title: media.menuTitle, children: [watchSubmenu, toWatchSubmenu, listsSubmenu, media.rateMenu, shareSubmenu, sharingSubmenu])
         case .list:
             fatalError()
         case .showProgress:
@@ -982,7 +1000,7 @@ class ContextMenuHelper: NSObject {
             let shortcutSubmenu = UIMenu(title: "", options: .displayInline, children: shortcutsActions)
             let sharingSubmenu = UIMenu(title: "", options: .displayInline, children: [share, openInSubmenu])
 
-            return UIMenu(title: "\(show.title) \(episode.localizedEpisodeNumber)",
+            return UIMenu(title: media.menuTitle,
                           children: [watchSubmenu, toWatchSubmenu, shortcutSubmenu, sharingSubmenu])
         case .season:
             fatalError()
@@ -1090,7 +1108,7 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(lists)
             }
 
-            return UIMenu(title: "\(movie.title)", children: listsActions)
+            return UIMenu(title: media.menuTitle, children: listsActions)
         case .show(let show):
             var listsActions = [UIMenuElement]()
 
@@ -1180,8 +1198,8 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(lists)
             }
 
-            return UIMenu(title: "\(show.title)", children: listsActions)
-        case .episode(let episode, let show):
+            return UIMenu(title: media.menuTitle, children: listsActions)
+        case .episode(let episode, _):
             var listsActions = [UIMenuElement]()
 
             if episode.isWatchlisted {
@@ -1270,8 +1288,8 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(lists)
             }
 
-            return UIMenu(title: "\(show.title) \(episode.localizedEpisodeNumber)", children: listsActions)
-        case .season(let season, let show):
+            return UIMenu(title: media.menuTitle, children: listsActions)
+        case .season(let season, _):
             var listsActions = [UIMenuElement]()
 
             if season.isWatchlisted {
@@ -1344,7 +1362,7 @@ class ContextMenuHelper: NSObject {
                 listsActions.append(lists)
             }
 
-            return UIMenu(title: String(format: NSLocalizedString("%@ Season %@", comment: ""), "\(show.title)", "\(season.number)"), children: listsActions)
+            return UIMenu(title: media.menuTitle, children: listsActions)
         case .list:
             fatalError()
         case .showProgress:
@@ -1398,7 +1416,7 @@ class ContextMenuHelper: NSObject {
 
             let watchSubmenu = UIMenu(title: "", options: .displayInline, children: watchActions)
 
-            return UIMenu(title: "\(movie.title)", children: [watchSubmenu, pin])
+            return UIMenu(title: media.menuTitle, children: [watchSubmenu, pin])
         case .show(let show):
             var watchActions = [UIAction]()
 
@@ -1444,7 +1462,7 @@ class ContextMenuHelper: NSObject {
 
             let watchSubmenu = UIMenu(title: "", options: .displayInline, children: watchActions)
 
-            return UIMenu(title: "\(show.title)", children: [watchSubmenu, next, pin])
+            return UIMenu(title: media.menuTitle, children: [watchSubmenu, next, pin])
         case .episode(let episode, let show):
             var watchActions = [UIAction]()
 
@@ -1476,8 +1494,8 @@ class ContextMenuHelper: NSObject {
             }
             watchActions.append(markWatched)
 
-            return UIMenu(title: "\(show.title) \(episode.localizedEpisodeNumber)", children: watchActions)
-        case .season(let season, let show):
+            return UIMenu(title: media.menuTitle, children: watchActions)
+        case .season:
             var watchActions = [UIAction]()
 
             let markWatched = UIAction(title: String(localized: "Mark Season Watched..."), image: UIImage(systemName: "plus.circle")) { [weak self] _ in
@@ -1486,7 +1504,7 @@ class ContextMenuHelper: NSObject {
             }
             watchActions.append(markWatched)
 
-            return UIMenu(title: String(format: NSLocalizedString("%@ Season %@", comment: ""), "\(show.title)", "\(season.number)"), children: watchActions)
+            return UIMenu(title: media.menuTitle, children: watchActions)
         case .list:
             fatalError()
         case .showProgress:
@@ -1525,7 +1543,7 @@ class ContextMenuHelper: NSObject {
             }
             actions.append(write)
 
-            return UIMenu(title: "\(movie.title)", children: [UIMenu(title: "", options: .displayInline, children: actions), share])
+            return UIMenu(title: media.menuTitle, children: [UIMenu(title: "", options: .displayInline, children: actions), share])
         case .show(let show):
             var actions = [UIAction]()
 
@@ -1550,8 +1568,8 @@ class ContextMenuHelper: NSObject {
 
             actions.append(write)
 
-            return UIMenu(title: "\(show.title)", children: [UIMenu(title: "", options: .displayInline, children: actions), share])
-        case .episode(let episode, let show):
+            return UIMenu(title: media.menuTitle, children: [UIMenu(title: "", options: .displayInline, children: actions), share])
+        case .episode:
             var actions = [UIAction]()
 
             let write = UIAction(title: String(localized: "Write a Comment"), image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
@@ -1561,14 +1579,14 @@ class ContextMenuHelper: NSObject {
 
             actions.append(write)
 
-            return UIMenu(title: "\(show.title) \(episode.localizedEpisodeNumber)", children: [UIMenu(title: "", options: .displayInline, children: [write]), share])
-        case .season(let season, let show):
+            return UIMenu(title: media.menuTitle, children: [UIMenu(title: "", options: .displayInline, children: [write]), share])
+        case .season:
             let write = UIAction(title: String(localized: "Write a Comment"), image: UIImage(systemName: "pencil.circle")) { [weak self] _ in
                 guard let self = self else { return }
                 self.writeComment(media: self.media)
             }
 
-            return UIMenu(title: String(format: NSLocalizedString("%@ Season %@", comment: ""), "\(show.title)", "\(season.number)"), children: [UIMenu(title: "", options: .displayInline, children: [write]), share])
+            return UIMenu(title: media.menuTitle, children: [UIMenu(title: "", options: .displayInline, children: [write]), share])
         case .list:
             fatalError()
         case .showProgress:

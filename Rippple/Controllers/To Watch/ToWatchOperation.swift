@@ -21,6 +21,17 @@ struct ToWatchGroup<Media: Codable & Hashable>: Codable {
         source ?? (name == "Pinned" && order == 0 ? "pinned" : nil)
     }
 
+    var displayName: String {
+        switch sourceIdentifier {
+        case "watched": return String(localized: "toWatch.watched")
+        case "watchlist": return String(localized: "Watchlist")
+        case "favorites": return String(localized: "Favorites")
+        case "collection": return String(localized: "Library")
+        case "pinned": return String(localized: "Pinned")
+        default: return name
+        }
+    }
+
     /// Keeps the rows of two groups with the same name apart; name and order stand in for groups cached without a source.
     var rowIdentifier: String {
         source ?? "\(name)-\(order)"

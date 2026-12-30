@@ -78,7 +78,7 @@ final class WallViewController: StyledNavigationController {
 
         func action(for filter: SavedFilter) -> UIAction {
             let current = (filter == savedFilter)
-            return UIAction(title: filter.name,
+            return UIAction(title: filter.wallTitle,
                             state: current ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.savedFilter = filter

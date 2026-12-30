@@ -452,7 +452,7 @@ final class MediaTitleCardView: UIView {
 
     private func updateParentalGuideAccessibility(guide: ParentalGuide?) {
         let categories = ParentalGuide.Category.allCases.map { category in
-            "\(category.title): \(guide?.severity(for: category)?.title ?? "Unknown")"
+            "\(category.title): \(guide?.severity(for: category)?.title ?? String(localized: "Unknown"))"
         }
         certificationButton.accessibilityValue = ([certificationLabel.text ?? String(localized: "Not rated")] + categories).joined(separator: ", ")
     }
@@ -706,7 +706,7 @@ final class MediaTitleCardView: UIView {
                         DispatchQueue.main.async { [weak self] in
                             guard let self = self else { return }
                             self.mainActionButton.configuration?.titleAlignment = .center
-                            self.mainActionButton.configuration?.title = String(localized: "Next")
+                            self.mainActionButton.configuration?.title = String(localized: "show.nextEpisode")
                             if let firstAired = nextEpisode.firstAired, firstAired > Date() {
                                 self.mainActionButton.configuration?.subtitle = CalendarRelativeDateFormatter.string(for: firstAired)
                             } else {
@@ -737,7 +737,7 @@ final class MediaTitleCardView: UIView {
                                     DispatchQueue.main.async { [weak self] in
                                         guard let self = self else { return }
                                         self.mainActionButton.configuration?.titleAlignment = .center
-                                        self.mainActionButton.configuration?.title = String(localized: "Next")
+                                        self.mainActionButton.configuration?.title = String(localized: "show.nextEpisode")
                                         if let firstAired = nextEpisode.firstAired {
                                             self.mainActionButton.configuration?.subtitle = CalendarRelativeDateFormatter.string(for: firstAired)
                                         } else {
@@ -1028,9 +1028,9 @@ final class MediaTitleCardView: UIView {
 
                     DispatchQueue.main.async {
                         let stingerMap: [(String, String)] = [
-                            ("beforecreditsstinger", "before"),
-                            ("duringcreditsstinger", "during"),
-                            ("aftercreditsstinger", "after")
+                            ("beforecreditsstinger", String(localized: "credits.before")),
+                            ("duringcreditsstinger", String(localized: "credits.during")),
+                            ("aftercreditsstinger", String(localized: "credits.after"))
                         ]
 
                         let found = stingerMap
@@ -1041,7 +1041,7 @@ final class MediaTitleCardView: UIView {
                             self.stingerLabel.text = String(localized: "No stinger reported (yet)")
                             self.stingerLabel.alpha = 0.0
                         } else {
-                            let joined = ListFormatter.localizedString(byJoining: found)
+                            let joined = found.formatted(.list(type: .and).locale(.ripppleDisplay))
                             self.stingerLabel.text = String(format: NSLocalizedString("incl. %@-credits stinger%@", comment: ""), "\(joined)", "\(found.count > 1 ? "s" : "")")
                             self.stingerLabel.alpha = 1.0
                         }
@@ -1073,36 +1073,36 @@ final class MediaTitleCardView: UIView {
                 let hours = runtime / 60
                 let minutes = runtime % 60
                 if hours > 0 {
-                    runtimeLabel.text = "\(hours)h \(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
                 } else {
-                    runtimeLabel.text = "\(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
                 }
             case .show(let show):
                 let runtime = show.runtime ?? 0
                 let hours = runtime / 60
                 let minutes = runtime % 60
                 if hours > 0 {
-                    runtimeLabel.text = "\(hours)h \(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
                 } else {
-                    runtimeLabel.text = "\(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
                 }
             case .episode(let episode, let show):
                 let runtime = episode.runtime ?? show.runtime ?? 0
                 let hours = runtime / 60
                 let minutes = runtime % 60
                 if hours > 0 {
-                    runtimeLabel.text = "\(hours)h \(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
                 } else {
-                    runtimeLabel.text = "\(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
                 }
             case .season(_, let show):
                 let runtime = show.runtime ?? 0
                 let hours = runtime / 60
                 let minutes = runtime % 60
                 if hours > 0 {
-                    runtimeLabel.text = "\(hours)h \(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
                 } else {
-                    runtimeLabel.text = "\(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
                 }
             default:
                 break

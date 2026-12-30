@@ -83,28 +83,28 @@ struct SpoilersView: View {
             }
 
             Section("Episode Titles") {
-                spoilerToggle(title: String(localized: "Episode details"),
-                              description: String(localized: "Episode titles stay protected until an episode is watched."),
+                spoilerToggle(title: "Episode details",
+                              description: "Episode titles stay protected until an episode is watched.",
                               isOn: protectsEpisodeTitlesInDetails)
 
-                spoilerToggle(title: String(localized: "Lists"),
-                              description: String(localized: "Episode titles stay protected in season and episode lists until they are watched."),
+                spoilerToggle(title: "Lists",
+                              description: "Episode titles stay protected in season and episode lists until they are watched.",
                               isOn: protectsEpisodeTitlesInLists)
 
-                spoilerToggle(title: String(localized: "To Watch and Up Next"),
-                              description: String(localized: "Episode titles stay protected in To Watch and Up Next until they are watched."),
+                spoilerToggle(title: "To Watch and Up Next",
+                              description: "Episode titles stay protected in To Watch and Up Next until they are watched.",
                               isOn: protectsToWatchEpisodeTitles)
             }
 
             Section("Episode Images") {
-                spoilerToggle(title: String(localized: "Episode images"),
-                              description: String(localized: "Show artwork replaces episode images until an episode is watched."),
+                spoilerToggle(title: "Episode images",
+                              description: "Show artwork replaces episode images until an episode is watched.",
                               isOn: protectsEpisodeImages)
             }
 
             Section("Cast & Crew") {
-                spoilerToggle(title: String(localized: "Actor episode counts"),
-                              description: String(localized: "Actor episode counts stay protected."),
+                spoilerToggle(title: "Actor episode counts",
+                              description: "Actor episode counts stay protected.",
                               isOn: protectsActorEpisodeCounts)
             }
         }

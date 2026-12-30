@@ -25,6 +25,7 @@ final class PeopleInfoTableViewCell: TintedCanvasTableViewCell {
     var person: Person! {
         didSet {
             let dateFormatter = DateFormatter()
+            dateFormatter.locale = .ripppleDisplay
             dateFormatter.dateStyle = .medium
 
             // Is it the people birthday today
@@ -54,6 +55,7 @@ final class PeopleInfoTableViewCell: TintedCanvasTableViewCell {
             if let death = person.death, let birthday = person.birthday {
                 let ageComponents = Calendar.current.dateComponents([.year], from: birthday, to: death)
                 let relativeDateFormatter = RelativeDateTimeFormatter()
+                relativeDateFormatter.locale = .ripppleDisplay
                 relativeDateFormatter.unitsStyle = .full
                 relativeDateFormatter.dateTimeStyle = .numeric
                 relativeDateFormatter.formattingContext = .standalone

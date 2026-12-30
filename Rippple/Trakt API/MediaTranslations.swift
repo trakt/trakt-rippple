@@ -70,10 +70,13 @@ private final class TranslationStore {
     private var queue = [TranslationTarget]()
     private var active = 0
 
+    func cached(_ target: TranslationTarget) -> [Translation]? {
+        guard let entry = cache.value(forKey: target), Date().timeIntervalSince(entry.date) < 86400 else { return nil }
+        return entry.translations
+    }
+
     func load(_ target: TranslationTarget, refresh: @escaping ([Translation]) -> Void) -> [Translation]? {
-        if let entry = cache.value(forKey: target), Date().timeIntervalSince(entry.date) < 86400 {
-            return entry.translations
-        }
+        if let translations = cached(target) { return translations }
         if pending[target] == nil {
             queue.append(target)
         }
@@ -154,6 +157,14 @@ final class MediaTranslations {
         }
     }
 
+    static func cachedTitle(for media: MediaModel) -> String? {
+        let locale = ContentLanguage.locale
+        if locale.language.languageCode == .english { return nil }
+        let target = media.movie?.identifiers.trakt.map(TranslationTarget.movie) ?? media.show?.identifiers.trakt.map(TranslationTarget.show)
+        guard let target = target, let values = TranslationStore.shared.cached(target) else { return nil }
+        return Translation.preferred(in: values, locale: locale).title
+    }
+
     var title: String? {
         primary?.title
     }
@@ -173,10 +184,6 @@ final class MediaTranslations {
     var tagline: String? {
         primary?.tagline
     }
-}
-
-extension Locale {
-    static let ripppleDisplay = Locale(identifier: Bundle.main.preferredLocalizations.first == "zh-Hans" ? "zh_CN" : "en_US")
 }
 
 extension String {

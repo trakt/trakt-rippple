@@ -15,6 +15,7 @@ final class RipppleBannerMessage: UIView {
 
     private let relativeDateTimeFormatter: RelativeDateTimeFormatter = {
         let dateFormatter = RelativeDateTimeFormatter()
+        dateFormatter.locale = .ripppleDisplay
         dateFormatter.unitsStyle = .abbreviated
         dateFormatter.dateTimeStyle = .named
         dateFormatter.formattingContext = .standalone

@@ -126,7 +126,7 @@ final class CustomListsViewController: UITableViewController {
         super.init(coder: aDecoder)
     }
 
-    private var listsSubtitle = "Loading..."
+    private var listsSubtitle = String(localized: "Loading...")
     private var listBarButtonItems: [UIBarButtonItem]?
     private let listsSearchResults = ListsSearchViewController()
     private lazy var searchController = UISearchController(searchResultsController: listsSearchResults)
@@ -427,7 +427,7 @@ final class CustomListsViewController: UITableViewController {
         let contentItems = lists.map { Wrapper.list($0, isLiked: false) }
 
         if showLoading {
-            listsSubtitle = "Loading..."
+            listsSubtitle = String(localized: "Loading...")
             snapshot.appendSections([.loading])
             snapshot.appendItems([.spacer(100)], toSection: .loading)
         } else if error != nil {

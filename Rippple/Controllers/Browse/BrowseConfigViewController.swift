@@ -300,17 +300,17 @@ final class BrowseConfigManager {
             return """
             { "module": \"\(filter.name)\", "filter": { "section": "", "name": "", "path": "", "query": "" } }
             { "module": "C1", "showsTitle": false, "filter": { "section": "shows", "name": "", "path": "/shows/trending", "query": \"\(filter.query)\" }, "limit": 10 }
-            { "module": "L1", "filter": { "section": "shows", "name": "Most Watched \(filter.name) TV Shows", "path": "/shows/watched/monthly", "query": \"\(filter.query)\" } }
-            { "module": "L1", "filter": { "section": "shows", "name": "Most Popular \(filter.name) TV Shows", "path": "/shows/popular", "query": \"\(filter.query)\" } }
-            { "module": "L2", "filter": { "section": "shows", "name": "Most Anticipated \(filter.name) TV Shows", "path": "/shows/anticipated", "query": \"\(filter.query)\" } }
+            { "module": "L1", "filter": { "section": "shows", "name": "\(String(format: NSLocalizedString("Most Watched %@ TV Shows", comment: ""), filter.name.localizedMediaMetadata))", "path": "/shows/watched/monthly", "query": \"\(filter.query)\" } }
+            { "module": "L1", "filter": { "section": "shows", "name": "\(String(format: NSLocalizedString("Most Popular %@ TV Shows", comment: ""), filter.name.localizedMediaMetadata))", "path": "/shows/popular", "query": \"\(filter.query)\" } }
+            { "module": "L2", "filter": { "section": "shows", "name": "\(String(format: NSLocalizedString("Most Anticipated %@ TV Shows", comment: ""), filter.name.localizedMediaMetadata))", "path": "/shows/anticipated", "query": \"\(filter.query)\" } }
             """
         } else {
             return """
             { "module": \"\(filter.name)\", "filter": { "section": "", "name": "", "path": "", "query": "" } }
             { "module": "C1", "showsTitle": false, "filter": { "section": "movies", "name": "", "path": "/movies/trending", "query": \"\(filter.query)\", "limit": 10 } }
-            { "module": "L1", "filter": { "section": "movies", "name": "Most Watched \(filter.name) Movies", "path": "/movies/watched/monthly", "query": \"\(filter.query)\" } }
-            { "module": "L1", "filter": { "section": "movies", "name": "Most Popular \(filter.name) Movies", "path": "/movies/popular", "query": \"\(filter.query)\" } }
-            { "module": "L2", "filter": { "section": "movies", "name": "Most Anticipated \(filter.name) Movies", "path": "/movies/anticipated", "query": \"\(filter.query)\" } }
+            { "module": "L1", "filter": { "section": "movies", "name": "\(String(format: NSLocalizedString("Most Watched %@ Movies", comment: ""), filter.name.localizedMediaMetadata))", "path": "/movies/watched/monthly", "query": \"\(filter.query)\" } }
+            { "module": "L1", "filter": { "section": "movies", "name": "\(String(format: NSLocalizedString("Most Popular %@ Movies", comment: ""), filter.name.localizedMediaMetadata))", "path": "/movies/popular", "query": \"\(filter.query)\" } }
+            { "module": "L2", "filter": { "section": "movies", "name": "\(String(format: NSLocalizedString("Most Anticipated %@ Movies", comment: ""), filter.name.localizedMediaMetadata))", "path": "/movies/anticipated", "query": \"\(filter.query)\" } }
             """
         }
     }

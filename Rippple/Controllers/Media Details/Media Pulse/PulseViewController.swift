@@ -45,6 +45,7 @@ final class PulseViewController: UITableViewController {
 
     private let relativeDateTimeFormatter: RelativeDateTimeFormatter = {
         let dateFormatter = RelativeDateTimeFormatter()
+        dateFormatter.locale = .ripppleDisplay
         dateFormatter.unitsStyle = .full
         dateFormatter.dateTimeStyle = .numeric
         dateFormatter.formattingContext = .listItem
@@ -241,6 +242,7 @@ final class PulseViewController: UITableViewController {
 
         let dateFormatter: DateFormatter = {
             let dateFormatter = DateFormatter()
+            dateFormatter.locale = .ripppleDisplay
             dateFormatter.dateStyle = .medium
             dateFormatter.timeStyle = .none
             return dateFormatter
@@ -567,7 +569,7 @@ final class PulseViewController: UITableViewController {
         guard activityItem.activity != "Today" else { return String(localized: "Today") }
         guard activityItem.date.timeIntervalSince1970 != 0 else { return activityItem.activity }
         let relativeDate = relativeDateTimeFormatter.localizedString(for: activityItem.date, relativeTo: .now)
-        return "\(activityItem.activity), \(relativeDate)"
+        return String(format: NSLocalizedString("%@, %@", comment: ""), activityItem.activity, relativeDate)
     }
 
     private func referenceDateText(for activityItem: ActivityItem) -> String {
@@ -943,6 +945,7 @@ final class PulseViewController: UITableViewController {
                 if let firstAired = episode.firstAired {
                     let dateFormatter: DateFormatter = {
                         let dateFormatter = DateFormatter()
+                        dateFormatter.locale = .ripppleDisplay
                         dateFormatter.dateStyle = .medium
                         dateFormatter.timeStyle = .short
                         return dateFormatter
@@ -957,7 +960,7 @@ final class PulseViewController: UITableViewController {
                     }
 
                     let item = ActivityItem(type: .releases,
-                                            activity: "First Aired",
+                                            activity: String(localized: "First Aired"),
                                             title: "\(dateFormatter.string(from: firstAired))",
                                             notes: "",
                                             meta: meta.joined(separator: " · "),
@@ -973,6 +976,7 @@ final class PulseViewController: UITableViewController {
                 if let firstAired = season.firstAired {
                     let dateFormatter: DateFormatter = {
                         let dateFormatter = DateFormatter()
+                        dateFormatter.locale = .ripppleDisplay
                         dateFormatter.dateStyle = .medium
                         dateFormatter.timeStyle = .short
                         return dateFormatter
@@ -987,7 +991,7 @@ final class PulseViewController: UITableViewController {
                     }
 
                     let item = ActivityItem(type: .releases,
-                                            activity: "First Aired",
+                                            activity: String(localized: "First Aired"),
                                             title: "\(dateFormatter.string(from: firstAired))",
                                             notes: "",
                                             meta: meta.joined(separator: " · "),
@@ -1004,6 +1008,7 @@ final class PulseViewController: UITableViewController {
                 if let firstAired = fullShow.firstAired {
                     let dateFormatter: DateFormatter = {
                         let dateFormatter = DateFormatter()
+                        dateFormatter.locale = .ripppleDisplay
                         dateFormatter.dateStyle = .medium
                         dateFormatter.timeStyle = .short
                         return dateFormatter
@@ -1021,7 +1026,7 @@ final class PulseViewController: UITableViewController {
                     }
 
                     let item = ActivityItem(type: .releases,
-                                            activity: "First Aired",
+                                            activity: String(localized: "First Aired"),
                                             title: "\(dateFormatter.string(from: firstAired))",
                                             notes: "",
                                             meta: meta.joined(separator: " · "),
@@ -1035,13 +1040,14 @@ final class PulseViewController: UITableViewController {
                    let firstAired = lastEpisode.firstAired {
                     let dateFormatter: DateFormatter = {
                         let dateFormatter = DateFormatter()
+                        dateFormatter.locale = .ripppleDisplay
                         dateFormatter.dateStyle = .medium
                         dateFormatter.timeStyle = .short
                         return dateFormatter
                     }()
 
                     let item = ActivityItem(type: .releases,
-                                            activity: "Last Aired Episode",
+                                            activity: String(localized: "Last Aired Episode"),
                                             title: "\(dateFormatter.string(from: firstAired))",
                                             notes: "",
                                             meta: "\(lastEpisode.localizedEpisodeNumber)",
@@ -1056,13 +1062,14 @@ final class PulseViewController: UITableViewController {
                    let firstAired = nextEpisode.firstAired {
                     let dateFormatter: DateFormatter = {
                         let dateFormatter = DateFormatter()
+                        dateFormatter.locale = .ripppleDisplay
                         dateFormatter.dateStyle = .medium
                         dateFormatter.timeStyle = .short
                         return dateFormatter
                     }()
 
                     let item = ActivityItem(type: .releases,
-                                            activity: "Next Airing Episode",
+                                            activity: String(localized: "Next Airing Episode"),
                                             title: "\(dateFormatter.string(from: firstAired))",
                                             notes: "",
                                             meta: "\(nextEpisode.localizedEpisodeNumber)",
@@ -1078,6 +1085,7 @@ final class PulseViewController: UITableViewController {
                let movieActivities = await fetchMovieReleases(for: movie) {
                 let dateFormatter: DateFormatter = {
                     let dateFormatter = DateFormatter()
+                    dateFormatter.locale = .ripppleDisplay
                     dateFormatter.dateStyle = .medium
                     dateFormatter.timeStyle = .none
                     return dateFormatter
@@ -1117,6 +1125,7 @@ final class PulseViewController: UITableViewController {
             if let lists = await fetchLists() {
                 let dateFormatter: DateFormatter = {
                     let dateFormatter = DateFormatter()
+                    dateFormatter.locale = .ripppleDisplay
                     dateFormatter.dateStyle = .medium
                     dateFormatter.timeStyle = .short
                     return dateFormatter
@@ -1125,7 +1134,7 @@ final class PulseViewController: UITableViewController {
                 for list in lists {
                     if let item = await fetchItem(in: list) {
                         let activityItem = ActivityItem(type: .lists,
-                                                        activity: "Listed",
+                                                        activity: String(localized: "Listed"),
                                                         title: "\(dateFormatter.string(from: item.listedAt))",
                                                         notes: item.notes ?? "",
                                                         meta: String(format: NSLocalizedString("Added to %@", comment: ""), "\(list.name)"),
@@ -1142,13 +1151,14 @@ final class PulseViewController: UITableViewController {
                let watchlistedAt = watchlistMediaItem.listedAt {
                 let dateFormatter: DateFormatter = {
                     let dateFormatter = DateFormatter()
+                    dateFormatter.locale = .ripppleDisplay
                     dateFormatter.dateStyle = .medium
                     dateFormatter.timeStyle = .short
                     return dateFormatter
                 }()
 
                 let item = ActivityItem(type: .watchlist,
-                                        activity: "Watchlisted",
+                                        activity: String(localized: "Watchlisted"),
                                         title: "\(dateFormatter.string(from: watchlistedAt))",
                                         notes: watchlistMediaItem.notes ?? "",
                                         meta: "",
@@ -1162,13 +1172,14 @@ final class PulseViewController: UITableViewController {
                 let favoritedAt = userFavoriteMediaItem.listedAt
                 let dateFormatter: DateFormatter = {
                     let dateFormatter = DateFormatter()
+                    dateFormatter.locale = .ripppleDisplay
                     dateFormatter.dateStyle = .medium
                     dateFormatter.timeStyle = .short
                     return dateFormatter
                 }()
 
                 let item = ActivityItem(type: .favorites,
-                                        activity: "Favorited",
+                                        activity: String(localized: "Favorited"),
                                         title: "\(dateFormatter.string(from: favoritedAt))",
                                         notes: userFavoriteMediaItem.notes ?? "",
                                         meta: "",
@@ -1182,13 +1193,14 @@ final class PulseViewController: UITableViewController {
             if let collectedAt = media.collectedAt {
                 let dateFormatter: DateFormatter = {
                     let dateFormatter = DateFormatter()
+                    dateFormatter.locale = .ripppleDisplay
                     dateFormatter.dateStyle = .medium
                     dateFormatter.timeStyle = .short
                     return dateFormatter
                 }()
 
                 let item = ActivityItem(type: .collection,
-                                        activity: "Collected",
+                                        activity: String(localized: "Collected"),
                                         title: "\(dateFormatter.string(from: collectedAt))",
                                         notes: media.collectionNoteItem?.note.notes ?? "",
                                         meta: "",
@@ -1202,6 +1214,7 @@ final class PulseViewController: UITableViewController {
             if let ratedMediaItems = media.ratedItems {
                 let dateFormatter: DateFormatter = {
                     let dateFormatter = DateFormatter()
+                    dateFormatter.locale = .ripppleDisplay
                     dateFormatter.dateStyle = .medium
                     dateFormatter.timeStyle = .short
                     return dateFormatter
@@ -1214,7 +1227,7 @@ final class PulseViewController: UITableViewController {
                     switch media {
                     case .movie:
                         let item = ActivityItem(type: .ratings,
-                                                activity: "Rated Movie",
+                                                activity: String(localized: "Rated Movie"),
                                                 title: "\(dateFormatter.string(from: ratedMediaItem.rateDate))",
                                                 notes: ratedMediaItem.note ?? "",
                                                 meta: "",
@@ -1226,7 +1239,7 @@ final class PulseViewController: UITableViewController {
                         activityItems.append(item)
                     case .show:
                         let item = ActivityItem(type: .ratings,
-                                                activity: "Rated Show",
+                                                activity: String(localized: "Rated Show"),
                                                 title: "\(dateFormatter.string(from: ratedMediaItem.rateDate))",
                                                 notes: ratedMediaItem.note ?? "",
                                                 meta: "",
@@ -1271,6 +1284,7 @@ final class PulseViewController: UITableViewController {
             if let noteItems = media.noteItems {
                 let dateFormatter: DateFormatter = {
                     let dateFormatter = DateFormatter()
+                    dateFormatter.locale = .ripppleDisplay
                     dateFormatter.dateStyle = .medium
                     dateFormatter.timeStyle = .short
                     return dateFormatter
@@ -1316,7 +1330,7 @@ final class PulseViewController: UITableViewController {
                     }
 
                     let item = ActivityItem(type: .notes,
-                                            activity: "Note Added",
+                                            activity: String(localized: "Note Added"),
                                             title: "\(dateFormatter.string(from: noteItem.note.createdAt))",
                                             notes: noteItem.note.notes,
                                             meta: meta.joined(separator: " · "),
@@ -1332,13 +1346,14 @@ final class PulseViewController: UITableViewController {
             for commentItem in media.ownCommentItems {
                 let dateFormatter: DateFormatter = {
                     let dateFormatter = DateFormatter()
+                    dateFormatter.locale = .ripppleDisplay
                     dateFormatter.dateStyle = .medium
                     dateFormatter.timeStyle = .short
                     return dateFormatter
                 }()
 
                 let item = ActivityItem(type: .comments,
-                                        activity: "Commented",
+                                        activity: String(localized: "Commented"),
                                         title: "\(dateFormatter.string(from: commentItem.comment.createDate))",
                                         notes: commentItem.comment.body,
                                         meta: "\(CommentModel(commentItem: commentItem, spoilerStrategy: .showAllSpoilers).media.mediaTitle)",
@@ -1353,6 +1368,7 @@ final class PulseViewController: UITableViewController {
             if let activities = await fetchHistory()?.sorted(by: { $0.watchDate < $1.watchDate }) {
                 let dateFormatter: DateFormatter = {
                     let dateFormatter = DateFormatter()
+                    dateFormatter.locale = .ripppleDisplay
                     dateFormatter.dateStyle = .medium
                     dateFormatter.timeStyle = .short
                     return dateFormatter
@@ -1410,6 +1426,7 @@ final class PulseViewController: UITableViewController {
 
             let dateFormatter: DateFormatter = {
                 let dateFormatter = DateFormatter()
+                dateFormatter.locale = .ripppleDisplay
                 dateFormatter.dateStyle = .medium
                 dateFormatter.timeStyle = .none
                 return dateFormatter

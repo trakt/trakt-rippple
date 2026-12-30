@@ -542,7 +542,7 @@ struct EpisodeToWatchSettingsView: View {
     var body: some View {
         RipppleList {
             Section {
-                toggleRow(title: String(localized: "Watched"),
+                toggleRow(title: String(localized: "toWatch.watched"),
                           value: Binding(get: { viewModel.watched },
                                          set: { viewModel.setWatched($0) }))
                 watchlistedRow

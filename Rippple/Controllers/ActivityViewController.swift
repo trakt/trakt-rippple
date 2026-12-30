@@ -420,6 +420,7 @@ final class ActivityViewController: UITableViewController {
 
         for date in getLastDaysOfPreviousMonths(from: .now, monthsBack: 6) {
             let formatter = DateFormatter()
+            formatter.locale = .ripppleDisplay
             formatter.dateFormat = "MMMM"
             let pastMonth = UIAction(title: String(format: NSLocalizedString("Jump to %@", comment: ""), "\(formatter.string(from: date))")) { _ in
                 self.endAtDate = date.advanced(by: -60 * 60 * 24)

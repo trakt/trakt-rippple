@@ -54,7 +54,7 @@ enum ToWatchLink {
         case .pinnedMovies:
             return String(localized: "Pinned Movies")
         case .watchedShows:
-            return String(localized: "Watched")
+            return String(localized: "toWatch.watched")
         case .watchlist:
             return String(localized: "Watchlist")
         case .favorites:

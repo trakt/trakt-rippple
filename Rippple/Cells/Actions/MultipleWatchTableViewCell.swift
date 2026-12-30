@@ -37,6 +37,7 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
 
     private let relativeDateTimeFormatter: RelativeDateTimeFormatter = {
         let dateFormatter = RelativeDateTimeFormatter()
+        dateFormatter.locale = .ripppleDisplay
         dateFormatter.unitsStyle = .full
         dateFormatter.dateTimeStyle = .named
         dateFormatter.formattingContext = .dynamic
@@ -45,6 +46,7 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
 
     private let dateFormatter: DateFormatter = {
         let dateFormatter = DateFormatter()
+        dateFormatter.locale = .ripppleDisplay
         dateFormatter.dateStyle = .medium
         dateFormatter.timeStyle = .short
         return dateFormatter

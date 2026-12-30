@@ -93,7 +93,7 @@ extension GenresBrowseTableViewCell: UICollectionViewDataSource, UICollectionVie
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "cell", for: indexPath) as! GenreBrowseCollectionViewCell
 
-        cell.label?.text = items[indexPath.row].name
+        cell.label?.text = items[indexPath.row].name.localizedMediaMetadata
         cell.emoji?.text = items[indexPath.row].emoji
 
         return cell
