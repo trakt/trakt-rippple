@@ -34,7 +34,7 @@ struct SharingView: View {
                         if enableText {
                             Picker("Format", selection: $selectedTextFormat) {
                                 ForEach(textFormats, id: \.self) { format in
-                                    Text(format).tag(format)
+                                    Text(NSLocalizedString(format, comment: "")).tag(format)
                                 }
                             }.pickerStyle(.navigationLink)
                         }

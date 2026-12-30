@@ -54,12 +54,12 @@ struct MCPSettingsView: View {
     var body: some View {
         RipppleForm {
             Section {
-                LabeledContent("Enable MCP") {
+                LabeledContent(String(localized: "Enable MCP")) {
                     Toggle("Enable MCP", isOn: Binding(get: { snapshot.enabled }, set: { MCPServerManager.shared.setEnabled($0) }))
                         .labelsHidden()
                         .padding(.trailing, 0)
                 }
-                LabeledContent("Status") {
+                LabeledContent(String(localized: "Status")) {
                     Circle()
                         .fill(statusColor)
                         .frame(width: 10, height: 10)
@@ -84,8 +84,8 @@ struct MCPSettingsView: View {
                             Text(MCPServerManager.shared.displayURL).foregroundStyle(.secondary)
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain)
-                        .accessibilityHint("Copy MCP URL to clipboard")
-                    LabeledContent("Require Key") {
+                        .accessibilityHint(String(localized: "Copy MCP URL to clipboard"))
+                    LabeledContent(String(localized: "Require Key")) {
                         Toggle("", isOn: Binding(get: { snapshot.accessKeyEnabled }, set: { MCPServerManager.shared.setAccessKeyEnabled($0) }))
                             .labelsHidden()
                     }
@@ -100,13 +100,13 @@ struct MCPSettingsView: View {
                                     Text(MCPServerManager.shared.displayAccessKey).foregroundStyle(.secondary)
                                 }.contentShape(Rectangle())
                             }.buttonStyle(.plain)
-                                .accessibilityHint("Copy MCP key to clipboard")
+                                .accessibilityHint(String(localized: "Copy MCP key to clipboard"))
                             Button {
                                 do {
                                     try MCPServerManager.shared.rotateKey()
-                                    SwiftMessages.show(message: "Key rotated.", style: .content)
+                                    SwiftMessages.show(message: String(localized: "Key rotated."), style: .content)
                                 } catch {
-                                    SwiftMessages.show(message: "Could not rotate the MCP key", style: .error(error))
+                                    SwiftMessages.show(message: String(localized: "Could not rotate the MCP key"), style: .error(error))
                                 }
                             } label: {
                                 Image(systemName: "arrow.clockwise")
@@ -135,7 +135,7 @@ struct MCPSettingsView: View {
                             .contentShape(Rectangle())
                             .padding(.vertical)
                     }.buttonStyle(.plain)
-                        .accessibilityHint("Copy prompt to clipboard")
+                        .accessibilityHint(String(localized: "Copy prompt to clipboard"))
                 }
 
                 Section("Copy Sample Prompts") {
@@ -148,7 +148,7 @@ struct MCPSettingsView: View {
                                 .contentShape(Rectangle())
                                 .padding(.vertical)
                         }.buttonStyle(.plain)
-                            .accessibilityHint("Copy prompt to clipboard")
+                            .accessibilityHint(String(localized: "Copy prompt to clipboard"))
                     }
                 }
             }
@@ -165,12 +165,12 @@ struct MCPSettingsView: View {
 
     private func copyToClipboard(_ value: String) {
         UIPasteboard.general.setItems([[UIPasteboard.typeAutomatic: value]], options: [.localOnly: true])
-        SwiftMessages.show(message: "Copied to clipboard", style: .content)
+        SwiftMessages.show(message: String(localized: "Copied to clipboard"), style: .content)
     }
 
     private func showTools() {
         let controller = RipppleHostingController(rootView: MCPToolsView())
-        controller.title = "MCP tools"
+        controller.title = String(localized: "MCP tools")
         navigationController.value?.pushViewController(controller, animated: true)
     }
 

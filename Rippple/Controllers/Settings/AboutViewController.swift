@@ -72,7 +72,7 @@ final class AboutViewController: UITableViewController {
                                                                action: #selector(done))
         }
 
-        let redeem = UIAction(title: "Redeem a Code", image: UIImage(systemName: "app.gift")) { _ in
+        let redeem = UIAction(title: String(localized: "Redeem a Code"), image: UIImage(systemName: "app.gift")) { _ in
             #if targetEnvironment(macCatalyst)
             if let url = URL(string: "macappstore://apps.apple.com/redeem/"), UIApplication.shared.canOpenURL(url) {
                 UIApplication.shared.open(url)
@@ -86,31 +86,31 @@ final class AboutViewController: UITableViewController {
             #endif
         }
 
-        let restore = UIAction(title: "Restore Purchases", image: UIImage(systemName: "arrow.trianglehead.counterclockwise.rotate.90")) { [weak self] _ in
+        let restore = UIAction(title: String(localized: "Restore Purchases"), image: UIImage(systemName: "arrow.trianglehead.counterclockwise.rotate.90")) { [weak self] _ in
             Task { [weak self] in
                 do {
                     try await AppStore.sync()
                     PurchaseManager.shared.refresh()
                 } catch {
                     guard let self = self else { return }
-                    let alert = UIAlertController(title: "Restore Failed",
+                    let alert = UIAlertController(title: String(localized: "Restore Failed"),
                                                   message: error.localizedDescription,
                                                   preferredStyle: .alert)
-                    alert.addAction(UIAlertAction(title: "Okay",
+                    alert.addAction(UIAlertAction(title: String(localized: "Okay"),
                                                   style: .default))
                     self.present(alert, animated: true)
                 }
             }
         }
 
-        let history = UIAction(title: "Transactions History", image: UIImage(systemName: "list.bullet.rectangle.portrait")) { [weak self] _ in
+        let history = UIAction(title: String(localized: "Transactions History"), image: UIImage(systemName: "list.bullet.rectangle.portrait")) { [weak self] _ in
             guard let self = self else { return }
             let hosting = RipppleHostingController(rootView: TransactionsView())
             hosting.modalPresentationStyle = .formSheet
             self.present(hosting, animated: true)
         }
 
-        let refreshTraktSettings = UIAction(title: "Refresh Trakt Settings", image: UIImage(systemName: "arrow.trianglehead.2.clockwise.rotate.90")) { _ in
+        let refreshTraktSettings = UIAction(title: String(localized: "Refresh Trakt Settings"), image: UIImage(systemName: "arrow.trianglehead.2.clockwise.rotate.90")) { _ in
             AboutViewController.refreshTraktSettings()
         }
 
@@ -129,9 +129,9 @@ final class AboutViewController: UITableViewController {
     private static func refreshTraktSettings() {
         UserManager.shared.refreshSettings { error in
             if let error = error {
-                SwiftMessages.show(message: "😓 Settings not refreshed", style: .error(error))
+                SwiftMessages.show(message: String(localized: "😓 Settings not refreshed"), style: .error(error))
             } else {
-                SwiftMessages.show(message: "✅ Settings refreshed")
+                SwiftMessages.show(message: String(localized: "✅ Settings refreshed"))
             }
         }
     }
@@ -153,9 +153,9 @@ final class AboutViewController: UITableViewController {
         case .premium:
             return nil
         case .about:
-            return "Version \(Bundle.main.releaseVersionNumber!) (\(Bundle.main.buildVersionNumber!))"
+            return String(format: NSLocalizedString("Version %@ (%@)", comment: ""), "\(Bundle.main.releaseVersionNumber!)", "\(Bundle.main.buildVersionNumber!)")
         case .data:
-            return "Rippple uses the Trakt.tv API and the TMDb API. Rippple is not endorsed or certified by TMDb."
+            return String(localized: "Rippple uses the Trakt.tv API and the TMDb API. Rippple is not endorsed or certified by TMDb.")
         case .knowledge:
             return nil
         case .follow:
@@ -170,23 +170,23 @@ final class AboutViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch AboutSection(rawValue: section)! {
         case .settings:
-            return "Settings"
+            return String(localized: "Settings")
         case .account:
             return "Trakt"
         case .premium:
             return nil
         case .about:
-            return "About"
+            return String(localized: "About")
         case .data:
-            return "Data Providers"
+            return String(localized: "Data Providers")
         case .knowledge:
-            return "Knowledge Base"
+            return String(localized: "Knowledge Base")
         case .touch:
-            return "Get in Touch"
+            return String(localized: "Get in Touch")
         case .love:
-            return "Show Your Love"
+            return String(localized: "Show Your Love")
         case .follow:
-            return "Follow & Community"
+            return String(localized: "Follow & Community")
         }
     }
 
@@ -225,7 +225,7 @@ final class AboutViewController: UITableViewController {
             if indexPath.row == SettingsSection.mcp.rawValue {
                 let view = MCPSettingsView(navigationController: navigationController)
                 let controller = RipppleHostingController(rootView: view)
-                controller.title = "Local MCP Server"
+                controller.title = String(localized: "Local MCP Server")
                 navigationController?.pushViewController(controller, animated: true)
                 tableView.deselectRow(at: indexPath, animated: true)
                 return
@@ -233,7 +233,7 @@ final class AboutViewController: UITableViewController {
             if indexPath.row == SettingsSection.librarySync.rawValue {
                 let view = LibrarySyncSettingsView(navigationController: navigationController)
                 let controller = RipppleHostingController(rootView: view)
-                controller.title = "Library Sync"
+                controller.title = String(localized: "Library Sync")
                 navigationController?.pushViewController(controller, animated: true)
                 tableView.deselectRow(at: indexPath, animated: true)
                 return
@@ -241,7 +241,7 @@ final class AboutViewController: UITableViewController {
             #else
             if indexPath.row == SettingsSection.librarySync.rawValue {
                 let controller = RipppleHostingController(rootView: LibrarySyncOwnerView())
-                controller.title = "Library Sync"
+                controller.title = String(localized: "Library Sync")
                 navigationController?.pushViewController(controller, animated: true)
                 tableView.deselectRow(at: indexPath, animated: true)
                 return
@@ -255,13 +255,13 @@ final class AboutViewController: UITableViewController {
                 tableView.deselectRow(at: indexPath, animated: true)
             } else if indexPath.row == SettingsSection.emojiReactions.rawValue {
                 let controller = RipppleHostingController(rootView: EmojiReactionsSettingsView())
-                controller.title = "Emoji Reactions"
+                controller.title = String(localized: "Emoji Reactions")
                 navigationController?.pushViewController(controller, animated: true)
                 tableView.deselectRow(at: indexPath, animated: true)
             } else if indexPath.row == SettingsSection.openIn.rawValue {
                 let view = OpenInSettingsView(presentationStyle: .pushed)
                 let controller = RipppleHostingController(rootView: view)
-                controller.title = "Open In"
+                controller.title = String(localized: "Open In")
                 navigationController?.pushViewController(controller, animated: true)
                 tableView.deselectRow(at: indexPath, animated: true)
             }

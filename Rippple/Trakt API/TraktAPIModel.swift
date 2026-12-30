@@ -2187,15 +2187,15 @@ struct ParentalGuide: Decodable {
         var title: String {
             switch self {
             case .nudity:
-                return "Sex & Nudity"
+                return String(localized: "Sex & Nudity")
             case .violence:
-                return "Violence & Gore"
+                return String(localized: "Violence & Gore")
             case .profanity:
-                return "Profanity"
+                return String(localized: "Profanity")
             case .alcohol:
-                return "Alcohol, Drugs & Smoking"
+                return String(localized: "Alcohol, Drugs & Smoking")
             case .frightening:
-                return "Frightening & Intense Scenes"
+                return String(localized: "Frightening & Intense Scenes")
             }
         }
     }
@@ -2207,7 +2207,7 @@ struct ParentalGuide: Decodable {
         case severe = "SEVERE"
 
         var title: String {
-            return rawValue.capitalized
+            return NSLocalizedString(rawValue.capitalized, comment: "")
         }
     }
 

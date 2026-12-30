@@ -392,10 +392,10 @@ enum OpenActionMediaType: String, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .movie: return "Movies"
-        case .show: return "TV Shows"
-        case .season: return "Seasons"
-        case .episode: return "Episodes"
+        case .movie: return String(localized: "Movies")
+        case .show: return String(localized: "TV Shows")
+        case .season: return String(localized: "Seasons")
+        case .episode: return String(localized: "Episodes")
         }
     }
 }
@@ -428,18 +428,18 @@ enum OpenActionVariable: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .title: return "Title"
-        case .showTitle: return "Show title"
-        case .slug: return "Slug"
+        case .title: return String(localized: "Title")
+        case .showTitle: return String(localized: "Show title")
+        case .slug: return String(localized: "Slug")
         case .traktId: return "Trakt ID"
         case .tmdbId: return "TMDb ID"
         case .imdbId: return "IMDb ID"
-        case .showTraktId: return "Show Trakt ID"
-        case .showTmdbId: return "Show TMDb ID"
-        case .showImdbId: return "Show IMDb ID"
-        case .year: return "Year"
-        case .season: return "Season number"
-        case .episode: return "Episode number"
+        case .showTraktId: return String(localized: "Show Trakt ID")
+        case .showTmdbId: return String(localized: "Show TMDb ID")
+        case .showImdbId: return String(localized: "Show IMDb ID")
+        case .year: return String(localized: "Year")
+        case .season: return String(localized: "Season number")
+        case .episode: return String(localized: "Episode number")
         }
     }
 }

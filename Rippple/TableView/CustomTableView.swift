@@ -276,7 +276,7 @@ final class MediaTableViewDropDelegate: NSObject, UITableViewDropDelegate {
                 guard !models.isEmpty else { return }
                 self.onDrop(models)
             case .failure(let error):
-                SwiftMessages.show(message: "Could not load dropped media", style: .error(error))
+                SwiftMessages.show(message: String(localized: "Could not load dropped media"), style: .error(error))
             }
         }
     }

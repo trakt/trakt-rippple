@@ -63,9 +63,9 @@ final class ActivityViewController: UITableViewController {
         didSet {
             DispatchQueue.main.async {
                 if let error = self.error {
-                    self.errorLabel.text = "An error occurred while fetching History.\n\(error.localizedDescription)"
+                    self.errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching History.\n%@", comment: ""), "\(error.localizedDescription)")
                 } else {
-                    self.errorLabel.text = "An error occurred while fetching History..."
+                    self.errorLabel.text = String(localized: "An error occurred while fetching History...")
                 }
             }
 
@@ -133,7 +133,7 @@ final class ActivityViewController: UITableViewController {
             snapshot.appendItems([.mir])
 
             let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US")
+            formatter.locale = Locale.ripppleDisplay
             var newTimeMap = [String: Int]()
             formatter.setLocalizedDateFormatFromTemplate("EEEE, MMM d, yyyy")
             for activity in filteredActivities {
@@ -199,7 +199,7 @@ final class ActivityViewController: UITableViewController {
 
             let isCurrentUser = user?.isCurrentUser ?? true
 
-            navigationItem.title = isCurrentUser ? "History" : "\(user!.username)'s History"
+            navigationItem.title = isCurrentUser ? String(localized: "History") : String(format: NSLocalizedString("%@'s History", comment: ""), "\(user!.username)")
 
             updateSubtitle()
 
@@ -213,33 +213,33 @@ final class ActivityViewController: UITableViewController {
 
     private func updateSubtitle() {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US")
+        formatter.locale = Locale.ripppleDisplay
         formatter.setLocalizedDateFormatFromTemplate("MMM d, yyyy")
 
         switch currentFilter {
         case .none:
             if endAtDate?.timeIntervalSince1970 == 0 {
-                navigationItem.subtitle = "All Plays · Unknown Date"
+                navigationItem.subtitle = String(localized: "All Plays · Unknown Date")
             } else {
-                navigationItem.subtitle = "All Plays" + (endAtDate == nil ? "" : " · \(formatter.string(from: endAtDate!))")
+                navigationItem.subtitle = String(localized: "All Plays") + (endAtDate == nil ? "" : " · \(formatter.string(from: endAtDate!))")
             }
         case .movies:
             if endAtDate?.timeIntervalSince1970 == 0 {
-                navigationItem.subtitle = "Movies · Unknown Date"
+                navigationItem.subtitle = String(localized: "Movies · Unknown Date")
             } else {
-                navigationItem.subtitle = "Movies" + (endAtDate == nil ? "" : " · \(formatter.string(from: endAtDate!))")
+                navigationItem.subtitle = String(localized: "Movies") + (endAtDate == nil ? "" : " · \(formatter.string(from: endAtDate!))")
             }
         case .episodes:
             if endAtDate?.timeIntervalSince1970 == 0 {
-                navigationItem.subtitle = "Episodes · Unknown Date"
+                navigationItem.subtitle = String(localized: "Episodes · Unknown Date")
             } else {
-                navigationItem.subtitle = "Episodes" + (endAtDate == nil ? "" : " · \(formatter.string(from: endAtDate!))")
+                navigationItem.subtitle = String(localized: "Episodes") + (endAtDate == nil ? "" : " · \(formatter.string(from: endAtDate!))")
             }
         case .shows:
             if endAtDate?.timeIntervalSince1970 == 0 {
-                navigationItem.subtitle = "Shows · Unknown Date"
+                navigationItem.subtitle = String(localized: "Shows · Unknown Date")
             } else {
-                navigationItem.subtitle = "Shows" + (endAtDate == nil ? "" : " · \(formatter.string(from: endAtDate!))")
+                navigationItem.subtitle = String(localized: "Shows") + (endAtDate == nil ? "" : " · \(formatter.string(from: endAtDate!))")
             }
         }
     }
@@ -330,23 +330,23 @@ final class ActivityViewController: UITableViewController {
             let hours = runtime / 60
             let minutes = runtime % 60
             if hours > 0 {
-                cell.subtitle?.text = "\(hours) hr, \(minutes) min"
+                cell.subtitle?.text = String(format: NSLocalizedString("%@ hr, %@ min", comment: ""), "\(hours)", "\(minutes)")
             } else {
-                cell.subtitle?.text = "\(minutes) min"
+                cell.subtitle?.text = String(format: NSLocalizedString("%@ min", comment: ""), "\(minutes)")
             }
             return cell
         case .mir:
             let cell = tableView.dequeueReusableCell(withIdentifier: "mir") as! MirTableViewCell
             var calendar = Calendar.current
-            calendar.locale = Locale(identifier: "en_US")
+            calendar.locale = Locale.ripppleDisplay
             cell.setup(user: user!,
                        year: calendar.component(.year, from: endAtDate ?? Date.now),
                        month: calendar.component(.month, from: endAtDate ?? Date.now))
             return cell
         case .watchOnlyOnceWarning:
             let cell = tableView.dequeueReusableCell(withIdentifier: "browse link") as! BrowseLinkCardViewCell
-            cell.titleLabel.text = "Multiple Plays is Disabled"
-            cell.subtitleLabel.text = "Only one play per movie or episode will be saved"
+            cell.titleLabel.text = String(localized: "Multiple Plays is Disabled")
+            cell.subtitleLabel.text = String(localized: "Only one play per movie or episode will be saved")
             cell.indicatorImageView.image = UIImage(systemName: "gearshape")
             cell.cardView.isHidden = true
             cell.topLayoutConstraint.constant = 4.0
@@ -412,7 +412,7 @@ final class ActivityViewController: UITableViewController {
     fileprivate func buildMoreMenu() -> UIMenu {
         var children = [UIAction]()
 
-        let today = UIAction(title: "Reset to Now") { _ in
+        let today = UIAction(title: String(localized: "Reset to Now")) { _ in
             self.endAtDate = nil
             self.fetchFirstActivities()
         }
@@ -420,21 +420,22 @@ final class ActivityViewController: UITableViewController {
 
         for date in getLastDaysOfPreviousMonths(from: .now, monthsBack: 6) {
             let formatter = DateFormatter()
+            formatter.locale = .ripppleDisplay
             formatter.dateFormat = "MMMM"
-            let pastMonth = UIAction(title: "Jump to \(formatter.string(from: date))") { _ in
+            let pastMonth = UIAction(title: String(format: NSLocalizedString("Jump to %@", comment: ""), "\(formatter.string(from: date))")) { _ in
                 self.endAtDate = date.advanced(by: -60 * 60 * 24)
                 self.fetchFirstActivities()
             }
             children.append(pastMonth)
         }
 
-        let unknownDate = UIAction(title: "Jump to Unknown") { _ in
+        let unknownDate = UIAction(title: String(localized: "Jump to Unknown")) { _ in
             self.endAtDate = Date(timeIntervalSince1970: 0)
             self.fetchFirstActivities()
         }
         children.append(unknownDate)
 
-        let date = UIAction(title: "Pick a Date") { _ in
+        let date = UIAction(title: String(localized: "Pick a Date")) { _ in
             self.calendarView.alpha = 1.0
             UIView.animate(withDuration: 0.6,
                            delay: 0.0,
@@ -452,7 +453,7 @@ final class ActivityViewController: UITableViewController {
         }
         children.append(date)
 
-        return UIMenu(title: "Want to have a look back?", children: children)
+        return UIMenu(title: String(localized: "Want to have a look back?"), children: children)
     }
 
     private func getLastDaysOfPreviousMonths(from date: Date, monthsBack: Int = 6) -> [Date] {
@@ -627,23 +628,23 @@ final class ActivityViewController: UITableViewController {
                 completion([])
                 return
             }
-            let all = UIAction(title: "Everything", image: nil, state: self.currentFilter == .none ? .on : .off) { [weak self] _ in
+            let all = UIAction(title: String(localized: "Everything"), image: nil, state: self.currentFilter == .none ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .none
             }
-            let movies = UIAction(title: "Movies", image: nil, state: self.currentFilter == .movies ? .on : .off) { [weak self] _ in
+            let movies = UIAction(title: String(localized: "Movies"), image: nil, state: self.currentFilter == .movies ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .movies
             }
-            let episodes = UIAction(title: "Episodes", image: nil, state: self.currentFilter == .episodes ? .on : .off) { [weak self] _ in
+            let episodes = UIAction(title: String(localized: "Episodes"), image: nil, state: self.currentFilter == .episodes ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .episodes
             }
-            let shows = UIAction(title: "Shows", image: nil, state: self.currentFilter == .shows ? .on : .off) { [weak self] _ in
+            let shows = UIAction(title: String(localized: "Shows"), image: nil, state: self.currentFilter == .shows ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .shows
             }
-            completion([UIMenu(title: "What do you want to see?", options: .displayInline, children: [all, movies, episodes, shows])])
+            completion([UIMenu(title: String(localized: "What do you want to see?"), options: .displayInline, children: [all, movies, episodes, shows])])
         }
         return UIMenu(children: [deferredMenuElement])
     }
@@ -868,7 +869,7 @@ extension ActivityViewController {
         let displayMedia = mediaModel(for: historyItem)
 
         let next = UIContextualAction(style: .normal,
-                                      title: "Next") { _, _, boolValue in
+                                      title: String(localized: "Next")) { _, _, boolValue in
             let nextEpisodeToWatchNavigationController = UIStoryboard(name: "Actions", bundle: nil).instantiateViewController(identifier: "next episode") as! UINavigationController
 
             if let nextEpisodeViewController = nextEpisodeToWatchNavigationController.topViewController as? MediaShowNextLoadingViewController {
@@ -884,7 +885,7 @@ extension ActivityViewController {
         next.backgroundColor = UIColor(resource: .ripppleGray)
 
         let share = UIContextualAction(style: .normal,
-                                       title: "Share") { _, _, boolValue in
+                                       title: String(localized: "Share")) { _, _, boolValue in
             guard let sharedURL = displayMedia?.traktWebsiteMediaLink else { return }
             let activityViewController = UIActivityViewController(activityItems: [sharedURL], applicationActivities: nil)
             UIApplication.shared.present(activityViewController)
@@ -894,7 +895,7 @@ extension ActivityViewController {
         share.image = UIImage(systemName: "arrow.up.circle.fill")
 
         let comment = UIContextualAction(style: .normal,
-                                         title: "Write") { [weak self] _, _, boolValue in
+                                         title: String(localized: "Write")) { [weak self] _, _, boolValue in
             guard let self = self else { return }
             if let displayMedia = displayMedia, let composer = CommentComposerSession.makeViewController(media: displayMedia) {
                 self.present(composer, animated: true)
@@ -905,8 +906,8 @@ extension ActivityViewController {
         comment.image = UIImage(systemName: "pencil.circle.fill")
 
         let recommend = UIContextualAction(style: .normal,
-                                           title: "Favorite") { _, _, boolValue in
-            SwiftMessages.show(message: "Adding to Favorites...", style: .loading)
+                                           title: String(localized: "Favorite")) { _, _, boolValue in
+            SwiftMessages.show(message: String(localized: "Adding to Favorites..."), style: .loading)
             TraktAPIProvider.provider.request(TraktAPIService.addToRecommendations(item: WatchlistedItem(movie: historyItem.movie!)),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { /* [weak self] */ result in
                 //                                                    guard let self = self else { return }
@@ -917,18 +918,18 @@ extension ActivityViewController {
 
                         DispatchQueue.main.async {
                             UserFavoritesManager.shared.refresh()
-                            SwiftMessages.show(message: "⭐️ Added to Favorites")
+                            SwiftMessages.show(message: String(localized: "⭐️ Added to Favorites"))
                             print("Recommendation successful \(response)")
                         }
 
                     } catch {
                         DispatchQueue.main.async {
-                            SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                            SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                         }
                     }
                 case .failure(let error):
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             }
@@ -969,7 +970,7 @@ extension ActivityViewController {
 
         if currentFilter == .shows, let show = mediaModel(for: historyItem) {
             let notes = UIContextualAction(style: .normal,
-                                           title: "Notes") { _, _, boolValue in
+                                           title: String(localized: "Notes")) { _, _, boolValue in
                 NotesManager.shared.showNotes(for: show)
                 boolValue(true)
             }
@@ -983,11 +984,11 @@ extension ActivityViewController {
         }
 
         let remove = UIContextualAction(style: .normal,
-                                        title: "Remove") { [weak self] _, _, boolValue in
+                                        title: String(localized: "Remove")) { [weak self] _, _, boolValue in
             guard let self = self else { return }
             guard let item = self.dataSource.itemIdentifier(for: indexPath) else { return }
             if case Wrapper.item(let historyItem, _) = item {
-                SwiftMessages.show(message: "Removing from History...", style: .loading)
+                SwiftMessages.show(message: String(localized: "Removing from History..."), style: .loading)
                 TraktAPIProvider.provider.request(.removeFromHistory(id: historyItem.identifier), callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
                     switch result {
                     case .success(let moyaResponse):
@@ -996,19 +997,19 @@ extension ActivityViewController {
 
                             DispatchQueue.main.async {
                                 if response.statusCode == 200 {
-                                    SwiftMessages.show(message: "🗑 Activity removed")
+                                    SwiftMessages.show(message: String(localized: "🗑 Activity removed"))
                                     onRemoveWatchTransmitter.broadcast(historyItem.identifier)
                                     onRemoveWatchMediaTransmitter.broadcast(MediaModel(item: historyItem)!)
                                 }
                             }
                         } catch {
                             DispatchQueue.main.async {
-                                SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                                SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                             }
                         }
                     case .failure(let error):
                         DispatchQueue.main.async {
-                            SwiftMessages.show(message: "😓 Error removing", style: .error(error))
+                            SwiftMessages.show(message: String(localized: "😓 Error removing"), style: .error(error))
                         }
                     }
                 }
@@ -1019,7 +1020,7 @@ extension ActivityViewController {
         remove.image = UIImage(systemName: "trash.circle.fill")
 
         let notes = UIContextualAction(style: .normal,
-                                       title: "Notes") { _, _, boolValue in
+                                       title: String(localized: "Notes")) { _, _, boolValue in
             NotesManager.shared.showNotes(for: historyItem)
             boolValue(true)
         }

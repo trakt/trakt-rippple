@@ -47,9 +47,9 @@ final class ListFormViewController: UITableViewController {
             allowCommentsSwitch.isOn = list.commentsAllowed
             displayRankSwitch.isOn = list.displayRank
 
-            title = "Update your list"
+            title = String(localized: "Update your list")
         } else {
-            title = "Add a list"
+            title = String(localized: "Add a list")
         }
 
         addButton.isEnabled = !listNameTextField.text!.isEmpty
@@ -112,14 +112,14 @@ final class ListFormViewController: UITableViewController {
                     listUpdatedTransmitter.broadcast(list)
 
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "👍 List updated")
+                        SwiftMessages.show(message: String(localized: "👍 List updated"))
 
                         self.dismiss(animated: true, completion: nil)
                         window.isUserInteractionEnabled = true
                     }
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Error updating", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Error updating"), style: .error(error))
                         window.isUserInteractionEnabled = true
                         self.navigationItem.rightBarButtonItem = self.addButton
                         self.cancelButton.isEnabled = true
@@ -128,7 +128,7 @@ final class ListFormViewController: UITableViewController {
             case .failure(let error):
                 print("Comment post failed! \(error)")
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Error updating", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Error updating"), style: .error(error))
                     window.isUserInteractionEnabled = true
                     self.navigationItem.rightBarButtonItem = self.addButton
                     self.cancelButton.isEnabled = true
@@ -160,14 +160,14 @@ final class ListFormViewController: UITableViewController {
                     listCreatedTransmitter.broadcast(true)
 
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "👍 New list created")
+                        SwiftMessages.show(message: String(localized: "👍 New list created"))
 
                         self.dismiss(animated: true, completion: nil)
                         window.isUserInteractionEnabled = true
                     }
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Error creating", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Error creating"), style: .error(error))
                         window.isUserInteractionEnabled = true
                         self.navigationItem.rightBarButtonItem = self.addButton
                         self.cancelButton.isEnabled = true
@@ -176,7 +176,7 @@ final class ListFormViewController: UITableViewController {
             case .failure(let error):
                 print("Comment post failed! \(error)")
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Error creating", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Error creating"), style: .error(error))
                     window.isUserInteractionEnabled = true
                     self.navigationItem.rightBarButtonItem = self.addButton
                     self.cancelButton.isEnabled = true

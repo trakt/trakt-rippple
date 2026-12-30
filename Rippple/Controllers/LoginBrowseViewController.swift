@@ -19,9 +19,9 @@ final class LoginBrowseViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        title = "Preview"
+        title = String(localized: "Preview")
 
-        loginButton.configuration?.title = "Start Tracking →"
+        loginButton.configuration?.title = String(localized: "Start Tracking →")
 
         loginButton.tintColor = UIColor(asset: .safeGlobalTint)
         loginButton.configuration = .prominentGlass()

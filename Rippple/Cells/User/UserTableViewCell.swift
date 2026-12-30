@@ -55,7 +55,7 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
         commentReactionsLabel?.isHidden = true
         VIPImageView?.image = VIPImageView?.image?.withTintColor(.white, renderingMode: .alwaysOriginal)
 
-        dateFormatter.locale = Locale(identifier: "en_US")
+        dateFormatter.locale = Locale.ripppleDisplay
         dateFormatter.setLocalizedDateFormatFromTemplate("MMM yyyy")
 
         memberSinceLabel?.textColor = .label
@@ -132,13 +132,13 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
             privateStatus?.isHidden = !user.isPrivate
 
             if let date = user.joinDate {
-                memberSinceLabel?.text = "Member since \(dateFormatter.string(from: date))"
+                memberSinceLabel?.text = String(format: NSLocalizedString("Member since %@", comment: ""), "\(dateFormatter.string(from: date))")
             } else {
                 memberSinceLabel?.text = ""
             }
 
             if user.isDirector ?? false {
-                VIPLabel?.text = "DIRECTOR"
+                VIPLabel?.text = String(localized: "DIRECTOR")
                 VIPView?.isHidden = false
             } else {
                 if user.isVip ?? false {
@@ -191,7 +191,7 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
     private var fetchedUser: User! {
         didSet {
             if let date = fetchedUser.joinDate {
-                memberSinceLabel?.text = "Member since \(dateFormatter.string(from: date))"
+                memberSinceLabel?.text = String(format: NSLocalizedString("Member since %@", comment: ""), "\(dateFormatter.string(from: date))")
             } else {
                 memberSinceLabel?.text = ""
             }
@@ -199,7 +199,7 @@ final class UserTableViewCell: TintedCanvasTableViewCell {
             privateStatus?.isHidden = !fetchedUser.isPrivate
 
             if fetchedUser.isDirector ?? false {
-                VIPLabel?.text = "DIRECTOR"
+                VIPLabel?.text = String(localized: "DIRECTOR")
                 VIPView?.isHidden = false
             } else {
                 if fetchedUser.isVip ?? false {

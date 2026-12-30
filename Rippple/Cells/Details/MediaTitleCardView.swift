@@ -152,8 +152,8 @@ final class MediaTitleCardView: UIView {
         }
         certificationLabel.adjustsFontForContentSizeCategory = true
         certificationLabel.textColor = .label
-        certificationButton.accessibilityLabel = "Certifications and parental guide"
-        certificationButton.accessibilityHint = "Show age ratings and content guidance"
+        certificationButton.accessibilityLabel = String(localized: "Certifications and parental guide")
+        certificationButton.accessibilityHint = String(localized: "Show age ratings and content guidance")
         certificationLabel.isAccessibilityElement = false
 
         certificationBorderView.layer.borderWidth = 0.8
@@ -295,15 +295,21 @@ final class MediaTitleCardView: UIView {
 
     private let contextMenuHelper = ContextMenuHelper()
 
+    private let translations = MediaTranslations()
+
     var media: MediaModel? {
         didSet {
+            translations.bind(media) { [weak self] in
+                self?.updateEpisodeMetadata()
+                self?.updateSeasonMetadata()
+            }
             if oldValue == media { return }
             guard let media = media else { return }
             genreLabel.isRedactedByDefault = false
             switch media {
             case .movie(let movie):
                 if let genres = movie.genres {
-                    genreLabel.text = genres.joined(separator: ", ").capitalized
+                    genreLabel.text = genres.map(\.localizedMediaMetadata).joined(separator: ", ").capitalized
                 } else {
                     genreLabel.text = ""
                 }
@@ -318,18 +324,18 @@ final class MediaTitleCardView: UIView {
                 certificationBorderView.isHiddenInStackView = certificationLabel.text!.isEmpty == true
 
                 if let tmdbId = movie.identifiers.tmdb {
-                    stingerLabel.text = "Loading stinger info..."
+                    stingerLabel.text = String(localized: "Loading stinger info...")
                     stingerLabel.alpha = 0.0
                     cancellable = fetchStingerFor(service: TmdbAPIService.movieKeywords(tmdbId))
                 } else {
-                    stingerLabel.text = "No stinger"
+                    stingerLabel.text = String(localized: "No stinger")
                     stingerLabel.alpha = 0.0
                 }
 
                 fetchRatingsFor(type: .movie(movieId: movie.identifiers.trakt!))
             case .show(let show):
                 if let genres = show.genres {
-                    genreLabel.text = genres.joined(separator: ", ").capitalized
+                    genreLabel.text = genres.map(\.localizedMediaMetadata).joined(separator: ", ").capitalized
                 } else {
                     genreLabel.text = ""
                 }
@@ -343,7 +349,7 @@ final class MediaTitleCardView: UIView {
                 certificationLabel.superview?.isHiddenInStackView = certificationLabel.text!.isEmpty == true
                 certificationBorderView.isHiddenInStackView = certificationLabel.text!.isEmpty == true
 
-                stingerLabel.text = "No stinger"
+                stingerLabel.text = String(localized: "No stinger")
                 stingerLabel.alpha = 0.0
 
                 fetchRatingsFor(type: .show(showId: show.identifiers.trakt!))
@@ -360,22 +366,22 @@ final class MediaTitleCardView: UIView {
                         stingerLabel.text = ""
                         stingerLabel.alpha = 0.0
                     case .seriesPremiere:
-                        stingerLabel.text = "Series Premiere"
+                        stingerLabel.text = String(localized: "Series Premiere")
                         stingerLabel.alpha = 1.0
                     case .seasonPremiere:
-                        stingerLabel.text = "Season Premiere"
+                        stingerLabel.text = String(localized: "Season Premiere")
                         stingerLabel.alpha = 1.0
                     case .midSeasonFinale:
-                        stingerLabel.text = "Mid Season Finale"
+                        stingerLabel.text = String(localized: "Mid Season Finale")
                         stingerLabel.alpha = 1.0
                     case .midSeasonPremiere:
-                        stingerLabel.text = "Mid Season Premiere"
+                        stingerLabel.text = String(localized: "Mid Season Premiere")
                         stingerLabel.alpha = 1.0
                     case .seasonFinale:
-                        stingerLabel.text = "Season Finale"
+                        stingerLabel.text = String(localized: "Season Finale")
                         stingerLabel.alpha = 1.0
                     case .seriesFinale:
-                        stingerLabel.text = "Series Finale"
+                        stingerLabel.text = String(localized: "Series Finale")
                         stingerLabel.alpha = 1.0
                     case .unknown:
                         break
@@ -446,9 +452,9 @@ final class MediaTitleCardView: UIView {
 
     private func updateParentalGuideAccessibility(guide: ParentalGuide?) {
         let categories = ParentalGuide.Category.allCases.map { category in
-            "\(category.title): \(guide?.severity(for: category)?.title ?? "Unknown")"
+            "\(category.title): \(guide?.severity(for: category)?.title ?? String(localized: "Unknown"))"
         }
-        certificationButton.accessibilityValue = ([certificationLabel.text ?? "Not rated"] + categories).joined(separator: ", ")
+        certificationButton.accessibilityValue = ([certificationLabel.text ?? String(localized: "Not rated")] + categories).joined(separator: ", ")
     }
 
     /// Renders the season and episode lines, with the show's title bold and tinted.
@@ -471,9 +477,9 @@ final class MediaTitleCardView: UIView {
         let markdownParser = makeMetadataMarkdownParser()
 
         // placeholder
-        var markdown = "__\(show.title)__ - \(season.localizedSeasonNumber)"
-        if let seasonTitle = season.title {
-            markdown = "__\(show.title)__ - \(seasonTitle)"
+        var markdown = "__\(translations.title ?? show.title)__ - \(season.localizedSeasonNumber)"
+        if let seasonTitle = translations.seasonTitle ?? season.title {
+            markdown = "__\(translations.title ?? show.title)__ - \(seasonTitle)"
         }
         genreLabel.isRedactedByDefault = false
         genreLabel.setAttributedText(markdownParser.parse(markdown))
@@ -488,12 +494,12 @@ final class MediaTitleCardView: UIView {
 
         let markdownParser = makeMetadataMarkdownParser()
 
-        let metadataPrefix = "__\(show.title)__ \(episode.localizedEpisodeNumber)"
+        let metadataPrefix = "__\(translations.title ?? show.title)__ \(episode.localizedEpisodeNumber)"
         genreLabel.isRedactedByDefault = false
         genreLabel.setAttributedText(episode.finaleFlagged(markdownParser.parse(metadataPrefix),
                                                            fallbackColor: genreLabel.textColor))
 
-        if let episodeTitle = episode.title {
+        if let episodeTitle = translations.episodeTitle ?? episode.title {
             let markdown = "\(metadataPrefix) - \(episodeTitle)"
             let attributedText = episode.finaleFlagged(markdownParser.parse(markdown),
                                                        fallbackColor: genreLabel.textColor)
@@ -512,7 +518,7 @@ final class MediaTitleCardView: UIView {
 
     private func updateEpisodeMetadataRedactionIfNeeded() {
         guard case .episode(let episode, _) = media,
-              let episodeTitle = episode.title,
+              let episodeTitle = translations.episodeTitle ?? episode.title,
               let attributedText = genreLabel.attributedText else { return }
 
         let episodeTitleRange = (attributedText.string as NSString).range(of: episodeTitle,
@@ -569,7 +575,7 @@ final class MediaTitleCardView: UIView {
         guard let show = media.show else { return }
         guard let attributedText = genreLabel.attributedText else { return }
 
-        let showText = show.title
+        let showText = translations.title ?? show.title
 
         var subRange: Range<String.Index>?
         for n in showText.split(separator: " ") {
@@ -611,7 +617,7 @@ final class MediaTitleCardView: UIView {
         switch media {
         case .movie(let movie):
             if let watchingItem = WatchingManager.shared.watchingItem, let watchingModel = MediaModel(item: watchingItem), watchingModel == media {
-                mainActionButton.configuration?.title = "Cancel Check-in"
+                mainActionButton.configuration?.title = String(localized: "Cancel Check-in")
                 mainActionButton.configuration?.image = UIImage(systemName: "nosign")
                 mainActionButton.menu = nil
                 mainActionButton.addAction(UIAction { [weak self] _ in
@@ -621,7 +627,7 @@ final class MediaTitleCardView: UIView {
                     self.mainActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .touchUpInside)
 
-                secondaryActionButton.configuration?.title = "Share"
+                secondaryActionButton.configuration?.title = String(localized: "Share")
                 secondaryActionButton.configuration?.image = UIImage(systemName: "wave.3.right")
                 secondaryActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -636,10 +642,10 @@ final class MediaTitleCardView: UIView {
                 secondaryActionButton.isHidden = false
             } else if movie.isWatched {
                 if let rating = media.userRating {
-                    mainActionButton.configuration?.title = "Rated \(rating)"
+                    mainActionButton.configuration?.title = String(format: NSLocalizedString("Rated %@", comment: ""), "\(rating)")
                     mainActionButton.configuration?.image = UIImage(systemName: "heart.fill")
                 } else {
-                    mainActionButton.configuration?.title = "Rate"
+                    mainActionButton.configuration?.title = String(localized: "Rate")
                     mainActionButton.configuration?.image = UIImage(systemName: "heart")
                 }
                 mainActionButton.showsMenuAsPrimaryAction = true
@@ -653,7 +659,7 @@ final class MediaTitleCardView: UIView {
                     self.mainActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .menuActionTriggered)
 
-                secondaryActionButton.configuration?.title = "Share"
+                secondaryActionButton.configuration?.title = String(localized: "Share")
                 secondaryActionButton.configuration?.image = UIImage(systemName: "wave.3.right")
                 secondaryActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -666,7 +672,7 @@ final class MediaTitleCardView: UIView {
                     self.secondaryActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .menuActionTriggered)
             } else {
-                mainActionButton.configuration?.title = "Track"
+                mainActionButton.configuration?.title = String(localized: "Track")
                 mainActionButton.configuration?.image = UIImage(systemName: "play")
                 mainActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -679,7 +685,7 @@ final class MediaTitleCardView: UIView {
                     self.mainActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .menuActionTriggered)
 
-                secondaryActionButton.configuration?.title = "Stack"
+                secondaryActionButton.configuration?.title = String(localized: "Stack")
                 secondaryActionButton.configuration?.image = UIImage(systemName: "rectangle.stack")
                 secondaryActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -700,7 +706,7 @@ final class MediaTitleCardView: UIView {
                         DispatchQueue.main.async { [weak self] in
                             guard let self = self else { return }
                             self.mainActionButton.configuration?.titleAlignment = .center
-                            self.mainActionButton.configuration?.title = "Next"
+                            self.mainActionButton.configuration?.title = String(localized: "show.nextEpisode")
                             if let firstAired = nextEpisode.firstAired, firstAired > Date() {
                                 self.mainActionButton.configuration?.subtitle = CalendarRelativeDateFormatter.string(for: firstAired)
                             } else {
@@ -731,7 +737,7 @@ final class MediaTitleCardView: UIView {
                                     DispatchQueue.main.async { [weak self] in
                                         guard let self = self else { return }
                                         self.mainActionButton.configuration?.titleAlignment = .center
-                                        self.mainActionButton.configuration?.title = "Next"
+                                        self.mainActionButton.configuration?.title = String(localized: "show.nextEpisode")
                                         if let firstAired = nextEpisode.firstAired {
                                             self.mainActionButton.configuration?.subtitle = CalendarRelativeDateFormatter.string(for: firstAired)
                                         } else {
@@ -751,7 +757,7 @@ final class MediaTitleCardView: UIView {
                                 } catch {
                                     DispatchQueue.main.async { [weak self] in
                                         guard let self = self else { return }
-                                        self.mainActionButton.configuration?.title = "Track"
+                                        self.mainActionButton.configuration?.title = String(localized: "Track")
                                         self.mainActionButton.configuration?.image = UIImage(systemName: "play")
                                         self.mainActionButton.showsMenuAsPrimaryAction = true
                                         self.contextMenuHelper.media = media
@@ -770,7 +776,7 @@ final class MediaTitleCardView: UIView {
                             case .failure:
                                 DispatchQueue.main.async { [weak self] in
                                     guard let self = self else { return }
-                                    self.mainActionButton.configuration?.title = "Track"
+                                    self.mainActionButton.configuration?.title = String(localized: "Track")
                                     self.mainActionButton.configuration?.image = UIImage(systemName: "play")
                                     self.mainActionButton.showsMenuAsPrimaryAction = true
                                     self.contextMenuHelper.media = media
@@ -790,7 +796,7 @@ final class MediaTitleCardView: UIView {
                     }
                 }
 
-                secondaryActionButton.configuration?.title = "Share"
+                secondaryActionButton.configuration?.title = String(localized: "Share")
                 secondaryActionButton.configuration?.image = UIImage(systemName: "wave.3.right")
                 secondaryActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -803,7 +809,7 @@ final class MediaTitleCardView: UIView {
                     self.secondaryActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .menuActionTriggered)
             } else if show.isHiddenFromProgress {
-                mainActionButton.configuration?.title = "Unhide"
+                mainActionButton.configuration?.title = String(localized: "Unhide")
                 mainActionButton.configuration?.image = UIImage(systemName: "eye.circle")
                 mainActionButton.menu = nil
                 mainActionButton.addAction(UIAction { [weak self] _ in
@@ -813,7 +819,7 @@ final class MediaTitleCardView: UIView {
                     self.mainActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .touchUpInside)
 
-                secondaryActionButton.configuration?.title = "Stack"
+                secondaryActionButton.configuration?.title = String(localized: "Stack")
                 secondaryActionButton.configuration?.image = UIImage(systemName: "rectangle.stack")
                 secondaryActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -826,7 +832,7 @@ final class MediaTitleCardView: UIView {
                     self.secondaryActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .menuActionTriggered)
             } else if show.isCompleted {
-                mainActionButton.configuration?.title = "Rewatch"
+                mainActionButton.configuration?.title = String(localized: "Rewatch")
                 mainActionButton.configuration?.image = UIImage(systemName: "backward.circle")
                 mainActionButton.menu = nil
                 mainActionButton.addAction(UIAction { [weak self] _ in
@@ -837,10 +843,10 @@ final class MediaTitleCardView: UIView {
                 }, for: .touchUpInside)
 
                 if let rating = media.userRating {
-                    secondaryActionButton.configuration?.title = "Rated \(rating)"
+                    secondaryActionButton.configuration?.title = String(format: NSLocalizedString("Rated %@", comment: ""), "\(rating)")
                     secondaryActionButton.configuration?.image = UIImage(systemName: "heart.fill")
                 } else {
-                    secondaryActionButton.configuration?.title = "Rate"
+                    secondaryActionButton.configuration?.title = String(localized: "Rate")
                     secondaryActionButton.configuration?.image = UIImage(systemName: "heart")
                 }
                 secondaryActionButton.showsMenuAsPrimaryAction = true
@@ -854,7 +860,7 @@ final class MediaTitleCardView: UIView {
                     self.secondaryActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .menuActionTriggered)
             } else {
-                mainActionButton.configuration?.title = "Track"
+                mainActionButton.configuration?.title = String(localized: "Track")
                 mainActionButton.configuration?.image = UIImage(systemName: "play")
                 mainActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -867,7 +873,7 @@ final class MediaTitleCardView: UIView {
                     self.mainActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .menuActionTriggered)
 
-                secondaryActionButton.configuration?.title = "Stack"
+                secondaryActionButton.configuration?.title = String(localized: "Stack")
                 secondaryActionButton.configuration?.image = UIImage(systemName: "rectangle.stack")
                 secondaryActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -882,7 +888,7 @@ final class MediaTitleCardView: UIView {
             }
         case .episode(let episode, _):
             if let watchingItem = WatchingManager.shared.watchingItem, let watchingModel = MediaModel(item: watchingItem), watchingModel == media {
-                mainActionButton.configuration?.title = "Cancel Check-in"
+                mainActionButton.configuration?.title = String(localized: "Cancel Check-in")
                 mainActionButton.configuration?.image = UIImage(systemName: "nosign")
                 mainActionButton.menu = nil
                 mainActionButton.addAction(UIAction { [weak self] _ in
@@ -892,7 +898,7 @@ final class MediaTitleCardView: UIView {
                     self.mainActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .touchUpInside)
 
-                secondaryActionButton.configuration?.title = "Share"
+                secondaryActionButton.configuration?.title = String(localized: "Share")
                 secondaryActionButton.configuration?.image = UIImage(systemName: "wave.3.right")
                 secondaryActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -907,10 +913,10 @@ final class MediaTitleCardView: UIView {
                 secondaryActionButton.isHidden = false
             } else if episode.isWatched {
                 if let rating = media.userRating {
-                    mainActionButton.configuration?.title = "Rated \(rating)"
+                    mainActionButton.configuration?.title = String(format: NSLocalizedString("Rated %@", comment: ""), "\(rating)")
                     mainActionButton.configuration?.image = UIImage(systemName: "heart.fill")
                 } else {
-                    mainActionButton.configuration?.title = "Rate"
+                    mainActionButton.configuration?.title = String(localized: "Rate")
                     mainActionButton.configuration?.image = UIImage(systemName: "heart")
                 }
                 mainActionButton.showsMenuAsPrimaryAction = true
@@ -924,7 +930,7 @@ final class MediaTitleCardView: UIView {
                     self.mainActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
                 }, for: .menuActionTriggered)
 
-                secondaryActionButton.configuration?.title = "Share"
+                secondaryActionButton.configuration?.title = String(localized: "Share")
                 secondaryActionButton.configuration?.image = UIImage(systemName: "wave.3.right")
                 secondaryActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -938,7 +944,7 @@ final class MediaTitleCardView: UIView {
                 }, for: .menuActionTriggered)
                 secondaryActionButton.isHidden = false
             } else {
-                mainActionButton.configuration?.title = "Track"
+                mainActionButton.configuration?.title = String(localized: "Track")
                 mainActionButton.configuration?.image = UIImage(systemName: "play")
                 mainActionButton.showsMenuAsPrimaryAction = true
                 contextMenuHelper.media = media
@@ -954,7 +960,7 @@ final class MediaTitleCardView: UIView {
                 secondaryActionButton.isHidden = true
             }
         case .season:
-            mainActionButton.configuration?.title = "Track"
+            mainActionButton.configuration?.title = String(localized: "Track")
             mainActionButton.configuration?.image = UIImage(systemName: "play")
             mainActionButton.showsMenuAsPrimaryAction = true
             contextMenuHelper.media = media
@@ -967,7 +973,7 @@ final class MediaTitleCardView: UIView {
                 self.mainActionButton.imageView?.addSymbolEffect(.bounce.down.byLayer, options: .speed(1.3))
             }, for: .menuActionTriggered)
 
-            secondaryActionButton.configuration?.title = "Stack"
+            secondaryActionButton.configuration?.title = String(localized: "Stack")
             secondaryActionButton.configuration?.image = UIImage(systemName: "rectangle.stack")
             secondaryActionButton.showsMenuAsPrimaryAction = true
             contextMenuHelper.media = media
@@ -1022,9 +1028,9 @@ final class MediaTitleCardView: UIView {
 
                     DispatchQueue.main.async {
                         let stingerMap: [(String, String)] = [
-                            ("beforecreditsstinger", "before"),
-                            ("duringcreditsstinger", "during"),
-                            ("aftercreditsstinger", "after")
+                            ("beforecreditsstinger", String(localized: "credits.before")),
+                            ("duringcreditsstinger", String(localized: "credits.during")),
+                            ("aftercreditsstinger", String(localized: "credits.after"))
                         ]
 
                         let found = stingerMap
@@ -1032,11 +1038,11 @@ final class MediaTitleCardView: UIView {
                             .map { $0.1 }
 
                         if found.isEmpty {
-                            self.stingerLabel.text = "No stinger reported (yet)"
+                            self.stingerLabel.text = String(localized: "No stinger reported (yet)")
                             self.stingerLabel.alpha = 0.0
                         } else {
-                            let joined = ListFormatter.localizedString(byJoining: found)
-                            self.stingerLabel.text = "incl. \(joined)-credits stinger\(found.count > 1 ? "s" : "")"
+                            let joined = found.formatted(.list(type: .and).locale(.ripppleDisplay))
+                            self.stingerLabel.text = String(format: NSLocalizedString("incl. %@-credits stinger%@", comment: ""), "\(joined)", "\(found.count > 1 ? "s" : "")")
                             self.stingerLabel.alpha = 1.0
                         }
                         self.invalidateIntrinsicContentSize()
@@ -1067,36 +1073,36 @@ final class MediaTitleCardView: UIView {
                 let hours = runtime / 60
                 let minutes = runtime % 60
                 if hours > 0 {
-                    runtimeLabel.text = "\(hours)h \(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
                 } else {
-                    runtimeLabel.text = "\(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
                 }
             case .show(let show):
                 let runtime = show.runtime ?? 0
                 let hours = runtime / 60
                 let minutes = runtime % 60
                 if hours > 0 {
-                    runtimeLabel.text = "\(hours)h \(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
                 } else {
-                    runtimeLabel.text = "\(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
                 }
             case .episode(let episode, let show):
                 let runtime = episode.runtime ?? show.runtime ?? 0
                 let hours = runtime / 60
                 let minutes = runtime % 60
                 if hours > 0 {
-                    runtimeLabel.text = "\(hours)h \(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
                 } else {
-                    runtimeLabel.text = "\(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
                 }
             case .season(_, let show):
                 let runtime = show.runtime ?? 0
                 let hours = runtime / 60
                 let minutes = runtime % 60
                 if hours > 0 {
-                    runtimeLabel.text = "\(hours)h \(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
                 } else {
-                    runtimeLabel.text = "\(minutes)m"
+                    runtimeLabel.text = String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
                 }
             default:
                 break
@@ -1104,13 +1110,13 @@ final class MediaTitleCardView: UIView {
         } else {
             switch media! {
             case .movie(let movie):
-                runtimeLabel.text = "\(movie.runtime ?? 0) min"
+                runtimeLabel.text = String(format: NSLocalizedString("%@ min", comment: ""), "\(movie.runtime ?? 0)")
             case .show(let show):
-                runtimeLabel.text = "\(show.runtime ?? 0) min"
+                runtimeLabel.text = String(format: NSLocalizedString("%@ min", comment: ""), "\(show.runtime ?? 0)")
             case .episode(let episode, let show):
-                runtimeLabel.text = "\(episode.runtime ?? show.runtime ?? 0) min"
+                runtimeLabel.text = String(format: NSLocalizedString("%@ min", comment: ""), "\(episode.runtime ?? show.runtime ?? 0)")
             case .season(_, let show):
-                runtimeLabel.text = "\(show.runtime ?? 0) min"
+                runtimeLabel.text = String(format: NSLocalizedString("%@ min", comment: ""), "\(show.runtime ?? 0)")
             default:
                 break
             }

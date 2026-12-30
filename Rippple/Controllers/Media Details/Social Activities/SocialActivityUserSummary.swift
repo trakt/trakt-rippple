@@ -272,31 +272,31 @@ struct SocialActivityDetail: Hashable {
 
             if let activityDate = self.date {
                 if activityDate.timeIntervalSince1970 == 0 {
-                    return "\(playCount) play\(playCount > 1 ? "s" : "")"
+                    return String(format: NSLocalizedString("%@ play%@", comment: ""), "\(playCount)", "\(playCount > 1 ? "s" : "")")
                 }
 
                 let relativeDate = formatter.localizedString(for: activityDate, relativeTo: date)
 
                 if playCount > 1 {
-                    return "\(playCount) plays, last watched \(relativeDate)"
+                    return String(format: NSLocalizedString("%@ plays, last watched %@", comment: ""), "\(playCount)", "\(relativeDate)")
                 }
 
-                return "Watched \(relativeDate)"
+                return String(format: NSLocalizedString("Watched %@", comment: ""), "\(relativeDate)")
             }
 
             if playCount > 1 {
-                return "\(playCount) plays"
+                return String(format: NSLocalizedString("%@ plays", comment: ""), "\(playCount)")
             }
 
-            return "Watched"
+            return String(localized: "Watched")
         case .watchlisted:
-            guard let activityDate = self.date else { return "Watchlisted" }
-            return "Watchlisted \(formatter.localizedString(for: activityDate, relativeTo: date))"
+            guard let activityDate = self.date else { return String(localized: "Watchlisted") }
+            return String(format: NSLocalizedString("Watchlisted %@", comment: ""), "\(formatter.localizedString(for: activityDate, relativeTo: date))")
         case .rated:
-            return "Rated"
+            return String(localized: "Rated")
         case .commented:
-            guard let activityDate = self.date else { return "Commented" }
-            return "Commented \(formatter.localizedString(for: activityDate, relativeTo: date))"
+            guard let activityDate = self.date else { return String(localized: "Commented") }
+            return String(format: NSLocalizedString("Commented %@", comment: ""), "\(formatter.localizedString(for: activityDate, relativeTo: date))")
         }
     }
 }
@@ -306,7 +306,7 @@ struct SocialActivityCommentSummary: Hashable {
     let commentModel: CommentModel
 
     func text() -> String {
-        return "Read \(userPossessiveName) \(commentModel.commentTypeText)"
+        return String(format: NSLocalizedString("Read %@ %@", comment: ""), "\(userPossessiveName)", "\(commentModel.commentTypeText)")
     }
 
     private var userPossessiveName: String {

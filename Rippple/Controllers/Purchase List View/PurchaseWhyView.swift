@@ -42,53 +42,53 @@ enum VIPBenefit: CaseIterable {
 
     var title: String {
         switch self {
-        case .stats: return "Advanced Stats"
-        case .smartLists: return "More Smart Lists"
-        case .info: return "More Info"
-        case .toWatch: return "Your To Watch"
-        case .limits: return "Higher Limits"
-        case .shelf: return "Your Shelf"
-        case .rewatching: return "Smarter Rewatching"
-        case .relatedTitles: return "More Related Titles"
-        case .support: return "Support Trakt & Rippple"
+        case .stats: return String(localized: "Advanced Stats")
+        case .smartLists: return String(localized: "More Smart Lists")
+        case .info: return String(localized: "More Info")
+        case .toWatch: return String(localized: "Your To Watch")
+        case .limits: return String(localized: "Higher Limits")
+        case .shelf: return String(localized: "Your Shelf")
+        case .rewatching: return String(localized: "Smarter Rewatching")
+        case .relatedTitles: return String(localized: "More Related Titles")
+        case .support: return String(localized: "Support Trakt & Rippple")
         }
     }
 
     var description: String {
         switch self {
         case .stats:
-            return "Relive what you watched with Month in Review, Year in Review, and all-time stats."
+            return String(localized: "Relive what you watched with Month in Review, Year in Review, and all-time stats.")
         case .smartLists:
-            return "Describe what you want to watch and keep more Smart Lists that update themselves."
+            return String(localized: "Describe what you want to watch and keep more Smart Lists that update themselves.")
         case .info:
-            return "Learn more about the shows and movies you love, starting with trivia."
+            return String(localized: "Learn more about the shows and movies you love, starting with trivia.")
         case .toWatch:
-            return "Pin, group, sort, and filter To Watch to plan what you'll watch next."
+            return String(localized: "Pin, group, sort, and filter To Watch to plan what you'll watch next.")
         case .limits:
-            return "Keep more in your lists and track without worrying about limits."
+            return String(localized: "Keep more in your lists and track without worrying about limits.")
         case .shelf:
-            return "Arrange your Shelf and add your own rails to browse your way."
+            return String(localized: "Arrange your Shelf and add your own rails to browse your way.")
         case .rewatching:
-            return "Start and stop rewatches so your progress and history stay accurate."
+            return String(localized: "Start and stop rewatches so your progress and history stay accurate.")
         case .relatedTitles:
-            return "See more shows and movies like the ones you're exploring."
+            return String(localized: "See more shows and movies like the ones you're exploring.")
         case .support:
-            return "Help keep independent media tracking going."
+            return String(localized: "Help keep independent media tracking going.")
         }
     }
 
     /// Markdown header for a paywall opened by this benefit; the bold part takes the tint color.
     var headline: String {
         switch self {
-        case .stats: return "Relive everything you watched with **Trakt VIP**."
-        case .smartLists: return "Keep more Smart Lists with **Trakt VIP**."
-        case .info: return "Know more about what you watch with **Trakt VIP**."
-        case .toWatch: return "Make To Watch yours with **Trakt VIP**."
-        case .limits: return "Track and save more with **Trakt VIP**."
-        case .shelf: return "Build your own Shelf with **Trakt VIP**."
-        case .rewatching: return "Track every rewatch with **Trakt VIP**."
-        case .relatedTitles: return "Find more like this with **Trakt VIP**."
-        case .support: return "Support Trakt and Rippple with **Trakt VIP**."
+        case .stats: return String(localized: "Relive everything you watched with **Trakt VIP**.")
+        case .smartLists: return String(localized: "Keep more Smart Lists with **Trakt VIP**.")
+        case .info: return String(localized: "Know more about what you watch with **Trakt VIP**.")
+        case .toWatch: return String(localized: "Make To Watch yours with **Trakt VIP**.")
+        case .limits: return String(localized: "Track and save more with **Trakt VIP**.")
+        case .shelf: return String(localized: "Build your own Shelf with **Trakt VIP**.")
+        case .rewatching: return String(localized: "Track every rewatch with **Trakt VIP**.")
+        case .relatedTitles: return String(localized: "Find more like this with **Trakt VIP**.")
+        case .support: return String(localized: "Support Trakt and Rippple with **Trakt VIP**.")
         }
     }
 }

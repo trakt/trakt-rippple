@@ -16,7 +16,7 @@ class SearchResultsViewController: UITableViewController {
         didSet {
             if let smartSearch = aSmartSearch {
                 service = smartSearch.service
-                title = smartSearch.name?.capitalized ?? "Smart Search"
+                title = smartSearch.name?.capitalized ?? String(localized: "Smart Search")
             }
         }
     }
@@ -126,7 +126,7 @@ class SearchResultsViewController: UITableViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
         navigationItem.largeTitleDisplayMode = .never
 
         tableView.allowsFocus = false
@@ -167,12 +167,12 @@ class SearchResultsViewController: UITableViewController {
     private func configureFloatingButton() {
         if let smartSearch = aSmartSearch {
             if PurchaseManager.shared.purchased {
-                let menu = UIMenu(title: "", children: [UIAction(title: "Edit Smart Search",
+                let menu = UIMenu(title: "", children: [UIAction(title: String(localized: "Edit Smart Search"),
                                                                  handler: { [weak self] _ in
                                                                      guard let self = self else { return }
                                                                      self.performSegue(withIdentifier: "smartsearch", sender: smartSearch)
                                                                  }),
-                                                        UIAction(title: "Delete Smart Search",
+                                                        UIAction(title: String(localized: "Delete Smart Search"),
                                                                  attributes: .destructive,
                                                                  handler: { [weak self] _ in
                                                                      guard let self = self else { return }
@@ -189,7 +189,7 @@ class SearchResultsViewController: UITableViewController {
                                                       .fixedSpace(),
                                                       barButton]
             } else {
-                let menu = UIMenu(title: "", children: [UIAction(title: "Edit Smart Search",
+                let menu = UIMenu(title: "", children: [UIAction(title: String(localized: "Edit Smart Search"),
                                                                  handler: { [weak self] _ in
                                                                      guard let self = self else { return }
                                                                      self.performSegue(withIdentifier: "smartsearch", sender: smartSearch)
@@ -214,20 +214,20 @@ class SearchResultsViewController: UITableViewController {
         guard let savedFilter = aSmartSearch?.savedFilter ?? savedFilter else { return UIMenu() }
         let shelved = savedFilter.isShelved
 
-        let shelfOnTop = UIAction(title: "Shelf On Top",
+        let shelfOnTop = UIAction(title: String(localized: "Shelf On Top"),
                                   image: UIImage(systemName: "text.line.first.and.arrowtriangle.forward")) { [weak self] _ in
             guard let self = self else { return }
             savedFilter.shelf(onTop: true)
             self.configureFloatingButton()
         }
-        let shelfUnder = UIAction(title: "Shelf Under",
+        let shelfUnder = UIAction(title: String(localized: "Shelf Under"),
                                   image: UIImage(systemName: "text.line.last.and.arrowtriangle.forward")) { [weak self] _ in
             guard let self = self else { return }
             savedFilter.shelf(onTop: false)
             self.configureFloatingButton()
         }
 
-        let unshelf = UIAction(title: "Remove from Shelf",
+        let unshelf = UIAction(title: String(localized: "Remove from Shelf"),
                                image: UIImage(systemName: "minus.circle.fill"),
                                attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
@@ -243,7 +243,7 @@ class SearchResultsViewController: UITableViewController {
     }
 
     @IBAction func refresh(_ sender: Any) {
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
 
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
         snapshot.appendSections([.loading])
@@ -269,7 +269,7 @@ class SearchResultsViewController: UITableViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
         snapshot.appendSections([.content])
         snapshot.appendItems(media.map(Wrapper.media))
-        navigationItem.subtitle = "\(media.count) result\(media.count == 1 ? "" : "s")"
+        navigationItem.subtitle = String(format: NSLocalizedString("%@ result%@", comment: ""), "\(media.count)", "\(media.count == 1 ? "" : "s")")
         dataSource.apply(snapshot, animatingDifferences: false)
     }
 
@@ -294,7 +294,7 @@ class SearchResultsViewController: UITableViewController {
                     self.error = error
                     var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
                     snapshot.appendSections([.error])
-                    self.navigationItem.subtitle = "Couldn’t load results"
+                    self.navigationItem.subtitle = String(localized: "Couldn’t load results")
                     self.dataSource.apply(snapshot, animatingDifferences: false)
                 }
             }
@@ -352,7 +352,7 @@ class SearchResultsViewController: UITableViewController {
                     DispatchQueue.main.async {
                         guard self.fetchGeneration == generation else { return }
                         self.error = error
-                        self.navigationItem.subtitle = "Error"
+                        self.navigationItem.subtitle = String(localized: "Error")
                         self.dataSource.apply(snapshot, animatingDifferences: false)
                     }
                 }
@@ -364,7 +364,7 @@ class SearchResultsViewController: UITableViewController {
                 DispatchQueue.main.async {
                     guard self.fetchGeneration == generation else { return }
                     self.error = error
-                    self.navigationItem.subtitle = "Error"
+                    self.navigationItem.subtitle = String(localized: "Error")
                     self.dataSource.apply(snapshot, animatingDifferences: false)
                 }
             }
@@ -392,16 +392,16 @@ class SearchResultsViewController: UITableViewController {
 
     private func resultsSubtitle(count: Int, total: Int?) -> String {
         guard let limit = resultsLimit else {
-            return "\(count) result\(count < 2 ? "" : "s")"
+            return String(format: NSLocalizedString("%@ result%@", comment: ""), "\(count)", "\(count < 2 ? "" : "s")")
         }
         // Previews read as current matches: what they show changes over time.
         guard count >= limit else {
-            return "\(count) current match\(count < 2 ? "" : "es")"
+            return String(format: NSLocalizedString("%@ current match%@", comment: ""), "\(count)", "\(count < 2 ? "" : "es")")
         }
         guard let total = total, total >= count else {
-            return "\(limit)+ current matches"
+            return String(format: NSLocalizedString("%@+ current matches", comment: ""), "\(limit)")
         }
-        return "\(total.formatted()) current matches"
+        return String(format: NSLocalizedString("%@ current matches", comment: ""), "\(total.formatted())")
     }
 
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
@@ -519,7 +519,7 @@ extension SearchResultsViewController: MediaTableViewCellDelegate {
 extension MediaModel {
     func trailingSwipeActions(for viewController: UIViewController) -> UISwipeActionsConfiguration {
         let next = UIContextualAction(style: .normal,
-                                      title: "Next") { _, _, boolValue in
+                                      title: String(localized: "Next")) { _, _, boolValue in
             let nextEpisodeToWatchNavigationController = UIStoryboard(name: "Actions", bundle: nil).instantiateViewController(identifier: "next episode") as! UINavigationController
 
             if let nextEpisodeViewController = nextEpisodeToWatchNavigationController.topViewController as? MediaShowNextLoadingViewController {
@@ -533,7 +533,7 @@ extension MediaModel {
         next.backgroundColor = UIColor(resource: .ripppleGray)
 
         let checkin = UIContextualAction(style: .normal,
-                                         title: "Check in") { _, _, boolValue in
+                                         title: String(localized: "Check in")) { _, _, boolValue in
             self.checkin()
             boolValue(true)
         }
@@ -541,7 +541,7 @@ extension MediaModel {
         checkin.backgroundColor = UIColor(resource: .ripppleGray)
 
         let watched = UIContextualAction(style: .normal,
-                                         title: "Watch Now") { _, _, boolValue in
+                                         title: String(localized: "Watch Now")) { _, _, boolValue in
             self.markWatched()
             boolValue(true)
         }
@@ -549,7 +549,7 @@ extension MediaModel {
         watched.backgroundColor = UIColor(resource: .ripppleGray)
 
         let watchedRelease = UIContextualAction(style: .normal,
-                                                title: "Watch on Release") { _, _, boolValue in
+                                                title: String(localized: "Watch on Release")) { _, _, boolValue in
             self.markWatchedWhenReleased()
             boolValue(true)
         }
@@ -557,7 +557,7 @@ extension MediaModel {
         watchedRelease.backgroundColor = UIColor(resource: .ripppleGray)
 
         let more = UIContextualAction(style: .normal,
-                                      title: "Watch on...") { [weak viewController] _, _, boolValue in
+                                      title: String(localized: "Watch on...")) { [weak viewController] _, _, boolValue in
             guard let viewController = viewController else { return }
             guard let navigationController = UIStoryboard(name: "Actions", bundle: nil).instantiateViewController(identifier: "Action Navigation Controller") as? UINavigationController else { return }
 
@@ -609,7 +609,7 @@ extension MediaModel {
             var pin: UIContextualAction
             if show.isPinned {
                 pin = UIContextualAction(style: .normal,
-                                         title: "Unpin") { _, _, boolValue in
+                                         title: String(localized: "Unpin")) { _, _, boolValue in
                     show.unpin()
                     boolValue(true)
                 }
@@ -617,7 +617,7 @@ extension MediaModel {
                 pin.backgroundColor = UIColor(resource: .ripppleGray)
             } else {
                 pin = UIContextualAction(style: .normal,
-                                         title: "Pin") { _, _, boolValue in
+                                         title: String(localized: "Pin")) { _, _, boolValue in
                     show.pin()
                     boolValue(true)
                 }
@@ -702,7 +702,7 @@ extension MediaModel {
 
     func leadingSwipeActions(for viewController: UIViewController) -> UISwipeActionsConfiguration {
         let addWatchlist = UIContextualAction(style: .normal,
-                                              title: "Watchlist") { _, _, boolValue in
+                                              title: String(localized: "Watchlist")) { _, _, boolValue in
             self.addToWatchlist()
             boolValue(true)
         }
@@ -710,7 +710,7 @@ extension MediaModel {
         addWatchlist.backgroundColor = UIColor(resource: .ripppleGray)
 
         let collect = UIContextualAction(style: .normal,
-                                         title: "Collect") { _, _, boolValue in
+                                         title: String(localized: "Collect")) { _, _, boolValue in
             self.addToCollection()
             boolValue(true)
         }
@@ -718,7 +718,7 @@ extension MediaModel {
         collect.backgroundColor = UIColor(resource: .ripppleGray)
 
         let list = UIContextualAction(style: .normal,
-                                      title: "List") { _, _, boolValue in
+                                      title: String(localized: "List")) { _, _, boolValue in
             let listViewController = UIStoryboard(name: "Actions", bundle: nil).instantiateViewController(identifier: "Lists Action") as! ListActionViewController
 
             listViewController.media = self

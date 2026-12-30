@@ -137,7 +137,7 @@ private struct NotificationRebuildRunHeaderView: View {
         case .background:
             return "background"
         case .backgroundRefresh:
-            return "background refresh"
+            return String(localized: "background refresh")
         }
     }
 }
@@ -155,7 +155,7 @@ private struct NotificationRebuildLineView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(nil)
             if line.detail.isEmpty == false {
-                Text(line.detail)
+                Text(NSLocalizedString(line.detail, comment: ""))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(nil)
@@ -198,7 +198,7 @@ private extension NotificationRebuildRun {
             }
         }
         if let pendingCount = pendingCount {
-            parts.append("\(pendingCount) pending in all")
+            parts.append(String(format: NSLocalizedString("%@ pending in all", comment: ""), "\(pendingCount)"))
         }
         return parts.joined(separator: " · ")
     }

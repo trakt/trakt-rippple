@@ -117,19 +117,23 @@ enum MediaModel: Equatable, Hashable, Codable {
     }
 
     var mediaTitle: String {
+        displayTitle(using: nil)
+    }
+
+    func displayTitle(using translations: MediaTranslations?) -> String {
         switch self {
         case .movie(let movie):
-            return "\(movie.title)\((movie.releaseYear != nil) ? " · \(movie.releaseYear!)" : "")"
+            return "\(translations?.title ?? movie.title)\((movie.releaseYear != nil) ? " · \(movie.releaseYear!)" : "")"
         case .show(let show):
-            return "\(show.title)\((show.releaseYear != nil) ? " · \(show.releaseYear!)" : "")"
+            return "\(translations?.title ?? show.title)\((show.releaseYear != nil) ? " · \(show.releaseYear!)" : "")"
         case .episode(let episode, let show):
-            return "\(show.title) · \(episode.localizedEpisodeNumber)"
+            return "\(translations?.title ?? show.title) · \(episode.localizedEpisodeNumber)"
         case .season(let season, let show):
-            return "\(show.title) · \(season.title ?? season.localizedSeasonNumber)"
+            return "\(translations?.title ?? show.title) · \(translations?.seasonTitle ?? season.title ?? season.localizedSeasonNumber)"
         case .list(let list):
             return "\(list.name.emojiUnescapedString)"
         case .showProgress(let show, _):
-            return "\(show.title)"
+            return "\(translations?.title ?? show.title)"
         }
     }
 
@@ -619,7 +623,7 @@ extension MediaModel {
             return
         }
 
-        SwiftMessages.show(message: "Checking In...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Checking In..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.checkin(item: checkinItem),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { result in
@@ -630,7 +634,7 @@ extension MediaModel {
                     if moyaResponse.statusCode == 409 {
                         DispatchQueue.main.async {
                             AppManager.shared.isUserInteractionEnabled = true
-                            SwiftMessages.show(message: "✌️ Check-in already in progress", style: .standout)
+                            SwiftMessages.show(message: String(localized: "✌️ Check-in already in progress"), style: .standout)
                         }
                     } else {
                         let response = try moyaResponse.filterSuccessfulStatusCodes()
@@ -642,20 +646,20 @@ extension MediaModel {
                         DispatchQueue.main.async {
                             WatchingManager.shared.refreshWatching()
                             AppManager.shared.isUserInteractionEnabled = true
-                            SwiftMessages.show(message: "▶️ Checked in")
+                            SwiftMessages.show(message: String(localized: "▶️ Checked in"))
                             self.donate(.checkIn)
                         }
                     }
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -693,9 +697,9 @@ extension MediaModel {
         let content = UNMutableNotificationContent()
 
         let stingerMap: [(String, String)] = [
-            ("beforecreditsstinger", "before"),
-            ("duringcreditsstinger", "during"),
-            ("aftercreditsstinger", "after")
+            ("beforecreditsstinger", String(localized: "credits.before")),
+            ("duringcreditsstinger", String(localized: "credits.during")),
+            ("aftercreditsstinger", String(localized: "credits.after"))
         ]
 
         let found = stingerMap
@@ -704,11 +708,11 @@ extension MediaModel {
 
         guard !found.isEmpty else { return }
 
-        let joined = ListFormatter.localizedString(byJoining: found)
+        let joined = found.formatted(.list(type: .and).locale(.ripppleDisplay))
 
-        content.title = "Watch out 👀"
-        content.subtitle = found.count == 1 ? "\(found.first!.capitalized)-credits stinger" : "\(joined.capitalized)-credits stingers"
-        content.body = "\(movie.title) includes \(joined)-credits stinger\(found.count > 1 ? "s" : "")."
+        content.title = String(localized: "Watch out 👀")
+        content.subtitle = found.count == 1 ? String(format: NSLocalizedString("%@-credits stinger", comment: ""), "\(found.first!.capitalized)") : String(format: NSLocalizedString("%@-credits stingers", comment: ""), "\(joined.capitalized)")
+        content.body = String(format: NSLocalizedString("%@ includes %@-credits stinger%@.", comment: ""), "\(movie.title)", "\(joined)", "\(found.count > 1 ? "s" : "")")
 
         content.threadIdentifier = identifier
         content.userInfo = ["link": "ripl://movies/\(movie.identifiers.trakt!)"]
@@ -731,7 +735,7 @@ extension MediaModel {
     }
 
     func cancelCheckin() {
-        SwiftMessages.show(message: "Canceling Check-in...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Canceling Check-in..."), style: .loading)
 
         let identifier = "CheckinStingerNotification"
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier])
@@ -749,19 +753,19 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         WatchingManager.shared.refreshWatching(with: nil)
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "▶️ Check-in canceled")
+                        SwiftMessages.show(message: String(localized: "▶️ Check-in canceled"))
                         self.donate(.cancelCheckIn)
                     }
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -796,7 +800,7 @@ extension MediaModel {
             return
         }
 
-        SwiftMessages.show(message: "Adding to History...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to History..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.addEpisodeToHistory(id: episode.identifiers.trakt!, watchedAt: date),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { result in
@@ -809,17 +813,17 @@ extension MediaModel {
 
                     DispatchQueue.main.async {
                         onMarkWatchedTransmitter.broadcast(self)
-                        SwiftMessages.show(message: "✅ Added to watched history")
+                        SwiftMessages.show(message: String(localized: "✅ Added to watched history"))
                         self.donate(.markWatched)
                     }
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -830,7 +834,7 @@ extension MediaModel {
             return
         }
 
-        SwiftMessages.show(message: "Adding to History...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to History..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.addMovieToHistory(id: movie.identifiers.trakt!, watchedAt: date),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { result in
@@ -843,17 +847,17 @@ extension MediaModel {
 
                     DispatchQueue.main.async {
                         onMarkWatchedTransmitter.broadcast(self)
-                        SwiftMessages.show(message: "✅ Added to watched history")
+                        SwiftMessages.show(message: String(localized: "✅ Added to watched history"))
                         self.donate(.markWatched)
                     }
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -879,7 +883,7 @@ extension MediaModel {
     }
 
     func addToWatchlist() {
-        SwiftMessages.show(message: "Adding to Watchlist...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Watchlist..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.addToWatchlist(item: watchlistItem),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { /* [weak self] */ result in
@@ -894,20 +898,20 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         WatchlistManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "🕒 Added to Watchlist")
+                        SwiftMessages.show(message: String(localized: "🕒 Added to Watchlist"))
                         self.donate(.addToWatchlist)
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -916,11 +920,11 @@ extension MediaModel {
     func addToCollection() {
         guard !LibrarySyncLock.shared.refusesManualChange() else { return }
         if show?.airedEpisodes == 0 {
-            SwiftMessages.show(message: "🤨 No aired episode found")
+            SwiftMessages.show(message: String(localized: "🤨 No aired episode found"))
             return
         }
 
-        SwiftMessages.show(message: "Adding to Library...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Library..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.addToCollection(item: watchlistItem),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { /* [weak self] */ result in
@@ -935,26 +939,26 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         CollectionManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "📚 Added to Library")
+                        SwiftMessages.show(message: String(localized: "📚 Added to Library"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     func removeFromWatchlist() {
-        SwiftMessages.show(message: "Removing from Watchlist...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Removing from Watchlist..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.removeFromWatchlist(item: watchlistItem),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { /* [weak self] */ result in
@@ -969,19 +973,19 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         WatchlistManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "🕒 Removed from Watchlist")
+                        SwiftMessages.show(message: String(localized: "🕒 Removed from Watchlist"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -994,7 +998,7 @@ extension MediaModel {
             item = show.mediaModel.watchlistItem
         }
 
-        SwiftMessages.show(message: "Adding to Favorites...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Favorites..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.addToRecommendations(item: item),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { /* [weak self] */ result in
@@ -1009,26 +1013,26 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         UserFavoritesManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "⭐️ Added to Favorites")
+                        SwiftMessages.show(message: String(localized: "⭐️ Added to Favorites"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     func removeFromRecommendations() {
-        SwiftMessages.show(message: "Removing from Favorites...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Removing from Favorites..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.removeFromRecommendations(item: watchlistItem),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { /* [weak self] */ result in
@@ -1043,19 +1047,19 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         UserFavoritesManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "⭐️ Removed from Favorites")
+                        SwiftMessages.show(message: String(localized: "⭐️ Removed from Favorites"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -1063,7 +1067,7 @@ extension MediaModel {
 
     func removeFromCollection() {
         guard !LibrarySyncLock.shared.refusesManualChange() else { return }
-        SwiftMessages.show(message: "Removing from Library...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Removing from Library..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.removeFromCollection(item: watchlistItem),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { /* [weak self] */ result in
@@ -1078,19 +1082,19 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         CollectionManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "📚 Removed from Library")
+                        SwiftMessages.show(message: String(localized: "📚 Removed from Library"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -1116,20 +1120,20 @@ extension MediaModel {
                         DispatchQueue.main.async {
                             onListChangedTransmitter.broadcast([list])
                             AppManager.shared.isUserInteractionEnabled = true
-                            SwiftMessages.show(message: "✅ Added to list")
+                            SwiftMessages.show(message: String(localized: "✅ Added to list"))
                         }
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                 }
             }
         }
@@ -1341,7 +1345,7 @@ extension MediaModel {
         let traktId = show!.identifiers.trakt!
         let type = "Show"
 
-        SwiftMessages.show(message: "Hiding \(type)...", style: .loading)
+        SwiftMessages.show(message: String(format: NSLocalizedString("Hiding %@...", comment: ""), "\(type)"), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.hideShow(section: section,
                                                                    id: traktId),
@@ -1355,17 +1359,17 @@ extension MediaModel {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: "🙈 \(type) hidden")
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🙈 %@ hidden", comment: ""), "\(type)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -1375,7 +1379,7 @@ extension MediaModel {
         let traktId = season!.identifiers.trakt!
         let type = "Season"
 
-        SwiftMessages.show(message: "Hiding \(type)...", style: .loading)
+        SwiftMessages.show(message: String(format: NSLocalizedString("Hiding %@...", comment: ""), "\(type)"), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.hideSeason(section: section,
                                                                      id: traktId),
@@ -1389,17 +1393,17 @@ extension MediaModel {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: "🙈 \(type) hidden")
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🙈 %@ hidden", comment: ""), "\(type)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -1409,7 +1413,7 @@ extension MediaModel {
         let traktId = movie!.identifiers.trakt!
         let type = "Movie"
 
-        SwiftMessages.show(message: "Hiding \(type)...", style: .loading)
+        SwiftMessages.show(message: String(format: NSLocalizedString("Hiding %@...", comment: ""), "\(type)"), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.hideMovie(section: section,
                                                                     id: traktId),
@@ -1423,24 +1427,24 @@ extension MediaModel {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: "🙈 \(type) hidden")
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🙈 %@ hidden", comment: ""), "\(type)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     func unhideShow() {
-        SwiftMessages.show(message: "Unhiding Show...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Unhiding Show..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.unhideShow(section: .progressWatched, id: show!.identifiers.trakt!),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { result in
@@ -1453,24 +1457,24 @@ extension MediaModel {
 
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
-                        SwiftMessages.show(message: "🐵 Show unhidden")
+                        SwiftMessages.show(message: String(localized: "🐵 Show unhidden"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     func unhideSeason() {
-        SwiftMessages.show(message: "Unhiding Season...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Unhiding Season..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.unhideSeason(section: .progressWatched, id: season!.identifiers.trakt!),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { result in
@@ -1484,19 +1488,19 @@ extension MediaModel {
                     DispatchQueue.main.async {
                         HiddenMediaManager.shared.refresh()
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: "🐵 Season unhidden")
+                        SwiftMessages.show(message: String(localized: "🐵 Season unhidden"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
                         AppManager.shared.isUserInteractionEnabled = true
-                        SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     AppManager.shared.isUserInteractionEnabled = true
-                    SwiftMessages.show(message: " 😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: " 😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -1513,14 +1517,26 @@ extension MediaModel {
     }
 
     var rateMenu: UIMenu {
+        let ratings = [
+            "❌ " + String(localized: "0 - Remove Rating"),
+            "😴 " + String(localized: "1 - I fell asleep"),
+            "😩 " + String(localized: "2 - Terrible"),
+            "👎 " + String(localized: "3 - Bad"),
+            "🙁 " + String(localized: "4 - Poor"),
+            "😐 " + String(localized: "5 - Meh"),
+            "😌 " + String(localized: "6 - Fair"),
+            "👍 " + String(localized: "7 - Good"),
+            "👏 " + String(localized: "8 - Great"),
+            "👌 " + String(localized: "9 - Superb"),
+            "💯 " + String(localized: "10 - Masterpiece")
+        ]
         var rateActions = [UIAction]()
         if userRating == nil {
-            let ratings = ["😴 1 - I fell asleep", "😩 2 - Terrible", "👎 3 - Bad", "🙁 4 - Poor", "😐 5 - Meh", "😌 6 - Fair", "👍 7 - Good", "👏 8 - Great", "👌 9 - Superb", "💯 10 - Masterpiece"]
             for index in 1...10 {
-                let rateAction = UIAction(title: ratings[index - 1]) { _ in
+                let rateAction = UIAction(title: ratings[index]) { _ in
                     rate(rating: index) { error in
                         if error == nil {
-                            SwiftMessages.show(message: "🌟 Rating sent")
+                            SwiftMessages.show(message: String(localized: "🌟 Rating sent"))
                             switch index {
                             case 1:
                                 AppManager.shared.emitEmoji(emoji: "😴")
@@ -1547,7 +1563,7 @@ extension MediaModel {
                             }
                             AppManager.shared.isUserInteractionEnabled = true
                         } else {
-                            SwiftMessages.show(message: "😓 Rating failed", style: .error(error!))
+                            SwiftMessages.show(message: String(localized: "😓 Rating failed"), style: .error(error!))
                             AppManager.shared.isUserInteractionEnabled = true
                         }
                     }
@@ -1555,21 +1571,20 @@ extension MediaModel {
                 rateActions.append(rateAction)
             }
         } else {
-            let ratings = ["❌ 0 - Remove Rating", "😴 1 - I fell asleep", "😩 2 - Terrible", "👎 3 - Bad", "🙁 4 - Poor", "😐 5 - Meh", "😌 6 - Fair", "👍 7 - Good", "👏 8 - Great", "👌 9 - Superb", "💯 10 - Masterpiece"]
             for index in 0...10 {
                 let rateAction = UIAction(title: ratings[index], state: userRating == index ? .on : .off) { _ in
                     rate(rating: index) { error in
                         if index == 0 {
                             if error == nil {
-                                SwiftMessages.show(message: "🌟 Rating removed")
+                                SwiftMessages.show(message: String(localized: "🌟 Rating removed"))
                                 AppManager.shared.isUserInteractionEnabled = true
                             } else {
-                                SwiftMessages.show(message: "😓 Rating removal failed", style: .error(error!))
+                                SwiftMessages.show(message: String(localized: "😓 Rating removal failed"), style: .error(error!))
                                 AppManager.shared.isUserInteractionEnabled = true
                             }
                         } else {
                             if error == nil {
-                                SwiftMessages.show(message: "🌟 Rating sent")
+                                SwiftMessages.show(message: String(localized: "🌟 Rating sent"))
                                 switch index {
                                 case 1:
                                     AppManager.shared.emitEmoji(emoji: "😴")
@@ -1596,7 +1611,7 @@ extension MediaModel {
                                 }
                                 AppManager.shared.isUserInteractionEnabled = true
                             } else {
-                                SwiftMessages.show(message: "😓 Rating failed", style: .error(error!))
+                                SwiftMessages.show(message: String(localized: "😓 Rating failed"), style: .error(error!))
                                 AppManager.shared.isUserInteractionEnabled = true
                             }
                         }
@@ -1607,19 +1622,19 @@ extension MediaModel {
         }
         switch self {
         case .movie:
-            return UIMenu(title: userRating != nil ? "Edit Rating" : "Rate",
+            return UIMenu(title: userRating != nil ? String(localized: "Edit Rating") : String(localized: "Rate"),
                           image: UIImage(systemName: "heart"),
                           children: rateActions)
         case .show:
-            return UIMenu(title: userRating != nil ? "Edit Show Rating" : "Rate Show",
+            return UIMenu(title: userRating != nil ? String(localized: "Edit Show Rating") : String(localized: "Rate Show"),
                           image: UIImage(systemName: "heart"),
                           children: rateActions)
         case .episode:
-            return UIMenu(title: userRating != nil ? "Edit Episode Rating" : "Rate Episode",
+            return UIMenu(title: userRating != nil ? String(localized: "Edit Episode Rating") : String(localized: "Rate Episode"),
                           image: UIImage(systemName: "heart"),
                           children: rateActions)
         case .season:
-            return UIMenu(title: userRating != nil ? "Edit Season Rating" : "Rate Season",
+            return UIMenu(title: userRating != nil ? String(localized: "Edit Season Rating") : String(localized: "Rate Season"),
                           image: UIImage(systemName: "heart"),
                           children: rateActions)
         case .list:
@@ -1637,7 +1652,7 @@ extension MediaModel {
 
         guard let show = show else { return }
 
-        SwiftMessages.show(message: "Stopping Rewatch...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Stopping Rewatch..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.undoResetProgress(id: show.identifiers.trakt!),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { result in
@@ -1649,18 +1664,18 @@ extension MediaModel {
                     print("Undo Reset show successful \(response)")
 
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "⏪ Rewatching stopped", style: .content)
+                        SwiftMessages.show(message: String(localized: "⏪ Rewatching stopped"), style: .content)
                         onRewatchingChangedTransmitter.broadcast(show)
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -1674,7 +1689,7 @@ extension MediaModel {
 
         guard let show = show else { return }
 
-        SwiftMessages.show(message: "Starting Rewatch...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Starting Rewatch..."), style: .loading)
 
         TraktAPIProvider.provider.request(TraktAPIService.resetProgress(id: show.identifiers.trakt!),
                                           callbackQueue: DispatchQueue.global(qos: .utility)) { result in
@@ -1686,18 +1701,18 @@ extension MediaModel {
                     print("Reset show successful \(response)")
 
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "⏪ Rewatching started")
+                        SwiftMessages.show(message: String(localized: "⏪ Rewatching started"))
                         onRewatchingChangedTransmitter.broadcast(show)
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
@@ -1893,7 +1908,7 @@ extension NSAttributedString {
         guard let symbol = UIImage(systemName: "flag.fill", withConfiguration: configuration) else { return nil }
 
         let image = symbol.withTintColor(color, renderingMode: .alwaysOriginal)
-        image.accessibilityLabel = "Finale"
+        image.accessibilityLabel = String(localized: "Finale")
         let attachment = NSTextAttachment()
         attachment.image = image
         attachment.bounds = CGRect(x: 0,

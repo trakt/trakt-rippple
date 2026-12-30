@@ -99,7 +99,7 @@ final class ListFeaturedPeopleTableViewCell: TintedCanvasTableViewCell {
 
         featuringLabel.text = featuringText
         accessibilityLabel = featuringText
-        accessibilityHint = people.count == 1 ? "Opens this person's page." : "Shows all featured people."
+        accessibilityHint = people.count == 1 ? String(localized: "Opens this person's page.") : String(localized: "Shows all featured people.")
     }
 
     /// "Featuring A", "Featuring A and B", "Featuring A, B and C" or "Featuring A, B, C and 10 more".
@@ -109,12 +109,12 @@ final class ListFeaturedPeopleTableViewCell: TintedCanvasTableViewCell {
 
         let othersCount = people.count - names.count
         if othersCount > 0 {
-            return "Featuring \(names.joined(separator: ", ")) and \(othersCount) more"
+            return String(format: NSLocalizedString("Featuring %@ and %@ more", comment: ""), "\(names.joined(separator: ", "))", "\(othersCount)")
         }
         if names.count == 1 {
-            return "Featuring \(lastName)"
+            return String(format: NSLocalizedString("Featuring %@", comment: ""), "\(lastName)")
         }
-        return "Featuring \(names.dropLast().joined(separator: ", ")) and \(lastName)"
+        return String(format: NSLocalizedString("Featuring %@ and %@", comment: ""), "\(names.dropLast().joined(separator: ", "))", "\(lastName)")
     }
 
     // MARK: - Avatars

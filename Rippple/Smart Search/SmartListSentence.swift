@@ -366,36 +366,36 @@ enum SmartListConditions {
     }
 
     static let values: [ValueCondition] = [
-        ValueCondition(title: "Genres", symbol: "theatermasks", keyPath: \.genres, operatorKeyPath: \.genresOperator,
+        ValueCondition(title: String(localized: "Genres"), symbol: "theatermasks", keyPath: \.genres, operatorKeyPath: \.genresOperator,
                        prefix: " in the ", suffix: " genre", pluralSuffix: " genres",
                        format: { $0.smartListTitle }, load: SmartListChoices.genres),
-        ValueCondition(title: "Subgenres", symbol: "theatermasks", keyPath: \.subgenres,
+        ValueCondition(title: String(localized: "Subgenres"), symbol: "theatermasks", keyPath: \.subgenres,
                        prefix: " in the ", suffix: " subgenre", pluralSuffix: " subgenres",
                        format: { $0.smartListTitle }, load: nil),
-        ValueCondition(title: "Keywords", symbol: "tag", keyPath: \.keywords, operatorKeyPath: \.keywordsOperator,
+        ValueCondition(title: String(localized: "Keywords"), symbol: "tag", keyPath: \.keywords, operatorKeyPath: \.keywordsOperator,
                        prefix: " about ", format: { $0 }, load: { _ in SmartListChoices.keywords }, search: .trakt(.keywords)),
-        ValueCondition(title: "People", symbol: "person.2", keyPath: \.people, operatorKeyPath: \.peopleOperator,
+        ValueCondition(title: String(localized: "People"), symbol: "person.2", keyPath: \.people, operatorKeyPath: \.peopleOperator,
                        prefix: "", format: { SmartListChoices.title(of: $0, kind: .people) }, load: nil, search: .trakt(.people)),
-        ValueCondition(title: "Studios", symbol: "building.2", keyPath: \.studios,
+        ValueCondition(title: String(localized: "Studios"), symbol: "building.2", keyPath: \.studios,
                        prefix: " made by ", format: { SmartListChoices.title(of: $0, kind: .studios) },
                        load: { _ in SmartListChoices.studios }, search: .trakt(.studios)),
-        ValueCondition(title: "Certifications", symbol: "checkmark.seal", keyPath: \.certifications,
+        ValueCondition(title: String(localized: "Certifications"), symbol: "checkmark.seal", keyPath: \.certifications,
                        prefix: " with a ", suffix: " certification", pluralSuffix: " certification", negation: (" ", "without", " a "),
                        format: { $0 == "nr" ? "No Certification" : $0.uppercased() }, load: SmartListChoices.certifications),
-        ValueCondition(title: "Status", symbol: "antenna.radiowaves.left.and.right", keyPath: \.statuses,
+        ValueCondition(title: String(localized: "Status"), symbol: "antenna.radiowaves.left.and.right", keyPath: \.statuses,
                        prefix: " with a ", suffix: " status", pluralSuffix: " status", negation: (" ", "without", " a "),
                        format: { $0.smartListTitle }, load: { SmartListChoices.statuses(for: $0) }),
-        ValueCondition(title: "Networks", symbol: "tv", keyPath: \.networks,
+        ValueCondition(title: String(localized: "Networks"), symbol: "tv", keyPath: \.networks,
                        prefix: " released on ", format: { $0 }, load: { _ in SmartListChoices.networks }, search: .trakt(.networks),
                        isAvailable: { $0.includesShows }),
-        ValueCondition(title: "Countries", symbol: "globe", keyPath: \.countries,
+        ValueCondition(title: String(localized: "Countries"), symbol: "globe", keyPath: \.countries,
                        prefix: " released in ", format: SmartListChoices.countryName,
                        load: { _ in SmartListChoices.countryQuickPicks }, search: .all(SmartListChoices.countries)),
-        ValueCondition(title: "Languages", symbol: "character.bubble", keyPath: \.languages,
+        ValueCondition(title: String(localized: "Languages"), symbol: "character.bubble", keyPath: \.languages,
                        prefix: " where the original language is ", negation: (" where the original language ", "isn’t", " "),
                        format: SmartListChoices.languageName,
                        load: { _ in SmartListChoices.languageQuickPicks }, search: .all(SmartListChoices.languages)),
-        ValueCondition(title: "Where to Watch", symbol: "play.tv", keyPath: \.watchnow,
+        ValueCondition(title: String(localized: "Where to Watch"), symbol: "play.tv", keyPath: \.watchnow,
                        prefix: " streaming ", format: SmartListChoices.watchNowTitle,
                        load: { _ in await SmartListChoices.watchNowChoices() }, search: .all { _ in await SmartListChoices.watchNowServices() },
                        searchTitle: "Services", choiceFormat: SmartListChoices.watchNowName)
@@ -423,63 +423,63 @@ enum SmartListConditions {
         let tmdb = decimals(\.tmdbRatings)
         return [
             // Release years stay first: the Release Date menu edits them.
-            RangeCondition(title: "Release Year", get: years.0, set: years.1,
+            RangeCondition(title: String(localized: "Release Year"), get: years.0, set: years.1,
                            singlePrefix: " released in ", rangePrefix: " released between ",
                            values: Array(stride(from: 1900, through: year + 2, by: 1)), initial: [year - 10, year],
                            format: { "\(Int($0))" }),
-            RangeCondition(title: "Runtime", get: runtimes.0, set: runtimes.1,
+            RangeCondition(title: String(localized: "Runtime"), get: runtimes.0, set: runtimes.1,
                            singlePrefix: " with a runtime of ", rangePrefix: " with a runtime between ",
                            values: Array(stride(from: 0, through: 300, by: 10)), initial: [60, 150],
                            format: { "\(Int($0))‘" }),
-            RangeCondition(title: "Trakt Rating", get: ratings.0, set: ratings.1,
+            RangeCondition(title: String(localized: "Trakt Rating"), get: ratings.0, set: ratings.1,
                            singlePrefix: " with a Trakt rating of ", rangePrefix: " with a Trakt rating between ",
                            values: Array(stride(from: 0, through: 100, by: 5)), initial: [75, 100], format: percent),
-            RangeCondition(title: "IMDb Rating", get: imdb.0, set: imdb.1,
+            RangeCondition(title: String(localized: "IMDb Rating"), get: imdb.0, set: imdb.1,
                            singlePrefix: " with an IMDb rating of ", rangePrefix: " with an IMDb rating between ",
                            values: Array(stride(from: 0, through: 10, by: 0.5)), initial: [7, 10], format: decimal),
-            RangeCondition(title: "Rotten Tomatoes Critics", get: rtMeters.0, set: rtMeters.1,
+            RangeCondition(title: String(localized: "Rotten Tomatoes Critics"), get: rtMeters.0, set: rtMeters.1,
                            singlePrefix: " with a Rotten Tomatoes score of ", rangePrefix: " with a Rotten Tomatoes score between ",
                            values: Array(stride(from: 0, through: 100, by: 5)), initial: [75, 100], format: percent),
-            RangeCondition(title: "Rotten Tomatoes Audience", get: rtUserMeters.0, set: rtUserMeters.1,
+            RangeCondition(title: String(localized: "Rotten Tomatoes Audience"), get: rtUserMeters.0, set: rtUserMeters.1,
                            singlePrefix: " with a Rotten Tomatoes audience score of ", rangePrefix: " with a Rotten Tomatoes audience score between ",
                            values: Array(stride(from: 0, through: 100, by: 5)), initial: [75, 100], format: percent),
-            RangeCondition(title: "Letterboxd Rating", get: letterboxd.0, set: letterboxd.1,
+            RangeCondition(title: String(localized: "Letterboxd Rating"), get: letterboxd.0, set: letterboxd.1,
                            singlePrefix: " with a Letterboxd rating of ", rangePrefix: " with a Letterboxd rating between ",
                            values: Array(stride(from: 0, through: 5, by: 0.5)), initial: [3.5, 5], format: decimal),
-            RangeCondition(title: "MyAnimeList Rating", get: mal.0, set: mal.1,
+            RangeCondition(title: String(localized: "MyAnimeList Rating"), get: mal.0, set: mal.1,
                            singlePrefix: " with a MyAnimeList rating of ", rangePrefix: " with a MyAnimeList rating between ",
                            values: Array(stride(from: 0, through: 10, by: 0.5)), initial: [7, 10], format: decimal),
-            RangeCondition(title: "TMDB Rating", get: tmdb.0, set: tmdb.1,
+            RangeCondition(title: String(localized: "TMDB Rating"), get: tmdb.0, set: tmdb.1,
                            singlePrefix: " with a TMDB rating of ", rangePrefix: " with a TMDB rating between ",
                            values: Array(stride(from: 0, through: 10, by: 0.5)), initial: [7, 10], format: decimal)
         ]
     }()
 
     static let minimums = [
-        MinimumCondition(title: "Trakt Votes", noun: "Trakt votes", keyPath: \.votes, steps: [100, 1000, 10000, 100000], initial: 1000),
-        MinimumCondition(title: "IMDb Votes", noun: "IMDb votes", keyPath: \.imdbVotes, steps: [100, 1000, 10000, 100000], initial: 1000)
+        MinimumCondition(title: String(localized: "Trakt Votes"), noun: "Trakt votes", keyPath: \.votes, steps: [100, 1000, 10000, 100000], initial: 1000),
+        MinimumCondition(title: String(localized: "IMDb Votes"), noun: "IMDb votes", keyPath: \.imdbVotes, steps: [100, 1000, 10000, 100000], initial: 1000)
     ]
 
     static let parental = [
-        ParentalCondition(title: "Sex & Nudity", noun: "sex & nudity", keyPath: \.parentalNudity),
-        ParentalCondition(title: "Violence & Gore", noun: "violence & gore", keyPath: \.parentalViolence),
-        ParentalCondition(title: "Profanity", noun: "profanity", keyPath: \.parentalProfanity),
-        ParentalCondition(title: "Alcohol, Drugs & Smoking", noun: "alcohol, drugs & smoking", keyPath: \.parentalAlcohol),
-        ParentalCondition(title: "Frightening & Intense Scenes", noun: "frightening & intense scenes", keyPath: \.parentalFrightening)
+        ParentalCondition(title: String(localized: "Sex & Nudity"), noun: "sex & nudity", keyPath: \.parentalNudity),
+        ParentalCondition(title: String(localized: "Violence & Gore"), noun: "violence & gore", keyPath: \.parentalViolence),
+        ParentalCondition(title: String(localized: "Profanity"), noun: "profanity", keyPath: \.parentalProfanity),
+        ParentalCondition(title: String(localized: "Alcohol, Drugs & Smoking"), noun: "alcohol, drugs & smoking", keyPath: \.parentalAlcohol),
+        ParentalCondition(title: String(localized: "Frightening & Intense Scenes"), noun: "frightening & intense scenes", keyPath: \.parentalFrightening)
     ]
 
     static let hidden = [
-        HideCondition(title: "Watched", prefix: " that ", token: "aren't already watched", keyPath: \.ignoreWatched),
-        HideCondition(title: "Watchlisted", prefix: " that ", token: "aren't watchlisted", keyPath: \.ignoreWatchlisted),
-        HideCondition(title: "Currently Watching", prefix: " that ", token: "aren't currently being watched", keyPath: \.ignoreWatching,
+        HideCondition(title: String(localized: "Watched"), prefix: " that ", token: "aren't already watched", keyPath: \.ignoreWatched),
+        HideCondition(title: String(localized: "Watchlisted"), prefix: " that ", token: "aren't watchlisted", keyPath: \.ignoreWatchlisted),
+        HideCondition(title: String(localized: "Currently Watching"), prefix: " that ", token: "aren't currently being watched", keyPath: \.ignoreWatching,
                       isAvailable: { $0.includesShows }),
-        HideCondition(title: "Unreleased", prefix: " that are ", token: "already released", keyPath: \.ignoreUnreleased),
-        HideCondition(title: "Released", prefix: " that are ", token: "not released yet", keyPath: \.ignoreReleased),
-        HideCondition(title: "Ended Shows", prefix: " that ", token: "haven't ended", keyPath: \.ignoreEnded,
+        HideCondition(title: String(localized: "Unreleased"), prefix: " that are ", token: "already released", keyPath: \.ignoreUnreleased),
+        HideCondition(title: String(localized: "Released"), prefix: " that are ", token: "not released yet", keyPath: \.ignoreReleased),
+        HideCondition(title: String(localized: "Ended Shows"), prefix: " that ", token: "haven't ended", keyPath: \.ignoreEnded,
                       isAvailable: { $0.includesShows }),
-        HideCondition(title: "Airing Shows", prefix: " that ", token: "aren't airing", keyPath: \.ignoreAiring,
+        HideCondition(title: String(localized: "Airing Shows"), prefix: " that ", token: "aren't airing", keyPath: \.ignoreAiring,
                       isAvailable: { $0.includesShows }),
-        HideCondition(title: "Without a Release Date", prefix: " that ", token: "have a release date", keyPath: \.ignoreNoReleaseDate)
+        HideCondition(title: String(localized: "Without a Release Date"), prefix: " that ", token: "have a release date", keyPath: \.ignoreNoReleaseDate)
     ]
 }
 
@@ -496,10 +496,10 @@ struct SmartListChoice: Hashable {
 enum SmartListChoices {
     static let locale = Locale(identifier: "en_US")
 
-    static let watchNow = [SmartListChoice(value: "favorites", title: "On Favorite Services", subtitle: "Your favorite streaming services"),
-                           SmartListChoice(value: "subscriptions", title: "With a Subscription", subtitle: "Any subscription service in your country"),
-                           SmartListChoice(value: "free", title: "For Free", subtitle: "Free services in your country"),
-                           SmartListChoice(value: "any", title: "Anywhere", subtitle: "Any service in your country")]
+    static let watchNow = [SmartListChoice(value: "favorites", title: String(localized: "On Favorite Services"), subtitle: String(localized: "Your favorite streaming services")),
+                           SmartListChoice(value: "subscriptions", title: String(localized: "With a Subscription"), subtitle: String(localized: "Any subscription service in your country")),
+                           SmartListChoice(value: "free", title: String(localized: "For Free"), subtitle: String(localized: "Free services in your country")),
+                           SmartListChoice(value: "any", title: String(localized: "Anywhere"), subtitle: String(localized: "Any service in your country"))]
 
     /// Service names by source, filled when services load so the sentence reads "on Disney+" rather than "on Disney Plus".
     private static let watchNowServiceNames = LRUCache<String, String>(countLimit: 1000)

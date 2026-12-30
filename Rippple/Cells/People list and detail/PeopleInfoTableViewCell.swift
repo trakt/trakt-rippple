@@ -25,6 +25,7 @@ final class PeopleInfoTableViewCell: TintedCanvasTableViewCell {
     var person: Person! {
         didSet {
             let dateFormatter = DateFormatter()
+            dateFormatter.locale = .ripppleDisplay
             dateFormatter.dateStyle = .medium
 
             // Is it the people birthday today
@@ -54,15 +55,16 @@ final class PeopleInfoTableViewCell: TintedCanvasTableViewCell {
             if let death = person.death, let birthday = person.birthday {
                 let ageComponents = Calendar.current.dateComponents([.year], from: birthday, to: death)
                 let relativeDateFormatter = RelativeDateTimeFormatter()
+                relativeDateFormatter.locale = .ripppleDisplay
                 relativeDateFormatter.unitsStyle = .full
                 relativeDateFormatter.dateTimeStyle = .numeric
                 relativeDateFormatter.formattingContext = .standalone
-                mainInfoLabel.text = "Died at \(ageComponents.year!) years old, \(relativeDateFormatter.localizedString(for: death, relativeTo: Date()))"
+                mainInfoLabel.text = String(format: NSLocalizedString("Died at %@ years old, %@", comment: ""), "\(ageComponents.year!)", "\(relativeDateFormatter.localizedString(for: death, relativeTo: Date()))")
                 mainInfoLabel.isHidden = false
                 // Age
             } else if let birthday = person.birthday {
                 let ageComponents = Calendar.current.dateComponents([.year], from: birthday, to: Date())
-                mainInfoLabel.text = "\(ageComponents.year!) years old" + (happyBirthday == true ? " today" : "")
+                mainInfoLabel.text = String(format: NSLocalizedString("%@ years old", comment: ""), "\(ageComponents.year!)") + (happyBirthday == true ? " today" : "")
                 mainInfoLabel.isHidden = false
                 // Nothing
             } else {
@@ -72,15 +74,15 @@ final class PeopleInfoTableViewCell: TintedCanvasTableViewCell {
             // Set secondaryInfoLabel
             // both info
             if let birthday = person.birthday, let birthplace = person.birthplace {
-                secondaryInfoLabel.text = "Born \(dateFormatter.string(from: birthday)) in \(birthplace)"
+                secondaryInfoLabel.text = String(format: NSLocalizedString("Born %@ in %@", comment: ""), "\(dateFormatter.string(from: birthday))", "\(birthplace)")
                 secondaryInfoLabel.isHidden = false
                 // birthday only
             } else if let birthday = person.birthday {
-                secondaryInfoLabel.text = "Born \(dateFormatter.string(from: birthday))"
+                secondaryInfoLabel.text = String(format: NSLocalizedString("Born %@", comment: ""), "\(dateFormatter.string(from: birthday))")
                 secondaryInfoLabel.isHidden = false
                 // birthplace only
             } else if let birthplace = person.birthplace {
-                secondaryInfoLabel.text = "Born in \(birthplace)"
+                secondaryInfoLabel.text = String(format: NSLocalizedString("Born in %@", comment: ""), "\(birthplace)")
                 secondaryInfoLabel.isHidden = false
                 // nothing
             } else {
@@ -90,11 +92,11 @@ final class PeopleInfoTableViewCell: TintedCanvasTableViewCell {
             // Set secondaryInfoLabel
             // additional info if dead
             if let bornText = secondaryInfoLabel.text, let death = person.death {
-                secondaryInfoLabel.text = "\(bornText)\nDied \(dateFormatter.string(from: death))"
+                secondaryInfoLabel.text = String(format: NSLocalizedString("%@\nDied %@", comment: ""), "\(bornText)", "\(dateFormatter.string(from: death))")
                 secondaryInfoLabel.isHidden = false
                 // just the info if dead
             } else if let death = person.death {
-                secondaryInfoLabel.text = "Died \(dateFormatter.string(from: death))"
+                secondaryInfoLabel.text = String(format: NSLocalizedString("Died %@", comment: ""), "\(dateFormatter.string(from: death))")
                 secondaryInfoLabel.isHidden = false
             }
 
@@ -119,6 +121,6 @@ private extension PeopleInfoTableViewCell {
 
         let localizedHeight = heightFormatter.string(fromValue: Double(height), unit: .centimeter)
 
-        return "Height \(localizedHeight)"
+        return String(format: NSLocalizedString("Height %@", comment: ""), "\(localizedHeight)")
     }
 }

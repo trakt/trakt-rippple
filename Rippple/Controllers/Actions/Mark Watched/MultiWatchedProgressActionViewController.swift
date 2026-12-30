@@ -78,7 +78,7 @@ final class MultiWatchedProgressActionViewController: UIViewController {
                             self.dismiss(animated: true, completion: nil)
                             onMarkWatchedTransmitter.broadcast(show.mediaModel)
                             AppManager.shared.isUserInteractionEnabled = true
-                            SwiftMessages.show(message: "✅ Including \(self.unwatched.count) previous")
+                            SwiftMessages.show(message: String(format: NSLocalizedString("✅ Including %@ previous", comment: ""), "\(self.unwatched.count)"))
                         }
                     } catch {
                         print("Error marking watched show \(error)")

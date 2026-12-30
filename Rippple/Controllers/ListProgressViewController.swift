@@ -271,7 +271,7 @@ final class ListProgressViewController: UITableViewController {
         case .library(let title):
             navigationItem.title = title
         }
-        navigationItem.subtitle = "To Watch"
+        navigationItem.subtitle = String(localized: "To Watch")
 
         tableView.backgroundColor = .ripppleViewBackground
         tableView.allowsFocus = false
@@ -286,7 +286,7 @@ final class ListProgressViewController: UITableViewController {
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
         searchController.hidesNavigationBarDuringPresentation = false
-        searchController.searchBar.placeholder = "Search Not Watched"
+        searchController.searchBar.placeholder = String(localized: "Search Not Watched")
         searchController.searchBar.tintColor = UIColor(asset: .globalTint)
         searchController.searchBar.barTintColor = nil
         searchController.searchBar.barStyle = .default
@@ -308,7 +308,7 @@ final class ListProgressViewController: UITableViewController {
     private func update(with status: ListProgressContext.Status) {
         switch status {
         case .idle:
-            tableView.backgroundView = emptyView(text: "Progress will appear when the \(sourceName) has loaded.")
+            tableView.backgroundView = emptyView(text: String(format: NSLocalizedString("Progress will appear when the %@ has loaded.", comment: ""), "\(sourceName)"))
             updateDatasource(items: [])
             refreshControl?.endRefreshing()
         case .loading:
@@ -317,9 +317,9 @@ final class ListProgressViewController: UITableViewController {
         case .content(let result):
             let items = sortedItems
             if result.notWatchedItems.isEmpty {
-                tableView.backgroundView = emptyView(text: "Everything in this \(sourceName) is watched.")
+                tableView.backgroundView = emptyView(text: String(format: NSLocalizedString("Everything in this %@ is watched.", comment: ""), "\(sourceName)"))
             } else if items.isEmpty {
-                tableView.backgroundView = emptyView(text: "Trying to search for something that's not there?\nTry something else...")
+                tableView.backgroundView = emptyView(text: String(localized: "Trying to search for something that's not there?\nTry something else..."))
             } else {
                 tableView.backgroundView = nil
             }
@@ -333,7 +333,7 @@ final class ListProgressViewController: UITableViewController {
         case .list:
             return "list"
         case .library:
-            return "Library"
+            return String(localized: "Library")
         }
     }
 
@@ -434,7 +434,7 @@ extension ListProgressViewController {
         if !list.user.isCurrentUser, CollaborationsManager.shared.collaborations.contains(list) == false { return nil }
 
         let remove = UIContextualAction(style: .normal,
-                                        title: "Remove") { _, _, boolValue in
+                                        title: String(localized: "Remove")) { _, _, boolValue in
             self.remove(item: item, from: list)
             boolValue(true)
         }
@@ -449,7 +449,7 @@ extension ListProgressViewController {
 
         if UserManager.shared.isCurrentVIP {
             let note = UIContextualAction(style: .normal,
-                                          title: "Notes") { [weak self] _, _, boolValue in
+                                          title: String(localized: "Notes")) { [weak self] _, _, boolValue in
                 guard let self = self else { return }
                 self.promptForNote(on: item, in: list)
                 boolValue(true)
@@ -470,14 +470,14 @@ extension ListProgressViewController {
         let media = MediaModel(item: item)
 
         let remove = UIContextualAction(style: .normal,
-                                        title: "Remove") { _, _, boolValue in
+                                        title: String(localized: "Remove")) { _, _, boolValue in
             media.removeFromCollection()
             boolValue(true)
         }
         remove.image = UIImage(systemName: "minus.circle.fill")
         remove.backgroundColor = .systemRed
 
-        let notes = UIContextualAction(style: .normal, title: "Notes") { _, _, boolValue in
+        let notes = UIContextualAction(style: .normal, title: String(localized: "Notes")) { _, _, boolValue in
             NotesManager.shared.showCollectionNotes(for: media)
             boolValue(true)
         }
@@ -548,7 +548,7 @@ extension ListProgressViewController {
 
                     if response.statusCode == 200 {
                         DispatchQueue.main.async {
-                            SwiftMessages.show(message: "❎ Removed from list")
+                            SwiftMessages.show(message: String(localized: "❎ Removed from list"))
                             onListChangedTransmitter.broadcast([list])
                             AppManager.shared.isUserInteractionEnabled = true
                         }
@@ -556,14 +556,14 @@ extension ListProgressViewController {
                 } catch {
                     DispatchQueue.main.async {
                         print("List items request JSON mapping failed! \(error)")
-                        SwiftMessages.show(message: "😓 Removing failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Removing failed"), style: .error(error))
                         AppManager.shared.isUserInteractionEnabled = true
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     print("List items request failure \(error)")
-                    SwiftMessages.show(message: "😓 Removing failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Removing failed"), style: .error(error))
                     AppManager.shared.isUserInteractionEnabled = true
                 }
             }

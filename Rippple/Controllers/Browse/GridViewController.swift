@@ -50,6 +50,7 @@ struct MediaSegueObject {
 
 final class GridViewController: UICollectionViewController {
     var savedFilter: SavedFilter!
+    var filterTitle: String?
 
     private let contextMenu = ContextMenuHelper()
 
@@ -93,7 +94,7 @@ final class GridViewController: UICollectionViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        title = "Browse"
+        title = String(localized: "Browse")
 
         dataSource.supplementaryViewProvider = { (collectionView: UICollectionView, kind: String, indexPath: IndexPath) -> UICollectionReusableView? in
             let header: LoadingSupplementaryView = collectionView.dequeueReusableSupplementaryView(ofKind: kind,
@@ -132,7 +133,7 @@ final class GridViewController: UICollectionViewController {
         reloadData()
 
         if navigationController?.viewControllers.first == self {
-            title = "Wall"
+            title = String(localized: "Wall")
         }
 
         onMovieCollectionChangedReceiver.hotOnly().listen { [weak self] _ in
@@ -208,12 +209,12 @@ final class GridViewController: UICollectionViewController {
     func reloadData() {
         reloadMenu()
 
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
         nextPage = nil
         loadGeneration += 1
         let generation = loadGeneration
         loadedUSCatalogue = StreamingServicesManager.shared.usesUSCatalogue(path: savedFilter.path, query: savedFilter.query)
-        let subtitle = loadedUSCatalogue ? "\(savedFilter.name) (US)" : savedFilter.name
+        let subtitle = StreamingServicesManager.shared.displayName(of: savedFilter, name: filterTitle ?? savedFilter.wallTitle)
 
         _Concurrency.Task {
             do {
@@ -235,9 +236,9 @@ final class GridViewController: UICollectionViewController {
         var actions = [UIAction]()
         for gridSize in gridSizes {
             let title = if gridSize == 0 {
-                "Automatic"
+                String(localized: "Automatic")
             } else {
-                "\(gridSize) per line"
+                String(format: NSLocalizedString("%@ per line", comment: ""), "\(gridSize)")
             }
             let action = UIAction(title: title, state: gridSize == itemsPerRow ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
@@ -251,7 +252,7 @@ final class GridViewController: UICollectionViewController {
             actions.append(action)
         }
 
-        let action = UIAction(title: "Edge-to-Edge Layout", state: edgeToEdgeLayout == true ? .on : .off) { [weak self] _ in
+        let action = UIAction(title: String(localized: "Edge-to-Edge Layout"), state: edgeToEdgeLayout == true ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.edgeToEdgeLayout = !self.edgeToEdgeLayout
             self.collectionView.setCollectionViewLayout(self.compositionalLayout(),
@@ -262,7 +263,7 @@ final class GridViewController: UICollectionViewController {
             self.reloadMenu()
         }
 
-        let displayOptions = UIBarButtonItem(title: "Display Options",
+        let displayOptions = UIBarButtonItem(title: String(localized: "Display Options"),
                                              image: UIImage(systemName: "line.3.horizontal.decrease"),
                                              menu: UIMenu(children: [UIMenu(options: .displayInline,
                                                                             children: actions), action]))
@@ -270,20 +271,20 @@ final class GridViewController: UICollectionViewController {
         actions = [UIAction]()
         let shelved = savedFilter.isShelved
 
-        let shelfOnTop = UIAction(title: "Shelf On Top",
+        let shelfOnTop = UIAction(title: String(localized: "Shelf On Top"),
                                   image: UIImage(systemName: "text.line.first.and.arrowtriangle.forward")) { [weak self] _ in
             guard let self = self else { return }
             self.savedFilter.shelf(onTop: true)
             self.reloadMenu()
         }
-        let shelfUnder = UIAction(title: "Shelf Under",
+        let shelfUnder = UIAction(title: String(localized: "Shelf Under"),
                                   image: UIImage(systemName: "text.line.last.and.arrowtriangle.forward")) { [weak self] _ in
             guard let self = self else { return }
             self.savedFilter.shelf(onTop: false)
             self.reloadMenu()
         }
 
-        let unshelf = UIAction(title: "Remove from Shelf",
+        let unshelf = UIAction(title: String(localized: "Remove from Shelf"),
                                image: UIImage(systemName: "minus.circle.fill"),
                                attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
@@ -297,13 +298,13 @@ final class GridViewController: UICollectionViewController {
             actions = [shelfOnTop, shelfUnder]
         }
 
-        let more = UIBarButtonItem(title: "More",
+        let more = UIBarButtonItem(title: String(localized: "More"),
                                    image: UIImage(systemName: "ellipsis"),
                                    menu: UIMenu(options: .displayInline,
                                                 children: actions))
 
         if let wallViewController = navigationController as? WallViewController {
-            let wallFilter = UIBarButtonItem(title: "Filter",
+            let wallFilter = UIBarButtonItem(title: String(localized: "Filter"),
                                              image: UIImage(systemName: "slider.horizontal.3"),
                                              menu: wallViewController.filterMenu())
 

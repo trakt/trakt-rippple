@@ -16,27 +16,27 @@ final class ComposerInsertViewController: UIViewController, UITextFieldDelegate,
 
         var title: String {
             switch self {
-            case .link(.people): return "People"
-            case .link(.characters): return "Characters"
-            case .link(.media): return "Media"
+            case .link(.people): return String(localized: "People")
+            case .link(.characters): return String(localized: "Characters")
+            case .link(.media): return String(localized: "Media")
             case .gif: return "GIF"
             }
         }
 
         var placeholder: String {
             switch self {
-            case .link(.people): return "Search people"
-            case .link(.characters): return "Search characters"
-            case .link(.media): return "Search movies and shows"
-            case .gif: return "Search KLIPY"
+            case .link(.people): return String(localized: "Search people")
+            case .link(.characters): return String(localized: "Search characters")
+            case .link(.media): return String(localized: "Search movies and shows")
+            case .gif: return String(localized: "Search KLIPY")
             }
         }
 
         var hint: String {
             switch self {
-            case .link(.people): return "Type to search people"
-            case .link(.characters): return "No characters to suggest for this item"
-            case .link(.media): return "Type to search movies and shows"
+            case .link(.people): return String(localized: "Type to search people")
+            case .link(.characters): return String(localized: "No characters to suggest for this item")
+            case .link(.media): return String(localized: "Type to search movies and shows")
             case .gif: return ""
             }
         }
@@ -96,7 +96,7 @@ final class ComposerInsertViewController: UIViewController, UITextFieldDelegate,
         configuration.baseForegroundColor = .label
         configuration.cornerStyle = .capsule
         let button = UIButton(configuration: configuration)
-        button.accessibilityLabel = "Close"
+        button.accessibilityLabel = String(localized: "Close")
         return button
     }()
 
@@ -160,7 +160,7 @@ final class ComposerInsertViewController: UIViewController, UITextFieldDelegate,
         modeControl.selectedSegmentIndex = 0
         // The toolbar's larger titles don't fit equal widths, so each segment takes the room its title needs.
         modeControl.apportionsSegmentWidthsByContent = true
-        modeControl.accessibilityLabel = "Insert"
+        modeControl.accessibilityLabel = String(localized: "Insert")
         modeControl.addAction(UIAction { [weak self] _ in
             guard let self = self, self.modes.indices.contains(self.modeControl.selectedSegmentIndex) else { return }
             UISelectionFeedbackGenerator().selectionChanged()
@@ -356,10 +356,10 @@ final class ComposerInsertViewController: UIViewController, UITextFieldDelegate,
 
     private func castTitle(for mode: Mode) -> String {
         if mode == .link(.media) {
-            return subjectTitle.map { "Related to \($0)" } ?? "Related"
+            return subjectTitle.map { String(format: NSLocalizedString("Related to %@", comment: ""), "\($0)") } ?? String(localized: "Related")
         }
         let noun = mode == .link(.characters) ? "characters" : "cast & crew"
-        guard let subjectTitle = subjectTitle else { return mode == .link(.characters) ? "Characters" : "Cast & Crew" }
+        guard let subjectTitle = subjectTitle else { return mode == .link(.characters) ? String(localized: "Characters") : String(localized: "Cast & Crew") }
         let possessive = subjectTitle.hasSuffix("s") ? "\(subjectTitle)’" : "\(subjectTitle)’s"
         return "\(possessive) \(noun)"
     }
@@ -400,7 +400,7 @@ final class ComposerInsertViewController: UIViewController, UITextFieldDelegate,
         guard gifRequest == nil else { return }
         let page = gifPage + 1
         if gifs.isEmpty {
-            gifHeader = ComposerSectionHeader.Status(text: "Searching Klipy…", isLoading: true)
+            gifHeader = ComposerSectionHeader.Status(text: String(localized: "Searching Klipy…"), isLoading: true)
         }
         gifRequest = KlipyAPIProvider.gifs(query: query, page: page) { [weak self] result in
             guard let self = self, query == self.gifQuery else { return }
@@ -421,20 +421,20 @@ final class ComposerInsertViewController: UIViewController, UITextFieldDelegate,
                     self.gifCollectionView.insertItems(at: (start..<self.gifs.count).map { IndexPath(item: $0, section: 0) })
                 }
                 if self.gifs.isEmpty {
-                    self.gifHeader = ComposerSectionHeader.Status(text: query.isEmpty ? "No GIFs right now" : "No match for “\(query)”")
+                    self.gifHeader = ComposerSectionHeader.Status(text: query.isEmpty ? String(localized: "No GIFs right now") : String(format: NSLocalizedString("No match for “%@”", comment: ""), "\(query)"))
                 } else {
                     self.gifHeader = ComposerInsertViewController.klipyAttribution
                 }
             case .failure:
                 if self.gifs.isEmpty {
-                    let text = query.isEmpty ? "Error loading GIFs from Klipy" : "Error searching for “\(query)” on Klipy"
+                    let text = query.isEmpty ? String(localized: "Error loading GIFs from Klipy") : String(format: NSLocalizedString("Error searching for “%@” on Klipy", comment: ""), "\(query)")
                     self.gifHeader = ComposerSectionHeader.Status(text: text, isRetryable: true)
                 }
             }
         }
     }
 
-    private static let klipyAttribution = ComposerSectionHeader.Status(text: "Powered by KLIPY")
+    private static let klipyAttribution = ComposerSectionHeader.Status(text: String(localized: "Powered by KLIPY"))
 
     private func configure(_ header: ComposerGIFHeaderView) {
         header.content.status = gifHeader

@@ -154,15 +154,15 @@ struct MonthInReviewCard: View {
         let calendar = Calendar.current
         let date = calendar.date(from: comps) ?? Date()
         let formatter = DateFormatter()
-        formatter.locale = .current
+        formatter.locale = .ripppleDisplay
         formatter.setLocalizedDateFormatFromTemplate("MMM")
         return formatter.string(from: date)
     }
 
     private var footerText: String {
-        if isLoading { return "Loading...\n " }
+        if isLoading { return String(localized: "Loading...\n ") }
         if let errorText { return errorText }
-        return "\(totalWatches) plays\n\(formatMinutes(totalMinutes)) watching"
+        return String(format: NSLocalizedString("%@ plays\n%@ watching", comment: ""), "\(totalWatches)", "\(formatMinutes(totalMinutes))")
     }
 
     private func formatMinutes(_ minutesTotal: Int) -> String {
@@ -170,12 +170,12 @@ struct MonthInReviewCard: View {
         let minutes = minutesTotal % 60
         if hours > 0 {
             if minutes > 0 {
-                return "\(hours)h \(minutes)m"
+                return String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
             } else {
-                return "\(hours)h"
+                return String(format: NSLocalizedString("%@h", comment: ""), String(hours))
             }
         } else {
-            return "\(minutes)m"
+            return String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
         }
     }
 
@@ -269,13 +269,13 @@ struct MonthInReviewCard: View {
                             }
                         } catch {
                             await MainActor.run {
-                                self.errorText = "Monthly stats with clear visualizations!"
+                                self.errorText = String(localized: "Monthly stats with clear visualizations!")
                                 self.isLoading = false
                             }
                         }
                     case .failure:
                         await MainActor.run {
-                            self.errorText = "Monthly stats with clear visualizations!"
+                            self.errorText = String(localized: "Monthly stats with clear visualizations!")
                             self.isLoading = false
                         }
                     }
@@ -355,9 +355,9 @@ struct YearInReviewCard: View {
     }()
 
     private var footerText: String {
-        if isLoading { return "Loading...\n " }
+        if isLoading { return String(localized: "Loading...\n ") }
         if let errorText { return errorText }
-        return "\(totalWatches) plays\n\(formatMinutes(totalMinutes)) watching"
+        return String(format: NSLocalizedString("%@ plays\n%@ watching", comment: ""), "\(totalWatches)", "\(formatMinutes(totalMinutes))")
     }
 
     private func formatMinutes(_ minutesTotal: Int) -> String {
@@ -365,12 +365,12 @@ struct YearInReviewCard: View {
         let minutes = minutesTotal % 60
         if hours > 0 {
             if minutes > 0 {
-                return "\(hours)h \(minutes)m"
+                return String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes))
             } else {
-                return "\(hours)h"
+                return String(format: NSLocalizedString("%@h", comment: ""), String(hours))
             }
         } else {
-            return "\(minutes)m"
+            return String(format: NSLocalizedString("%@m", comment: ""), String(minutes))
         }
     }
 
@@ -457,13 +457,13 @@ struct YearInReviewCard: View {
                             }
                         } catch {
                             await MainActor.run {
-                                self.errorText = "Detailed stats for every year you've been a member!"
+                                self.errorText = String(localized: "Detailed stats for every year you've been a member!")
                                 self.isLoading = false
                             }
                         }
                     case .failure:
                         await MainActor.run {
-                            self.errorText = "Detailed stats for every year you've been a member!"
+                            self.errorText = String(localized: "Detailed stats for every year you've been a member!")
                             self.isLoading = false
                         }
                     }

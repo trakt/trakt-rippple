@@ -46,7 +46,7 @@ final class MediaCommentsTableViewCell: TintedCanvasTableViewCell {
         didSet {
             if error != nil {
                 isLoading = false
-                errorLabel.text = "Try again or try later...\n\(error!.localizedDescription)"
+                errorLabel.text = String(format: NSLocalizedString("Try again or try later...\n%@", comment: ""), "\(error!.localizedDescription)")
                 showErrorView()
             } else {
                 if media.movie != nil {
@@ -61,23 +61,23 @@ final class MediaCommentsTableViewCell: TintedCanvasTableViewCell {
     private func showCommentsView() {
         if UserDefaults.standard.bool(forKey: "GeneralSettings.comments") == false {
             guard let comments = comments else {
-                titleLabel.text = "Comments"
+                titleLabel.text = String(localized: "Comments")
                 return
             }
             if comments.isEmpty {
                 if media.ownCommentItem != nil {
-                    titleLabel.text = "Comments"
+                    titleLabel.text = String(localized: "Comments")
                 } else {
-                    titleLabel.text = "No comment"
+                    titleLabel.text = String(localized: "No comment")
                 }
             } else {
                 if let commentCount = commentCount {
-                    titleLabel.text = "\(commentCount) comment\(commentCount <= 1 ? "" : "s")"
+                    titleLabel.text = String(format: NSLocalizedString("%@ comment%@", comment: ""), "\(commentCount)", "\(commentCount <= 1 ? "" : "s")")
                 } else {
-                    titleLabel.text = "\(comments.count) comment\(comments.count <= 1 ? "" : "s")"
+                    titleLabel.text = String(format: NSLocalizedString("%@ comment%@", comment: ""), "\(comments.count)", "\(comments.count <= 1 ? "" : "s")")
                 }
             }
-            moreAction.setTitle("See all", for: .normal)
+            moreAction.setTitle(String(localized: "See all"), for: .normal)
             moreAction.isHidden = false
             errorView.isHidden = true
             emptyView.isHidden = true
@@ -90,29 +90,29 @@ final class MediaCommentsTableViewCell: TintedCanvasTableViewCell {
         }
 
         guard let comments = comments else {
-            titleLabel.text = "Comments"
+            titleLabel.text = String(localized: "Comments")
             return
         }
         if comments.isEmpty {
             if media.ownCommentItem != nil {
-                titleLabel.text = "Comments"
+                titleLabel.text = String(localized: "Comments")
             } else {
-                titleLabel.text = "No comments"
+                titleLabel.text = String(localized: "No comments")
             }
         } else if comments.count == 1 {
-            titleLabel.text = "Comments"
+            titleLabel.text = String(localized: "Comments")
         } else {
             if let commentCount = commentCount {
                 if commentCount != comments.count {
-                    titleLabel.text = "Most reacted out of \(commentCount) comments"
+                    titleLabel.text = String(format: NSLocalizedString("Most reacted out of %@ comments", comment: ""), "\(commentCount)")
                 } else {
-                    titleLabel.text = "\(comments.count) comments"
+                    titleLabel.text = String(format: NSLocalizedString("%@ comments", comment: ""), "\(comments.count)")
                 }
             } else {
-                titleLabel.text = "\(comments.count) comments"
+                titleLabel.text = String(format: NSLocalizedString("%@ comments", comment: ""), "\(comments.count)")
             }
         }
-        moreAction.setTitle("See all", for: .normal)
+        moreAction.setTitle(String(localized: "See all"), for: .normal)
         moreAction.isHidden = false
         errorView.isHidden = true
         emptyView.isHidden = true
@@ -124,7 +124,7 @@ final class MediaCommentsTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func showEmptyView() {
-        titleLabel.text = "No comments"
+        titleLabel.text = String(localized: "No comments")
         moreAction.isHidden = false
         errorView.isHidden = true
         emptyView.isHidden = true
@@ -136,8 +136,8 @@ final class MediaCommentsTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func showErrorView() {
-        titleLabel.text = "Error..."
-        moreAction.setTitle("Retry", for: .normal)
+        titleLabel.text = String(localized: "Error...")
+        moreAction.setTitle(String(localized: "Retry"), for: .normal)
         moreAction.isHidden = false
         errorView.isHidden = false
         emptyView.isHidden = true
@@ -147,7 +147,7 @@ final class MediaCommentsTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func showLoading() {
-        titleLabel.text = "Loading comments..."
+        titleLabel.text = String(localized: "Loading comments...")
         moreAction.setTitle("", for: .normal)
         moreAction.isHidden = true
         errorView.isHidden = true
@@ -544,6 +544,7 @@ final class SentimentsPreviewViewController: UIViewController {
         bodyLabel.maximumContentSizeCategory = .large
         metaLabel.maximumContentSizeCategory = .large
 
+        SentimentsPreviewViewController.dateFormatter.locale = .ripppleDisplay
         SentimentsPreviewViewController.dateFormatter.unitsStyle = .abbreviated
         SentimentsPreviewViewController.dateFormatter.dateTimeStyle = .numeric
         SentimentsPreviewViewController.dateFormatter.formattingContext = .listItem
@@ -555,20 +556,20 @@ final class SentimentsPreviewViewController: UIViewController {
 
     private func setupSentiments() {
         if sentiments.commentCount == 0 || sentiments.commentCount == 100000 {
-            titleLabel.text = "Sentiment Highlights"
+            titleLabel.text = String(localized: "Sentiment Highlights")
             bodyLabel.text = sentiments.formattedSentiment
-            metaLabel.text = "Aggregated audience sentiment"
+            metaLabel.text = String(localized: "Aggregated audience sentiment")
         } else {
-            titleLabel.text = "Comments Highlights"
+            titleLabel.text = String(localized: "Comments Highlights")
             bodyLabel.text = sentiments.formattedSentiment
-            metaLabel.text = "\(sentiments.commentCount) comments analyzed \(SentimentsPreviewViewController.dateFormatter.localizedString(for: sentiments.analyzedAt, relativeTo: Date()))"
+            metaLabel.text = String(format: NSLocalizedString("%@ comments analyzed %@", comment: ""), "\(sentiments.commentCount)", "\(SentimentsPreviewViewController.dateFormatter.localizedString(for: sentiments.analyzedAt, relativeTo: Date()))")
         }
     }
 }
 
 extension CommentsSentiments {
     var menu: UIMenu {
-        let copyAction = UIAction(title: "Copy Highlights",
+        let copyAction = UIAction(title: String(localized: "Copy Highlights"),
                                   image: UIImage(systemName: "doc.on.doc"),
                                   identifier: nil) { _ in
             UIPasteboard.general.string = formattedSentiment

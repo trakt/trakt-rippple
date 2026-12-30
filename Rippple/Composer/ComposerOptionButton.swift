@@ -89,9 +89,9 @@ final class ComposerOptionButton: UIButton {
 extension NotePrivacy {
     var composerTitle: String {
         switch self {
-        case .all: return "Public"
-        case .friends: return "Friends"
-        case .me, .unknown: return "Private"
+        case .all: return String(localized: "Public")
+        case .friends: return String(localized: "Friends")
+        case .me, .unknown: return String(localized: "Private")
         }
     }
 

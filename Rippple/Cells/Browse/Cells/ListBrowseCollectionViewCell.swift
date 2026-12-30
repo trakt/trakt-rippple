@@ -117,8 +117,13 @@ final class ListBrowseCollectionViewCell: UICollectionViewCell {
 
     private let actionButtonController = ShelfBrowseActionButtonController()
 
+    private let translations = MediaTranslations()
+
     var media: MediaModel! {
         didSet {
+            translations.bind(media) { [weak self] in
+                self?.updateContent()
+            }
             actionButtonController.media = media
             updateContent()
         }
@@ -230,23 +235,23 @@ final class ListBrowseCollectionViewCell: UICollectionViewCell {
         switch media! {
         case .movie(let movie):
             poster.movie = movie
-            titleLabel.text = movie.title
+            titleLabel.text = translations.title ?? movie.title
             subtitleLabel.text = movieMetadata(movie)
         case .show(let show):
             poster.show = show
-            titleLabel.text = show.title
+            titleLabel.text = translations.title ?? show.title
             subtitleLabel.text = showMetadata(show)
         case .episode(let episode, let show):
             poster.show = show
-            titleLabel.text = show.title
+            titleLabel.text = translations.title ?? show.title
             subtitleLabel.setText(episodeMetadata(episode), flaggingFinaleOf: episode, redacting: nil)
         case .season(let season, let show):
             poster.season = (show, season)
-            titleLabel.text = show.title
+            titleLabel.text = translations.title ?? show.title
             subtitleLabel.text = seasonMetadata(season)
         case .showProgress(let show, let progress):
             poster.show = show
-            titleLabel.text = show.title
+            titleLabel.text = translations.title ?? show.title
             let metadata = showProgressMetadata(progress)
             subtitleLabel.isRedactedByDefault =
                 metadata.episodeTitleRange != nil &&
@@ -267,7 +272,7 @@ final class ListBrowseCollectionViewCell: UICollectionViewCell {
             info.append("\(release)")
         }
         if let status = movie.status, status != "released" {
-            info.append(status.capitalized)
+            info.append(status.capitalized.localizedMediaMetadata)
         }
         return info.joined(separator: " · ")
     }
@@ -275,25 +280,25 @@ final class ListBrowseCollectionViewCell: UICollectionViewCell {
     private func showMetadata(_ show: Show) -> String {
         var info = [String]()
         if let airedEpisodes = show.airedEpisodes, airedEpisodes != 0 {
-            info.append("\(airedEpisodes) episode\(airedEpisodes > 1 ? "s" : "")")
+            info.append(String(format: NSLocalizedString("%@ episode%@", comment: ""), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")"))
         } else if let release = show.releaseYear {
             info.append("\(release)")
         }
         if let status = show.status, status != "returning series" {
-            info.append(status.capitalized)
+            info.append(status.capitalized.localizedMediaMetadata)
         }
         return info.joined(separator: " · ")
     }
 
     private func episodeMetadata(_ episode: Episode) -> String {
-        if let title = episode.title {
+        if let title = translations.episodeTitle ?? episode.title {
             return episode.localizedEpisodeNumber + " · \(title)"
         }
         return episode.localizedEpisodeNumber
     }
 
     private func seasonMetadata(_ season: Season) -> String {
-        season.title ?? "Season \(season.number)"
+        translations.seasonTitle ?? season.title ?? String(format: NSLocalizedString("Season %@", comment: ""), "\(season.number)")
     }
 
     private func showProgressMetadata(_ progress: ShowProgress) -> (text: String, episodeTitleRange: NSRange?) {
@@ -301,13 +306,13 @@ final class ListBrowseCollectionViewCell: UICollectionViewCell {
         var episodeTitle: String?
 
         if progress.toRewatchCount > 0 {
-            info.append("\(progress.toRewatchCount) to rewatch")
+            info.append(String(format: NSLocalizedString("%@ to rewatch", comment: ""), "\(progress.toRewatchCount)"))
         } else if progress.behind > 0 {
-            info.append("\(progress.behind) behind")
+            info.append(String(format: NSLocalizedString("%@ behind", comment: ""), "\(progress.behind)"))
         }
 
         if let episode = progress.nextEpisodeToWatch {
-            if let title = episode.title {
+            if let title = translations.episodeTitle ?? episode.title {
                 episodeTitle = title
                 info.append("\(episode.localizedEpisodeNumber) · \(title)")
             } else {

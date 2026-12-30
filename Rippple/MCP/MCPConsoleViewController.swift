@@ -13,7 +13,7 @@ final class MCPConsoleViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Console"
+        title = String(localized: "Console")
         view.backgroundColor = .ripppleViewBackground
         console.translatesAutoresizingMaskIntoConstraints = false
         console.isEditable = false
@@ -24,7 +24,7 @@ final class MCPConsoleViewController: UIViewController {
         console.textColor = .label
         console.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 88, right: 16)
         console.verticalScrollIndicatorInsets.bottom = 88
-        console.accessibilityLabel = "MCP console"
+        console.accessibilityLabel = String(localized: "MCP console")
         console.delegate = self
         view.addSubview(console)
         NSLayoutConstraint.activate([
@@ -34,26 +34,26 @@ final class MCPConsoleViewController: UIViewController {
             console.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         ])
 
-        let clear = UIBarButtonItem(title: "Clear", primaryAction: UIAction { _ in
+        let clear = UIBarButtonItem(title: String(localized: "Clear"), primaryAction: UIAction { _ in
             MCPServerManager.shared.clearLogs()
         })
-        let copy = UIBarButtonItem(title: "Copy", primaryAction: UIAction { [weak self] _ in
+        let copy = UIBarButtonItem(title: String(localized: "Copy"), primaryAction: UIAction { [weak self] _ in
             guard let self = self else { return }
             let snapshot = MCPServerManager.shared.snapshot
             let console = self.showsVerboseLogs ? snapshot.verboseConsole : snapshot.console
             UIPasteboard.general.setItems([[UIPasteboard.typeAutomatic: console]], options: [.localOnly: true])
         })
-        let toggle = UIBarButtonItem(title: "Start", primaryAction: UIAction { _ in
+        let toggle = UIBarButtonItem(title: String(localized: "Start"), primaryAction: UIAction { _ in
             let snapshot = MCPServerManager.shared.snapshot
             MCPServerManager.shared.setEnabled(!snapshot.enabled || snapshot.state == .failed)
         })
-        let reload = UIBarButtonItem(title: "Reload", primaryAction: UIAction { _ in
+        let reload = UIBarButtonItem(title: String(localized: "Reload"), primaryAction: UIAction { _ in
             MCPServerManager.shared.reload()
         })
         toggleButton = toggle
         reloadButton = reload
 
-        let verbosity = UIBarButtonItem(title: "Verbose (Y)", primaryAction: UIAction { [weak self] _ in
+        let verbosity = UIBarButtonItem(title: String(localized: "Verbose (Y)"), primaryAction: UIAction { [weak self] _ in
             guard let self = self else { return }
             self.showsVerboseLogs.toggle()
             self.update(MCPServerManager.shared.snapshot)
@@ -99,7 +99,7 @@ final class MCPConsoleViewController: UIViewController {
 
     private func update(_ snapshot: MCPServerManager.Snapshot) {
         let active = snapshot.activeConnectionCount
-        title = "Console · \(active) active connection\(active == 1 ? "" : "s")"
+        title = String(format: NSLocalizedString("Console · %@ active connection%@", comment: ""), "\(active)", "\(active == 1 ? "" : "s")")
         let text = showsVerboseLogs ? snapshot.verboseConsole : snapshot.console
         if console.text != text {
             console.text = text
@@ -107,9 +107,9 @@ final class MCPConsoleViewController: UIViewController {
                 scrollToBottom()
             }
         }
-        toggleButton?.title = snapshot.enabled && snapshot.state != .failed ? "Stop" : "Start"
+        toggleButton?.title = snapshot.enabled && snapshot.state != .failed ? String(localized: "Stop") : String(localized: "Start")
         reloadButton?.isEnabled = snapshot.enabled
-        verbosityButton?.title = showsVerboseLogs ? "Verbose (Y)" : "Verbose (N)"
+        verbosityButton?.title = showsVerboseLogs ? String(localized: "Verbose (Y)") : String(localized: "Verbose (N)")
     }
 
     private func scrollToBottom() {

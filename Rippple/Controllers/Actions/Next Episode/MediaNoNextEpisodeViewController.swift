@@ -44,7 +44,7 @@ extension MediaNoNextEpisodeViewController {
         cell.actionImage.tintColor = UIColor(asset: .globalTint)
 
         if indexPath.row == 0 {
-            cell.actionTitle.text = "Okay"
+            cell.actionTitle.text = String(localized: "Okay")
         }
 
         return cell

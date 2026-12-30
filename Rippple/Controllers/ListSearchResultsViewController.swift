@@ -60,7 +60,7 @@ final class ListSearchResultsViewController: UITableViewController {
         precondition(service != nil, "Search results view controller must be fed with a service object!")
 
         navigationItem.style = .browser
-        updateSubtitle("Loading...")
+        updateSubtitle(String(localized: "Loading..."))
         navigationItem.largeTitleDisplayMode = .never
 
         tableView.allowsFocus = false
@@ -85,7 +85,7 @@ final class ListSearchResultsViewController: UITableViewController {
         requestID = UUID()
         let identifier = requestID
         error = nil
-        updateSubtitle("Loading...")
+        updateSubtitle(String(localized: "Loading..."))
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
         snapshot.appendSections([.loading])
         applySnapshot(snapshot)
@@ -101,12 +101,12 @@ final class ListSearchResultsViewController: UITableViewController {
                 var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
                 switch lists {
                 case .success(let items):
-                    self.updateSubtitle("\(items.count) result\(items.count == 1 ? "" : "s")")
+                    self.updateSubtitle(String(format: NSLocalizedString("%@ result%@", comment: ""), "\(items.count)", "\(items.count == 1 ? "" : "s")"))
                     snapshot.appendSections([.content])
                     snapshot.appendItems(items)
                 case .failure(let error):
                     self.error = error
-                    self.updateSubtitle("Error")
+                    self.updateSubtitle(String(localized: "Error"))
                     snapshot.appendSections([.error])
                 }
                 self.refreshControl?.endRefreshing()
@@ -204,10 +204,10 @@ extension ListSearchResultsViewController: ListTableViewCellDelegate {
             openSearchResult(list)
         } else if action == .user {
             if let type = list.type, type == "official" {
-                let alert = UIAlertController(title: "Trakt Official List",
-                                              message: "This is an official list created and maintained by Trakt.",
+                let alert = UIAlertController(title: String(localized: "Trakt Official List"),
+                                              message: String(localized: "This is an official list created and maintained by Trakt."),
                                               preferredStyle: .alert)
-                let okay = UIAlertAction(title: "Okay", style: .default) { [weak self] _ in
+                let okay = UIAlertAction(title: String(localized: "Okay"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
 
                     self.dismiss(animated: true)

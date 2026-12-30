@@ -18,7 +18,7 @@ final class TrailersViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        title = "Videos"
+        title = String(localized: "Videos")
 
         guard let media = media else { return }
 
@@ -40,7 +40,7 @@ final class TrailersViewController: UIViewController {
     }
 
     private func configureFilterButton() {
-        filterButtonItem.accessibilityLabel = "Filter Videos"
+        filterButtonItem.accessibilityLabel = String(localized: "Filter Videos")
         filterButtonItem.image = UIImage(systemName: "line.3.horizontal.decrease")
         filterButtonItem.menu = filterMenu()
         filter.onChange = { [weak self] in
@@ -55,10 +55,10 @@ final class TrailersViewController: UIViewController {
     private func updateSubtitle() {
         switch filter.loadState {
         case .loading:
-            navigationItem.subtitle = "Loading..."
+            navigationItem.subtitle = String(localized: "Loading...")
             return
         case .failed:
-            navigationItem.subtitle = "Couldn’t load videos"
+            navigationItem.subtitle = String(localized: "Couldn’t load videos")
             return
         case .loaded:
             break
@@ -66,16 +66,16 @@ final class TrailersViewController: UIViewController {
 
         let visibleTypes = filter.visibleTypes
         let count = visibleTypes.reduce(filter.untypedCount) { $0 + $1.count }
-        let videos = count == 1 ? "1 Video" : "\(count) Videos"
+        let videos = count == 1 ? "1 Video" : String(format: NSLocalizedString("%@ Videos", comment: ""), "\(count)")
 
         if filter.types.count < 2 || visibleTypes.count == filter.types.count {
             navigationItem.subtitle = videos
         } else if visibleTypes.isEmpty {
-            navigationItem.subtitle = "No Types Selected"
+            navigationItem.subtitle = String(localized: "No Types Selected")
         } else if visibleTypes.count <= 2 {
             navigationItem.subtitle = "\(visibleTypes.map(\.name.capitalized).joined(separator: ", ")) · \(videos)"
         } else {
-            navigationItem.subtitle = "\(visibleTypes.count) Types · \(videos)"
+            navigationItem.subtitle = String(format: NSLocalizedString("%@ Types · %@", comment: ""), "\(visibleTypes.count)", "\(videos)")
         }
     }
 
@@ -95,7 +95,7 @@ final class TrailersViewController: UIViewController {
                     self.updateSubtitle()
                 }
             }
-            completion([UIMenu(title: "What do you want to see?", options: .displayInline, children: actions)])
+            completion([UIMenu(title: String(localized: "What do you want to see?"), options: .displayInline, children: actions)])
         }
         return UIMenu(children: [deferredMenuElement])
     }

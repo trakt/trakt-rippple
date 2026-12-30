@@ -103,8 +103,8 @@ final class CommunityReactionsView: UIControl {
 
         isAccessibilityElement = true
         accessibilityTraits = .button
-        accessibilityLabel = "Reactions"
-        accessibilityHint = "Shows all reactions and lets you react"
+        accessibilityLabel = String(localized: "Reactions")
+        accessibilityHint = String(localized: "Shows all reactions and lets you react")
 
         onMediaReactionsChangedReceiver.listen { [weak self] target in
             DispatchQueue.main.async { [weak self] in
@@ -167,11 +167,11 @@ final class CommunityReactionsView: UIControl {
             smileyView.alpha = 0
             setEmojis(visible: false)
         case .loading:
-            accessibilityValue = "Loading"
+            accessibilityValue = String(localized: "Loading")
             setEmojis(visible: false)
             startPulsing()
         case .noReactions:
-            accessibilityValue = "No reactions yet"
+            accessibilityValue = String(localized: "No reactions yet")
             setEmojis(visible: false)
             settleSmiley(visible: true, animated: previousDisplay != .idle)
         case .reactions(let reactions):

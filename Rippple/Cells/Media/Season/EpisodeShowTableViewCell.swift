@@ -47,8 +47,16 @@ final class EpisodeShowTableViewCell: TintedCanvasTableViewCell {
         }
     }
 
+    private let translations = MediaTranslations()
+    private var isTitleWatched = false
+
     var media: MediaModel! {
         didSet {
+            translations.bind(media) { [weak self] in
+                if let self = self, let episode = self.media?.episode {
+                    self.updateTitle(for: episode, isWatched: self.isTitleWatched)
+                }
+            }
             if media != oldValue {
                 menuButtonContextMenu.media = media
                 ratedStatus.media = media
@@ -152,9 +160,9 @@ final class EpisodeShowTableViewCell: TintedCanvasTableViewCell {
 
         if let firstAired = episode.firstAired {
             let relativeDate = CalendarRelativeDateFormatter.string(for: firstAired, uppercaseFirstLetter: true)
-            subtitle.text = "\(relativeDate) on \(fullDateFormatter.string(from: firstAired))"
+            subtitle.text = String(format: NSLocalizedString("%@ on %@", comment: ""), "\(relativeDate)", "\(fullDateFormatter.string(from: firstAired))")
         } else {
-            subtitle.text = "Airing unknown"
+            subtitle.text = String(localized: "Airing unknown")
         }
 
         watched.backgroundColor = UIColor(asset: .globalTint)
@@ -237,7 +245,8 @@ final class EpisodeShowTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func updateTitle(for episode: Episode, isWatched: Bool) {
-        if let episodeTitle = episode.title {
+        isTitleWatched = isWatched
+        if let episodeTitle = translations.episodeTitle ?? episode.title {
             let episodeText = episode.localizedEpisodeNumber + " · \(episodeTitle)"
             let episodeTitleRange = (episodeText as NSString).range(of: episodeTitle,
                                                                     options: .backwards)
@@ -251,17 +260,17 @@ final class EpisodeShowTableViewCell: TintedCanvasTableViewCell {
             case .standard:
                 title.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
             case .seriesPremiere:
-                title.setText(episode.localizedEpisodeNumber + " · Series Premiere", flaggingFinaleOf: episode, redacting: nil)
+                title.setText(episode.localizedEpisodeNumber + String(localized: " · Series Premiere"), flaggingFinaleOf: episode, redacting: nil)
             case .seasonPremiere:
-                title.setText(episode.localizedEpisodeNumber + " · Season Premiere", flaggingFinaleOf: episode, redacting: nil)
+                title.setText(episode.localizedEpisodeNumber + String(localized: " · Season Premiere"), flaggingFinaleOf: episode, redacting: nil)
             case .midSeasonFinale:
-                title.setText(episode.localizedEpisodeNumber + " · Mid Season Finale", flaggingFinaleOf: episode, redacting: nil)
+                title.setText(episode.localizedEpisodeNumber + String(localized: " · Mid Season Finale"), flaggingFinaleOf: episode, redacting: nil)
             case .midSeasonPremiere:
-                title.setText(episode.localizedEpisodeNumber + " · Mid Season Premiere", flaggingFinaleOf: episode, redacting: nil)
+                title.setText(episode.localizedEpisodeNumber + String(localized: " · Mid Season Premiere"), flaggingFinaleOf: episode, redacting: nil)
             case .seasonFinale:
-                title.setText(episode.localizedEpisodeNumber + " · Season Finale", flaggingFinaleOf: episode, redacting: nil)
+                title.setText(episode.localizedEpisodeNumber + String(localized: " · Season Finale"), flaggingFinaleOf: episode, redacting: nil)
             case .seriesFinale:
-                title.setText(episode.localizedEpisodeNumber + " · Series Finale", flaggingFinaleOf: episode, redacting: nil)
+                title.setText(episode.localizedEpisodeNumber + String(localized: " · Series Finale"), flaggingFinaleOf: episode, redacting: nil)
             case .unknown:
                 title.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
             }

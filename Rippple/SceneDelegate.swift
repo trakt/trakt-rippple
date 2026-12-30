@@ -49,7 +49,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         case .main:
             break
         case .profile:
-            scene.title = "Your Profile"
+            scene.title = String(localized: "Your Profile")
         case .media:
             if let activity = connectionOptions.userActivities.first(where: { $0.activityType == WindowMode.media.activityType }),
                let data = activity.userInfo?[SceneDelegate.mediaUserInfoKey] as? Data,
@@ -65,7 +65,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             } else if let data = try? Data(contentsOf: SceneDelegate.mediaWindowURL(for: session)) {
                 standaloneMedia = try? JSONDecoder().decode(MediaModel.self, from: data)
             }
-            scene.title = standaloneMedia?.mediaTitle ?? "Media"
+            scene.title = standaloneMedia?.mediaTitle ?? String(localized: "Media")
         }
 
         #if targetEnvironment(macCatalyst)
@@ -141,8 +141,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         UIApplication.shared.activateSceneSession(for: UISceneSessionActivationRequest(userActivity: activity, options: options)) { [weak window] error in
             DispatchQueue.main.async { [weak window] in
                 guard let window = window else { return }
-                let alert = UIAlertController(title: "Unable to Open Window", message: error.localizedDescription, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: "OK", style: .default))
+                let alert = UIAlertController(title: String(localized: "Unable to Open Window"), message: error.localizedDescription, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 var presenter = window.rootViewController
                 while let presented = presenter?.presentedViewController {
                     presenter = presented

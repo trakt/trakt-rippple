@@ -290,10 +290,10 @@ final class RedactableLabel: UILabel {
 
     private var redactedAccessibilityLabel: String {
         guard let sourceContent = sourceContent,
-              redactedRange != nil else { return "Text hidden" }
+              redactedRange != nil else { return String(localized: "Text hidden") }
 
         let accessibilityText = NSMutableString(string: sourceContent.string)
-        accessibilityText.replaceCharacters(in: effectiveRedactedRange, with: "Text hidden")
+        accessibilityText.replaceCharacters(in: effectiveRedactedRange, with: String(localized: "Text hidden"))
         return accessibilityText as String
     }
 

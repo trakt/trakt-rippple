@@ -17,14 +17,14 @@ final class WhatsNewViewController: UIViewController {
 
         webView.backgroundColor = .white
 
-        title = "What's New?"
+        title = String(localized: "What's New?")
 
         if let url = URL(string: "https://headwayapp.co/rippple-updates") {
             let request = URLRequest(url: url)
             webView.load(request)
         }
 
-        navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Done",
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title: String(localized: "Done"),
                                                            style: .plain,
                                                            target: self,
                                                            action: #selector(done))

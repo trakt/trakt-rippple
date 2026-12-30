@@ -39,9 +39,9 @@ final class RatingsViewController: UITableViewController {
         var menuTitle: String {
             switch self {
             case .date:
-                return "Group by Dates"
+                return String(localized: "Group by Dates")
             case .rating:
-                return "Group by Ratings"
+                return String(localized: "Group by Ratings")
             }
         }
     }
@@ -90,23 +90,23 @@ final class RatingsViewController: UITableViewController {
 
     private var currentFilter = Filter.all {
         didSet {
-            navigationItem.title = user.isCurrentUser ? "Ratings" : "\(user.username)'s Ratings"
+            navigationItem.title = user.isCurrentUser ? String(localized: "Ratings") : String(format: NSLocalizedString("%@'s Ratings", comment: ""), "\(user.username)")
             switch currentFilter {
             case .all:
                 service = .rated(slug: user.slug, type: .all, extended: .full)
-                navigationItem.subtitle = "All Items"
+                navigationItem.subtitle = String(localized: "All Items")
             case .movies:
                 service = .rated(slug: user.slug, type: .movies, extended: .full)
-                navigationItem.subtitle = "Movies"
+                navigationItem.subtitle = String(localized: "Movies")
             case .shows:
                 service = .rated(slug: user.slug, type: .shows, extended: .full)
-                navigationItem.subtitle = "Shows"
+                navigationItem.subtitle = String(localized: "Shows")
             case .seasons:
                 service = .rated(slug: user.slug, type: .seasons, extended: .full)
-                navigationItem.subtitle = "Seasons"
+                navigationItem.subtitle = String(localized: "Seasons")
             case .episodes:
                 service = .rated(slug: user.slug, type: .episodes, extended: .full)
-                navigationItem.subtitle = "Episodes"
+                navigationItem.subtitle = String(localized: "Episodes")
             }
 
             updateFilterMenu()
@@ -131,9 +131,9 @@ final class RatingsViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = "An error occurred while fetching Ratings.\n\(error.localizedDescription)"
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching Ratings.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
-                errorLabel.text = "An error occurred while fetching Ratings..."
+                errorLabel.text = String(localized: "An error occurred while fetching Ratings...")
             }
         }
     }
@@ -209,7 +209,7 @@ final class RatingsViewController: UITableViewController {
         case .header(let header):
             let cell = tableView.dequeueReusableCell(withIdentifier: "header") as! RatingsHeaderTableViewCell
             cell.title.text = header.title
-            cell.count.text = "\(header.count) \(header.count == 1 ? "item" : "items")"
+            cell.count.text = String(format: NSLocalizedString("%@ item%@", comment: ""), String(header.count), header.count == 1 ? "" : "s")
             return cell
         case .stats(let ratings):
             let cell = tableView.dequeueReusableCell(withIdentifier: "stats") as! RatingsStatTableViewCell
@@ -337,25 +337,25 @@ final class RatingsViewController: UITableViewController {
     private func ratingTitle(for rating: Int) -> String {
         switch rating {
         case 1:
-            return "1/10 · I fell asleep"
+            return String(localized: "1/10 · I fell asleep")
         case 2:
-            return "2/10 · Terrible"
+            return String(localized: "2/10 · Terrible")
         case 3:
-            return "3/10 · Bad"
+            return String(localized: "3/10 · Bad")
         case 4:
-            return "4/10 · Poor"
+            return String(localized: "4/10 · Poor")
         case 5:
-            return "5/10 · Meh"
+            return String(localized: "5/10 · Meh")
         case 6:
-            return "6/10 · Fair"
+            return String(localized: "6/10 · Fair")
         case 7:
-            return "7/10 · Good"
+            return String(localized: "7/10 · Good")
         case 8:
-            return "8/10 · Great"
+            return String(localized: "8/10 · Great")
         case 9:
-            return "9/10 · Superb"
+            return String(localized: "9/10 · Superb")
         case 10:
-            return "10/10 · Masterpiece"
+            return String(localized: "10/10 · Masterpiece")
         default:
             return "\(rating)/10"
         }
@@ -374,32 +374,32 @@ final class RatingsViewController: UITableViewController {
             self.setGroupingMode(.rating)
         }
 
-        let all = UIAction(title: "Everything", image: nil, state: currentFilter == .all ? .on : .off) { [weak self] _ in
+        let all = UIAction(title: String(localized: "Everything"), image: nil, state: currentFilter == .all ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.currentFilter = .all
         }
 
-        let movies = UIAction(title: "Movies", image: nil, state: currentFilter == .movies ? .on : .off) { [weak self] _ in
+        let movies = UIAction(title: String(localized: "Movies"), image: nil, state: currentFilter == .movies ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.currentFilter = .movies
         }
 
-        let shows = UIAction(title: "Shows", image: nil, state: currentFilter == .shows ? .on : .off) { [weak self] _ in
+        let shows = UIAction(title: String(localized: "Shows"), image: nil, state: currentFilter == .shows ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.currentFilter = .shows
         }
 
-        let seasons = UIAction(title: "Seasons", image: nil, state: currentFilter == .seasons ? .on : .off) { [weak self] _ in
+        let seasons = UIAction(title: String(localized: "Seasons"), image: nil, state: currentFilter == .seasons ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.currentFilter = .seasons
         }
 
-        let episodes = UIAction(title: "Episodes", image: nil, state: currentFilter == .episodes ? .on : .off) { [weak self] _ in
+        let episodes = UIAction(title: String(localized: "Episodes"), image: nil, state: currentFilter == .episodes ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.currentFilter = .episodes
         }
 
-        let everyRating = UIAction(title: "All") { [weak self] _ in
+        let everyRating = UIAction(title: String(localized: "All")) { [weak self] _ in
             guard let self = self else { return }
             self.filteredRatings = Array(1...10)
         }
@@ -412,7 +412,7 @@ final class RatingsViewController: UITableViewController {
                 self.filteredRatings = Array((i + 1)...10)
             })
         }
-        let above = UIMenu(title: "Above...", children: children)
+        let above = UIMenu(title: String(localized: "Above..."), children: children)
 
         children.removeAll()
         for i in 2...10 {
@@ -421,7 +421,7 @@ final class RatingsViewController: UITableViewController {
                 self.filteredRatings = Array(1...(i - 1))
             })
         }
-        let below = UIMenu(title: "Below...", children: children)
+        let below = UIMenu(title: String(localized: "Below..."), children: children)
 
         children.removeAll()
         for i in 1...10 {
@@ -430,10 +430,10 @@ final class RatingsViewController: UITableViewController {
                 self.filteredRatings = [i]
             })
         }
-        let exactly = UIMenu(title: "Exactly...", children: children)
+        let exactly = UIMenu(title: String(localized: "Exactly..."), children: children)
 
-        let ratings = UIMenu(title: "Ratings...", children: [everyRating, above, below, exactly])
-        let grouping = UIMenu(title: "What do you want to see?", options: .displayInline, children: [dateGrouping, ratingsGrouping])
+        let ratings = UIMenu(title: String(localized: "Ratings..."), children: [everyRating, above, below, exactly])
+        let grouping = UIMenu(title: String(localized: "What do you want to see?"), options: .displayInline, children: [dateGrouping, ratingsGrouping])
         let mediaFilters = UIMenu(options: .displayInline, children: [all, movies, shows, seasons, episodes])
 
         return UIMenu(children: [grouping, mediaFilters, ratings])
@@ -705,7 +705,7 @@ extension RatingsViewController {
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return nil }
         switch item {
         case .item(let ratedItem):
-            let notes = UIContextualAction(style: .normal, title: "Notes") { _, _, boolValue in
+            let notes = UIContextualAction(style: .normal, title: String(localized: "Notes")) { _, _, boolValue in
                 NotesManager.shared.showNotes(for: ratedItem)
                 boolValue(true)
             }

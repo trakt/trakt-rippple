@@ -41,7 +41,7 @@ final class BlockedViewController: UITableViewController {
 
         navigationItem.style = .browser
 
-        navigationItem.title = "Blocked Users"
+        navigationItem.title = String(localized: "Blocked Users")
 
         tableView.allowsFocus = false
         tableView.register(UINib(nibName: "UserInListTableViewCell", bundle: nil), forCellReuseIdentifier: "user")

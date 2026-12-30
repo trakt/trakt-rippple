@@ -421,8 +421,8 @@ public extension UIApplication {
                 } else {
                     viewController = UIViewController()
                     var configuration = UIContentUnavailableConfiguration.empty()
-                    configuration.text = "Unable to Restore Media"
-                    configuration.secondaryText = "Open the media in a new window again."
+                    configuration.text = String(localized: "Unable to Restore Media")
+                    configuration.secondaryText = String(localized: "Open the media in a new window again.")
                     viewController.contentUnavailableConfiguration = configuration
                 }
             }
@@ -489,10 +489,10 @@ public extension UIApplication {
 
         guard let login = showLoginInAllWindows() else { return }
 
-        let alertController = UIAlertController(title: "Logged Out",
-                                                message: "You have been automatically logged out of Trakt. You must sign in to Trakt again.\nRebooting your device may help if the problem persists.",
+        let alertController = UIAlertController(title: String(localized: "Logged Out"),
+                                                message: String(localized: "You have been automatically logged out of Trakt. You must sign in to Trakt again.\nRebooting your device may help if the problem persists."),
                                                 preferredStyle: .alert)
-        alertController.addAction(UIAlertAction(title: "Okay", style: .default, handler: { _ in
+        alertController.addAction(UIAlertAction(title: String(localized: "Okay"), style: .default, handler: { _ in
             onNeedsToShowLoginTransmitter.broadcast(true)
         }))
 
@@ -505,11 +505,11 @@ public extension UIApplication {
 
         guard let login = showLoginInAllWindows() else { return }
 
-        let alertController = UIAlertController(title: "Locked User Account",
-                                                message: "Please contact Trakt support (support.trakt.tv) so they can unlock your account.",
+        let alertController = UIAlertController(title: String(localized: "Locked User Account"),
+                                                message: String(localized: "Please contact Trakt support (support.trakt.tv) so they can unlock your account."),
                                                 preferredStyle: .alert)
-        alertController.addAction(UIAlertAction(title: "Okay", style: .cancel))
-        alertController.addAction(UIAlertAction(title: "Trakt Support", style: .default, handler: { _ in
+        alertController.addAction(UIAlertAction(title: String(localized: "Okay"), style: .cancel))
+        alertController.addAction(UIAlertAction(title: String(localized: "Trakt Support"), style: .default, handler: { _ in
             UIApplication.shared.present(SFSafariViewController(url: URL(string: "https://support.trakt.tv")!))
         }))
 
@@ -517,12 +517,12 @@ public extension UIApplication {
     }
 
     func vipOnly() {
-        let alertController = UIAlertController(title: "Trakt VIP Only",
-                                                message: "This feature is only available to Trakt VIP users.",
+        let alertController = UIAlertController(title: String(localized: "Trakt VIP Only"),
+                                                message: String(localized: "This feature is only available to Trakt VIP users."),
                                                 preferredStyle: .alert)
-        alertController.addAction(UIAlertAction(title: "Okay", style: .cancel))
+        alertController.addAction(UIAlertAction(title: String(localized: "Okay"), style: .cancel))
 
-        alertController.addAction(UIAlertAction(title: "Get Trakt VIP", style: .default, handler: { _ in
+        alertController.addAction(UIAlertAction(title: String(localized: "Get Trakt VIP"), style: .default, handler: { _ in
             if let url = URL(string: "https://app.trakt.tv/vip"),
                UIApplication.shared.canOpenURL(url) {
                 UIApplication.shared.open(url)
@@ -744,7 +744,7 @@ enum SwiftMessages {
             duration = 3000 // should be dismissed by the confirmation or error banner
             haptic = .warning
         case .retry(let retryAfter):
-            subtext = "Waiting for auto-retry..."
+            subtext = String(localized: "Waiting for auto-retry...")
             retryDate = Date.now.addingTimeInterval(TimeInterval(retryAfter))
             duration = TimeInterval(retryAfter)
             haptic = .warning

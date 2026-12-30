@@ -57,7 +57,7 @@ final class CastTableViewCell: TintedCanvasTableViewCell {
     private var error: Error? {
         didSet {
             if error == nil {
-                moreAction.setTitle("See all", for: .normal)
+                moreAction.setTitle(String(localized: "See all"), for: .normal)
                 moreAction.isHidden = true
                 if media.movie != nil {
                     media = media.movie!.mediaModel
@@ -66,8 +66,8 @@ final class CastTableViewCell: TintedCanvasTableViewCell {
                 }
                 applySnapshot()
             } else {
-                titleLabel.text = "Error..."
-                moreAction.setTitle("Retry", for: .normal)
+                titleLabel.text = String(localized: "Error...")
+                moreAction.setTitle(String(localized: "Retry"), for: .normal)
                 moreAction.isHidden = false
                 applySnapshot()
             }
@@ -131,8 +131,8 @@ final class CastTableViewCell: TintedCanvasTableViewCell {
                 cell.avatarInitialLabel.text = ""
                 cell.additionalInfoLabel.text = nil
                 cell.additionalInfoLabel.isHidden = true
-                cell.asLabel.text = self.isLoading ? "Loading..." : "as Unknown"
-                cell.personNameLabel.text = self.isLoading ? "" : "Unknown"
+                cell.asLabel.text = self.isLoading ? "Loading..." : String(localized: "as Unknown")
+                cell.personNameLabel.text = self.isLoading ? "" : String(localized: "Unknown")
             case .cast(let cast):
                 cell.showsEpisodeCount = self.showsCastEpisodeCount
                 cell.cast = cast

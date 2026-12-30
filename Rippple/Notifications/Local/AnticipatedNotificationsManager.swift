@@ -249,12 +249,12 @@ final class AnticipatedNotificationsManager {
         content.subtitle = subtitle
 
         if let movie = mediaItem.movie {
-            content.title = "👀 Anticipated Movie"
+            content.title = String(localized: "👀 Anticipated Movie")
             if let country = movie.country {
                 let localizedCountry = Locale(identifier: "en_US").localizedCountry(for: country)
-                content.body = "\(movie.title) is released today in \(localizedCountry)."
+                content.body = String(format: NSLocalizedString("%@ is released today in %@.", comment: ""), "\(movie.title)", "\(localizedCountry)")
             } else {
-                content.body = "\(movie.title) is released today."
+                content.body = String(format: NSLocalizedString("%@ is released today.", comment: ""), "\(movie.title)")
             }
             content.threadIdentifier = "\(movie.identifiers.trakt!)"
             content.userInfo = ["link": "ripl://movies/\(movie.identifiers.trakt!)"]
@@ -279,11 +279,11 @@ final class AnticipatedNotificationsManager {
             guard let triggerDate = show.firstAired else { return nil }
             if triggerDate <= .now { return nil }
 
-            content.title = "👀 Anticipated Show"
+            content.title = String(localized: "👀 Anticipated Show")
             if let network = show.network {
-                content.body = "\(show.title) is released on \(network)"
+                content.body = String(format: NSLocalizedString("%@ is released on %@", comment: ""), "\(show.title)", "\(network)")
             } else {
-                content.body = "\(show.title) is released"
+                content.body = String(format: NSLocalizedString("%@ is released", comment: ""), "\(show.title)")
             }
             content.threadIdentifier = "\(show.identifiers.trakt!)"
             content.userInfo = ["link": "ripl://shows/\(show.identifiers.trakt!)"]

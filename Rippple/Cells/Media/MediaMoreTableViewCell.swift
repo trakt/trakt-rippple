@@ -120,17 +120,17 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
 
     var show: Show! {
         didSet {
-            title.text = "\([show.status?.capitalized, "Loading..."].compactMap { $0 }.joined(separator: " · "))"
-            subtitle.text = "Loading..."
-            subtitle2.text = "Loading..."
+            title.text = "\([show.status?.capitalized.localizedMediaMetadata, String(localized: "Loading...")].compactMap { $0 }.joined(separator: " · "))"
+            subtitle.text = String(localized: "Loading...")
+            subtitle2.text = String(localized: "Loading...")
             invalidateIntrinsicContentSize()
 
             Task {
                 let mediaModel = self.show.mediaModel
                 guard let progress = await mediaModel.progress() else {
-                    title.text = "\([show.status?.capitalized].compactMap { $0 }.joined(separator: " · "))"
-                    subtitle.text = "Loading failed!"
-                    subtitle2.text = "Loading failed!"
+                    title.text = "\([show.status?.capitalized.localizedMediaMetadata].compactMap { $0 }.joined(separator: " · "))"
+                    subtitle.text = String(localized: "Loading failed!")
+                    subtitle2.text = String(localized: "Loading failed!")
                     invalidateIntrinsicContentSize()
                     return
                 }
@@ -189,28 +189,28 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
 
     func updateTitleWith(numberOfSeason: Int, hours: Int, minutes: Int) {
         var text = [String?]()
-        text.append(show.status?.capitalized)
+        text.append(show.status?.capitalized.localizedMediaMetadata)
 
         var seasonInfo = ""
         if numberOfSeason <= 0 {
             // No season means we can just show the status and return
-            title.text = show.status?.capitalized
+            title.text = show.status?.capitalized.localizedMediaMetadata
             return
         } else if numberOfSeason == 1 {
-            seasonInfo += "1 Season"
+            seasonInfo += String(localized: "1 Season")
         } else {
-            seasonInfo += "\(numberOfSeason) Seasons"
+            seasonInfo += String(format: NSLocalizedString("%@ Seasons", comment: ""), "\(numberOfSeason)")
         }
 
         if hours <= 0 {
             if minutes > 0 {
-                seasonInfo += " (\(minutes)m)"
+                seasonInfo += " (" + String(format: NSLocalizedString("%@m", comment: ""), String(minutes)) + ")"
             }
         } else {
             if minutes > 0 {
-                seasonInfo += " (\(hours)h \(minutes)m)"
+                seasonInfo += " (" + String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes)) + ")"
             } else {
-                seasonInfo += " (\(hours)h)"
+                seasonInfo += " (" + String(format: NSLocalizedString("%@h", comment: ""), String(hours)) + ")"
             }
         }
         text.append(seasonInfo)
@@ -219,19 +219,19 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
 
     func updateSubtitleWith(episodesWatched: Int, totalEpisodes: Int, hours: Int, minutes: Int) {
         if totalEpisodes == 0 {
-            subtitle.text = "No episode aired yet"
+            subtitle.text = String(localized: "No episode aired yet")
             return
         }
-        var text = "\(episodesWatched) of \(totalEpisodes) episodes watched"
+        var text = String(format: NSLocalizedString("%@ of %@ episodes watched", comment: ""), "\(episodesWatched)", "\(totalEpisodes)")
         if hours <= 0 {
             if minutes > 0 {
-                text += " (\(minutes)m)"
+                text += " (" + String(format: NSLocalizedString("%@m", comment: ""), String(minutes)) + ")"
             }
         } else {
             if minutes > 0 {
-                text += " (\(hours)h \(minutes)m)"
+                text += " (" + String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes)) + ")"
             } else {
-                text += " (\(hours)h)"
+                text += " (" + String(format: NSLocalizedString("%@h", comment: ""), String(hours)) + ")"
             }
         }
         subtitle.text = text
@@ -239,48 +239,48 @@ final class MediaMoreTableViewCell: TintedCanvasTableViewCell, UICollectionViewD
 
     func updateSubtitle2With(episodesToWatch: Int, behind: Int, hours: Int, minutes: Int) {
         if behind > 0, behind < episodesToWatch {
-            subtitle2.text = "\(episodesToWatch) episodes left to watch, \(behind) behind"
+            subtitle2.text = String(format: NSLocalizedString("%@ episodes left to watch, %@ behind", comment: ""), "\(episodesToWatch)", "\(behind)")
             return
         }
 
         var text = ""
         if episodesToWatch == 0 {
             if show.status == "returning series" {
-                subtitle2.text = "You're up-to-date"
+                subtitle2.text = String(localized: "You're up-to-date")
                 return
             } else if show.status == "in production" {
-                subtitle2.text = "Not started yet"
+                subtitle2.text = String(localized: "Not started yet")
                 return
             } else if show.status == "planned" {
-                subtitle2.text = "Not started yet"
+                subtitle2.text = String(localized: "Not started yet")
                 return
             } else if show.status == "canceled" {
-                subtitle2.text = "You've watched all episodes"
+                subtitle2.text = String(localized: "You've watched all episodes")
                 return
             } else if show.status == "ended" {
-                subtitle2.text = "You've watched all episodes"
+                subtitle2.text = String(localized: "You've watched all episodes")
                 return
             } else {
-                text += "No episode"
+                text += String(localized: "No episode")
             }
         } else if episodesToWatch == 1 {
-            text = "\(episodesToWatch) episode"
+            text = String(format: NSLocalizedString("%@ episode", comment: ""), "\(episodesToWatch)")
         } else {
-            text = "\(episodesToWatch) episodes"
+            text = String(format: NSLocalizedString("%@ episodes", comment: ""), "\(episodesToWatch)")
         }
 
         if hours <= 0 {
             if minutes > 0 {
-                text += " (\(minutes)m)"
+                text += " (" + String(format: NSLocalizedString("%@m", comment: ""), String(minutes)) + ")"
             }
         } else {
             if minutes > 0 {
-                text += " (\(hours)h \(minutes)m)"
+                text += " (" + String(format: NSLocalizedString("%@h %@m", comment: ""), String(hours), String(minutes)) + ")"
             } else {
-                text += " (\(hours)h)"
+                text += " (" + String(format: NSLocalizedString("%@h", comment: ""), String(hours)) + ")"
             }
         }
-        text += " left to watch"
+        text = String(format: NSLocalizedString("%@ left to watch", comment: ""), text)
         subtitle2.text = text
     }
 

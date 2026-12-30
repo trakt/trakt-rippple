@@ -154,13 +154,13 @@ extension Show {
         }
         PinnedShowsManager.shared.pinnedShows.insert(self)
         onPinnedShowToWatchAddedTransmitter.broadcast(self)
-        SwiftMessages.show(message: "📌 Pinned")
+        SwiftMessages.show(message: String(localized: "📌 Pinned"))
     }
 
     func unpin() {
         PinnedShowsManager.shared.pinnedShows.remove(self)
         onPinnedShowToWatchRemovedTransmitter.broadcast(self)
-        SwiftMessages.show(message: "📌 Unpinned")
+        SwiftMessages.show(message: String(localized: "📌 Unpinned"))
     }
 
     var isPinned: Bool {

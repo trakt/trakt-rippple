@@ -242,25 +242,25 @@ final class UserManager {
     private func promptShowSettingsError(error: Error) {
         // Launch asks for the settings twice, and both requests can fail.
         if let alert = settingsErrorAlert, alert.presentingViewController != nil, !alert.isBeingDismissed { return }
-        let alert = UIAlertController(title: "Unable to Restore Session",
-                                      message: "An error occurred when restoring your session with Trakt.\nYou can ‘Retry‘ now, ‘Sign Out‘ or get more information on Trakt's Status page or from Trakt Support.\n\n\(error.localizedDescription)",
+        let alert = UIAlertController(title: String(localized: "Unable to Restore Session"),
+                                      message: String(format: NSLocalizedString("An error occurred when restoring your session with Trakt.\nYou can ‘Retry‘ now, ‘Sign Out‘ or get more information on Trakt's Status page or from Trakt Support.\n\n%@", comment: ""), "\(error.localizedDescription)"),
                                       preferredStyle: .alert)
 
-        alert.addAction(UIAlertAction(title: "Trakt Status", style: .default, handler: { _ in
+        alert.addAction(UIAlertAction(title: String(localized: "Trakt Status"), style: .default, handler: { _ in
             if let url = URL(string: "https://status.trakt.tv"),
                UIApplication.shared.canOpenURL(url) {
                 UIApplication.shared.open(url)
             }
         }))
 
-        alert.addAction(UIAlertAction(title: "Trakt Support", style: .default, handler: { _ in
+        alert.addAction(UIAlertAction(title: String(localized: "Trakt Support"), style: .default, handler: { _ in
             if let url = URL(string: "https://support.trakt.tv"),
                UIApplication.shared.canOpenURL(url) {
                 UIApplication.shared.open(url)
             }
         }))
 
-        let retry = UIAlertAction(title: "Retry Now", style: .default) { [weak self] _ in
+        let retry = UIAlertAction(title: String(localized: "Retry Now"), style: .default) { [weak self] _ in
             guard let self = self else { return }
             self.refreshSettings { [weak self] error in
                 guard let self = self, let error = error else { return }
@@ -269,7 +269,7 @@ final class UserManager {
         }
         alert.addAction(retry)
 
-        let signOut = UIAlertAction(title: "Sign Out", style: .destructive) { _ in
+        let signOut = UIAlertAction(title: String(localized: "Sign Out"), style: .destructive) { _ in
             DispatchQueue.main.async {
                 UIApplication.shared.switchToLogin()
             }

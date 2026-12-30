@@ -58,7 +58,7 @@ final class FollowingViewController: UITableViewController {
             return cell
         case .pending:
             let cell = tableView.dequeueReusableCell(withIdentifier: "standard list") as! StandardListTableViewCell
-            cell.title.text = "Pending Requests"
+            cell.title.text = String(localized: "Pending Requests")
             cell.title.font = .preferredFont(forTextStyle: .body)
             cell.card.cardType = .alone
             cell.chevron.isHidden = false
@@ -78,9 +78,9 @@ final class FollowingViewController: UITableViewController {
         navigationItem.style = .browser
 
         if user.isCurrentUser {
-            navigationItem.title = "Following You"
+            navigationItem.title = String(localized: "Following You")
         } else {
-            navigationItem.title = "Following \(user.username)"
+            navigationItem.title = String(format: NSLocalizedString("Following %@", comment: ""), "\(user.username)")
         }
 
         tableView.allowsFocus = false

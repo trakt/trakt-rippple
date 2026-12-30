@@ -101,7 +101,7 @@ final class PurchaseManager {
                 UserDefaults.standard.set(currentProduct, forKey: "PurchaseManager.product.traktVIP")
                 UserDefaults.standard.synchronize()
                 if currentProduct != oldValue {
-                    SwiftMessages.show(message: "✨ Thank you ✨")
+                    SwiftMessages.show(message: String(localized: "✨ Thank you ✨"))
                 }
             }
         }
@@ -134,12 +134,12 @@ final class PurchaseManager {
                     }
                 case .userCancelled:
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "Purchase Cancelled")
+                        SwiftMessages.show(message: String(localized: "Purchase Cancelled"))
                         completion(nil)
                     }
                 case .pending:
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "Purchase Pending")
+                        SwiftMessages.show(message: String(localized: "Purchase Pending"))
                         completion(nil)
                     }
                 @unknown default:
@@ -149,11 +149,11 @@ final class PurchaseManager {
                 }
             } catch {
                 DispatchQueue.main.async {
-                    let alertController = UIAlertController(title: "Purchase Error",
-                                                            message: "An error occurred with your purchase: \(error.localizedDescription)",
+                    let alertController = UIAlertController(title: String(localized: "Purchase Error"),
+                                                            message: String(format: NSLocalizedString("An error occurred with your purchase: %@", comment: ""), "\(error.localizedDescription)"),
                                                             preferredStyle: .alert)
 
-                    let cancel = UIAlertAction(title: "Okay", style: .cancel)
+                    let cancel = UIAlertAction(title: String(localized: "Okay"), style: .cancel)
                     alertController.addAction(cancel)
 
                     AppManager.shared.present(viewController: alertController, animated: true)

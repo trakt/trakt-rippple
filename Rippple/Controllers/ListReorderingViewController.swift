@@ -18,9 +18,9 @@ final class ListReorderingViewController: UITableViewController {
             case .list(let list, _):
                 return list.name.emojiUnescapedString
             case .watchlist:
-                return "Watchlist"
+                return String(localized: "Watchlist")
             case .favorites:
-                return "Favorites"
+                return String(localized: "Favorites")
             }
         }
 
@@ -127,7 +127,7 @@ final class ListReorderingViewController: UITableViewController {
 
         navigationItem.style = .browser
         navigationItem.title = destination.title
-        navigationItem.subtitle = "Drag to reorder"
+        navigationItem.subtitle = String(localized: "Drag to reorder")
 
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel,
                                                            target: self,
@@ -217,9 +217,9 @@ final class ListReorderingViewController: UITableViewController {
                     self.destination.handleSuccessfulReorder()
                     self.onCommit()
                     self.dismiss(animated: true)
-                    SwiftMessages.show(message: "👍 Order updated")
+                    SwiftMessages.show(message: String(localized: "👍 Order updated"))
                 case .failure(let error):
-                    SwiftMessages.show(message: "😓 Couldn't update order", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Couldn't update order"), style: .error(error))
                 }
             }
         }

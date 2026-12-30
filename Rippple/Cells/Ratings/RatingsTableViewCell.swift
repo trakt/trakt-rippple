@@ -71,7 +71,7 @@ final class RatingsTableViewCell: TintedCanvasTableViewCell {
         }
         for label in [votes, imdbVotes, tmdbVotes, letterboxdVotes, malVotes] {
             label?.formatBlock = { [weak self] value in
-                guard let self = self else { return "0 vote" }
+                guard let self = self else { return String(localized: "0 vote") }
                 return "\(self.votesFormatter.string(from: NSNumber(value: Int(value))) ?? "0") \(value > 1 ? "votes" : "vote")"
             }
         }
@@ -145,15 +145,15 @@ final class RatingsTableViewCell: TintedCanvasTableViewCell {
 
             switch media {
             case .episode:
-                titleLabel.text = "Episode Ratings"
+                titleLabel.text = String(localized: "Episode Ratings")
             case .season:
-                titleLabel.text = "Season Ratings"
+                titleLabel.text = String(localized: "Season Ratings")
             case .show:
-                titleLabel.text = "Show Ratings"
+                titleLabel.text = String(localized: "Show Ratings")
             case .movie:
-                titleLabel.text = "Movie Ratings"
+                titleLabel.text = String(localized: "Movie Ratings")
             default:
-                titleLabel.text = "Trakt Ratings"
+                titleLabel.text = String(localized: "Trakt Ratings")
             }
 
             updateBarColorBasedOnUserRating()
@@ -186,7 +186,7 @@ final class RatingsTableViewCell: TintedCanvasTableViewCell {
         resetRatings()
         rating.text = "0"
         votes.isHidden = false
-        votes.text = "Loading..."
+        votes.text = String(localized: "Loading...")
         switch media {
         case .movie(let movie):
             cancellable = fetchRatingsFor(type: .movie(movieId: movie.identifiers.trakt!))
@@ -285,11 +285,11 @@ final class RatingsTableViewCell: TintedCanvasTableViewCell {
     private func updateRating(_ value: Float?, label: EFCountingLabel, name: String, maximum: Float) -> Bool {
         guard let value = value, value.isFinite, (0...maximum).contains(value) else { return false }
         label.countFrom(0, to: CGFloat(value), withDuration: 0.7)
-        label.accessibilityLabel = "\(name) rating"
+        label.accessibilityLabel = String(format: NSLocalizedString("%@ rating", comment: ""), "\(name)")
         let formattedValue = label.formatBlock?(CGFloat(value)) ?? (label.format.contains("%d")
             ? String(format: label.format, Int(value))
             : String(format: label.format, Double(value)))
-        label.accessibilityValue = "\(formattedValue) out of \(Int(maximum))"
+        label.accessibilityValue = String(format: NSLocalizedString("%@ out of %@", comment: ""), "\(formattedValue)", "\(Int(maximum))")
         return true
     }
 
@@ -414,7 +414,7 @@ final class RatingsTableViewCell: TintedCanvasTableViewCell {
                 DispatchQueue.main.async { [weak self] in
                     guard let self = self, self.media == requestedMedia else { return }
                     self.rating.text = "--"
-                    self.votes.text = "Unavailable"
+                    self.votes.text = String(localized: "Unavailable")
                 }
             }
         }

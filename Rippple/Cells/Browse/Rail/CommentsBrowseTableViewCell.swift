@@ -130,13 +130,13 @@ extension CommentsBrowseTableViewCell: UICollectionViewDataSource, UICollectionV
 
             switch indexPath.row {
             case 0:
-                cell.content = .emoji(label: "All", emoji: "💬")
+                cell.content = .emoji(label: String(localized: "All"), emoji: "💬")
             case 1:
-                cell.content = .emoji(label: "Trending", emoji: "🔥")
+                cell.content = .emoji(label: String(localized: "Trending"), emoji: "🔥")
             case 2:
-                cell.content = .emoji(label: "For You", emoji: "🫵")
+                cell.content = .emoji(label: String(localized: "For You"), emoji: "🫵")
             default:
-                cell.content = .emoji(label: "Error", emoji: "😵")
+                cell.content = .emoji(label: String(localized: "Error"), emoji: "😵")
             }
 
             return cell

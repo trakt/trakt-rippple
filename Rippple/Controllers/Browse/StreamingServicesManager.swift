@@ -201,14 +201,37 @@ final class StreamingServicesManager {
     }
 
     /// The title to show for a filter, marking the US catalogue without renaming the stored filter.
-    func displayName(of filter: SavedFilter) -> String {
-        usesUSCatalogue(path: filter.path, query: filter.query) ? "\(filter.name) (US)" : filter.name
+    func displayName(of filter: SavedFilter, name: String) -> String {
+        usesUSCatalogue(path: filter.path, query: filter.query) ? String(format: NSLocalizedString("%@ (US)", comment: ""), name) : name
     }
 
     /// Listeners update Browse UI and configurations, so changes are delivered on the main thread.
     private static func broadcastChange() {
         DispatchQueue.main.async {
             onStreamingServicesChangedTransmitter.broadcast(())
+        }
+    }
+}
+
+extension SavedFilter {
+    var browseTitle: String {
+        for service in StreamingServicesManager.services {
+            switch name {
+            case "On \(service.name)": return String(format: NSLocalizedString("On %@", comment: ""), service.name)
+            case "Movies on \(service.name)": return String(format: NSLocalizedString("Movies on %@", comment: ""), service.name)
+            case "Shows on \(service.name)": return String(format: NSLocalizedString("Shows on %@", comment: ""), service.name)
+            default: continue
+            }
+        }
+        return NSLocalizedString("browse." + name, value: name, comment: "")
+    }
+
+    var wallTitle: String {
+        switch path {
+        case "/sync/watchlist", "/sync/favorites", "/users/me/watched/movies", "/users/me/watched/shows",
+             "/users/me/collection/movies", "/users/me/collection/shows":
+            return NSLocalizedString(name, comment: "")
+        default: return name
         }
     }
 }

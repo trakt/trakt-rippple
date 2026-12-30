@@ -56,9 +56,24 @@ final class MediaViewController: UITableViewController {
         }
     }
 
+    private let translations = MediaTranslations()
+
+    private func bindNavigationTitle() {
+        translations.bind(media) { [weak self] in
+            guard let self = self else { return }
+            if let button = self.navigationItem.rightBarButtonItem, let menu = button.menu {
+                button.menu = UIMenu(title: self.media.menuTitle, children: menu.children)
+            }
+            if self.navigationItem.subtitle != nil {
+                self.navigationItem.subtitle = self.media.displayTitle(using: self.translations)
+            }
+        }
+    }
+
     var media: MediaModel! {
         didSet {
             if isViewLoaded {
+                bindNavigationTitle()
                 updateMediaUserActivity(with: media)
                 updateDatasource()
             }
@@ -222,29 +237,29 @@ final class MediaViewController: UITableViewController {
         snapshot.appendSections([.links])
 
         if TraktAPIProvider.source.token != nil, media.movie != nil || media.showShow != nil {
-            snapshot.appendItems([.link("Read the Trivia", URL(string: "https://trivia")!)])
+            snapshot.appendItems([.link(String(localized: "Read the Trivia"), URL(string: "https://trivia")!)])
             linkCount += 1
         }
 
         switch media! {
         case .movie:
-            snapshot.appendItems([.link("Watch Trailers & more", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link(String(localized: "Watch Trailers & more"), URL(string: "https://trailers")!)])
             linkCount += 1
         case .show:
-            snapshot.appendItems([.link("Watch Opening Credits & more", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link(String(localized: "Watch Opening Credits & more"), URL(string: "https://trailers")!)])
             linkCount += 1
         case .season:
-            snapshot.appendItems([.link("Watch Recaps & more", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link(String(localized: "Watch Recaps & more"), URL(string: "https://trailers")!)])
             linkCount += 1
         case .episode:
-            snapshot.appendItems([.link("Watch Clips & more", URL(string: "https://trailers")!)])
+            snapshot.appendItems([.link(String(localized: "Watch Clips & more"), URL(string: "https://trailers")!)])
             linkCount += 1
         case .list, .showProgress:
             break
         }
 
         if let homepage = media.homepageURL {
-            snapshot.appendItems([.link("Open Official Website", homepage)])
+            snapshot.appendItems([.link(String(localized: "Open Official Website"), homepage)])
             linkCount += 1
         }
 
@@ -450,6 +465,7 @@ final class MediaViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        bindNavigationTitle()
 
         if let presentationController = navigationController?.presentationController as? UISheetPresentationController {
             presentationController.animateChanges {
@@ -839,7 +855,7 @@ final class MediaViewController: UITableViewController {
         let deferredElement = UIDeferredMenuElement.uncached { completion in
             completion(self.menuDelegate.menu.children)
         }
-        let menu = UIMenu(title: menuDelegate.menu.title,
+        let menu = UIMenu(title: media.menuTitle,
                           children: [deferredElement])
         let mainActions = UIBarButtonItem(image: UIImage(systemName: "ellipsis"),
                                           menu: menu)
@@ -1179,17 +1195,17 @@ final class MediaViewController: UITableViewController {
 
         switch media! {
         case .movie:
-            navigationItem.title = "Movie"
-            navigationItem.subtitle = media.mediaTitle
+            navigationItem.title = String(localized: "Movie")
+            navigationItem.subtitle = media.displayTitle(using: translations)
         case .show:
-            navigationItem.title = "Show"
-            navigationItem.subtitle = media.mediaTitle
+            navigationItem.title = String(localized: "Show")
+            navigationItem.subtitle = media.displayTitle(using: translations)
         case .episode:
-            navigationItem.title = "Episode"
-            navigationItem.subtitle = media.mediaTitle
+            navigationItem.title = String(localized: "Episode")
+            navigationItem.subtitle = media.displayTitle(using: translations)
         case .season:
-            navigationItem.title = "Season"
-            navigationItem.subtitle = media.mediaTitle
+            navigationItem.title = String(localized: "Season")
+            navigationItem.subtitle = media.displayTitle(using: translations)
         case .list:
             fatalError()
         case .showProgress:
@@ -1441,10 +1457,10 @@ extension MediaViewController: ListTableViewCellDelegate {
             performSegue(withIdentifier: "list", sender: list)
         } else if action == .user {
             if let type = list.type, type == "official" {
-                let alert = UIAlertController(title: "Trakt Official List",
-                                              message: "This is an official list created and maintained by Trakt.",
+                let alert = UIAlertController(title: String(localized: "Trakt Official List"),
+                                              message: String(localized: "This is an official list created and maintained by Trakt."),
                                               preferredStyle: .alert)
-                let okay = UIAlertAction(title: "Okay", style: .default) { [weak self] _ in
+                let okay = UIAlertAction(title: String(localized: "Okay"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
 
                     self.dismiss(animated: true)

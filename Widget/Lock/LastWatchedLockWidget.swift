@@ -17,8 +17,8 @@ struct RectangularLockProvider: TimelineProvider {
 
     var widgetType: WidgetType
 
-    let emptyProgress = WidgetModel(title: "Nothing Found",
-                                    subtitle: "Nothing found for this kind of Widget right now.",
+    let emptyProgress = WidgetModel(title: String(localized: "Nothing Found"),
+                                    subtitle: String(localized: "Nothing found for this kind of Widget right now."),
                                     image: nil,
                                     behind: nil)
 
@@ -48,7 +48,7 @@ struct RectangularLockProvider: TimelineProvider {
 
                 let currentProgress = (now - start) / (end - start)
                 entry.date = Date.now
-                entry.progress.label = "Now Watching"
+                entry.progress.label = String(localized: "Now Watching")
                 entry.progress.progress = currentProgress
 
                 entries.append(entry)
@@ -57,12 +57,12 @@ struct RectangularLockProvider: TimelineProvider {
                     let futureProgress = Double(i) / 100.0
                     let futureNow = start + ((end - start) * futureProgress)
                     entry.date = Date(timeIntervalSinceReferenceDate: futureNow)
-                    entry.progress.label = "Now Watching"
+                    entry.progress.label = String(localized: "Now Watching")
                     entry.progress.progress = futureProgress
                     entries.append(entry)
                 }
 
-                entry.progress.label = "Last Watched"
+                entry.progress.label = String(localized: "Last Watched")
                 entry.date = endDate
                 entry.progress.progress = nil
                 entries.append(entry)
@@ -70,8 +70,8 @@ struct RectangularLockProvider: TimelineProvider {
                 entries.append(entry)
             }
         } else {
-            let errorProgress = WidgetModel(title: "Nothing Found",
-                                            subtitle: "Nothing found for this kind of Widget right now.",
+            let errorProgress = WidgetModel(title: String(localized: "Nothing Found"),
+                                            subtitle: String(localized: "Nothing found for this kind of Widget right now."),
                                             image: nil,
                                             behind: nil)
             let entry = Entry(date: Date(),
@@ -224,7 +224,7 @@ struct RectangularLockEntryView: View {
 
 struct RectangularLockWidget_Previews: PreviewProvider {
     static var previews: some View {
-        let progress = WidgetModel(label: "Now Watching",
+        let progress = WidgetModel(label: String(localized: "Now Watching"),
                                    title: "The Room",
                                    subtitle: "S04E08",
                                    image: nil,

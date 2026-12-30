@@ -83,7 +83,7 @@ struct RipppleNotification: Encodable, Decodable, Hashable, Equatable {
     /// iOS puts the sender's name in place of the title.
     var displayTitle: String {
         if let sender = sender { return sender.name }
-        return title.isEmpty ? "New Notification" : title
+        return title.isEmpty ? String(localized: "New Notification") : title
     }
 
     func hash(into hasher: inout Hasher) {

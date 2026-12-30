@@ -37,49 +37,49 @@ final class NotesTableViewCell: TintedCanvasTableViewCell {
             notes.noteItem = noteItem
             switch noteItem.noteAttachement.type {
             case .movie:
-                metadata.text = "Movie Notes"
+                metadata.text = String(localized: "Movie Notes")
                 media = MediaModel(item: noteItem)
             case .show:
-                metadata.text = "Show Notes"
+                metadata.text = String(localized: "Show Notes")
                 media = MediaModel(item: noteItem)
             case .season:
-                metadata.text = "Season Notes"
+                metadata.text = String(localized: "Season Notes")
                 media = MediaModel(item: noteItem)
             case .episode:
-                metadata.text = "Episode Notes"
+                metadata.text = String(localized: "Episode Notes")
                 media = MediaModel(item: noteItem)
             case .person:
-                metadata.text = "People Notes"
+                metadata.text = String(localized: "People Notes")
                 person = noteItem.person!
             case .history:
-                metadata.text = "History Notes"
+                metadata.text = String(localized: "History Notes")
                 media = MediaModel(item: noteItem)
             case .collection:
-                metadata.text = "Library Notes"
+                metadata.text = String(localized: "Library Notes")
                 media = MediaModel(item: noteItem)
             case .rating:
                 let media = MediaModel(item: noteItem)
                 if let userRating = media?.userRating {
-                    metadata.text = "Rating Notes - \(userRating)/10"
+                    metadata.text = String(format: NSLocalizedString("Rating Notes - %@/10", comment: ""), "\(userRating)")
                 } else {
-                    metadata.text = "Rating Notes"
+                    metadata.text = String(localized: "Rating Notes")
                 }
                 self.media = media
             case .unknown:
-                metadata.text = "Unknown Notes"
+                metadata.text = String(localized: "Unknown Notes")
             }
             switch noteItem.note.privacy {
             case .all:
-                metadata.text = metadata.text! + " - Public"
+                metadata.text = metadata.text! + String(localized: " - Public")
             case .friends:
-                metadata.text = metadata.text! + " - Friends"
+                metadata.text = metadata.text! + String(localized: " - Friends")
             case .me:
-                metadata.text = metadata.text! + " - Private"
+                metadata.text = metadata.text! + String(localized: " - Private")
             case .unknown:
                 metadata.text = metadata.text!
             }
             if noteItem.note.spoiler {
-                metadata.text = metadata.text! + " - Spoiler Alert!"
+                metadata.text = metadata.text! + String(localized: " - Spoiler Alert!")
             }
         }
     }
@@ -94,48 +94,53 @@ final class NotesTableViewCell: TintedCanvasTableViewCell {
         }
     }
 
+    private let translations = MediaTranslations()
+
     private var media: MediaModel? {
         didSet {
+            translations.bind(media) { [weak self] in
+                self?.contentTitle.text = self?.translations.title ?? self?.media?.movie?.title ?? self?.media?.show?.title
+            }
             switch media {
             case .movie(let movie):
-                contentTitle.text = movie.title
+                contentTitle.text = translations.title ?? movie.title
                 var info = [String]()
                 if let release = movie.releaseYear {
                     info.append("\(release)")
                 }
                 if let status = movie.status, status != "released" {
-                    info.append(status)
+                    info.append(status.localizedMediaMetadata)
                 }
                 contentSubtitle.text = info.joined(separator: " · ")
 
                 contentPoster.movie = movie
             case .show(let show):
-                contentTitle.text = show.title
+                contentTitle.text = translations.title ?? show.title
                 var info = [String]()
                 if let airedEpisodes = show.airedEpisodes, airedEpisodes != 0 {
-                    info.append("\(airedEpisodes) episode\(airedEpisodes > 1 ? "s" : "")")
+                    info.append(String(format: NSLocalizedString("%@ episode%@", comment: ""), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")"))
                 } else if let release = show.releaseYear {
                     info.append("\(release)")
                 }
                 if let status = show.status, status != "returning series" {
-                    info.append(status)
+                    info.append(status.localizedMediaMetadata)
                 }
                 contentSubtitle.text = info.joined(separator: " · ")
 
                 contentPoster.show = show
             case .episode(let episode, let show):
-                contentTitle.text = show.title
+                contentTitle.text = translations.title ?? show.title
                 contentSubtitle.text = episode.localizedEpisodeNumber
 
                 contentPoster.show = show
             case .season(let season, let show):
-                contentTitle.text = show.title
-                if let seasonTitle = season.title {
+                contentTitle.text = translations.title ?? show.title
+                if let seasonTitle = translations.seasonTitle ?? season.title {
                     contentSubtitle.text = seasonTitle
                 } else if season.number > 0 {
-                    contentSubtitle.text = "Season \(season.number)"
+                    contentSubtitle.text = String(format: NSLocalizedString("Season %@", comment: ""), "\(season.number)")
                 } else {
-                    contentSubtitle.text = "A Season"
+                    contentSubtitle.text = String(localized: "A Season")
                 }
 
                 contentPoster.show = show

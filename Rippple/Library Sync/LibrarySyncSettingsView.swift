@@ -78,7 +78,7 @@ final class LibrarySyncFilter: ObservableObject {
                     self.barButtonItem.menu = self.menu()
                 }
             }
-            completion([UIMenu(title: "What do you want to see?", options: .displayInline, children: actions)])
+            completion([UIMenu(title: String(localized: "What do you want to see?"), options: .displayInline, children: actions)])
         }
         return UIMenu(children: [deferredMenuElement])
     }
@@ -152,9 +152,10 @@ struct LibrarySyncSettingsView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { count in
-                Text("\(count == 0 ? "Nothing in your Trakt Library needs to be removed right now." : "\(count) \(count == 1 ? "item" : "items") in your Trakt Library \(count == 1 ? "is" : "are") not in your folders and will be removed now.") From then on, anything in your Trakt Library that is not in your folders is removed, including items added from other apps and files Rippple could not identify. Items Trakt syncs from Plex or Jellyfin are kept. The items in your folders get the dates of their files in your Trakt Library. Add to Library and Remove from Library are turned off in Rippple on all your devices.")
+                let summary = count == 0 ? String(localized: "Nothing in your Trakt Library needs to be removed right now.") : String(format: NSLocalizedString("%@ %@ in your Trakt Library %@ not in your folders and will be removed now.", comment: ""), "\(count)", count == 1 ? "item" : "items", count == 1 ? "is" : "are")
+                Text("\(summary) From then on, anything in your Trakt Library that is not in your folders is removed, including items added from other apps and files Rippple could not identify. Items Trakt syncs from Plex or Jellyfin are kept. The items in your folders get the dates of their files in your Trakt Library. Add to Library and Remove from Library are turned off in Rippple on all your devices.")
             }
-            .alert("Remove \(snapshot.pendingRemovalCount) items from your Trakt Library?", isPresented: $isConfirmingRemovals) {
+            .alert(String(format: NSLocalizedString("Remove %@ items from your Trakt Library?", comment: ""), "\(snapshot.pendingRemovalCount)"), isPresented: $isConfirmingRemovals) {
                 Button("Remove", role: .destructive) {
                     LibrarySyncManager.shared.approvePendingRemovals()
                 }
@@ -182,22 +183,22 @@ struct LibrarySyncSettingsView: View {
     }
 
     private var scanStatus: String? {
-        if !snapshot.enabled { return "Library Sync is off" }
-        if snapshot.folders.isEmpty { return "Waiting for a folder" }
+        if !snapshot.enabled { return String(localized: "Library Sync is off") }
+        if snapshot.folders.isEmpty { return String(localized: "Waiting for a folder") }
         if let reason = snapshot.removalsPausedReason { return reason }
         return snapshot.lastSync == nil ? "Waiting for the first scan" : nil
     }
 
     @ViewBuilder private var syncSections: some View {
         Section {
-            LibrarySyncInfoCell(symbol: "externaldrive", title: "About Rippple's Library Sync", paragraphs: [
-                "Rippple scans the video files in the folders you give it access to on your Mac, identifies the movies and episodes, and keeps your Trakt Library up to date automatically.",
-                "Folders and their sub-folders are scanned while Rippple is open.",
-                "**Add Only** adds what it identifies and never removes anything from your Trakt Library.",
-                "**Add and Remove** also removes whatever is in your Trakt Library but not in your folders, except what Trakt syncs from Plex or Jellyfin.",
-                "Rippple only scans, it never changes your files."
+            LibrarySyncInfoCell(symbol: "externaldrive", title: String(localized: "About Rippple's Library Sync"), paragraphs: [
+                String(localized: "Rippple scans the video files in the folders you give it access to on your Mac, identifies the movies and episodes, and keeps your Trakt Library up to date automatically."),
+                String(localized: "Folders and their sub-folders are scanned while Rippple is open."),
+                String(localized: "**Add Only** adds what it identifies and never removes anything from your Trakt Library."),
+                String(localized: "**Add and Remove** also removes whatever is in your Trakt Library but not in your folders, except what Trakt syncs from Plex or Jellyfin."),
+                String(localized: "Rippple only scans, it never changes your files.")
             ])
-            LabeledContent("Library Sync") {
+            LabeledContent(String(localized: "Library Sync")) {
                 Toggle("Library Sync", isOn: Binding(get: { snapshot.enabled }, set: { LibrarySyncManager.shared.setEnabled($0) }))
                     .labelsHidden()
                     .disabled(isClearing)
@@ -252,7 +253,7 @@ struct LibrarySyncSettingsView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Activity Log")
-                        Text(snapshot.lastSync.map { "Last scan \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "No last scan").font(.footnote).foregroundStyle(.secondary)
+                        Text(snapshot.lastSync.map { String(format: NSLocalizedString("Last scan %@", comment: ""), "\($0.formatted(date: .abbreviated, time: .shortened))") } ?? String(localized: "No last scan")).font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Text(String(snapshot.log.count)).foregroundStyle(.secondary)
@@ -284,11 +285,11 @@ struct LibrarySyncSettingsView: View {
     }
 
     private func summary(of folder: LibrarySyncFolder) -> String {
-        guard folder.isReachable else { return "Cannot be scanned. Is the drive connected?" }
+        guard folder.isReachable else { return String(localized: "Cannot be scanned. Is the drive connected?") }
         let synced = folder.files.filter { $0.status == .synced }.count
         let notFound = folder.files.filter { $0.status == .notFound || $0.status == .failed }.count
-        var parts = ["\(synced) synced"]
-        if notFound > 0 { parts.append("\(notFound) not found") }
+        var parts = [String(format: NSLocalizedString("%@ synced", comment: ""), "\(synced)")]
+        if notFound > 0 { parts.append(String(format: NSLocalizedString("%@ not found", comment: ""), "\(notFound)")) }
         return ([folder.path] + parts).joined(separator: " · ")
     }
 
@@ -303,7 +304,7 @@ struct LibrarySyncSettingsView: View {
             do {
                 removalCountToConfirm = try await LibrarySyncManager.shared.removalCount()
             } catch {
-                SwiftMessages.show(message: "Could not read your Trakt Library", style: .error(error))
+                SwiftMessages.show(message: String(localized: "Could not read your Trakt Library"), style: .error(error))
             }
             isCheckingRemovals = false
         }
@@ -315,12 +316,12 @@ struct LibrarySyncSettingsView: View {
             do {
                 let count = try await LibrarySyncManager.shared.libraryItemCount()
                 if count == 0 {
-                    SwiftMessages.show(message: "Your Trakt Library is already empty")
+                    SwiftMessages.show(message: String(localized: "Your Trakt Library is already empty"))
                 } else {
                     clearCount = count
                 }
             } catch {
-                SwiftMessages.show(message: "Could not read your Trakt Library", style: .error(error))
+                SwiftMessages.show(message: String(localized: "Could not read your Trakt Library"), style: .error(error))
             }
             isClearing = false
         }
@@ -331,9 +332,9 @@ struct LibrarySyncSettingsView: View {
         _Concurrency.Task {
             do {
                 let removed = try await LibrarySyncManager.shared.clearLibrary()
-                SwiftMessages.show(message: "Removed \(removed) \(removed == 1 ? "item" : "items") from your Trakt Library")
+                SwiftMessages.show(message: String(format: NSLocalizedString("Removed %@ %@ from your Trakt Library", comment: ""), "\(removed)", "\(removed == 1 ? "item" : "items")"))
             } catch {
-                SwiftMessages.show(message: "Could not clear your Trakt Library", style: .error(error))
+                SwiftMessages.show(message: String(localized: "Could not clear your Trakt Library"), style: .error(error))
             }
             isClearing = false
         }
@@ -351,7 +352,7 @@ struct LibrarySyncSettingsView: View {
         let filter = LibrarySyncLogView.makeFilter()
         let controller = RipppleHostingController(rootView: LibrarySyncLogView(filter: filter))
         controller.navigationItem.rightBarButtonItem = filter.barButtonItem
-        controller.title = "Activity Log"
+        controller.title = String(localized: "Activity Log")
         navigation.controller?.pushViewController(controller, animated: true)
     }
 }

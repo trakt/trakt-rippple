@@ -68,14 +68,14 @@ final class LinkTableViewCell: TintedCanvasTableViewCell {
 
     private func menu(for url: URL) -> UIMenu {
         UIMenu(children: [
-            UIAction(title: "Open in App", image: UIImage(systemName: "arrow.up.forward.app")) { [weak self] _ in
+            UIAction(title: String(localized: "Open in App"), image: UIImage(systemName: "arrow.up.forward.app")) { [weak self] _ in
                 guard let self = self else { return }
                 self.present(SFSafariViewController(url: url))
             },
-            UIAction(title: "Open in Safari", image: UIImage(systemName: "safari")) { _ in
+            UIAction(title: String(localized: "Open in Safari"), image: UIImage(systemName: "safari")) { _ in
                 UIApplication.shared.open(url)
             },
-            UIAction(title: "Share Link", image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
+            UIAction(title: String(localized: "Share Link"), image: UIImage(systemName: "square.and.arrow.up")) { [weak self] _ in
                 guard let self = self else { return }
                 self.present(UIActivityViewController(activityItems: [url], applicationActivities: nil))
             }

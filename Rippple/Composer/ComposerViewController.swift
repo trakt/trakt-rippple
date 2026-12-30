@@ -295,7 +295,7 @@ final class ComposerViewController: UIViewController {
         if submitItem.style != style {
             submitItem.style = style
         }
-        submitItem.accessibilityHint = canSubmit ? nil : "Not ready to send yet."
+        submitItem.accessibilityHint = canSubmit ? nil : String(localized: "Not ready to send yet.")
 
         previewButton.option = previewOption
 
@@ -354,16 +354,16 @@ final class ComposerViewController: UIViewController {
         return ComposerOptionButton.Option(title: privacy.composerTitle,
                                            symbol: privacy.composerSymbol,
                                            isTappable: isLocked == false,
-                                           accessibilityLabel: "Visible to: \(privacy.composerTitle)",
-                                           accessibilityHint: isLocked ? "Notes on this item are always private." : "Double-tap to change who can see your note.")
+                                           accessibilityLabel: String(format: NSLocalizedString("Visible to: %@", comment: ""), "\(privacy.composerTitle)"),
+                                           accessibilityHint: isLocked ? String(localized: "Notes on this item are always private.") : String(localized: "Double-tap to change who can see your note."))
     }
 
     private var spoilerOption: ComposerOptionButton.Option? {
         guard configuration.tools.contains(.spoilerFlag) else { return nil }
-        return ComposerOptionButton.Option(title: draft.containsSpoiler ? "Spoiler Alert" : "No Spoilers",
+        return ComposerOptionButton.Option(title: draft.containsSpoiler ? String(localized: "Spoiler Alert") : String(localized: "No Spoilers"),
                                            symbol: draft.containsSpoiler ? "exclamationmark.bubble.fill" : "text.bubble",
-                                           accessibilityLabel: draft.containsSpoiler ? "Spoiler alert on" : "No spoilers",
-                                           accessibilityHint: "Double-tap to switch the spoiler alert.")
+                                           accessibilityLabel: draft.containsSpoiler ? String(localized: "Spoiler alert on") : String(localized: "No spoilers"),
+                                           accessibilityHint: String(localized: "Double-tap to switch the spoiler alert."))
     }
 
     private func cyclePrivacy() {
@@ -379,12 +379,12 @@ final class ComposerViewController: UIViewController {
         if let limit = configuration.characterLimit {
             let remaining = limit - draft.text.count
             return ("\(remaining)",
-                    remaining < 0 ? "\(-remaining) characters over the limit" : "\(remaining) characters left",
+                    remaining < 0 ? String(format: NSLocalizedString("%@ characters over the limit", comment: ""), "\(-remaining)") : String(format: NSLocalizedString("%@ characters left", comment: ""), "\(remaining)"),
                     remaining < 0)
         }
         guard configuration.minimumWordCount > 0 else { return nil }
         let words = renderedWordCount
-        let text = words == 1 ? "1 word" : "\(words) words"
+        let text = words == 1 ? String(localized: "1 word") : String(format: NSLocalizedString("%@ words", comment: ""), "\(words)")
         return (text, text, false)
     }
 
@@ -396,7 +396,7 @@ final class ComposerViewController: UIViewController {
                                            symbol: isPreviewing ? "pencil" : "eyes",
                                            isWarning: count?.isOverLimit == true,
                                            accessibilityLabel: [action, count?.spoken].compactMap { $0 }.joined(separator: ", "),
-                                           accessibilityHint: isPreviewing ? "Returns to editing your text." : "Shows your text as it will look.")
+                                           accessibilityHint: isPreviewing ? String(localized: "Returns to editing your text.") : String(localized: "Shows your text as it will look."))
     }
 
     // MARK: - Insert bubble
@@ -415,7 +415,7 @@ final class ComposerViewController: UIViewController {
                                                        type: link.person != nil ? .person : .moviesAndShow,
                                                        id: link.searchId)
             }
-            UIAccessibility.post(notification: .announcement, argument: "Link to \(link.title) inserted")
+            UIAccessibility.post(notification: .announcement, argument: String(format: NSLocalizedString("Link to %@ inserted", comment: ""), "\(link.title)"))
             self.hideInsertBubble()
         }
         controller.onSelectGIF = { [weak self] item in
@@ -587,7 +587,7 @@ final class ComposerViewController: UIViewController {
             contentStack.layoutIfNeeded()
         }
         if configuration.isReadOnly == false {
-            title = isPreviewing ? "Preview" : configuration.title
+            title = isPreviewing ? String(localized: "Preview") : configuration.title
         }
     }
 
@@ -599,7 +599,7 @@ final class ComposerViewController: UIViewController {
     private func renderPreview() {
         let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false else {
-            previewTextView.attributedText = NSAttributedString(string: "Nothing to preview yet.",
+            previewTextView.attributedText = NSAttributedString(string: String(localized: "Nothing to preview yet."),
                                                                 attributes: [.font: UIFont.preferredFont(forTextStyle: .body),
                                                                              .foregroundColor: UIColor.placeholderText])
             return
@@ -653,14 +653,14 @@ final class ComposerViewController: UIViewController {
             ], anchor: cancelItem)
         case .offerDraft(let title, let message):
             presentSheet(title: title, message: message, actions: [
-                ComposerAlertAction(title: "Keep Composing", style: .cancel),
-                ComposerAlertAction(title: "Save Draft") { [weak self] in
+                ComposerAlertAction(title: String(localized: "Keep Composing"), style: .cancel),
+                ComposerAlertAction(title: String(localized: "Save Draft")) { [weak self] in
                     guard let self = self else { return }
                     self.session.saveDraft(self.draft)
                     self.view.window?.endEditing(true)
                     self.dismiss(animated: true)
                 },
-                ComposerAlertAction(title: "Lose Comment", style: .destructive) { [weak self] in
+                ComposerAlertAction(title: String(localized: "Lose Comment"), style: .destructive) { [weak self] in
                     guard let self = self else { return }
                     self.session.discardDraft()
                     self.view.window?.endEditing(true)
@@ -718,7 +718,7 @@ final class ComposerViewController: UIViewController {
             commands.append(UIKeyCommand(title: session.submitTitle(for: draft), action: #selector(submitFromKeyboard), input: "\r", modifierFlags: .command))
         }
         if configuration.tools.contains(.formatting) {
-            commands.append(UIKeyCommand(title: "Insert Link", action: #selector(insertLinkFromKeyboard), input: "k", modifierFlags: .command))
+            commands.append(UIKeyCommand(title: String(localized: "Insert Link"), action: #selector(insertLinkFromKeyboard), input: "k", modifierFlags: .command))
         }
         let escape = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(escapeFromKeyboard))
         escape.wantsPriorityOverSystemBehavior = true

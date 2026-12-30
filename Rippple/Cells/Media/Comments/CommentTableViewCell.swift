@@ -127,7 +127,7 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
         CommentTableViewCell.dateFormatter.unitsStyle = .abbreviated
         CommentTableViewCell.dateFormatter.dateTimeStyle = .numeric
         CommentTableViewCell.dateFormatter.formattingContext = .listItem
-        CommentTableViewCell.dateFormatter.locale = Locale(identifier: "en_US")
+        CommentTableViewCell.dateFormatter.locale = Locale.ripppleDisplay
 
         replyMicImageView?.image = UIImage(systemName: "microphone.dynamic.on.stand")
             ?? UIImage(systemName: "music.microphone")
@@ -221,7 +221,12 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
 
     private let menuButtonContextMenu = MediaContextMenuInteractionDelegate()
 
+    private let translations = MediaTranslations()
+
     private func setupMedia() {
+        translations.bind(commentModel.media) { [weak self] in
+            self?.titleLabel.text = self?.translations.title ?? self?.commentModel?.media.movie?.title ?? self?.commentModel?.media.show?.title
+        }
         switch commentModel.media {
         case .movie(let movie):
             setupMovie(movie: movie)
@@ -263,7 +268,7 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func setupMovie(movie: Movie) {
-        titleLabel.text = "\(movie.title)"
+        titleLabel.text = translations.title ?? movie.title
         if let release = movie.releaseYear {
             subtitleLabel.text = "\(release)"
         } else {
@@ -278,7 +283,7 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func setupEpisode(episode: Episode, show: Show) {
-        titleLabel.text = "\(show.title)"
+        titleLabel.text = translations.title ?? show.title
         subtitleLabel.text = episode.localizedEpisodeNumber
 
         commentCountLabel.media = .episode(episode, show)
@@ -289,8 +294,8 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func setupSeason(season: Season, show: Show) {
-        titleLabel.text = "\(show.title)"
-        subtitleLabel.text = "Season \(season.number)"
+        titleLabel.text = translations.title ?? show.title
+        subtitleLabel.text = String(format: NSLocalizedString("Season %@", comment: ""), "\(season.number)")
 
         commentCountLabel.media = .season(season, show)
 
@@ -300,7 +305,7 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
     }
 
     private func setupShow(show: Show) {
-        titleLabel.text = "\(show.title)"
+        titleLabel.text = translations.title ?? show.title
         if let release = show.releaseYear {
             subtitleLabel.text = "\(release)"
         } else {
@@ -345,7 +350,7 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
                                             comment: comment)
         }
         if comment.isFiltered {
-            texts.append("Blocked User")
+            texts.append(String(localized: "Blocked User"))
             return
         }
 
@@ -356,7 +361,7 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
         }
 
         if comment.containsSpoiler {
-            texts.append("Spoiler Alert!")
+            texts.append(String(localized: "Spoiler Alert!"))
         }
 
         if let sentiments = sentiments {
@@ -369,11 +374,11 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
                 isBad = true
             }
             if isGood, isBad {
-                texts.append("● Neutral")
+                texts.append(String(localized: "● Neutral"))
             } else if isGood {
-                texts.append("▲ Positive")
+                texts.append(String(localized: "▲ Positive"))
             } else if isBad {
-                texts.append("▼ Negative")
+                texts.append(String(localized: "▼ Negative"))
             }
         }
     }
@@ -433,13 +438,13 @@ final class CommentTableViewCell: TintedCanvasTableViewCell {
             likeButton?.isHidden = false
             replyButton?.isHidden = true // not available for replies
             editButton.isHidden = false
-            editButton.setTitle("Edit", for: .normal)
+            editButton.setTitle(String(localized: "Edit"), for: .normal)
             shareButton?.isHidden = false // not available for replies
         } else {
             likeButton?.isHidden = false
             replyButton?.isHidden = false // not available for replies
             editButton.isHidden = !comment.isReply
-            editButton.setTitle("Report", for: .normal)
+            editButton.setTitle(String(localized: "Report"), for: .normal)
             shareButton?.isHidden = false // not available for replies
         }
     }

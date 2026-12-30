@@ -24,6 +24,7 @@ final class SentimentsTableViewCell: TintedCanvasTableViewCell {
 
         maximumContentSizeCategory = .large
 
+        SentimentsTableViewCell.dateFormatter.locale = .ripppleDisplay
         SentimentsTableViewCell.dateFormatter.unitsStyle = .abbreviated
         SentimentsTableViewCell.dateFormatter.dateTimeStyle = .numeric
         SentimentsTableViewCell.dateFormatter.formattingContext = .listItem
@@ -37,13 +38,13 @@ final class SentimentsTableViewCell: TintedCanvasTableViewCell {
 
     private func setupSentiments() {
         if sentiments.commentCount == 0 || sentiments.commentCount == 100000 {
-            titleLabel.text = "Sentiment Highlights"
+            titleLabel.text = String(localized: "Sentiment Highlights")
             bodyLabel.text = sentiments.formattedSentiment
-            metaLabel.text = "Aggregated audience sentiment"
+            metaLabel.text = String(localized: "Aggregated audience sentiment")
         } else {
-            titleLabel.text = "Comments Highlights"
+            titleLabel.text = String(localized: "Comments Highlights")
             bodyLabel.text = sentiments.formattedSentiment
-            metaLabel.text = "\(sentiments.commentCount) comments analyzed \(SentimentsTableViewCell.dateFormatter.localizedString(for: sentiments.analyzedAt, relativeTo: Date()))"
+            metaLabel.text = String(format: NSLocalizedString("%@ comments analyzed %@", comment: ""), "\(sentiments.commentCount)", "\(SentimentsTableViewCell.dateFormatter.localizedString(for: sentiments.analyzedAt, relativeTo: Date()))")
         }
     }
 }

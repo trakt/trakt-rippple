@@ -517,7 +517,7 @@ final class EpisodeNotificationsManager {
 
         let content = UNMutableNotificationContent()
         content.title = title
-        content.body = "\(groupCount) new episodes of \(showEpisodeItem.show.title) \(showEpisodeItem.episode.localizedSeasonNumber) \(delivery.groupedBodyText)" + networkSuffix(for: showEpisodeItem.show)
+        content.body = String(format: NSLocalizedString("%@ new episodes of %@ %@ %@", comment: ""), "\(groupCount)", "\(showEpisodeItem.show.title)", "\(showEpisodeItem.episode.localizedSeasonNumber)", "\(delivery.groupedBodyText)") + networkSuffix(for: showEpisodeItem.show)
         content.threadIdentifier = "\(showEpisodeItem.show.identifiers.trakt!)"
         content.userInfo = ["link": "ripl://shows/\(showEpisodeItem.show.identifiers.trakt!)/seasons/\(showEpisodeItem.episode.season)/episodes/\(showEpisodeItem.episode.number)",
                             "reduce_based_on_progress": reduceBasedOnProgress,
@@ -537,7 +537,7 @@ final class EpisodeNotificationsManager {
 
     private func networkSuffix(for show: Show) -> String {
         guard let network = show.network else { return "." }
-        return " on \(network)."
+        return String(format: NSLocalizedString(" on %@.", comment: ""), "\(network)")
     }
 
     private func notificationTriggerDate(for showEpisodeItem: ShowEpisodeCalendarItem, delivery: EpisodeNotificationDelivery) -> Date {
@@ -591,19 +591,19 @@ private enum EpisodeNotificationEvent: String {
     var title: String {
         switch self {
         case .newEpisode:
-            return "New Episode"
+            return String(localized: "New Episode")
         case .seriesPremiere:
-            return "Series Premiere"
+            return String(localized: "Series Premiere")
         case .seasonPremiere:
-            return "Season Premiere"
+            return String(localized: "Season Premiere")
         case .midSeasonPremiere:
-            return "Mid Season Premiere"
+            return String(localized: "Mid Season Premiere")
         case .midSeasonFinale:
-            return "Mid Season Finale"
+            return String(localized: "Mid Season Finale")
         case .seasonFinale:
-            return "Season Finale"
+            return String(localized: "Season Finale")
         case .seriesFinale:
-            return "Series Finale"
+            return String(localized: "Series Finale")
         }
     }
 
@@ -649,18 +649,18 @@ private enum EpisodeNotificationDelivery: String {
     var bodyText: String {
         switch self {
         case .realtime:
-            return "is airing now"
+            return String(localized: "is airing now")
         case .postponed:
-            return "was released overnight"
+            return String(localized: "was released overnight")
         }
     }
 
     var groupedBodyText: String {
         switch self {
         case .realtime:
-            return "are now available"
+            return String(localized: "are now available")
         case .postponed:
-            return "were released overnight"
+            return String(localized: "were released overnight")
         }
     }
 

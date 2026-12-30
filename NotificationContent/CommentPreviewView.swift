@@ -223,11 +223,11 @@ private final class CommentPreviewCommentView: UIStackView {
     private func bylineLabel(isOwn: Bool) -> UILabel {
         let font = UIFont.preferredFont(forTextStyle: .footnote)
         let nameFont = UIFont(descriptor: font.fontDescriptor.withSymbolicTraits(.traitBold) ?? font.fontDescriptor, size: 0)
-        let byline = NSMutableAttributedString(string: isOwn ? "You" : comment.user.displayName,
+        let byline = NSMutableAttributedString(string: isOwn ? String(localized: "You") : comment.user.displayName,
                                                attributes: [.font: nameFont, .foregroundColor: bodyColor])
         var details = [CommentPreviewCommentView.dateFormatter.localizedString(for: comment.createDate, relativeTo: Date())]
         if let userRating = comment.userRating {
-            details.append("rated \(userRating)")
+            details.append(String(format: NSLocalizedString("rated %@", comment: ""), "\(userRating)"))
         }
         byline.append(NSAttributedString(string: " · " + details.joined(separator: " · "),
                                          attributes: [.font: font, .foregroundColor: UIColor.secondaryLabel]))
@@ -300,7 +300,7 @@ private final class CommentPreviewGIFView: UIView {
         layer.cornerRadius = 12
         layer.cornerCurve = .continuous
         isAccessibilityElement = true
-        accessibilityLabel = "Attached GIF"
+        accessibilityLabel = String(localized: "Attached GIF")
 
         imageView.contentMode = .scaleAspectFill
         blurView.isHidden = isBlurred == false

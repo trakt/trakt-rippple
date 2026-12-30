@@ -31,11 +31,11 @@ final class SentimentsPeekCollectionViewCell: UICollectionViewCell {
 
     private func setupSentiments() {
         if sentiments.commentCount == 0 || sentiments.commentCount == 100000 {
-            titleLabel.text = "Sentiment Highlights"
+            titleLabel.text = String(localized: "Sentiment Highlights")
             bodyLabel.text = sentiments.formattedSentiment
             metaLabel.text = ""
         } else {
-            titleLabel.text = "Comments Highlights"
+            titleLabel.text = String(localized: "Comments Highlights")
             bodyLabel.text = sentiments.formattedSentiment
             metaLabel.text = ""
         }

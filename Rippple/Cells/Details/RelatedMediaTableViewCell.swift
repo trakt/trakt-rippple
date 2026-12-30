@@ -199,25 +199,25 @@ final class RelatedMediaTableViewCell: TintedCanvasTableViewCell {
 
         switch state {
         case .loading:
-            titleLabel.text = "Loading..."
+            titleLabel.text = String(localized: "Loading...")
             collectionView.reloadData()
             collectionView.isHidden = false
             collectionView.isUserInteractionEnabled = false
             statusView.isHidden = true
         case .content:
-            titleLabel.text = "You may also like"
+            titleLabel.text = String(localized: "You may also like")
             collectionView.reloadData()
             collectionView.isHidden = false
             collectionView.isUserInteractionEnabled = true
             statusView.isHidden = true
         case .empty:
-            titleLabel.text = "You may also like"
+            titleLabel.text = String(localized: "You may also like")
             collectionView.isHidden = true
             collectionView.isUserInteractionEnabled = false
             statusView.isHidden = false
-            statusLabel.text = "No suggestions available."
+            statusLabel.text = String(localized: "No suggestions available.")
         case .error:
-            titleLabel.text = "Error!"
+            titleLabel.text = String(localized: "Error!")
             collectionView.reloadData()
             collectionView.isHidden = false
             collectionView.isUserInteractionEnabled = false
@@ -234,10 +234,10 @@ final class RelatedMediaTableViewCell: TintedCanvasTableViewCell {
         case .loading:
             moreButton.isHidden = true
         case .error:
-            moreButton.setTitle("Retry", for: .normal)
+            moreButton.setTitle(String(localized: "Retry"), for: .normal)
             moreButton.isHidden = false
         case .content, .empty:
-            moreButton.setTitle("Get More with VIP", for: .normal)
+            moreButton.setTitle(String(localized: "Get More with VIP"), for: .normal)
             moreButton.isHidden = wasPurchased
         }
     }

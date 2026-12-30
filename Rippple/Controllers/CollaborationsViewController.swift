@@ -39,9 +39,9 @@ final class CollaborationsViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = "An error occurred while fetching your collaborations.\n\(error.localizedDescription)"
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching your collaborations.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
-                errorLabel.text = "An error occurred while fetching your collaborations..."
+                errorLabel.text = String(localized: "An error occurred while fetching your collaborations...")
             }
         }
     }
@@ -52,12 +52,12 @@ final class CollaborationsViewController: UITableViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.subtitle = "Loading..."
+        navigationItem.subtitle = String(localized: "Loading...")
 
         if user.isCurrentUser {
-            navigationItem.title = "Collaborations"
+            navigationItem.title = String(localized: "Collaborations")
         } else {
-            navigationItem.title = "\(user.username)'s Collaborations"
+            navigationItem.title = String(format: NSLocalizedString("%@'s Collaborations", comment: ""), "\(user.username)")
         }
 
         let loading = NVActivityIndicatorView(frame: CGRect(x: 0,
@@ -147,11 +147,11 @@ final class CollaborationsViewController: UITableViewController {
 
     private func reloadLists() {
         if showLoading {
-            navigationItem.subtitle = "Loading..."
+            navigationItem.subtitle = String(localized: "Loading...")
         } else if error != nil {
-            navigationItem.subtitle = "Error"
+            navigationItem.subtitle = String(localized: "Error")
         } else {
-            navigationItem.subtitle = "\(lists.count) list\(lists.count == 1 ? "" : "s")"
+            navigationItem.subtitle = String(format: NSLocalizedString("%@ list%@", comment: ""), "\(lists.count)", "\(lists.count == 1 ? "" : "s")")
         }
         tableView.reloadData()
     }
@@ -238,9 +238,9 @@ extension CollaborationsViewController {
 
         if lists.isEmpty {
             if user.isCurrentUser {
-                emptyLabel.text = "You are not a collaborator on any list."
+                emptyLabel.text = String(localized: "You are not a collaborator on any list.")
             } else {
-                emptyLabel.text = "No public collaboration for this user."
+                emptyLabel.text = String(localized: "No public collaboration for this user.")
             }
             return emptyView
         }
@@ -276,10 +276,10 @@ extension CollaborationsViewController: ListTableViewCellDelegate {
             performSegue(withIdentifier: "list", sender: list)
         } else if action == .user {
             if let type = list.type, type == "official" {
-                let alert = UIAlertController(title: "Trakt Official List",
-                                              message: "This is an official list created and maintained by Trakt.",
+                let alert = UIAlertController(title: String(localized: "Trakt Official List"),
+                                              message: String(localized: "This is an official list created and maintained by Trakt."),
                                               preferredStyle: .alert)
-                let okay = UIAlertAction(title: "Okay", style: .default) { [weak self] _ in
+                let okay = UIAlertAction(title: String(localized: "Okay"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
 
                     self.dismiss(animated: true)
@@ -327,7 +327,7 @@ extension CollaborationsViewController: UITableViewDropDelegate {
     }
 
     private func add(models: [MediaModel], to list: List) {
-        SwiftMessages.show(message: "Adding to List...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to List..."), style: .loading)
 
         if UserDefaults.standard.bool(forKey: "GeneralSettings.addtowatchlistautolistsync") {
             MediaModel.addShowsToWatchlistUndercover(medias: models)
@@ -345,17 +345,17 @@ extension CollaborationsViewController: UITableViewDropDelegate {
 
                     DispatchQueue.main.async {
                         onListChangedTransmitter.broadcast([list])
-                        SwiftMessages.show(message: "✅ Added \(models.count) to list")
+                        SwiftMessages.show(message: String(format: NSLocalizedString("✅ Added %@ to list", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                 }
             }
         }

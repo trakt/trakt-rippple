@@ -37,6 +37,7 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
 
     private let relativeDateTimeFormatter: RelativeDateTimeFormatter = {
         let dateFormatter = RelativeDateTimeFormatter()
+        dateFormatter.locale = .ripppleDisplay
         dateFormatter.unitsStyle = .full
         dateFormatter.dateTimeStyle = .named
         dateFormatter.formattingContext = .dynamic
@@ -45,14 +46,15 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
 
     private let dateFormatter: DateFormatter = {
         let dateFormatter = DateFormatter()
+        dateFormatter.locale = .ripppleDisplay
         dateFormatter.dateStyle = .medium
         dateFormatter.timeStyle = .short
         return dateFormatter
     }()
 
     private func update(with media: MediaModel?) {
-        mainLabel.text = "Loading history"
-        secondaryLabel.text = "Wait for it..."
+        mainLabel.text = String(localized: "Loading history")
+        secondaryLabel.text = String(localized: "Wait for it...")
         switch media! {
         case .movie(let movie):
             cancellable = fetchActivities(for: .history(type: .movies, id: movie.identifiers.trakt!, pageInfo: PageInfo.firstPage(with: 1), endDate: nil))
@@ -81,25 +83,25 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
 
                     DispatchQueue.main.async {
                         if let activity = fetchedActivities.first {
-                            self.mainLabel.text = "Last watched \(self.relativeDateTimeFormatter.localizedString(for: activity.watchDate, relativeTo: Date()))"
+                            self.mainLabel.text = String(format: NSLocalizedString("Last watched %@", comment: ""), "\(self.relativeDateTimeFormatter.localizedString(for: activity.watchDate, relativeTo: Date()))")
                             self.secondaryLabel.text = "\(self.dateFormatter.string(from: activity.watchDate))"
                         } else {
-                            self.mainLabel.text = "This is your first watch"
-                            self.secondaryLabel.text = "Hope you enjoyed it"
+                            self.mainLabel.text = String(localized: "This is your first watch")
+                            self.secondaryLabel.text = String(localized: "Hope you enjoyed it")
                         }
                     }
                 } catch {
                     DispatchQueue.main.async {
                         print("MultipleWatchTableViewCell (/activities) request JSON mapping failed! \(error)")
-                        self.mainLabel.text = "An error occurred"
-                        self.secondaryLabel.text = "Try again..."
+                        self.mainLabel.text = String(localized: "An error occurred")
+                        self.secondaryLabel.text = String(localized: "Try again...")
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     print("MultipleWatchTableViewCell (/activities) request failure \(error)")
-                    self.mainLabel.text = "An error occurred"
-                    self.secondaryLabel.text = "Try again..."
+                    self.mainLabel.text = String(localized: "An error occurred")
+                    self.secondaryLabel.text = String(localized: "Try again...")
                 }
             }
         }
@@ -118,25 +120,25 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
                     DispatchQueue.main.async {
                         let remaining = showProgress.aired - showProgress.completed
                         if remaining == 0 {
-                            self.mainLabel.text = "Up to date"
-                            self.secondaryLabel.text = "You watched everything once"
+                            self.mainLabel.text = String(localized: "Up to date")
+                            self.secondaryLabel.text = String(localized: "You watched everything once")
                         } else {
-                            self.mainLabel.text = "Watched \(showProgress.completed) of \(showProgress.aired) \(showProgress.aired > 1 ? "episodes" : "episode")"
-                            self.secondaryLabel.text = "\(remaining) \(remaining > 1 ? "episodes" : "episode") left to watch"
+                            self.mainLabel.text = String(format: NSLocalizedString("Watched %@ of %@ %@", comment: ""), "\(showProgress.completed)", "\(showProgress.aired)", "\(showProgress.aired > 1 ? "episodes" : "episode")")
+                            self.secondaryLabel.text = String(format: NSLocalizedString("%@ %@ left to watch", comment: ""), "\(remaining)", "\(remaining > 1 ? "episodes" : "episode")")
                         }
                     }
                 } catch {
                     DispatchQueue.main.async {
                         print("MultipleWatchTableViewCell (/progress) request JSON mapping failed! \(error)")
-                        self.mainLabel.text = "An error occurred"
-                        self.secondaryLabel.text = "Try again..."
+                        self.mainLabel.text = String(localized: "An error occurred")
+                        self.secondaryLabel.text = String(localized: "Try again...")
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     print("MultipleWatchTableViewCell (/progress) request failure \(error)")
-                    self.mainLabel.text = "An error occurred"
-                    self.secondaryLabel.text = "Try again..."
+                    self.mainLabel.text = String(localized: "An error occurred")
+                    self.secondaryLabel.text = String(localized: "Try again...")
                 }
             }
         }
@@ -156,11 +158,11 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
                         for seasonProgress in showProgress.seasons where seasonProgress.number == season.number {
                             let remaining = seasonProgress.aired - seasonProgress.completed
                             if remaining == 0 {
-                                self.mainLabel.text = "Up to date"
-                                self.secondaryLabel.text = "You watched everything once"
+                                self.mainLabel.text = String(localized: "Up to date")
+                                self.secondaryLabel.text = String(localized: "You watched everything once")
                             } else {
-                                self.mainLabel.text = "Watched \(seasonProgress.completed) of \(seasonProgress.aired) \(seasonProgress.aired > 1 ? "episodes" : "episode")"
-                                self.secondaryLabel.text = "\(remaining) \(remaining > 1 ? "episodes" : "episode") left to watch"
+                                self.mainLabel.text = String(format: NSLocalizedString("Watched %@ of %@ %@", comment: ""), "\(seasonProgress.completed)", "\(seasonProgress.aired)", "\(seasonProgress.aired > 1 ? "episodes" : "episode")")
+                                self.secondaryLabel.text = String(format: NSLocalizedString("%@ %@ left to watch", comment: ""), "\(remaining)", "\(remaining > 1 ? "episodes" : "episode")")
                             }
                             break
                         }
@@ -168,15 +170,15 @@ final class MultipleWatchTableViewCell: TintedCanvasTableViewCell {
                 } catch {
                     DispatchQueue.main.async {
                         print("MultipleWatchTableViewCell (/progress) request JSON mapping failed! \(error)")
-                        self.mainLabel.text = "An error occurred"
-                        self.secondaryLabel.text = "Try again..."
+                        self.mainLabel.text = String(localized: "An error occurred")
+                        self.secondaryLabel.text = String(localized: "Try again...")
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     print("MultipleWatchTableViewCell (/progress) request failure \(error)")
-                    self.mainLabel.text = "An error occurred"
-                    self.secondaryLabel.text = "Try again..."
+                    self.mainLabel.text = String(localized: "An error occurred")
+                    self.secondaryLabel.text = String(localized: "Try again...")
                 }
             }
         }

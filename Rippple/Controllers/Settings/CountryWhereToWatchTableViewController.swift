@@ -19,7 +19,7 @@ final class CountryWhereToWatchTableViewController: RipppleHostingController<Whe
 
         if navigationController!.viewControllers.first!.isKind(of: DeeplinkLoadingViewController.self) {
             navigationController?.setViewControllers([self], animated: false)
-            navigationItem.leftBarButtonItems = [UIBarButtonItem(title: "Done",
+            navigationItem.leftBarButtonItems = [UIBarButtonItem(title: String(localized: "Done"),
                                                                  style: .plain,
                                                                  target: self,
                                                                  action: #selector(deeplinkDone))]

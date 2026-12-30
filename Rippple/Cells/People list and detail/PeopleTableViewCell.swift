@@ -49,7 +49,7 @@ final class PeopleTableViewCell: TintedCanvasTableViewCell {
         didSet {
             if let person = person, person == oldValue {
                 if let knownForDepartment = person.knownForDepartment, knownForDepartment.isEmpty == false {
-                    asLabel.text = "Known for \(knownForDepartment)"
+                    asLabel.text = String(format: NSLocalizedString("Known for %@", comment: ""), "\(knownForDepartment)")
                     asLabel.isHidden = false
                 } else {
                     asLabel.isHidden = true
@@ -63,7 +63,7 @@ final class PeopleTableViewCell: TintedCanvasTableViewCell {
                 personNameLabel.text = person.name
                 avatarInitialLabel.text = person.name.initials
                 if let knownForDepartment = person.knownForDepartment, knownForDepartment.isEmpty == false {
-                    asLabel.text = "Known for \(knownForDepartment)"
+                    asLabel.text = String(format: NSLocalizedString("Known for %@", comment: ""), "\(knownForDepartment)")
                     asLabel.isHidden = false
                 } else {
                     asLabel.isHidden = true
@@ -88,7 +88,7 @@ final class PeopleTableViewCell: TintedCanvasTableViewCell {
                 person = nil
                 personNameLabel.text = cast.person!.name
                 avatarInitialLabel.text = cast.person!.name.initials
-                asLabel.text = "as \(cast.characters.joined(separator: ", "))"
+                asLabel.text = String(format: NSLocalizedString("as %@", comment: ""), "\(cast.characters.joined(separator: ", "))")
                 asLabel.isHidden = cast.characters.isEmpty
                 avatarImageView.person = cast.person
                 updateAdditionalInfo(for: cast)
@@ -105,7 +105,7 @@ final class PeopleTableViewCell: TintedCanvasTableViewCell {
                 hideAdditionalInfo()
                 personNameLabel.text = crew.person!.name
                 avatarInitialLabel.text = crew.person!.name.initials
-                asLabel.text = "as \(crew.jobs.joined(separator: ", "))"
+                asLabel.text = String(format: NSLocalizedString("as %@", comment: ""), "\(crew.jobs.joined(separator: ", "))")
                 asLabel.isHidden = crew.jobs.isEmpty
                 avatarImageView.person = crew.person
                 additionalInfoLabel.isHidden = true
@@ -120,7 +120,7 @@ final class PeopleTableViewCell: TintedCanvasTableViewCell {
         }
 
         additionalInfoLabel.isRedactedByDefault = UserDefaults.standard.bool(forKey: "GeneralSettings.actorEpisodeCountSpoilers")
-        additionalInfoLabel.text = episodeCount <= 1 ? "\(episodeCount) episode" : "\(episodeCount) episodes"
+        additionalInfoLabel.text = episodeCount <= 1 ? String(format: NSLocalizedString("%@ episode", comment: ""), "\(episodeCount)") : String(format: NSLocalizedString("%@ episodes", comment: ""), "\(episodeCount)")
         additionalInfoLabel.isHidden = false
     }
 

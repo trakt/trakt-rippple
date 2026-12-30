@@ -18,7 +18,7 @@ final class ComposerAttachmentView: UIView {
                                       withConfiguration: UIImage.SymbolConfiguration(textStyle: .footnote, scale: .medium))
         configuration.cornerStyle = .capsule
         let button = UIButton(configuration: configuration)
-        button.accessibilityLabel = "Remove GIF"
+        button.accessibilityLabel = String(localized: "Remove GIF")
         button.translatesAutoresizingMaskIntoConstraints = false
         return button
     }()

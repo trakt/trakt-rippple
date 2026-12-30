@@ -170,7 +170,7 @@ final class FullScreenImageViewController: UIViewController {
 
     private func createImageMenu() -> UIMenu {
         let copyAction = UIAction(
-            title: "Copy Image",
+            title: String(localized: "Copy Image"),
             image: UIImage(systemName: "doc.on.doc"),
             identifier: nil
         ) { [weak self] _ in
@@ -179,7 +179,7 @@ final class FullScreenImageViewController: UIViewController {
         }
 
         let saveAction = UIAction(
-            title: "Save Image",
+            title: String(localized: "Save Image"),
             image: UIImage(systemName: "square.and.arrow.down"),
             identifier: nil
         ) { [weak self] _ in
@@ -188,7 +188,7 @@ final class FullScreenImageViewController: UIViewController {
         }
 
         let shareAction = UIAction(
-            title: "Share Image",
+            title: String(localized: "Share Image"),
             image: UIImage(systemName: "square.and.arrow.up"),
             identifier: nil
         ) { [weak self] _ in
@@ -373,15 +373,15 @@ final class FullScreenImageViewController: UIViewController {
 
     private func saveCurrentImage() {
         guard let image = getCurrentImage() else { return }
-        SwiftMessages.show(message: "Saving image...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Saving image..."), style: .loading)
         UIImageWriteToSavedPhotosAlbum(image, self, #selector(saveCompleted), nil)
     }
 
     @objc private func saveCompleted(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeRawPointer) {
         if let error = error {
-            SwiftMessages.show(message: "Image not saved!", style: .error(error))
+            SwiftMessages.show(message: String(localized: "Image not saved!"), style: .error(error))
         } else {
-            SwiftMessages.show(message: "Image saved!", style: .content)
+            SwiftMessages.show(message: String(localized: "Image saved!"), style: .content)
         }
     }
 

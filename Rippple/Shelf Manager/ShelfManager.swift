@@ -36,15 +36,15 @@ enum ShelfBrowseActionButtonStyle: String, Codable, CaseIterable, Equatable, Has
     var label: String {
         switch self {
         case .none:
-            return "Default"
+            return String(localized: "Default")
         case .ellipsis:
-            return "Track Menu"
+            return String(localized: "Track Menu")
         case .checkmark:
-            return "Mark Watched"
+            return String(localized: "Mark Watched")
         case .play:
-            return "Check In"
+            return String(localized: "Check In")
         case .plus:
-            return "Mark Watched On..."
+            return String(localized: "Mark Watched On...")
         }
     }
 
@@ -176,7 +176,7 @@ final class ShelfManager {
     private func canRewriteShelf() -> Bool {
         guard hasRowsFromNewerVersion else { return true }
         DispatchQueue.main.async {
-            SwiftMessages.show(message: "Update Rippple to edit this Shelf")
+            SwiftMessages.show(message: String(localized: "Update Rippple to edit this Shelf"))
         }
         return false
     }

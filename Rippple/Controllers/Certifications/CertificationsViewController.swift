@@ -49,7 +49,7 @@ final class CertificationsViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        title = "Certifications & Parental Guide"
+        title = String(localized: "Certifications & Parental Guide")
 
         tableView.allowsFocus = false
         tableView.register(UINib(nibName: "CertificationTableViewCell", bundle: nil), forCellReuseIdentifier: "certification")
@@ -153,10 +153,10 @@ final class CertificationsViewController: UITableViewController {
 
     private var guideNotice: String? {
         if TraktAPIProvider.source.token == nil {
-            return "Sign in to load parental guidance."
+            return String(localized: "Sign in to load parental guidance.")
         }
         if guideFailed {
-            return "Couldn't load parental guidance. Use Refresh to try again."
+            return String(localized: "Couldn't load parental guidance. Use Refresh to try again.")
         }
         return nil
     }
@@ -180,12 +180,12 @@ final class CertificationsViewController: UITableViewController {
             cell.nameLabel.textColor = .label
             if certification == nil {
                 let name = currentCertification?.trimmingCharacters(in: .whitespacesAndNewlines)
-                cell.nameLabel.text = name?.isEmpty == false ? name : "Not rated"
-                cell.metadataLabel.text = name == "NR" ? "Not Rated" : nil
+                cell.nameLabel.text = name?.isEmpty == false ? name : String(localized: "Not rated")
+                cell.metadataLabel.text = name == "NR" ? String(localized: "Not Rated") : nil
                 if certificationsLoading {
-                    cell.descriptionLabel.text = "Loading certification details…"
+                    cell.descriptionLabel.text = String(localized: "Loading certification details…")
                 } else {
-                    cell.descriptionLabel.text = certificationsFailed ? "Couldn't load certification details." : "No certification details available for this title."
+                    cell.descriptionLabel.text = certificationsFailed ? String(localized: "Couldn't load certification details.") : String(localized: "No certification details available for this title.")
                 }
             }
             cell.metadataLabel.isHidden = cell.metadataLabel.text?.isEmpty != false

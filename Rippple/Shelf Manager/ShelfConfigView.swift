@@ -20,24 +20,24 @@ private struct ShelfQueryValues {
 }
 
 private let shelfSortByOptions: [ShelfSortOption] = [
-    ShelfSortOption(id: "", label: "Default"),
-    ShelfSortOption(id: "rank", label: "Rank"),
-    ShelfSortOption(id: "added", label: "Added"),
-    ShelfSortOption(id: "my_rating", label: "My Rating"),
-    ShelfSortOption(id: "watched", label: "Watched"),
-    ShelfSortOption(id: "title", label: "Title"),
-    ShelfSortOption(id: "released", label: "Released"),
-    ShelfSortOption(id: "runtime", label: "Runtime"),
-    ShelfSortOption(id: "popularity", label: "Popularity"),
-    ShelfSortOption(id: "random", label: "Random"),
-    ShelfSortOption(id: "percentage", label: "Percentage"),
-    ShelfSortOption(id: "imdb_rating", label: "IMDb Rating"),
-    ShelfSortOption(id: "tmdb_rating", label: "TMDb Rating"),
-    ShelfSortOption(id: "rt_tomatometer", label: "RT Tomatometer"),
-    ShelfSortOption(id: "rt_audience", label: "RT Audience"),
-    ShelfSortOption(id: "votes", label: "Votes"),
-    ShelfSortOption(id: "imdb_votes", label: "IMDb Votes"),
-    ShelfSortOption(id: "tmdb_votes", label: "TMDb Votes")
+    ShelfSortOption(id: "", label: String(localized: "Default")),
+    ShelfSortOption(id: "rank", label: String(localized: "Rank")),
+    ShelfSortOption(id: "added", label: String(localized: "Added")),
+    ShelfSortOption(id: "my_rating", label: String(localized: "My Rating")),
+    ShelfSortOption(id: "watched", label: String(localized: "Watched")),
+    ShelfSortOption(id: "title", label: String(localized: "Title")),
+    ShelfSortOption(id: "released", label: String(localized: "Released")),
+    ShelfSortOption(id: "runtime", label: String(localized: "Runtime")),
+    ShelfSortOption(id: "popularity", label: String(localized: "Popularity")),
+    ShelfSortOption(id: "random", label: String(localized: "Random")),
+    ShelfSortOption(id: "percentage", label: String(localized: "Percentage")),
+    ShelfSortOption(id: "imdb_rating", label: String(localized: "IMDb Rating")),
+    ShelfSortOption(id: "tmdb_rating", label: String(localized: "TMDb Rating")),
+    ShelfSortOption(id: "rt_tomatometer", label: String(localized: "RT Tomatometer")),
+    ShelfSortOption(id: "rt_audience", label: String(localized: "RT Audience")),
+    ShelfSortOption(id: "votes", label: String(localized: "Votes")),
+    ShelfSortOption(id: "imdb_votes", label: String(localized: "IMDb Votes")),
+    ShelfSortOption(id: "tmdb_votes", label: String(localized: "TMDb Votes"))
 ]
 
 private let shelfSortHowOptions = ["", "asc", "desc"]
@@ -310,7 +310,7 @@ struct ShelfRowConfigView: View {
                     }
                     Picker("Sort order", selection: $sortHow) {
                         ForEach(shelfSortHowOptions, id: \.self) { option in
-                            Text(option == "" ? "Default" : (option == "asc" ? "Ascending" : "Descending")).tag(option)
+                            Text(option == "" ? String(localized: "Default") : (option == "asc" ? String(localized: "Ascending") : String(localized: "Descending"))).tag(option)
                         }
                     }
                 }
@@ -484,7 +484,7 @@ struct ShelfRowQuickConfigView: View {
                         }
                         Picker("Sort order", selection: $sortHow) {
                             ForEach(shelfSortHowOptions, id: \.self) { option in
-                                Text(option == "" ? "Default" : (option == "asc" ? "Ascending" : "Descending")).tag(option)
+                                Text(option == "" ? String(localized: "Default") : (option == "asc" ? String(localized: "Ascending") : String(localized: "Descending"))).tag(option)
                             }
                         }
                     }
@@ -511,7 +511,7 @@ struct ShelfRowQuickConfigView: View {
                         }
                     }
                 }.navigationTitle("Customize")
-                .navigationSubtitle("Personalize this item on your Shelf")
+                .navigationSubtitle(String(localized: "Personalize this item on your Shelf"))
                 .navigationBarTitleDisplayMode(.inline)
         }.onAppear {
             name = row.filter.name
@@ -1458,7 +1458,7 @@ struct SheetView: View {
                                         .font(.title2)
                                         .id(refreshView)
                                 }
-                                Text(smartSearch.name ?? "A Smart Search")
+                                Text(smartSearch.name ?? String(localized: "A Smart Search"))
                                     .lineLimit(1)
                             }
                         }
@@ -1492,7 +1492,7 @@ struct SheetView: View {
                                         .font(.title2)
                                         .id(refreshView)
                                 }
-                                Text(smartSearch.name ?? "A Smart Search")
+                                Text(smartSearch.name ?? String(localized: "A Smart Search"))
                                     .lineLimit(1)
                             }
                         }

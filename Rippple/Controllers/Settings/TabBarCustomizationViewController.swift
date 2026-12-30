@@ -218,37 +218,37 @@ final class TabBarCustomizationViewController: UITableViewController {
     private var presets: [Preset] {
         switch selectedMode {
         case .defaultTabs:
-            return [Preset(title: "Default",
-                           description: "Browse, track your progress, revisit History, and manage Lists.",
+            return [Preset(title: String(localized: "Default"),
+                           description: String(localized: "Browse, track your progress, revisit History, and manage Lists."),
                            mode: .defaultTabs,
                            tabs: [.browse, .toWatch, .history, .lists, .search]),
-                    Preset(title: "Tracking",
-                           description: "Keep progress, History, Watchlist, and your Ratings close at hand.",
+                    Preset(title: String(localized: "Tracking"),
+                           description: String(localized: "Keep progress, History, Watchlist, and your Ratings close at hand."),
                            mode: .defaultTabs,
                            tabs: [.toWatch, .history, .watchlist, .ratings, .search]),
-                    Preset(title: "Discovery",
-                           description: "Explore Browse, your Shelf, the Calendar, and Comments.",
+                    Preset(title: String(localized: "Discovery"),
+                           description: String(localized: "Explore Browse, your Shelf, the Calendar, and Comments."),
                            mode: .defaultTabs,
                            tabs: [.browse, .shelf, .calendar, .comments, .search]),
-                    Preset(title: "Community",
-                           description: "Jump between Browse, Comments, the Wall, and Profile.",
+                    Preset(title: String(localized: "Community"),
+                           description: String(localized: "Jump between Browse, Comments, the Wall, and Profile."),
                            mode: .defaultTabs,
                            tabs: [.browse, .comments, .wall, .profile, .search])]
         case .island:
-            return [Preset(title: "Default",
-                           description: "A compact mix of Browse, Search, and Profile.",
+            return [Preset(title: String(localized: "Default"),
+                           description: String(localized: "A compact mix of Browse, Search, and Profile."),
                            mode: .island,
                            tabs: [.browse, .search, .profile]),
-                    Preset(title: "Tracking",
-                           description: "Keep To Watch, Search, and Profile together.",
+                    Preset(title: String(localized: "Tracking"),
+                           description: String(localized: "Keep To Watch, Search, and Profile together."),
                            mode: .island,
                            tabs: [.toWatch, .search, .profile]),
-                    Preset(title: "Discovery",
-                           description: "Explore Browse, your Shelf, Calendar, and Search.",
+                    Preset(title: String(localized: "Discovery"),
+                           description: String(localized: "Explore Browse, your Shelf, Calendar, and Search."),
                            mode: .island,
                            tabs: [.browse, .shelf, .calendar, .search]),
-                    Preset(title: "Community",
-                           description: "Focus on Comments, Search, and Profile.",
+                    Preset(title: String(localized: "Community"),
+                           description: String(localized: "Focus on Comments, Search, and Profile."),
                            mode: .island,
                            tabs: [.comments, .search, .profile])]
         case .onePage:
@@ -329,13 +329,13 @@ final class TabBarCustomizationViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch self.section(at: section) {
         case .presets:
-            return "Pick a preset"
+            return String(localized: "Pick a preset")
         case .tabs:
-            return "Your Tabs"
+            return String(localized: "Your Tabs")
         case .search:
             return nil
         case .notTabs:
-            return "Other available Tabs"
+            return String(localized: "Other available Tabs")
         case nil:
             return nil
         }
@@ -347,14 +347,14 @@ final class TabBarCustomizationViewController: UITableViewController {
             return nil
         case .tabs:
             if tabs.contains(.search) == false {
-                return "Just the Browse and a floating button for more."
+                return String(localized: "Just the Browse and a floating button for more.")
             } else {
-                return "Use the handle on the right to (re)move tabs."
+                return String(localized: "Use the handle on the right to (re)move tabs.")
             }
         case .search:
             return nil
         case .notTabs:
-            return "Those won't be in your tabs."
+            return String(localized: "Those won't be in your tabs.")
         case nil:
             return nil
         }
@@ -418,52 +418,52 @@ final class TabBarCustomizationViewController: UITableViewController {
         }
         switch tab {
         case .purchase:
-            content.text = "Not Possible"
+            content.text = String(localized: "Not Possible")
             content.image = nil
         case .toWatch:
-            content.text = "To Watch"
+            content.text = String(localized: "To Watch")
             content.image = UIImage(systemName: "checklist")
         case .history:
-            content.text = "History"
+            content.text = String(localized: "History")
             content.image = UIImage(systemName: "memories")
         case .lists:
-            content.text = "Lists"
+            content.text = String(localized: "Lists")
             content.image = UIImage(systemName: "text.justify.left")
         case .search:
-            content.text = "Search"
+            content.text = String(localized: "Search")
             content.image = UIImage(systemName: "magnifyingglass")
         case .watchlist:
-            content.text = "Watchlist"
+            content.text = String(localized: "Watchlist")
             content.image = UIImage(systemName: "bookmark")
         case .recommended:
-            content.text = "Favorites"
+            content.text = String(localized: "Favorites")
             content.image = UIImage(systemName: "star")
         case .collection:
-            content.text = "Library"
+            content.text = String(localized: "Library")
             content.image = UIImage(systemName: "book")
         case .watched:
-            content.text = "Watched"
+            content.text = String(localized: "Watched")
             content.image = UIImage(systemName: "checkmark")
         case .ratings:
-            content.text = "Ratings"
+            content.text = String(localized: "Ratings")
             content.image = UIImage(systemName: "heart")
         case .profile:
-            content.text = "Profile"
+            content.text = String(localized: "Profile")
             content.image = UIImage(systemName: "person.crop.circle")
         case .calendar:
-            content.text = "Calendar"
+            content.text = String(localized: "Calendar")
             content.image = UIImage(systemName: "calendar.day.timeline.left")
         case .wall:
-            content.text = "Wall"
+            content.text = String(localized: "Wall")
             content.image = UIImage(systemName: "rectangle.grid.3x2")
         case .browse:
-            content.text = "Browse"
+            content.text = String(localized: "Browse")
             content.image = UIImage(systemName: "sparkles.rectangle.stack")
         case .shelf:
-            content.text = "Shelf"
+            content.text = String(localized: "Shelf")
             content.image = UIImage(systemName: "square.grid.3x1.below.line.grid.1x2")
         case .comments:
-            content.text = "Comments"
+            content.text = String(localized: "Comments")
             content.image = UIImage(systemName: "text.bubble")
         }
         cell.contentConfiguration = content

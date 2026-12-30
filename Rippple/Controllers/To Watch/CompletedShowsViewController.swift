@@ -81,8 +81,8 @@ class CompletedShowsViewController: UITableViewController {
             var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
             snapshot.appendSections([.empty])
             snapshot.appendItems([.empty("✅",
-                                         "No Completed Show",
-                                         "There are currently no completed shows in your To Watch",
+                                         String(localized: "No Completed Show"),
+                                         String(localized: "There are currently no completed shows in your To Watch"),
                                          "")])
             DispatchQueue.main.async {
                 self.dataSource.apply(snapshot, animatingDifferences: false)

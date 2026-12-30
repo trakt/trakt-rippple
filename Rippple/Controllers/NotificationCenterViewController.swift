@@ -26,7 +26,7 @@ final class NotificationCenterViewController: UITableViewController {
 
     private var headerDateFormatter: DateFormatter {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US")
+        formatter.locale = Locale.ripppleDisplay
         formatter.setLocalizedDateFormatFromTemplate("EEEE, MMM d")
         return formatter
     }
@@ -65,11 +65,11 @@ final class NotificationCenterViewController: UITableViewController {
                                                                                  second: 0,
                                                                                  of: date)!).day ?? 0
             if diff == 0 {
-                cell.subtitle?.text = "today"
+                cell.subtitle?.text = String(localized: "today")
             } else if diff == -1 {
-                cell.subtitle?.text = "yesterday"
+                cell.subtitle?.text = String(localized: "yesterday")
             } else {
-                cell.subtitle?.text = "\(abs(diff)) days ago"
+                cell.subtitle?.text = String(format: NSLocalizedString("%@ days ago", comment: ""), "\(abs(diff))")
             }
 
             return cell
@@ -120,9 +120,9 @@ final class NotificationCenterViewController: UITableViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
         snapshot.appendSections([.empty])
         snapshot.appendItems([.empty("🔔",
-                                     "No Notifications",
-                                     "There are currently no notifications to display",
-                                     "When new notifications will arrive, you will be able to find them here later.")])
+                                     String(localized: "No Notifications"),
+                                     String(localized: "There are currently no notifications to display"),
+                                     String(localized: "When new notifications will arrive, you will be able to find them here later."))])
         dataSource.apply(snapshot, animatingDifferences: false, completion: nil)
     }
 
@@ -160,7 +160,7 @@ extension NotificationCenterViewController {
                                                                          y: tableView.adjustedContentInset.top + tableView.contentOffset.y)) else { return }
 
         if tableView.contentOffset.y + tableView.adjustedContentInset.top == 0.0 {
-            navigationItem.title = "Notifications"
+            navigationItem.title = String(localized: "Notifications")
             return
         }
 
@@ -220,7 +220,7 @@ extension NotificationCenterViewController {
         switch wrapper {
         case .notification(let notification):
             let clear = UIContextualAction(style: .normal,
-                                           title: "Clear") { _, _, boolValue in
+                                           title: String(localized: "Clear")) { _, _, boolValue in
                 NotificationCenterManager.shared.delete(notification: notification)
                 boolValue(true)
             }

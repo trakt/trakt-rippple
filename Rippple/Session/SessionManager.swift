@@ -136,7 +136,7 @@ class SessionManager: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
             guard let self = self, !self.refreshCompletions.isEmpty else { return }
             self.isShowingRefreshMessage = true
-            SwiftMessages.show(message: "Refreshing your session...", style: .loading)
+            SwiftMessages.show(message: String(localized: "Refreshing your session..."), style: .loading)
         }
         requestTokenRefresh(refreshToken: token.refreshToken) { [weak self] tokenRefresh in
             DispatchQueue.main.async { [weak self] in

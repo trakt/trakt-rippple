@@ -12,7 +12,7 @@ import UIKit
 
 final class ListsSearchViewController: UITableViewController, UISearchResultsUpdating {
     var onSubtitleChanged: ((String) -> Void)?
-    private(set) var subtitle = "0 results"
+    private(set) var subtitle = String(localized: "0 results")
     var onSelectList: ((List) -> Void)?
     var onSelectBrowse: ((BrowseListsViewController.Category) -> Void)?
     weak var listDelegate: ListTableViewCellDelegate?
@@ -52,7 +52,7 @@ final class ListsSearchViewController: UITableViewController, UISearchResultsUpd
         switch item {
         case .browse(let tab):
             let cell = tableView.dequeueReusableCell(withIdentifier: "search", for: indexPath) as! SearchTableViewCell
-            cell.setup(with: "\(tab.rawValue) Lists")
+            cell.setup(with: String(format: NSLocalizedString("%@ Lists", comment: ""), "\(tab.rawValue)"))
             cell.card.cardType = tab == .trending ? .top : tab == .official ? .bottom : .middle
             cell.shouldShowActivityIndicator = false
             return cell
@@ -73,7 +73,7 @@ final class ListsSearchViewController: UITableViewController, UISearchResultsUpd
             cell.topSpacing.constant = 24
             cell.emoji.text = "🔎"
             cell.title.text = message
-            cell.subtitle.text = "Try searching for a different list name."
+            cell.subtitle.text = String(localized: "Try searching for a different list name.")
             cell.body.text = nil
             cell.action.isHidden = true
             return cell
@@ -217,29 +217,29 @@ final class ListsSearchViewController: UITableViewController, UISearchResultsUpd
         let matches = localLists.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         if !matches.isEmpty {
             snapshot.appendSections([.local])
-            snapshot.appendItems([.header("Your Lists", "\(matches.count) list\(matches.count == 1 ? "" : "s")")], toSection: .local)
+            snapshot.appendItems([.header(String(localized: "Your Lists"), String(format: NSLocalizedString("%@ list%@", comment: ""), "\(matches.count)", "\(matches.count == 1 ? "" : "s")"))], toSection: .local)
             snapshot.appendItems(matches.map { .list($0) }, toSection: .local)
         }
         if !query.isEmpty {
             snapshot.appendSections([.remote])
             seen = Set(matches)
             let remote = remoteLists.filter { seen.insert($0).inserted }
-            let headerSubtitle = isLoading ? "Loading..." : "\(remote.count) list\(remote.count == 1 ? "" : "s")"
-            snapshot.appendItems([.header("Lists on Trakt", headerSubtitle)], toSection: .remote)
+            let headerSubtitle = isLoading ? "Loading..." : String(format: NSLocalizedString("%@ list%@", comment: ""), "\(remote.count)", "\(remote.count == 1 ? "" : "s")")
+            snapshot.appendItems([.header(String(localized: "Lists on Trakt"), headerSubtitle)], toSection: .remote)
             snapshot.appendItems(remote.map { .list($0) }, toSection: .remote)
             if isLoading {
                 snapshot.appendItems([.loading], toSection: .remote)
             } else if hasError {
                 snapshot.appendItems([.retry], toSection: .remote)
             } else if remote.isEmpty {
-                snapshot.appendItems([.message(matches.isEmpty ? "No Matching Lists" : "No Additional Matching Lists")], toSection: .remote)
+                snapshot.appendItems([.message(matches.isEmpty ? String(localized: "No Matching Lists") : String(localized: "No Additional Matching Lists"))], toSection: .remote)
             }
         }
         let count = snapshot.itemIdentifiers.reduce(0) { count, item in
             if case .list = item { return count + 1 }
             return count
         }
-        subtitle = isLoading ? "Loading..." : "\(count) result\(count == 1 ? "" : "s")"
+        subtitle = isLoading ? "Loading..." : String(format: NSLocalizedString("%@ result%@", comment: ""), "\(count)", "\(count == 1 ? "" : "s")")
         onSubtitleChanged?(subtitle)
         // Reload instead of diffing: a batch update that removes many self-sizing rows
         // (the first typed letter filters most lists out) makes UIKit size every row,

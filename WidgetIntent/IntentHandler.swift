@@ -26,31 +26,31 @@ class IntentHandler: INExtension, MediaTypeIntentHandling {
             }
             return INObjectCollection(items: items)
         } else {
-            let watchedSection = INObjectSection(title: "Last Watched",
+            let watchedSection = INObjectSection(title: String(localized: "Last Watched"),
                                                  items: [MediaType(identifier: WidgetType.lastWatched.rawValue,
                                                                    display: "Last Watched or Watching"),
                                                          MediaType(identifier: WidgetType.lastWatchedMovie.rawValue,
                                                                    display: "Last Watched Movie"),
                                                          MediaType(identifier: WidgetType.lastWatchedShow.rawValue,
                                                                    display: "Last Watched Episode")])
-            let toWatchSection = INObjectSection(title: "Next To Watch",
+            let toWatchSection = INObjectSection(title: String(localized: "Next To Watch"),
                                                  items: [MediaType(identifier: WidgetType.showsToWatch.rawValue,
                                                                    display: "Episode To Watch"),
                                                          MediaType(identifier: WidgetType.moviesToWatch.rawValue,
                                                                    display: "Movie To Watch")])
-            let upcomingSection = INObjectSection(title: "Upcoming",
+            let upcomingSection = INObjectSection(title: String(localized: "Upcoming"),
                                                   items: [MediaType(identifier: WidgetType.showsComing.rawValue,
                                                                     display: "Upcoming Episode"),
                                                           MediaType(identifier: WidgetType.moviesComing.rawValue,
                                                                     display: "Upcoming Movie")])
 
-            let trendingSection = INObjectSection(title: "Trending",
+            let trendingSection = INObjectSection(title: String(localized: "Trending"),
                                                   items: [MediaType(identifier: WidgetType.trendingShow.rawValue,
                                                                     display: "Most Trending Show"),
                                                           MediaType(identifier: WidgetType.trendingMovie.rawValue,
                                                                     display: "Most Trending Movie")])
 
-            let recommendedSection = INObjectSection(title: "Favorited",
+            let recommendedSection = INObjectSection(title: String(localized: "Favorited"),
                                                      items: [MediaType(identifier: WidgetType.recommendedShow.rawValue,
                                                                        display: "Most Favorited Show"),
                                                              MediaType(identifier: WidgetType.recommendedMovie.rawValue,

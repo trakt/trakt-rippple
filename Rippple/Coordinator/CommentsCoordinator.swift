@@ -230,7 +230,7 @@ final class CommentsCoordinator {
         let errorMessage = error?.localizedDescription ?? ""
         if let moyaError = error as? MoyaError, let response = moyaError.response {
             if response.statusCode == 401, case .user = type! {
-                return "This profile is private.\nFollow this profile on trakt and you'll be able to see this profile once your follow request is accepted."
+                return String(localized: "This profile is private.\nFollow this profile on trakt and you'll be able to see this profile once your follow request is accepted.")
             }
             return errorMessage + " (\(response.statusCode))"
         }

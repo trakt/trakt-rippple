@@ -124,7 +124,7 @@ struct TransactionsView: View {
 extension TransactionsView {
     private func loadTransactions() async {
         if PurchaseManager.shared.isSandboxed {
-            header = "You are currently running a test version of Rippple. Transactions here are not \"real\". Your App Store transactions will not be reflected here."
+            header = String(localized: "You are currently running a test version of Rippple. Transactions here are not \"real\". Your App Store transactions will not be reflected here.")
         }
         var all: [StoreKit.Transaction] = []
         for await result in Transaction.all {
@@ -143,7 +143,7 @@ extension TransactionsView {
     private func productName(from txn: StoreKit.Transaction) -> String {
         switch txn.productID {
         case "tv.trakt.rippple.vip.1m":
-            return "Trakt VIP (monthly)"
+            return String(localized: "Trakt VIP (monthly)")
         default:
             return txn.productID
         }
@@ -151,16 +151,16 @@ extension TransactionsView {
 
     private func statusText(for txn: StoreKit.Transaction) -> String {
         if txn.revocationDate != nil {
-            return "Revoked"
+            return String(localized: "Revoked")
         }
         if let expiration = txn.expirationDate {
             if expiration < Date() {
-                return "Expired"
+                return String(localized: "Expired")
             } else {
-                return "Active"
+                return String(localized: "Active")
             }
         }
-        return "Purchased"
+        return String(localized: "Purchased")
     }
 
     private func transactionDebugInfo(for txn: StoreKit.Transaction) -> String {
@@ -182,6 +182,6 @@ extension TransactionsView {
 
     private func copyTransactionToClipboard(_ txn: StoreKit.Transaction) {
         UIPasteboard.general.string = transactionDebugInfo(for: txn)
-        SwiftMessages.show(message: "Copy to clipboard", style: .content)
+        SwiftMessages.show(message: String(localized: "Copy to clipboard"), style: .content)
     }
 }

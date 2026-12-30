@@ -87,7 +87,7 @@ enum KeychainStore {
                 var random: UInt32 = 0
                 repeat {
                     guard SecRandomCopyBytes(kSecRandomDefault, MemoryLayout<UInt32>.size, &random) == errSecSuccess else {
-                        throw NSError(domain: "MCPServer", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not generate a local access key."])
+                        throw NSError(domain: "MCPServer", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Could not generate a local access key.")])
                     }
                 } while random >= limit
                 value.unicodeScalars.append(emojis[Int(random % count)])
@@ -95,7 +95,7 @@ enum KeychainStore {
         } while value == previousValue
         set(Data(value.utf8), forKey: key)
         guard data(forKey: key) == Data(value.utf8) else {
-            throw NSError(domain: "MCPServer", code: 2, userInfo: [NSLocalizedDescriptionKey: "Could not save the local access key in Keychain."])
+            throw NSError(domain: "MCPServer", code: 2, userInfo: [NSLocalizedDescriptionKey: String(localized: "Could not save the local access key in Keychain.")])
         }
         return value
     }

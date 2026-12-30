@@ -99,7 +99,7 @@ struct WhereToWatchSettingsView: View {
                                             .stroke(.gray.opacity(0.3), lineWidth: 1)
                                     )
                                 }
-                                Text(provider.name ?? "Unknown")
+                                Text(provider.name ?? String(localized: "Unknown"))
                             }
                         }.onDelete { offset in
                             CountryManager.shared.favoriteProviders.remove(atOffsets: offset)
@@ -130,7 +130,7 @@ struct WhereToWatchSettingsView: View {
                                             .stroke(.gray.opacity(0.3), lineWidth: 1)
                                     )
                                 }
-                                Text(provider.name ?? "Unknown")
+                                Text(provider.name ?? String(localized: "Unknown"))
                                 Spacer()
                                 Button {
                                     if favorites.contains(where: { $0 == provider }) {

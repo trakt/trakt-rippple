@@ -81,9 +81,9 @@ final class ImageBrowserViewController: UIViewController {
         case .empty:
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: EmptyCollectionViewCell.reuseIdentifier, for: indexPath) as! EmptyCollectionViewCell
             cell.configure(emoji: "🫥",
-                           title: "No image for this title yet",
+                           title: String(localized: "No image for this title yet"),
                            subtitle: nil,
-                           body: "This one’s camera-shy for now.")
+                           body: String(localized: "This one’s camera-shy for now."))
             return cell
         }
     }
@@ -226,16 +226,16 @@ final class ImageBrowserViewController: UIViewController {
 
         switch media {
         case .movie:
-            navigationItem.title = "Movie Images"
+            navigationItem.title = String(localized: "Movie Images")
             navigationItem.subtitle = media.mediaTitle
         case .show:
-            navigationItem.title = "Show Images"
+            navigationItem.title = String(localized: "Show Images")
             navigationItem.subtitle = media.mediaTitle
         case .episode:
-            navigationItem.title = "Episode Images"
+            navigationItem.title = String(localized: "Episode Images")
             navigationItem.subtitle = media.mediaTitle
         case .season:
-            navigationItem.title = "Season Images"
+            navigationItem.title = String(localized: "Season Images")
             navigationItem.subtitle = media.mediaTitle
         case .list, .showProgress:
             break
@@ -643,23 +643,23 @@ final class ImageBrowserViewController: UIViewController {
     // MARK: - Error Handling
 
     private func showError(_ message: String) {
-        let alert = UIAlertController(title: "Error", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        let alert = UIAlertController(title: String(localized: "Error"), message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         present(alert, animated: true)
     }
 
     // MARK: - Context Menu Actions
 
     private func writeToPhotoAlbum(image: UIImage) {
-        SwiftMessages.show(message: "Saving image...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Saving image..."), style: .loading)
         UIImageWriteToSavedPhotosAlbum(image, self, #selector(saveCompleted), nil)
     }
 
     @objc private func saveCompleted(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeRawPointer) {
         if let error = error {
-            SwiftMessages.show(message: "Image not saved!", style: .error(error))
+            SwiftMessages.show(message: String(localized: "Image not saved!"), style: .error(error))
         } else {
-            SwiftMessages.show(message: "Image saved!", style: .content)
+            SwiftMessages.show(message: String(localized: "Image saved!"), style: .content)
         }
     }
 
@@ -782,7 +782,7 @@ extension ImageBrowserViewController: UICollectionViewDelegate {
 
         return UIContextMenuConfiguration(identifier: indexPath as NSCopying, previewProvider: nil) { _ -> UIMenu? in
             let copyAction = UIAction(
-                title: "Copy Image",
+                title: String(localized: "Copy Image"),
                 image: UIImage(systemName: "doc.on.doc"),
                 identifier: nil
             ) { _ in
@@ -790,7 +790,7 @@ extension ImageBrowserViewController: UICollectionViewDelegate {
             }
 
             let saveAction = UIAction(
-                title: "Save Image",
+                title: String(localized: "Save Image"),
                 image: UIImage(systemName: "square.and.arrow.down"),
                 identifier: nil
             ) { _ in
@@ -798,7 +798,7 @@ extension ImageBrowserViewController: UICollectionViewDelegate {
             }
 
             let shareAction = UIAction(
-                title: "Share Image",
+                title: String(localized: "Share Image"),
                 image: UIImage(systemName: "square.and.arrow.up"),
                 identifier: nil
             ) { _ in

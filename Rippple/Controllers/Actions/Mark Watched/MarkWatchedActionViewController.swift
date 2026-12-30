@@ -153,17 +153,17 @@ final class MarkWatchedActionViewController: UITableViewController {
                 if traitCollection.userInterfaceIdiom == .phone {
                     preferredStyle = .actionSheet
                 }
-                let alertController = UIAlertController(title: "Previous Unwatched Episode(s)",
-                                                        message: "Also mark previous episode(s) as watched?",
+                let alertController = UIAlertController(title: String(localized: "Previous Unwatched Episode(s)"),
+                                                        message: String(localized: "Also mark previous episode(s) as watched?"),
                                                         preferredStyle: preferredStyle)
 
-                let dontMark = UIAlertAction(title: "Don't Mark Previous", style: .default) { [weak self] _ in
+                let dontMark = UIAlertAction(title: String(localized: "Don't Mark Previous"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     self.performSegue(withIdentifier: "mark watched", sender: nil)
                 }
                 alertController.addAction(dontMark)
 
-                let inSeason = UIAlertAction(title: "Mark \(unwatchedInSeason.count) Previous in Season", style: .default) { [weak self] _ in
+                let inSeason = UIAlertAction(title: String(format: NSLocalizedString("Mark %@ Previous in Season", comment: ""), "\(unwatchedInSeason.count)"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     self.performSegue(withIdentifier: "mark watched", sender: unwatchedInSeason)
                 }
@@ -171,7 +171,7 @@ final class MarkWatchedActionViewController: UITableViewController {
                     alertController.addAction(inSeason)
                 }
 
-                let last = UIAlertAction(title: "Mark \(unwatchedSinceLastWatched.count) Previous", style: .default) { [weak self] _ in
+                let last = UIAlertAction(title: String(format: NSLocalizedString("Mark %@ Previous", comment: ""), "\(unwatchedSinceLastWatched.count)"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     self.performSegue(withIdentifier: "mark watched", sender: unwatchedSinceLastWatched)
                 }
@@ -179,7 +179,7 @@ final class MarkWatchedActionViewController: UITableViewController {
                     alertController.addAction(last)
                 }
 
-                let all = UIAlertAction(title: "Mark All \(allUnwatched.count) Unwatched", style: .default) { [weak self] _ in
+                let all = UIAlertAction(title: String(format: NSLocalizedString("Mark All %@ Unwatched", comment: ""), "\(allUnwatched.count)"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
                     self.performSegue(withIdentifier: "mark watched", sender: allUnwatched)
                 }
@@ -187,7 +187,7 @@ final class MarkWatchedActionViewController: UITableViewController {
                     alertController.addAction(all)
                 }
 
-                let cancel = UIAlertAction(title: "Cancel", style: .cancel)
+                let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)
                 alertController.addAction(cancel)
 
                 alertController.popoverPresentationController?.sourceView = markWatchedButton
@@ -270,28 +270,28 @@ extension MarkWatchedActionViewController {
             cell.actionImage.preferredSymbolConfiguration = configuration
 
             if indexPath.row == 0 {
-                cell.actionTitle.text = "Now"
+                cell.actionTitle.text = String(localized: "Now")
                 cell.actionImage.image = UIImage(systemName: "arrow.right.circle")
             } else if indexPath.row == 1 {
                 switch media {
                 case .episode:
-                    cell.actionTitle.text = "When First Aired"
+                    cell.actionTitle.text = String(localized: "When First Aired")
                 case .movie:
-                    cell.actionTitle.text = "When Released"
+                    cell.actionTitle.text = String(localized: "When Released")
                 case .show:
                     if episodes != nil {
-                        cell.actionTitle.text = "When Each Episode Aired"
+                        cell.actionTitle.text = String(localized: "When Each Episode Aired")
                     } else {
-                        cell.actionTitle.text = "When Show First Aired"
+                        cell.actionTitle.text = String(localized: "When Show First Aired")
                     }
                 case .season:
-                    cell.actionTitle.text = "When Show First Aired"
+                    cell.actionTitle.text = String(localized: "When Show First Aired")
                 default:
                     break
                 }
                 cell.actionImage.image = UIImage(systemName: "arrow.counterclockwise.circle")
             } else if indexPath.row == 2 {
-                cell.actionTitle.text = "Unknown Date"
+                cell.actionTitle.text = String(localized: "Unknown Date")
                 cell.actionImage.image = UIImage(systemName: "eye.circle")
             } else {
                 let cell = tableView.dequeueReusableCell(withIdentifier: "action date") as! ActionDateTableViewCell
@@ -303,7 +303,7 @@ extension MarkWatchedActionViewController {
                                                                 scale: .large)
                 cell.actionImage.preferredSymbolConfiguration = configuration
 
-                cell.actionTitle.text = "Date & Time"
+                cell.actionTitle.text = String(localized: "Date & Time")
                 cell.actionImage.image = UIImage(systemName: "calendar.circle")
 
                 cell.datePicker.date = Date()
@@ -326,7 +326,7 @@ extension MarkWatchedActionViewController {
 
     @objc func dateChanged(_ sender: UIDatePicker) {
         date = sender.date
-        dateActionLabel?.text = "Date & Time"
+        dateActionLabel?.text = String(localized: "Date & Time")
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -336,7 +336,7 @@ extension MarkWatchedActionViewController {
         if indexPath.row == 0 {
             // Now
             datePicker?.date = Date()
-            dateActionLabel?.text = "Date & Time"
+            dateActionLabel?.text = String(localized: "Date & Time")
             date = datePicker?.date
         } else if indexPath.row == 1 {
             // Release date
@@ -358,12 +358,12 @@ extension MarkWatchedActionViewController {
             default:
                 break
             }
-            dateActionLabel?.text = "First"
+            dateActionLabel?.text = String(localized: "First")
             date = nil
         } else if indexPath.row == 2 {
             // Unknown
             datePicker?.date = Date(timeIntervalSince1970: 0)
-            dateActionLabel?.text = "Unknown"
+            dateActionLabel?.text = String(localized: "Unknown")
             date = datePicker?.date
         }
 
@@ -387,20 +387,20 @@ extension MarkWatchedActionViewController {
     private func update(with media: MediaModel?) {
         switch media! {
         case .movie:
-            markWatchedButton.setTitle("Mark Movie Watched", for: .normal)
+            markWatchedButton.setTitle(String(localized: "Mark Movie Watched"), for: .normal)
         case .episode(let episode, let show):
-            markWatchedButton.setTitle("Loading...", for: .normal)
+            markWatchedButton.setTitle(String(localized: "Loading..."), for: .normal)
             markWatchedButton.isEnabled = false
             cancellable = fetchShowProgress(for: show, given: episode)
         case .season(let season, let show):
-            markWatchedButton.setTitle("Loading...", for: .normal)
+            markWatchedButton.setTitle(String(localized: "Loading..."), for: .normal)
             markWatchedButton.isEnabled = false
             cancellable = fetchSeasonProgress(for: show, season: season)
         case .show(let show):
             if let episodes = episodes {
-                markWatchedButton.setTitle("Mark \(episodes.count) \(episodes.count > 1 ? "Episodes" : "Episode") Watched", for: .normal)
+                markWatchedButton.setTitle(String(format: NSLocalizedString("Mark %@ %@ Watched", comment: ""), "\(episodes.count)", "\(episodes.count > 1 ? "Episodes" : "Episode")"), for: .normal)
             } else {
-                markWatchedButton.setTitle("Loading...", for: .normal)
+                markWatchedButton.setTitle(String(localized: "Loading..."), for: .normal)
                 markWatchedButton.isEnabled = false
                 cancellable = fetchShowProgress(for: show)
             }
@@ -439,23 +439,23 @@ extension MarkWatchedActionViewController {
                             if stop { break }
                         }
                         if unwatchedInShow == false {
-                            self.markWatchedButton.setTitle("Mark Episode Watched", for: .normal)
+                            self.markWatchedButton.setTitle(String(localized: "Mark Episode Watched"), for: .normal)
                         } else {
-                            self.markWatchedButton.setTitle("Mark Episode Watched...", for: .normal)
+                            self.markWatchedButton.setTitle(String(localized: "Mark Episode Watched..."), for: .normal)
                         }
                         self.markWatchedButton.isEnabled = true
                     }
                 } catch {
                     DispatchQueue.main.async {
                         print("MultipleWatchTableViewCell (/progress) request JSON mapping failed! \(error)")
-                        self.markWatchedButton.setTitle("Mark Episode Watched", for: .normal)
+                        self.markWatchedButton.setTitle(String(localized: "Mark Episode Watched"), for: .normal)
                         self.markWatchedButton.isEnabled = true
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     print("MultipleWatchTableViewCell (/progress) request failure \(error)")
-                    self.markWatchedButton.setTitle("Mark Episode Watched", for: .normal)
+                    self.markWatchedButton.setTitle(String(localized: "Mark Episode Watched"), for: .normal)
                     self.markWatchedButton.isEnabled = true
                 }
             }
@@ -474,20 +474,20 @@ extension MarkWatchedActionViewController {
 
                     DispatchQueue.main.async {
                         let remaining = showProgress.aired
-                        self.markWatchedButton.setTitle("Mark \(remaining) \(remaining > 1 ? "Episodes" : "Episode") Watched", for: .normal)
+                        self.markWatchedButton.setTitle(String(format: NSLocalizedString("Mark %@ %@ Watched", comment: ""), "\(remaining)", "\(remaining > 1 ? "Episodes" : "Episode")"), for: .normal)
                         self.markWatchedButton.isEnabled = true
                     }
                 } catch {
                     DispatchQueue.main.async {
                         print("MultipleWatchTableViewCell (/progress) request JSON mapping failed! \(error)")
-                        self.markWatchedButton.setTitle("Mark Show Watched", for: .normal)
+                        self.markWatchedButton.setTitle(String(localized: "Mark Show Watched"), for: .normal)
                         self.markWatchedButton.isEnabled = true
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     print("MultipleWatchTableViewCell (/progress) request failure \(error)")
-                    self.markWatchedButton.setTitle("Mark Show Watched", for: .normal)
+                    self.markWatchedButton.setTitle(String(localized: "Mark Show Watched"), for: .normal)
                     self.markWatchedButton.isEnabled = true
                 }
             }
@@ -507,7 +507,7 @@ extension MarkWatchedActionViewController {
                     DispatchQueue.main.async {
                         for seasonProgress in showProgress.seasons where seasonProgress.number == season.number {
                             let remaining = seasonProgress.aired
-                            self.markWatchedButton.setTitle("Mark \(remaining) \(remaining > 1 ? "Episodes" : "Episode") Watched", for: .normal)
+                            self.markWatchedButton.setTitle(String(format: NSLocalizedString("Mark %@ %@ Watched", comment: ""), "\(remaining)", "\(remaining > 1 ? "Episodes" : "Episode")"), for: .normal)
                             self.markWatchedButton.isEnabled = true
                             break
                         }
@@ -515,14 +515,14 @@ extension MarkWatchedActionViewController {
                 } catch {
                     DispatchQueue.main.async {
                         print("MultipleWatchTableViewCell (/progress) request JSON mapping failed! \(error)")
-                        self.markWatchedButton.setTitle("Mark Season Watched", for: .normal)
+                        self.markWatchedButton.setTitle(String(localized: "Mark Season Watched"), for: .normal)
                         self.markWatchedButton.isEnabled = true
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     print("MultipleWatchTableViewCell (/progress) request failure \(error)")
-                    self.markWatchedButton.setTitle("Mark Season Watched", for: .normal)
+                    self.markWatchedButton.setTitle(String(localized: "Mark Season Watched"), for: .normal)
                     self.markWatchedButton.isEnabled = true
                 }
             }

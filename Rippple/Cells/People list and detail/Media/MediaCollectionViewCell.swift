@@ -56,7 +56,7 @@ final class MediaCollectionViewCell: UICollectionViewCell {
         posterImageView.backgroundColor = UIColor.tertiarySystemFill
 
         var calendar = Calendar.current
-        calendar.locale = Locale(identifier: "en_US")
+        calendar.locale = Locale.ripppleDisplay
         dateComponentsFormatter.calendar = calendar
         dateComponentsFormatter.allowedUnits = [.second, .minute, .hour, .day, .month, .year]
         dateComponentsFormatter.maximumUnitCount = 1
@@ -67,6 +67,15 @@ final class MediaCollectionViewCell: UICollectionViewCell {
             guard self.isDisplayingActorEpisodeCount else { return }
             self.additionalInfoLabel.isRedactedByDefault = redactsEpisodeCounts
         }.disposed(by: disposeBag)
+    }
+
+    private let translations = MediaTranslations()
+
+    private func displayTitle(for media: MediaModel) {
+        translations.bind(media) { [weak self] in
+            self?.mediaTitleLabel.text = self?.translations.title ?? media.movie?.title ?? media.show?.title
+        }
+        mediaTitleLabel.text = translations.title ?? media.movie?.title ?? media.show?.title
     }
 
     var cast: Cast? {
@@ -81,33 +90,35 @@ final class MediaCollectionViewCell: UICollectionViewCell {
                 mediaTitleLabel.isHidden = false
 
                 if let movie = cast.movie {
-                    mediaTitleLabel.text = movie.title
+                    displayTitle(for: .movie(movie))
                     posterImageView.movie = movie
                     if isRecentlyWatched, let lastWatchedDate = cast.recentlyWatchedAt {
                         additionalInfoLabel.isHidden = false
                         if lastWatchedDate > Date.now {
-                            additionalInfoLabel.text = "Just now..."
+                            additionalInfoLabel.text = String(localized: "Just now...")
                         } else if lastWatchedDate.timeIntervalSince1970 == 0 {
-                            additionalInfoLabel.text = "Unknown"
+                            additionalInfoLabel.text = String(localized: "Unknown")
                         } else {
-                            additionalInfoLabel.text = "\(dateComponentsFormatter.string(from: lastWatchedDate, to: Date.now) ?? "X") ago"
+                            additionalInfoLabel.text = String(format: NSLocalizedString("%@ ago", comment: ""), "\(dateComponentsFormatter.string(from: lastWatchedDate, to: Date.now) ?? "X")")
                         }
                     } else if let year = movie.releaseYear {
                         additionalInfoLabel.isHidden = false
                         additionalInfoLabel.text = "\(String(year))"
                     }
                 } else if let show = cast.show {
-                    mediaTitleLabel.text = show.title
                     posterImageView.show = show
                     if isRecentlyWatched, let watchedEpisodes = watchedEpisodes {
-                        mediaTitleLabel.text = watchedEpisodes.count == 1 ? "1 episode" : "\(watchedEpisodes.count) episodes"
+                        translations.bind(nil) {}
+                        mediaTitleLabel.text = watchedEpisodes.count == 1 ? String(localized: "1 episode") : String(format: NSLocalizedString("%@ episodes", comment: ""), "\(watchedEpisodes.count)")
+                    } else {
+                        displayTitle(for: .show(show))
                     }
                     if isRecentlyWatched, let lastWatchedDate = watchedEpisodes?.lastWatchedAt ?? cast.recentlyWatchedAt {
                         additionalInfoLabel.isHidden = false
                         if lastWatchedDate > Date.now {
-                            additionalInfoLabel.text = "Just now..."
+                            additionalInfoLabel.text = String(localized: "Just now...")
                         } else {
-                            let ago = "\(dateComponentsFormatter.string(from: lastWatchedDate, to: Date.now) ?? "X") ago"
+                            let ago = String(format: NSLocalizedString("%@ ago", comment: ""), "\(dateComponentsFormatter.string(from: lastWatchedDate, to: Date.now) ?? "X")")
                             additionalInfoLabel.text = watchedEpisodes?.count == 1 ? ago : "~\(ago)"
                         }
                     } else if let episodeCount = cast.episodeCount {
@@ -131,14 +142,14 @@ final class MediaCollectionViewCell: UICollectionViewCell {
                 additionalInfoLabel.text = crew.jobs.joined(separator: ", ")
 
                 if let movie = crew.movie {
-                    mediaTitleLabel.text = movie.title
+                    displayTitle(for: .movie(movie))
                     posterImageView.movie = movie
 //                    if let year = movie.releaseYear {
 //                        additionalInfoLabel.isHidden = false
 //                        additionalInfoLabel.text = "\(String(year))"
 //                    }
                 } else if let show = crew.show {
-                    mediaTitleLabel.text = show.title
+                    displayTitle(for: .show(show))
                     posterImageView.show = show
                 }
             }
@@ -177,7 +188,7 @@ final class MediaCollectionViewCell: UICollectionViewCell {
     private func displayActorEpisodeCount(_ episodeCount: Int) {
         isDisplayingActorEpisodeCount = true
         additionalInfoLabel.isRedactedByDefault = UserDefaults.standard.bool(forKey: "GeneralSettings.actorEpisodeCountSpoilers")
-        additionalInfoLabel.text = episodeCount <= 1 ? "\(episodeCount) episode" : "\(episodeCount) episodes"
+        additionalInfoLabel.text = episodeCount <= 1 ? String(format: NSLocalizedString("%@ episode", comment: ""), "\(episodeCount)") : String(format: NSLocalizedString("%@ episodes", comment: ""), "\(episodeCount)")
         additionalInfoLabel.isHidden = false
     }
 }

@@ -437,12 +437,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         menuConfiguration.sidebarPreference = .included
 
         UIMainMenuSystem.shared.setBuildConfiguration(menuConfiguration) { builder in
-            builder.insertElements([UIKeyCommand(title: "Reload",
+            builder.insertElements([UIKeyCommand(title: String(localized: "Reload"),
                                                  image: UIImage(systemName: "arrow.clockwise"),
                                                  action: #selector(self.refreshAll(_:)),
                                                  input: "R",
                                                  modifierFlags: .command,
-                                                 discoverabilityTitle: "Reload")],
+                                                 discoverabilityTitle: String(localized: "Reload"))],
                                    beforeMenu: .close)
         }
 

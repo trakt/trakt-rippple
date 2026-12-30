@@ -20,7 +20,7 @@ class SidebarViewController: UIViewController {
     private let profileView = SidebarProfileView()
 
     private func subtitle(for list: List) -> String {
-        return "\(list.itemCount ?? 0) \((list.itemCount ?? 0) <= 1 ? "item" : "items")"
+        return String(format: NSLocalizedString("%@ item%@", comment: ""), String(list.itemCount ?? 0), (list.itemCount ?? 0) <= 1 ? "" : "s")
     }
 
     private var lists = [List]() {
@@ -76,23 +76,23 @@ class SidebarViewController: UIViewController {
                 switch list.privacy {
                 case .all:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: "by \(list.user.username) · \(subtitle(for: list))",
+                                               subtitle: String(format: NSLocalizedString("by %@ · %@", comment: ""), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "globe")))
                 case .me:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: "by \(list.user.username) · \(subtitle(for: list))",
+                                               subtitle: String(format: NSLocalizedString("by %@ · %@", comment: ""), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "lock")))
                 case .friends:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: "by \(list.user.username) · \(subtitle(for: list))",
+                                               subtitle: String(format: NSLocalizedString("by %@ · %@", comment: ""), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "lock.open")))
                 case .link:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: "by \(list.user.username) · \(subtitle(for: list))",
+                                               subtitle: String(format: NSLocalizedString("by %@ · %@", comment: ""), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage(systemName: "link")))
                 case .unknown:
                     likedListItems.append(Item(title: list.name.emojiUnescapedString,
-                                               subtitle: "by \(list.user.username) · \(subtitle(for: list))",
+                                               subtitle: String(format: NSLocalizedString("by %@ · %@", comment: ""), "\(list.user.username)", "\(subtitle(for: list))"),
                                                image: UIImage()))
                 }
             }
@@ -270,10 +270,10 @@ class SidebarViewController: UIViewController {
         })
         profileView.profileButton.addAction(profileAction, for: .touchUpInside)
         if UIApplication.shared.supportsMultipleScenes {
-            profileView.profileButton.menu = UIMenu(children: [UIAction(title: "Open in New Window", image: UIImage(systemName: "macwindow.badge.plus")) { [weak self] _ in
+            profileView.profileButton.menu = UIMenu(children: [UIAction(title: String(localized: "Open in New Window"), image: UIImage(systemName: "macwindow.badge.plus")) { [weak self] _ in
                 guard let self = self else { return }
                 guard SessionManager.shared.isLoggedIn else { return }
-                SceneDelegate.openWindow(.profile, title: "Your Profile", from: self.view.window)
+                SceneDelegate.openWindow(.profile, title: String(localized: "Your Profile"), from: self.view.window)
             }])
         }
     }
@@ -344,7 +344,7 @@ extension SidebarViewController {
 
         let headerRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { cell, _, item in
             var content = UIListContentConfiguration.header()
-            content.text = item.title
+            content.text = item.title.map { NSLocalizedString($0, comment: "") }
 //            content.textProperties.font = UIFont.preferredFont(forTextStyle: .headline)
             cell.contentConfiguration = content
 
@@ -716,23 +716,23 @@ extension SidebarViewController: DeeplinkResponder {
     }
 }
 
-let tabsItems = [Item(title: "Browse", subtitle: nil, image: UIImage(systemName: "sparkles.rectangle.stack")),
-                 Item(title: "To Watch", subtitle: nil, image: UIImage(systemName: "checklist")),
-                 Item(title: "History", subtitle: nil, image: UIImage(systemName: "memories")),
-                 Item(title: "Lists", subtitle: nil, image: UIImage(systemName: "text.justify.left")),
-                 Item(title: "Search", subtitle: nil, image: UIImage(systemName: "magnifyingglass"))]
+let tabsItems = [Item(title: String(localized: "Browse"), subtitle: nil, image: UIImage(systemName: "sparkles.rectangle.stack")),
+                 Item(title: String(localized: "To Watch"), subtitle: nil, image: UIImage(systemName: "checklist")),
+                 Item(title: String(localized: "History"), subtitle: nil, image: UIImage(systemName: "memories")),
+                 Item(title: String(localized: "Lists"), subtitle: nil, image: UIImage(systemName: "text.justify.left")),
+                 Item(title: String(localized: "Search"), subtitle: nil, image: UIImage(systemName: "magnifyingglass"))]
 
-let moreTabsItems = [Item(title: "Comments", subtitle: nil, image: UIImage(systemName: "text.bubble")),
-                     Item(title: "Calendar", subtitle: nil, image: UIImage(systemName: "calendar.day.timeline.left")),
-                     Item(title: "Shelf", subtitle: nil, image: UIImage(systemName: "square.grid.3x1.below.line.grid.1x2")),
-                     Item(title: "Wall", subtitle: nil, image: UIImage(systemName: "rectangle.grid.3x2")),
-                     Item(title: "Ratings", subtitle: nil, image: UIImage(systemName: "heart"))]
+let moreTabsItems = [Item(title: String(localized: "Comments"), subtitle: nil, image: UIImage(systemName: "text.bubble")),
+                     Item(title: String(localized: "Calendar"), subtitle: nil, image: UIImage(systemName: "calendar.day.timeline.left")),
+                     Item(title: String(localized: "Shelf"), subtitle: nil, image: UIImage(systemName: "square.grid.3x1.below.line.grid.1x2")),
+                     Item(title: String(localized: "Wall"), subtitle: nil, image: UIImage(systemName: "rectangle.grid.3x2")),
+                     Item(title: String(localized: "Ratings"), subtitle: nil, image: UIImage(systemName: "heart"))]
 
-let listItems = [Item(title: "Watchlist", subtitle: nil, image: UIImage(systemName: "bookmark")),
-                 Item(title: "Favorites", subtitle: nil, image: UIImage(systemName: "star")),
-                 Item(title: "Library", subtitle: nil, image: UIImage(systemName: "book")),
-                 Item(title: "Watched", subtitle: nil, image: UIImage(systemName: "checkmark")),
-                 Item(title: "Collaborations", subtitle: nil, image: UIImage(systemName: "person.2"))]
+let listItems = [Item(title: String(localized: "Watchlist"), subtitle: nil, image: UIImage(systemName: "bookmark")),
+                 Item(title: String(localized: "Favorites"), subtitle: nil, image: UIImage(systemName: "star")),
+                 Item(title: String(localized: "Library"), subtitle: nil, image: UIImage(systemName: "book")),
+                 Item(title: String(localized: "Watched"), subtitle: nil, image: UIImage(systemName: "checkmark")),
+                 Item(title: String(localized: "Collaborations"), subtitle: nil, image: UIImage(systemName: "person.2"))]
 
 private enum Section: String {
     case tabs
@@ -798,13 +798,13 @@ extension SidebarViewController: UICollectionViewDropDelegate {
                     }
                 }
             } catch {
-                SwiftMessages.show(message: "Could not load dropped media", style: .error(error))
+                SwiftMessages.show(message: String(localized: "Could not load dropped media"), style: .error(error))
             }
         }
     }
 
     private func add(models: [MediaModel], to list: List) {
-        SwiftMessages.show(message: "Adding to List...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to List..."), style: .loading)
 
         if UserDefaults.standard.bool(forKey: "GeneralSettings.addtowatchlistautolistsync") {
             MediaModel.addShowsToWatchlistUndercover(medias: models)
@@ -821,17 +821,17 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         onListChangedTransmitter.broadcast([list])
-                        SwiftMessages.show(message: "✅ Added \(models.count) to list")
+                        SwiftMessages.show(message: String(format: NSLocalizedString("✅ Added %@ to list", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 Adding failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Adding failed"), style: .error(error))
                 }
             }
         }
@@ -839,7 +839,7 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
     private func addToCollection(models: [MediaModel]) {
         guard !LibrarySyncLock.shared.refusesManualChange() else { return }
-        SwiftMessages.show(message: "Adding to Library...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Library..."), style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToCollection(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
             switch result {
@@ -851,24 +851,24 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         CollectionManager.shared.refresh()
-                        SwiftMessages.show(message: "📚 Added \(models.count) to Library")
+                        SwiftMessages.show(message: String(format: NSLocalizedString("📚 Added %@ to Library", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     private func addToRecommendations(models: [MediaModel]) {
-        SwiftMessages.show(message: "Adding to Favorites...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Favorites..."), style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToRecommendations(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
             switch result {
@@ -880,24 +880,24 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         UserFavoritesManager.shared.refresh()
-                        SwiftMessages.show(message: "⭐️ Added \(models.count) to Favorites")
+                        SwiftMessages.show(message: String(format: NSLocalizedString("⭐️ Added %@ to Favorites", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }
     }
 
     private func addToWatchlist(models: [MediaModel]) {
-        SwiftMessages.show(message: "Adding to Watchlist...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Adding to Watchlist..."), style: .loading)
         TraktAPIProvider.provider.request(TraktAPIService.addToWatchlist(item: WatchlistedItem(models: models)),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { result in
             switch result {
@@ -909,17 +909,17 @@ extension SidebarViewController: UICollectionViewDropDelegate {
 
                     DispatchQueue.main.async {
                         WatchlistManager.shared.refresh()
-                        SwiftMessages.show(message: "🕒 Added \(models.count) to Watchlist")
+                        SwiftMessages.show(message: String(format: NSLocalizedString("🕒 Added %@ to Watchlist", comment: ""), "\(models.count)"))
                     }
 
                 } catch {
                     DispatchQueue.main.async {
-                        SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    SwiftMessages.show(message: "😓 An error occurred", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 An error occurred"), style: .error(error))
                 }
             }
         }

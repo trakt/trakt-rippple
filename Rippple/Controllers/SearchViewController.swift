@@ -127,11 +127,11 @@ final class SearchViewController: UITableViewController {
 
     private func updateDatasource() {
         if searchQuery.isEmpty {
-            navigationItem.subtitle = "Trending searches"
+            navigationItem.subtitle = String(localized: "Trending searches")
         } else if isExplicitUserSearch {
             navigationItem.subtitle = nil
         } else {
-            navigationItem.subtitle = isSearching ? "Loading..." : "\(suggestions.count) top result\(suggestions.count == 1 ? "" : "s")"
+            navigationItem.subtitle = isSearching ? String(localized: "Loading...") : String(format: NSLocalizedString("%@ top result%@", comment: ""), "\(suggestions.count)", "\(suggestions.count == 1 ? "" : "s")")
         }
         var snapshot = NSDiffableDataSourceSnapshot<Section, Wrapper>()
 
@@ -140,7 +140,7 @@ final class SearchViewController: UITableViewController {
             if isExplicitUserSearch {
                 snapshot.appendItems([.user(CellConfig(identifier: "Go to user @\(userSearchQuery.lowercased())",
                                                        cardType: .alone,
-                                                       title: "Go to user @\(userSearchQuery.lowercased())",
+                                                       title: String(format: NSLocalizedString("Go to user @%@", comment: ""), "\(userSearchQuery.lowercased())"),
                                                        subtitle: nil,
                                                        query: userSearchQuery,
                                                        segue: ""))])
@@ -151,20 +151,20 @@ final class SearchViewController: UITableViewController {
 
             snapshot.appendItems([.search(CellConfig(identifier: "Movies with \"\(searchQuery)\"",
                                                      cardType: .top,
-                                                     title: "Movies with \"\(searchQuery)\"",
+                                                     title: String(format: NSLocalizedString("Movies with \"%@\"", comment: ""), "\(searchQuery)"),
                                                      subtitle: nil,
                                                      query: searchQuery,
                                                      segue: "results"), .search(type: .movie, query: searchQuery))])
 
             snapshot.appendItems([.search(CellConfig(identifier: "TV Shows with \"\(searchQuery)\"",
                                                      cardType: .middle,
-                                                     title: "TV Shows with \"\(searchQuery)\"",
+                                                     title: String(format: NSLocalizedString("TV Shows with \"%@\"", comment: ""), "\(searchQuery)"),
                                                      subtitle: nil,
                                                      query: searchQuery,
                                                      segue: "results"), .search(type: .show, query: searchQuery))])
             snapshot.appendItems([.search(CellConfig(identifier: "People with \"\(searchQuery)\"",
                                                      cardType: .middle,
-                                                     title: "People with \"\(searchQuery)\"",
+                                                     title: String(format: NSLocalizedString("People with \"%@\"", comment: ""), "\(searchQuery)"),
                                                      subtitle: nil,
                                                      query: searchQuery,
                                                      segue: "people"), .search(type: .person, query: searchQuery))])
@@ -172,21 +172,21 @@ final class SearchViewController: UITableViewController {
             if canSearchUser {
                 snapshot.appendItems([.search(CellConfig(identifier: "Lists with \"\(searchQuery)\"",
                                                          cardType: .middle,
-                                                         title: "Lists with \"\(searchQuery)\"",
+                                                         title: String(format: NSLocalizedString("Lists with \"%@\"", comment: ""), "\(searchQuery)"),
                                                          subtitle: nil,
                                                          query: searchQuery,
                                                          segue: "lists"), .search(type: .list, query: searchQuery))])
 
                 snapshot.appendItems([.user(CellConfig(identifier: "Go to user @\(userSearchQuery.lowercased())",
                                                        cardType: .bottom,
-                                                       title: "Go to user @\(userSearchQuery.lowercased())",
+                                                       title: String(format: NSLocalizedString("Go to user @%@", comment: ""), "\(userSearchQuery.lowercased())"),
                                                        subtitle: nil,
                                                        query: userSearchQuery,
                                                        segue: ""))])
             } else {
                 snapshot.appendItems([.search(CellConfig(identifier: "Lists with \"\(searchQuery)\"",
                                                          cardType: .bottom,
-                                                         title: "Lists with \"\(searchQuery)\"",
+                                                         title: String(format: NSLocalizedString("Lists with \"%@\"", comment: ""), "\(searchQuery)"),
                                                          subtitle: nil,
                                                          query: searchQuery,
                                                          segue: "lists"), .search(type: .list, query: searchQuery))])
@@ -194,7 +194,7 @@ final class SearchViewController: UITableViewController {
 
             snapshot.appendSections([.suggestions])
             if isSearching == false, suggestions.isEmpty || searchFailed {
-                let message = searchFailed ? "Couldn’t load results. Tap to retry." : "No matches. Try another title."
+                let message = searchFailed ? String(localized: "Couldn’t load results. Tap to retry.") : String(localized: "No matches. Try another title.")
                 snapshot.appendItems([.status(message, retry: searchFailed)])
             }
             snapshot.appendItems(suggestionItems(suggestions.filter { $0.media != nil }, query: suggestionsQuery))
@@ -245,10 +245,10 @@ final class SearchViewController: UITableViewController {
             cell.chevron.alpha = 1
             if item == .recentlyViewed {
                 cell.card.cardType = .top
-                cell.setup(with: "Recently Viewed")
+                cell.setup(with: String(localized: "Recently Viewed"))
             } else {
                 cell.card.cardType = RecentlyViewedManager.shared.items.isEmpty ? .alone : .bottom
-                cell.setup(with: "Smart Searches")
+                cell.setup(with: String(localized: "Smart Searches"))
             }
             return cell
         case .status(let title, let retry):
@@ -323,7 +323,7 @@ final class SearchViewController: UITableViewController {
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
 
-        searchController.searchBar.placeholder = "Movie, Show, People, List & User"
+        searchController.searchBar.placeholder = String(localized: "Movie, Show, People, List & User")
         searchController.searchBar.delegate = self
 
         tableView.dataSource = dataSource
@@ -495,7 +495,7 @@ final class SearchViewController: UITableViewController {
             return result.media?.trailingSwipeActions(for: self)
         }
         guard item == .recentlyViewed else { return nil }
-        let clear = UIContextualAction(style: .destructive, title: "Clear All") { _, _, completion in
+        let clear = UIContextualAction(style: .destructive, title: String(localized: "Clear All")) { _, _, completion in
             completion(true)
             RecentlyViewedManager.shared.removeAll()
             UISelectionFeedbackGenerator().selectionChanged()
@@ -593,12 +593,12 @@ final class SearchViewController: UITableViewController {
             } else if let destination = segue.destination as? ListSearchResultsViewController {
                 switch service {
                 case .trendingLists:
-                    destination.title = "Trending Lists"
+                    destination.title = String(localized: "Trending Lists")
                 case .popularLists(let type):
                     if type == .official {
-                        destination.title = "Trakt Official Lists"
+                        destination.title = String(localized: "Trakt Official Lists")
                     } else {
-                        destination.title = "Popular Lists"
+                        destination.title = String(localized: "Popular Lists")
                     }
                 default:
                     destination.title = serviceQuery ?? searchQuery
@@ -650,20 +650,20 @@ extension SearchViewController {
                     }
                 } catch {
                     DispatchQueue.main.async {
-                        let alertController = UIAlertController(title: "Oooops",
+                        let alertController = UIAlertController(title: String(localized: "Oooops"),
                                                                 message: nil,
                                                                 preferredStyle: .alert)
 
-                        let ok = UIAlertAction(title: "Okay", style: .cancel)
+                        let ok = UIAlertAction(title: String(localized: "Okay"), style: .cancel)
                         alertController.addAction(ok)
 
                         switch moyaResponse.statusCode {
                         case 404:
-                            alertController.message = "A profile for @\(id) could not be found."
+                            alertController.message = String(format: NSLocalizedString("A profile for @%@ could not be found.", comment: ""), "\(id)")
                         case 401:
-                            alertController.message = "This profile is private.\nFollow this profile on trakt and you'll be able to see this profile once your follow request is accepted."
+                            alertController.message = String(localized: "This profile is private.\nFollow this profile on trakt and you'll be able to see this profile once your follow request is accepted.")
                         default:
-                            alertController.message = "Sorry, an unexpected error occurred (\(moyaResponse.statusCode))."
+                            alertController.message = String(format: NSLocalizedString("Sorry, an unexpected error occurred (%@).", comment: ""), "\(moyaResponse.statusCode)")
                         }
 
                         self.present(alertController, animated: true)
@@ -671,14 +671,14 @@ extension SearchViewController {
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
-                    let alertController = UIAlertController(title: "Oooops",
+                    let alertController = UIAlertController(title: String(localized: "Oooops"),
                                                             message: nil,
                                                             preferredStyle: .alert)
 
-                    let ok = UIAlertAction(title: "Okay", style: .cancel)
+                    let ok = UIAlertAction(title: String(localized: "Okay"), style: .cancel)
                     alertController.addAction(ok)
 
-                    alertController.message = "Sorry, an unexpected error occurred (\(error))."
+                    alertController.message = String(format: NSLocalizedString("Sorry, an unexpected error occurred (%@).", comment: ""), "\(error)")
 
                     self.present(alertController, animated: true)
                 }

@@ -258,9 +258,9 @@ final class ListViewController: UITableViewController {
     private var error: Error? {
         didSet {
             if let error = error {
-                errorLabel.text = "An error occurred while fetching the list's content.\n\(error.localizedDescription)"
+                errorLabel.text = String(format: NSLocalizedString("An error occurred while fetching the list's content.\n%@", comment: ""), "\(error.localizedDescription)")
             } else {
-                errorLabel.text = "An error occurred while fetching the list's content..."
+                errorLabel.text = String(localized: "An error occurred while fetching the list's content...")
             }
         }
     }
@@ -282,15 +282,15 @@ final class ListViewController: UITableViewController {
 
             switch currentFilter {
             case .none:
-                navigationItem.subtitle = "All Items"
+                navigationItem.subtitle = String(localized: "All Items")
             case .movies:
-                navigationItem.subtitle = "Movies"
+                navigationItem.subtitle = String(localized: "Movies")
             case .episodes:
-                navigationItem.subtitle = "Episodes"
+                navigationItem.subtitle = String(localized: "Episodes")
             case .shows:
-                navigationItem.subtitle = "Shows"
+                navigationItem.subtitle = String(localized: "Shows")
             case .seasons:
-                navigationItem.subtitle = "Seasons"
+                navigationItem.subtitle = String(localized: "Seasons")
             }
 
             if watchlistItems != nil {
@@ -635,7 +635,7 @@ final class ListViewController: UITableViewController {
         searchController.obscuresBackgroundDuringPresentation = false
         searchController.hidesNavigationBarDuringPresentation = false
 
-        searchController.searchBar.placeholder = "Search \(list.name.emojiUnescapedString)"
+        searchController.searchBar.placeholder = String(format: NSLocalizedString("Search %@", comment: ""), "\(list.name.emojiUnescapedString)")
         searchController.searchBar.tintColor = UIColor(asset: .globalTint)
         searchController.searchBar.barTintColor = nil
         searchController.searchBar.barStyle = .default
@@ -704,25 +704,25 @@ final class ListViewController: UITableViewController {
     }
 
     private func menu() -> UIMenu {
-        let delete = UIAction(title: "Delete", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
+        let delete = UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
 
-            let alert = UIAlertController(title: "Delete \(self.list.name.emojiUnescapedString)?",
-                                          message: "This can't be undone!",
+            let alert = UIAlertController(title: String(format: NSLocalizedString("Delete %@?", comment: ""), "\(self.list.name.emojiUnescapedString)"),
+                                          message: String(localized: "This can't be undone!"),
                                           preferredStyle: .alert)
 
-            let delete = UIAlertAction(title: "Yes, delete it", style: .destructive) { [weak self] _ in
+            let delete = UIAlertAction(title: String(localized: "Yes, delete it"), style: .destructive) { [weak self] _ in
                 guard let self = self else { return }
-                SwiftMessages.show(message: "Deleting List...", style: .loading)
+                SwiftMessages.show(message: String(localized: "Deleting List..."), style: .loading)
 
                 if self.list.isSmartList {
                     // The screen closes itself once the list is removed from the lists manager.
                     ListsManager.shared.delete(smartList: self.list) { result in
                         switch result {
                         case .success:
-                            SwiftMessages.show(message: "👍 Your list has been deleted")
+                            SwiftMessages.show(message: String(localized: "👍 Your list has been deleted"))
                         case .failure(let error):
-                            SwiftMessages.show(message: "😓 Error deleting", style: .error(error))
+                            SwiftMessages.show(message: String(localized: "😓 Error deleting"), style: .error(error))
                         }
                     }
                     return
@@ -736,25 +736,25 @@ final class ListViewController: UITableViewController {
                         DispatchQueue.main.async {
                             self.navigationController?.popViewController(animated: true)
                             ListsManager.shared.refresh()
-                            SwiftMessages.show(message: "👍 Your list has been deleted")
+                            SwiftMessages.show(message: String(localized: "👍 Your list has been deleted"))
                         }
                     case .failure(let error):
                         DispatchQueue.main.async {
                             print("customLists request failure \(error)")
                             ListsManager.shared.refresh()
-                            SwiftMessages.show(message: "😓 Error deleting", style: .error(error))
+                            SwiftMessages.show(message: String(localized: "😓 Error deleting"), style: .error(error))
                         }
                     }
                 }
             }
-            let cancel = UIAlertAction(title: "Cancel", style: .cancel)
+            let cancel = UIAlertAction(title: String(localized: "Cancel"), style: .cancel)
             alert.addAction(delete)
             alert.addAction(cancel)
 
             self.present(alert, animated: true)
         }
 
-        let edit = UIAction(title: "Edit", image: UIImage(systemName: "pencil")) { [weak self] _ in
+        let edit = UIAction(title: String(localized: "Edit"), image: UIImage(systemName: "pencil")) { [weak self] _ in
             guard let self = self else { return }
             if self.list.isSmartList {
                 SmartListBuilderViewController.present(from: self, list: self.list)
@@ -763,40 +763,40 @@ final class ListViewController: UITableViewController {
             }
         }
 
-        let collaborators = UIAction(title: "Collaborators", image: UIImage(systemName: "person.2")) { [weak self] _ in
+        let collaborators = UIAction(title: String(localized: "Collaborators"), image: UIImage(systemName: "person.2")) { [weak self] _ in
             guard let self = self else { return }
             let navigation = UINavigationController(rootViewController: ListCollaboratorsViewController(list: self.list))
             navigation.modalPresentationStyle = .pageSheet
             self.present(navigation, animated: true)
         }
 
-        let leave = UIAction(title: "Leave Collaboration", image: UIImage(systemName: "rectangle.portrait.and.arrow.right"), attributes: .destructive) { [weak self] _ in
+        let leave = UIAction(title: String(localized: "Leave Collaboration"), image: UIImage(systemName: "rectangle.portrait.and.arrow.right"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
             self.confirmLeave()
         }
 
-        let duplicate = UIAction(title: "Duplicate", image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in
+        let duplicate = UIAction(title: String(localized: "Duplicate"), image: UIImage(systemName: "plus.square.on.square")) { [weak self] _ in
             guard let self = self else { return }
             SmartListBuilderViewController.present(from: self, duplicating: self.list)
         }
 
-        let couchMoney = UIAction(title: "Open couchmoney.tv", image: UIImage(systemName: "sofa")) { _ in
+        let couchMoney = UIAction(title: String(localized: "Open couchmoney.tv"), image: UIImage(systemName: "sofa")) { _ in
             UIApplication.shared.present(SFSafariViewController(url: URL(string: "https://couchmoney.tv/mylists")!))
         }
 
-        let like = UIAction(title: "Like", image: UIImage(systemName: "hand.thumbsup")) { [weak self] _ in
+        let like = UIAction(title: String(localized: "Like"), image: UIImage(systemName: "hand.thumbsup")) { [weak self] _ in
             guard let self = self else { return }
             self.list.like()
             self.buildMenu()
         }
 
-        let unlike = UIAction(title: "Unlike", image: UIImage(systemName: "hand.thumbsup.fill"), attributes: .destructive) { [weak self] _ in
+        let unlike = UIAction(title: String(localized: "Unlike"), image: UIImage(systemName: "hand.thumbsup.fill"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
             self.list.like()
             self.buildMenu()
         }
 
-        let browseAsGrid = UIAction(title: "Show in Grid", image: UIImage(systemName: "rectangle.grid.3x2")) { [weak self] _ in
+        let browseAsGrid = UIAction(title: String(localized: "Show in Grid"), image: UIImage(systemName: "rectangle.grid.3x2")) { [weak self] _ in
             guard let self = self else { return }
             self.performSegue(withIdentifier: "grid", sender: self.list)
         }
@@ -804,18 +804,18 @@ final class ListViewController: UITableViewController {
         let savedFilter = list.savedFilter
         let shelved = savedFilter.isShelved
 
-        let shelfOnTop = UIAction(title: "Shelf On Top",
+        let shelfOnTop = UIAction(title: String(localized: "Shelf On Top"),
                                   image: UIImage(systemName: "text.line.first.and.arrowtriangle.forward")) { _ in
             savedFilter.shelf(onTop: true)
             self.buildMenu()
         }
-        let shelfUnder = UIAction(title: "Shelf Under",
+        let shelfUnder = UIAction(title: String(localized: "Shelf Under"),
                                   image: UIImage(systemName: "text.line.last.and.arrowtriangle.forward")) { _ in
             savedFilter.shelf(onTop: false)
             self.buildMenu()
         }
 
-        let unshelf = UIAction(title: "Remove from Shelf",
+        let unshelf = UIAction(title: String(localized: "Remove from Shelf"),
                                image: UIImage(systemName: "minus.circle.fill"),
                                attributes: .destructive) { _ in
             savedFilter.unshelf()
@@ -830,7 +830,7 @@ final class ListViewController: UITableViewController {
 
         var reorderMenu = [UIMenu]()
         if isListEditable {
-            let reorder = UIAction(title: "Reorder Items",
+            let reorder = UIAction(title: String(localized: "Reorder Items"),
                                    image: UIImage(systemName: "arrow.up.arrow.down")) { [weak self] _ in
                 guard let self = self else { return }
 
@@ -857,18 +857,18 @@ final class ListViewController: UITableViewController {
             if let shareLink = list.shareLink,
                list.privacy != .me,
                list.privacy != .unknown {
-                var title = "Share"
+                var title = String(localized: "Share")
                 switch list.privacy {
                 case .all:
-                    title = "Share"
+                    title = String(localized: "Share")
                 case .friends:
-                    title = "Share with Friends"
+                    title = String(localized: "Share with Friends")
                 case .link:
-                    title = "Share Link"
+                    title = String(localized: "Share Link")
                 case .me: // this should never happen (if)
-                    title = "Share"
+                    title = String(localized: "Share")
                 case .unknown: // this should never happen (if)
-                    title = "Share"
+                    title = String(localized: "Share")
                 }
                 let share = UIAction(title: title,
                                      image: UIImage(systemName: "square.and.arrow.up")) { _ in
@@ -891,7 +891,7 @@ final class ListViewController: UITableViewController {
         } else {
             let leaveMenu = CollaborationsManager.shared.collaborations.contains(list) ? [UIMenu(options: .displayInline, children: [leave])] : []
             if let shareLink = list.shareLink, list.privacy == .all {
-                let share = UIAction(title: "Share",
+                let share = UIAction(title: String(localized: "Share"),
                                      image: UIImage(systemName: "square.and.arrow.up")) { _ in
                     guard let sharedURL = URL(string: shareLink) else { return }
                     let activityViewController = UIActivityViewController(activityItems: [sharedURL], applicationActivities: nil)
@@ -906,28 +906,28 @@ final class ListViewController: UITableViewController {
 
     private func confirmLeave() {
         let name = list.name.emojiUnescapedString
-        let alert = UIAlertController(title: "Leave Collaboration?",
-                                      message: "You’ll no longer be able to add or remove items on \(name).",
+        let alert = UIAlertController(title: String(localized: "Leave Collaboration?"),
+                                      message: String(format: NSLocalizedString("You’ll no longer be able to add or remove items on %@.", comment: ""), "\(name)"),
                                       preferredStyle: .alert)
 
-        let leave = UIAlertAction(title: "Leave", style: .destructive) { [weak self] _ in
+        let leave = UIAlertAction(title: String(localized: "Leave"), style: .destructive) { [weak self] _ in
             guard let self = self else { return }
-            SwiftMessages.show(message: "Leaving Collaboration...", style: .loading)
+            SwiftMessages.show(message: String(localized: "Leaving Collaboration..."), style: .loading)
 
             CollaborationsManager.shared.leave(self.list) { [weak self] result in
                 // Always replace the loading message, even if this screen is gone.
                 switch result {
                 case .success:
-                    SwiftMessages.show(message: "👋 You left the collaboration on \(name)")
+                    SwiftMessages.show(message: String(format: NSLocalizedString("👋 You left the collaboration on %@", comment: ""), "\(name)"))
                     guard let self = self else { return }
                     self.navigationController?.popViewController(animated: true)
                 case .failure(let error):
-                    SwiftMessages.show(message: "😓 Error leaving collaboration", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Error leaving collaboration"), style: .error(error))
                 }
             }
         }
         alert.addAction(leave)
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
 
         present(alert, animated: true)
     }
@@ -1087,33 +1087,33 @@ final class ListViewController: UITableViewController {
                 completion([])
                 return
             }
-            let all = UIAction(title: "Everything", image: nil, state: self.currentFilter == .none ? .on : .off) { [weak self] _ in
+            let all = UIAction(title: String(localized: "Everything"), image: nil, state: self.currentFilter == .none ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .none
             }
 
-            let movies = UIAction(title: "Movies",
+            let movies = UIAction(title: String(localized: "Movies"),
                                   image: nil,
                                   state: self.currentFilter == .movies ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .movies
             }
 
-            let shows = UIAction(title: "Shows",
+            let shows = UIAction(title: String(localized: "Shows"),
                                  image: nil,
                                  state: self.currentFilter == .shows ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .shows
             }
 
-            let seasons = UIAction(title: "Seasons",
+            let seasons = UIAction(title: String(localized: "Seasons"),
                                    image: nil,
                                    state: self.currentFilter == .seasons ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentFilter = .seasons
             }
 
-            let episodes = UIAction(title: "Episodes",
+            let episodes = UIAction(title: String(localized: "Episodes"),
                                     image: nil,
                                     state: self.currentFilter == .episodes ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
@@ -1121,67 +1121,67 @@ final class ListViewController: UITableViewController {
             }
 
             // Smart lists only resolve to movies and shows.
-            let filters = UIMenu(title: "What do you want to see?",
+            let filters = UIMenu(title: String(localized: "What do you want to see?"),
                                  options: .displayInline,
                                  children: self.list.isSmartList ? [all, movies, shows] : [all, movies, shows, seasons, episodes])
 
-            let rank = UIAction(title: "Rank", image: nil, state: self.currentSorting == .rank ? .on : .off) { [weak self] _ in
+            let rank = UIAction(title: String(localized: "Rank"), image: nil, state: self.currentSorting == .rank ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .rank
             }
 
-            let added = UIAction(title: "Recently Added", image: nil, state: self.currentSorting == .listed ? .on : .off) { [weak self] _ in
+            let added = UIAction(title: String(localized: "Recently Added"), image: nil, state: self.currentSorting == .listed ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .listed
             }
 
-            let lastWatched = UIAction(title: "Last Watched", image: nil, state: self.currentSorting == .lastWatched ? .on : .off) { [weak self] _ in
+            let lastWatched = UIAction(title: String(localized: "Last Watched"), image: nil, state: self.currentSorting == .lastWatched ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .lastWatched
             }
 
-            let title = UIAction(title: "Title", image: nil, state: self.currentSorting == .title ? .on : .off) { [weak self] _ in
+            let title = UIAction(title: String(localized: "Title"), image: nil, state: self.currentSorting == .title ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .title
             }
 
-            let release = UIAction(title: "Release Date", image: nil, state: self.currentSorting == .releaseDate ? .on : .off) { [weak self] _ in
+            let release = UIAction(title: String(localized: "Release Date"), image: nil, state: self.currentSorting == .releaseDate ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .releaseDate
             }
 
-            let runtime = UIAction(title: "Runtime", image: nil, state: self.currentSorting == .runtime ? .on : .off) { [weak self] _ in
+            let runtime = UIAction(title: String(localized: "Runtime"), image: nil, state: self.currentSorting == .runtime ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .runtime
             }
 
-            let weightedRating = UIAction(title: "Weighted Ratings", image: nil, state: self.currentSorting == .weightedRating ? .on : .off) { [weak self] _ in
+            let weightedRating = UIAction(title: String(localized: "Weighted Ratings"), image: nil, state: self.currentSorting == .weightedRating ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .weightedRating
             }
 
-            let rating = UIAction(title: "Ratings", image: nil, state: self.currentSorting == .rating ? .on : .off) { [weak self] _ in
+            let rating = UIAction(title: String(localized: "Ratings"), image: nil, state: self.currentSorting == .rating ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .rating
             }
 
-            let votes = UIAction(title: "Votes", image: nil, state: self.currentSorting == .votes ? .on : .off) { [weak self] _ in
+            let votes = UIAction(title: String(localized: "Votes"), image: nil, state: self.currentSorting == .votes ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .votes
             }
 
-            let percentCompleted = UIAction(title: "Percent Completed", image: nil, state: self.currentSorting == .percentCompleted ? .on : .off) { [weak self] _ in
+            let percentCompleted = UIAction(title: String(localized: "Percent Completed"), image: nil, state: self.currentSorting == .percentCompleted ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .percentCompleted
             }
 
-            let random = UIAction(title: "Random", image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
+            let random = UIAction(title: String(localized: "Random"), image: nil, state: self.currentSorting == .random ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.currentSorting = .random
             }
 
             // Smart list items have no listing date.
-            let sorting = UIMenu(title: "Sort By",
+            let sorting = UIMenu(title: String(localized: "Sort By"),
                                  children: (self.list.isSmartList ? [rank] : [rank, added]) + [lastWatched, title, release, runtime, weightedRating, rating, votes, percentCompleted, random])
 
             completion([filters, sorting])
@@ -1256,19 +1256,19 @@ extension ListViewController {
         if section == dataSource.snapshot().indexOfSection(Section.content) {
             if watchlistItems != nil, dataSource.snapshot().numberOfItems(inSection: Section.content) == 0 {
                 if list.isSmartList, currentFilter == .none, searchQuery.isEmpty {
-                    emptyLabel.text = "Nothing matches this Smart List right now.\nTry loosening its conditions."
+                    emptyLabel.text = String(localized: "Nothing matches this Smart List right now.\nTry loosening its conditions.")
                 } else if list.itemCount == 0, list.user.isCurrentUser {
-                    emptyLabel.text = "Your list seems to be empty.\nTry adding something in it: a movie,\na tv show, an episode or a season.\nOr don't. Do as you wish."
+                    emptyLabel.text = String(localized: "Your list seems to be empty.\nTry adding something in it: a movie,\na tv show, an episode or a season.\nOr don't. Do as you wish.")
                 } else if list.itemCount == 0 {
-                    emptyLabel.text = "This list seems to be empty.\nI wouldn't like it but it's your call."
+                    emptyLabel.text = String(localized: "This list seems to be empty.\nI wouldn't like it but it's your call.")
                 } else if currentFilter == .none {
                     if searchQuery.isEmpty {
-                        emptyLabel.text = "This list seems to be empty...\nDo you hear that? No. Nothing..."
+                        emptyLabel.text = String(localized: "This list seems to be empty...\nDo you hear that? No. Nothing...")
                     } else {
-                        emptyLabel.text = "Trying to search for something that's not there?\nTry something else..."
+                        emptyLabel.text = String(localized: "Trying to search for something that's not there?\nTry something else...")
                     }
                 } else {
-                    emptyLabel.text = "There's nothing to see now.\nMaybe try another filter.\nYou never know what you could find."
+                    emptyLabel.text = String(localized: "There's nothing to see now.\nMaybe try another filter.\nYou never know what you could find.")
                 }
 
                 return emptyView
@@ -1344,7 +1344,7 @@ extension ListViewController {
         guard case Wrapper.item(let watchlistItem) = item else { return nil }
 
         let remove = UIContextualAction(style: .normal,
-                                        title: "Remove") { _, _, boolValue in
+                                        title: String(localized: "Remove")) { _, _, boolValue in
             self.remove(item: watchlistItem, from: self.list)
             boolValue(true)
         }
@@ -1359,7 +1359,7 @@ extension ListViewController {
 
         if UserManager.shared.isCurrentVIP {
             let note = UIContextualAction(style: .normal,
-                                          title: "Notes") { [weak self] _, _, boolValue in
+                                          title: String(localized: "Notes")) { [weak self] _, _, boolValue in
                 guard let self = self else { return }
                 self.promptForNote(on: watchlistItem)
                 boolValue(true)
@@ -1423,7 +1423,7 @@ extension ListViewController {
 
                     if response.statusCode == 200 {
                         DispatchQueue.main.async {
-                            SwiftMessages.show(message: "❎ Removed from list")
+                            SwiftMessages.show(message: String(localized: "❎ Removed from list"))
                             onListChangedTransmitter.broadcast([list])
                             AppManager.shared.isUserInteractionEnabled = true
                         }
@@ -1431,14 +1431,14 @@ extension ListViewController {
                 } catch {
                     DispatchQueue.main.async {
                         print("List items request JSON mapping failed! \(error)")
-                        SwiftMessages.show(message: "😓 Removing failed", style: .error(error))
+                        SwiftMessages.show(message: String(localized: "😓 Removing failed"), style: .error(error))
                         AppManager.shared.isUserInteractionEnabled = true
                     }
                 }
             case .failure(let error):
                 DispatchQueue.main.async {
                     print("List items request failure \(error)")
-                    SwiftMessages.show(message: "😓 Removing failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Removing failed"), style: .error(error))
                     AppManager.shared.isUserInteractionEnabled = true
                 }
             }
@@ -1470,10 +1470,10 @@ extension ListViewController: ListTableViewCellDelegate {
         guard let list = cell.list else { return }
         if action == .user {
             if let type = list.type, type == "official" {
-                let alert = UIAlertController(title: "Trakt Official List",
-                                              message: "This is an official list created and maintained by Trakt.",
+                let alert = UIAlertController(title: String(localized: "Trakt Official List"),
+                                              message: String(localized: "This is an official list created and maintained by Trakt."),
                                               preferredStyle: .alert)
-                let okay = UIAlertAction(title: "Okay", style: .default) { [weak self] _ in
+                let okay = UIAlertAction(title: String(localized: "Okay"), style: .default) { [weak self] _ in
                     guard let self = self else { return }
 
                     self.dismiss(animated: true)

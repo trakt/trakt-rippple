@@ -21,22 +21,22 @@ struct NotificationsTroubleshootView: View {
     var body: some View {
         RipppleForm {
             Section {
-                TroubleshootStatusRow(title: "Rippple Settings",
+                TroubleshootStatusRow(title: String(localized: "Rippple Settings"),
                                       status: viewModel.appSettingsStatus)
-                TroubleshootStatusRow(title: "Device Settings",
+                TroubleshootStatusRow(title: String(localized: "Device Settings"),
                                       status: viewModel.deviceSettingsStatus)
-                TroubleshootStatusRow(title: "Token Registration",
+                TroubleshootStatusRow(title: String(localized: "Token Registration"),
                                       status: viewModel.tokenRegistrationStatus)
-                TroubleshootStatusRow(title: "Push API",
+                TroubleshootStatusRow(title: String(localized: "Push API"),
                                       status: viewModel.pushAPIStatus,
                                       waitingSystemImageName: "arrow.clockwise.circle",
-                                      actionAccessibilityLabel: "Repair mismatched server push data") {
+                                      actionAccessibilityLabel: String(localized: "Repair mismatched server push data")) {
                     viewModel.repairServerPushDataIfNeeded()
                 }
-                TroubleshootStatusRow(title: "Test Notification",
+                TroubleshootStatusRow(title: String(localized: "Test Notification"),
                                       status: viewModel.testNotificationStatus,
                                       waitingSystemImageName: "paperplane",
-                                      actionAccessibilityLabel: "Send test notification") {
+                                      actionAccessibilityLabel: String(localized: "Send test notification")) {
                     viewModel.sendTestNotification()
                 }
             } header: {
@@ -62,8 +62,8 @@ struct NotificationsTroubleshootView: View {
             }
 
             Section {
-                TroubleshootNavigationRow(title: "Pending Notifications", action: onShowPendingNotifications)
-                TroubleshootNavigationRow(title: "Rebuild Log", action: onShowRebuildLog)
+                TroubleshootNavigationRow(title: String(localized: "Pending Notifications"), action: onShowPendingNotifications)
+                TroubleshootNavigationRow(title: String(localized: "Rebuild Log"), action: onShowRebuildLog)
             } header: {
                 Text("Scheduled Notifications")
             } footer: {
@@ -83,12 +83,12 @@ struct NotificationsTroubleshootView: View {
 final class NotificationsTroubleshootViewController: RipppleHostingController<NotificationsTroubleshootView> {
     init() {
         super.init(rootView: NotificationsTroubleshootView())
-        title = "Troubleshooting"
+        title = String(localized: "Troubleshooting")
     }
 
     @objc dynamic required init?(coder aDecoder: NSCoder) {
         super.init(coder: aDecoder, rootView: NotificationsTroubleshootView())
-        title = "Troubleshooting"
+        title = String(localized: "Troubleshooting")
     }
 
     private lazy var iOSSettingsBarButtonItem: UIBarButtonItem = {
@@ -96,7 +96,7 @@ final class NotificationsTroubleshootViewController: RipppleHostingController<No
                                    style: .plain,
                                    target: self,
                                    action: #selector(openIOSSettings))
-        item.accessibilityLabel = "Open iOS Notification Settings"
+        item.accessibilityLabel = String(localized: "Open iOS Notification Settings")
         return item
     }()
 
@@ -119,13 +119,13 @@ final class NotificationsTroubleshootViewController: RipppleHostingController<No
 
     private func showPendingNotifications() {
         let controller = RipppleHostingController(rootView: PendingNotificationsView())
-        controller.title = "Pending Notifications"
+        controller.title = String(localized: "Pending Notifications")
         navigationController?.pushViewController(controller, animated: true)
     }
 
     private func showRebuildLog() {
         let controller = RipppleHostingController(rootView: NotificationRebuildLogView())
-        controller.title = "Rebuild Log"
+        controller.title = String(localized: "Rebuild Log")
         navigationController?.pushViewController(controller, animated: true)
     }
 }
@@ -337,7 +337,7 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
                 try await RemoteNotificationsManager.shared.savePushInformation(pushInformation, force: true)
                 try await topicSync.value
 
-                let message = "Endpoint, push information, and topic subscriptions were pushed."
+                let message = String(localized: "Endpoint, push information, and topic subscriptions were pushed.")
                 await MainActor.run { [self] in
                     self?.finishRemoteNotificationsPush(with: .success(message),
                                                         completed: true)
@@ -382,8 +382,8 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
 
     private func scheduleTestNotification() {
         let content = UNMutableNotificationContent()
-        content.title = "👍 You're good to go"
-        content.body = "This is what a notification from Rippple will look like. Okay, the next one should be about a comment, a movie, an episode or something like that. But you see the point, right?"
+        content.title = String(localized: "👍 You're good to go")
+        content.body = String(localized: "This is what a notification from Rippple will look like. Okay, the next one should be about a comment, a movie, an episode or something like that. But you see the point, right?")
 
         let request = UNNotificationRequest(identifier: testNotificationIdentifier,
                                             content: content,
@@ -443,16 +443,16 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
         let liveActivityStartToken = UserDefaults.standard.string(forKey: "LiveActivityManager.pushToStartToken")
 
         remoteNotificationsDebugItems = [
-            RemoteNotificationsDebugItem(subtitle: "Endpoint ARN",
+            RemoteNotificationsDebugItem(subtitle: String(localized: "Endpoint ARN"),
                                          body: endpoint ?? "none",
                                          copyValue: endpoint),
-            RemoteNotificationsDebugItem(subtitle: "Push token",
+            RemoteNotificationsDebugItem(subtitle: String(localized: "Push token"),
                                          body: token ?? "none",
                                          copyValue: token),
-            RemoteNotificationsDebugItem(subtitle: "Live Activity start endpoint ARN",
+            RemoteNotificationsDebugItem(subtitle: String(localized: "Live Activity start endpoint ARN"),
                                          body: liveActivityStartEndpoint ?? "none",
                                          copyValue: liveActivityStartEndpoint),
-            RemoteNotificationsDebugItem(subtitle: "Live Activity start token",
+            RemoteNotificationsDebugItem(subtitle: String(localized: "Live Activity start token"),
                                          body: liveActivityStartToken ?? "none",
                                          copyValue: liveActivityStartToken)
         ]
@@ -540,15 +540,15 @@ private final class NotificationsTroubleshootViewModel: ObservableObject {
     private func topicDisplayName(_ topic: RemoteNotificationTopic) -> String {
         switch topic {
         case .trendingShows:
-            return "Trending shows"
+            return String(localized: "Trending shows")
         case .trendingMovies:
-            return "Trending movies"
+            return String(localized: "Trending movies")
         case .manualBlogPost:
-            return "Blog posts"
+            return String(localized: "Blog posts")
         case .manualUpdate:
-            return "App updates"
+            return String(localized: "App updates")
         case .test:
-            return "Test"
+            return String(localized: "Test")
         }
     }
 
@@ -706,11 +706,11 @@ private struct PushDataDebugItemCell: View {
                 Spacer()
                 Image(systemName: item.valuesMatch ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                     .foregroundStyle(item.valuesMatch ? .green : .orange)
-                    .accessibilityLabel(item.valuesMatch ? "Values match" : "Values differ")
+                    .accessibilityLabel(item.valuesMatch ? String(localized: "Values match") : String(localized: "Values differ"))
             }
 
-            PushDataValueRow(title: "Device", value: item.localValue)
-            PushDataValueRow(title: "Server", value: item.serverValue)
+            PushDataValueRow(title: String(localized: "Device"), value: item.localValue)
+            PushDataValueRow(title: String(localized: "Server"), value: item.serverValue)
         }
     }
 }

@@ -164,7 +164,7 @@ private struct CommentPreviewMediaItem: Decodable {
                                         subtitle: (["Movie"] + [movie.year].compactMap { $0.map(String.init) }).joined(separator: " · "))
         }
         if let list = list {
-            return CommentPreview.Media(title: list.name, subtitle: "List")
+            return CommentPreview.Media(title: list.name, subtitle: String(localized: "List"))
         }
         guard let show = show else { return nil }
 
@@ -173,7 +173,7 @@ private struct CommentPreviewMediaItem: Decodable {
             let number = String(format: "S%02dE%02d", episode.season, episode.number)
             subtitle = ([number] + [episode.title].compactMap { $0 }).joined(separator: " · ")
         } else if let season = season {
-            subtitle = season.number == 0 ? "Specials" : "Season \(season.number)"
+            subtitle = season.number == 0 ? String(localized: "Specials") : String(format: NSLocalizedString("Season %@", comment: ""), "\(season.number)")
         } else {
             subtitle = (["Show"] + [show.year].compactMap { $0.map(String.init) }).joined(separator: " · ")
         }

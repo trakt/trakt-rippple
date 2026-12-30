@@ -23,6 +23,7 @@ final class SocialActivityUserTableViewCell: TintedCanvasTableViewCell {
     private let avatarSize: CGFloat = 52.0
     private let relativeDateTimeFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
+        formatter.locale = .ripppleDisplay
         formatter.unitsStyle = .full
         formatter.dateTimeStyle = .numeric
         formatter.formattingContext = .listItem

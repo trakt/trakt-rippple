@@ -182,7 +182,7 @@ final class ListTableViewCell: TintedCanvasTableViewCell {
     var isWatchlist = false {
         didSet {
             if isWatchlist {
-                titleLabel.text = "Watchlist"
+                titleLabel.text = String(localized: "Watchlist")
             }
         }
     }
@@ -209,24 +209,24 @@ final class ListTableViewCell: TintedCanvasTableViewCell {
 
             if let type = list.type, type == "official" {
                 privacyImageView?.image = UIImage(systemName: "checkmark.seal")
-                privacyLabel?.text = "Official"
+                privacyLabel?.text = String(localized: "Official")
             } else {
                 switch list.privacy {
                 case .all:
                     privacyImageView?.image = UIImage(systemName: "globe")
-                    privacyLabel?.text = "Public"
+                    privacyLabel?.text = String(localized: "Public")
                 case .me:
                     privacyImageView?.image = UIImage(systemName: "lock.fill")
-                    privacyLabel?.text = "Private"
+                    privacyLabel?.text = String(localized: "Private")
                 case .friends:
                     privacyImageView?.image = UIImage(systemName: "lock.open.fill")
-                    privacyLabel?.text = "Friends only"
+                    privacyLabel?.text = String(localized: "Friends only")
                 case .link:
                     privacyImageView?.image = UIImage(systemName: "link")
-                    privacyLabel?.text = "Link"
+                    privacyLabel?.text = String(localized: "Link")
                 case .unknown:
                     privacyImageView?.image = UIImage()
-                    privacyLabel?.text = "Unknown"
+                    privacyLabel?.text = String(localized: "Unknown")
                 }
             }
 
@@ -252,12 +252,12 @@ final class ListTableViewCell: TintedCanvasTableViewCell {
             if list.isSmartList {
                 itemsCountLabel?.isHidden = true
             } else if list.privacy.self == .me {
-                likesCountLabel?.text = "\(list.itemCount ?? 0) \((list.itemCount ?? 0) <= 1 ? "item" : "items")"
+                likesCountLabel?.text = String(format: NSLocalizedString("%@ item%@", comment: ""), String(list.itemCount ?? 0), (list.itemCount ?? 0) <= 1 ? "" : "s")
                 itemsCountLabel?.isHidden = true
             } else {
                 itemsCountLabel?.isHidden = false
-                likesCountLabel?.text = "\(list.likes) \(list.likes <= 1 ? "like" : "likes")"
-                itemsCountLabel?.text = "\(list.itemCount ?? 0) \((list.itemCount ?? 0) <= 1 ? "item" : "items")"
+                likesCountLabel?.text = String(format: NSLocalizedString("%@ like%@", comment: ""), String(list.likes), list.likes <= 1 ? "" : "s")
+                itemsCountLabel?.text = String(format: NSLocalizedString("%@ item%@", comment: ""), String(list.itemCount ?? 0), (list.itemCount ?? 0) <= 1 ? "" : "s")
             }
 
             if collectionView != nil {
@@ -318,9 +318,9 @@ final class ListTableViewCell: TintedCanvasTableViewCell {
         } else {
             likeButton?.isHidden = false
             if list.liked {
-                likeButton?.setTitle("You like this list!", for: .normal)
+                likeButton?.setTitle(String(localized: "You like this list!"), for: .normal)
             } else {
-                likeButton?.setTitle("Like?", for: .normal)
+                likeButton?.setTitle(String(localized: "Like?"), for: .normal)
             }
         }
     }

@@ -39,7 +39,7 @@ struct RipppleLiveActivityWidget: Widget {
                         }
                         VStack(alignment: .leading, spacing: 1.0) {
                             if let label = progress.label {
-                                Text(context.isStale ? "Last Watched" : label)
+                                Text(context.isStale ? String(localized: "Last Watched") : label)
                                     .font(.caption.uppercaseSmallCaps())
                             }
                             if let title = progress.title {
@@ -164,7 +164,7 @@ struct MediumLiveActivityView: View {
                 }
                 VStack(alignment: .leading) {
                     if let label = progress.label {
-                        Text(isStale ? "Last Watched" : label)
+                        Text(isStale ? String(localized: "Last Watched") : label)
                             .font(.caption.uppercaseSmallCaps())
                     }
                     if let title = progress.title {
@@ -219,7 +219,7 @@ struct SmallLiveActivityView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Spacer(minLength: 0)
                     if let label = progress.label {
-                        Text(isStale ? "Last Watched" : label)
+                        Text(isStale ? String(localized: "Last Watched") : label)
                             .font(.caption.uppercaseSmallCaps())
                     }
                     if let title = progress.title {
@@ -311,7 +311,7 @@ struct ActivityWidgetEntryViewLegacy: View {
 @available(macCatalyst 27.3, *)
 extension RipppleLiveActivityAttributes.ContentState {
     static var theRoom: RipppleLiveActivityAttributes.ContentState {
-        .init(entry: WidgetModel(label: "Now Watching",
+        .init(entry: WidgetModel(label: String(localized: "Now Watching"),
                                  title: "The Room",
                                  subtitle: "S04E08",
                                  image: nil,

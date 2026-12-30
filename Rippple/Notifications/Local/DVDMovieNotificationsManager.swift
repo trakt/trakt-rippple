@@ -87,7 +87,7 @@ final class DVDMovieNotificationsManager {
                 continue
             }
 
-            if let request = scheduleNotification(for: movieCalendarItem, with: "DVD & Blu-ray Release", subtitle: "") {
+            if let request = scheduleNotification(for: movieCalendarItem, with: String(localized: "DVD & Blu-ray Release"), subtitle: "") {
                 requests.append(request)
             } else {
                 run.log(.skipped, movieCalendarItem.movie.title, "Already released")
@@ -192,9 +192,9 @@ final class DVDMovieNotificationsManager {
         content.subtitle = subtitle
         if let country = movieCalendarItem.movie.country {
             let localizedCountry = Locale(identifier: "en_US").localizedCountry(for: country)
-            content.body = "\(movieCalendarItem.movie.title) is released today in \(localizedCountry)"
+            content.body = String(format: NSLocalizedString("%@ is released today in %@", comment: ""), "\(movieCalendarItem.movie.title)", "\(localizedCountry)")
         } else {
-            content.body = "\(movieCalendarItem.movie.title) is released today."
+            content.body = String(format: NSLocalizedString("%@ is released today.", comment: ""), "\(movieCalendarItem.movie.title)")
         }
         content.threadIdentifier = "\(movieCalendarItem.movie.identifiers.trakt!)"
 

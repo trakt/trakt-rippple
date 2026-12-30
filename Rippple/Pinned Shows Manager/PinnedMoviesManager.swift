@@ -144,13 +144,13 @@ extension Movie {
         }
         PinnedMoviesManager.shared.pinnedMovies.insert(self)
         onPinnedMovieToWatchAddedTransmitter.broadcast(self)
-        SwiftMessages.show(message: "📌 Pinned")
+        SwiftMessages.show(message: String(localized: "📌 Pinned"))
     }
 
     func unpin() {
         PinnedMoviesManager.shared.pinnedMovies.remove(self)
         onPinnedMovieToWatchRemovedTransmitter.broadcast(self)
-        SwiftMessages.show(message: "📌 Unpinned")
+        SwiftMessages.show(message: String(localized: "📌 Unpinned"))
     }
 
     var isPinned: Bool {

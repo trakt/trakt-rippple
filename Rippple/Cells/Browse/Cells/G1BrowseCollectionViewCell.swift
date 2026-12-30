@@ -31,14 +31,33 @@ final class G1BrowseCollectionViewCell: UICollectionViewCell {
 
     private let actionButtonController = ShelfBrowseActionButtonController()
 
+    private let translations = MediaTranslations()
+
     var media: MediaModel! {
         didSet {
+            translations.bind(media) { [weak self] in
+                guard let self = self, let media = self.media else { return }
+                self.title.text = self.translations.title ?? media.movie?.title ?? media.show?.title
+                switch media {
+                case .episode(let current, _):
+                    self.meta.text = self.translations.episodeTitle ?? current.title
+                    self.meta.isHidden = self.meta.text == nil
+                case .season(let current, _):
+                    self.subtitle.text = self.translations.seasonTitle ?? current.title ?? String(format: NSLocalizedString("Season %@", comment: ""), String(current.number))
+                case .showProgress(_, let progress):
+                    if let current = progress.nextEpisodeToWatch {
+                        self.updateProgressTitle(current)
+                    }
+                default:
+                    break
+                }
+            }
             actionButtonController.media = media
             subtitle.isRedactedByDefault = false
             switch media! {
             case .movie(let movie):
                 backdrop.media = media
-                title.text = movie.title
+                title.text = translations.title ?? movie.title
                 if let releaseYear = movie.releaseYear {
                     subtitle.text = "\(releaseYear)"
                     subtitle.isHidden = false
@@ -46,32 +65,32 @@ final class G1BrowseCollectionViewCell: UICollectionViewCell {
                     subtitle.isHidden = true
                 }
                 if let genres = movie.genres {
-                    meta.text = genres.joined(separator: ", ").capitalized
+                    meta.text = genres.map(\.localizedMediaMetadata).joined(separator: ", ").capitalized
                     meta.isHidden = false
                 } else {
                     meta.isHidden = true
                 }
             case .show(let show):
                 backdrop.media = show.mediaModel
-                title.text = show.title
+                title.text = translations.title ?? show.title
                 if let status = show.status {
-                    subtitle.text = "\(status.capitalized)"
+                    subtitle.text = status.capitalized.localizedMediaMetadata
                     subtitle.isHidden = false
                 } else {
                     subtitle.isHidden = true
                 }
                 if let airedEpisodes = show.airedEpisodes {
-                    meta.text = "\(airedEpisodes) episode\(airedEpisodes > 1 ? "s" : "")"
+                    meta.text = String(format: NSLocalizedString("%@ episode%@", comment: ""), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")")
                     meta.isHidden = false
                 } else {
                     meta.isHidden = true
                 }
             case .episode(let episode, let show):
                 backdrop.media = show.mediaModel
-                title.text = show.title
+                title.text = translations.title ?? show.title
                 subtitle.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
                 subtitle.isHidden = false
-                if let episodeTitle = episode.title {
+                if let episodeTitle = translations.episodeTitle ?? episode.title {
                     meta.text = episodeTitle
                     meta.isHidden = false
                 } else {
@@ -79,51 +98,55 @@ final class G1BrowseCollectionViewCell: UICollectionViewCell {
                 }
             case .season(let season, let show):
                 backdrop.media = show.mediaModel
-                title.text = show.title
-                subtitle.text = season.title ?? "Season \(season.number)"
+                title.text = translations.title ?? show.title
+                subtitle.text = translations.seasonTitle ?? season.title ?? String(format: NSLocalizedString("Season %@", comment: ""), "\(season.number)")
                 subtitle.isHidden = false
                 if let airedEpisodes = season.airedEpisodes {
-                    meta.text = "\(airedEpisodes) episode\(airedEpisodes > 1 ? "s" : "")"
+                    meta.text = String(format: NSLocalizedString("%@ episode%@", comment: ""), "\(airedEpisodes)", "\(airedEpisodes > 1 ? "s" : "")")
                     meta.isHidden = false
                 } else {
                     meta.isHidden = true
                 }
             case .showProgress(let show, let progress):
                 backdrop.showEpisodeSpoilers = UserDefaults.standard.bool(forKey: "GeneralSettings.episodeImageSpoilers") == false
-                title.text = show.title
+                title.text = translations.title ?? show.title
                 subtitle.isHidden = false
 
                 if let episode = progress.nextEpisodeToWatch {
                     backdrop.media = episode.mediaModel(given: show)
 
-                    if let episodeTitle = episode.title {
-                        let episodeText = "\(episode.localizedEpisodeNumber) - \(episodeTitle)"
-                        let episodeTitleRange = (episodeText as NSString).range(of: episodeTitle,
-                                                                                options: .backwards)
-                        subtitle.isRedactedByDefault =
-                            UserDefaults.standard.bool(forKey: "GeneralSettings.towatchepisodetitle") == false
-                        subtitle.setText(episodeText, flaggingFinaleOf: episode, redacting: episodeTitleRange)
-                    } else {
-                        subtitle.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
-                    }
+                    updateProgressTitle(episode)
                 } else {
                     backdrop.media = show.mediaModel
-                    subtitle.text = "Unknown next episode"
+                    subtitle.text = String(localized: "Unknown next episode")
                 }
 
                 if progress.toRewatchCount > 0 {
-                    meta.text = "\(progress.toRewatchCount) to rewatch"
+                    meta.text = String(format: NSLocalizedString("%@ to rewatch", comment: ""), "\(progress.toRewatchCount)")
                 } else {
                     let behind = progress.behind
                     if behind > 0 {
-                        meta?.text = "\(behind) behind"
+                        meta?.text = String(format: NSLocalizedString("%@ behind", comment: ""), "\(behind)")
                     } else {
-                        meta?.text = "At least one behind"
+                        meta?.text = String(localized: "At least one behind")
                     }
                 }
             default:
                 fatalError("Case not handled")
             }
+        }
+    }
+
+    private func updateProgressTitle(_ episode: Episode) {
+        if let episodeTitle = translations.episodeTitle ?? episode.title {
+            let episodeText = "\(episode.localizedEpisodeNumber) - \(episodeTitle)"
+            let episodeTitleRange = (episodeText as NSString).range(of: episodeTitle,
+                                                                    options: .backwards)
+            subtitle.isRedactedByDefault =
+                UserDefaults.standard.bool(forKey: "GeneralSettings.towatchepisodetitle") == false
+            subtitle.setText(episodeText, flaggingFinaleOf: episode, redacting: episodeTitleRange)
+        } else {
+            subtitle.setText(episode.localizedEpisodeNumber, flaggingFinaleOf: episode, redacting: nil)
         }
     }
 

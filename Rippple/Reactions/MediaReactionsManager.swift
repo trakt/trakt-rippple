@@ -227,22 +227,22 @@ final class MediaReactionsManager {
             guard let self = self else { return }
             switch result {
             case .success(let moyaResponse) where moyaResponse.statusCode == 409:
-                SwiftMessages.show(message: "😓 You can send up to 3 reactions")
+                SwiftMessages.show(message: String(localized: "😓 You can send up to 3 reactions"))
                 self.sync(target, refetchingHeld: true, succeeded: false, completion: completion)
             case .success(let moyaResponse):
                 do {
                     // The response is the user's held reactions.
                     let reactions = try moyaResponse.filterSuccessfulStatusCodes().map([UserMediaReaction].self, using: TraktAPIProvider.decoder)
                     self.heldReactions.setValue(reactions, forKey: target)
-                    SwiftMessages.show(message: "👍 Reaction added")
+                    SwiftMessages.show(message: String(localized: "👍 Reaction added"))
                     AppManager.shared.emitEmoji(emoji: reaction.emoji)
                     self.sync(target, refetchingHeld: false, succeeded: true, completion: completion)
                 } catch {
-                    SwiftMessages.show(message: "😓 Reaction failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Reaction failed"), style: .error(error))
                     self.sync(target, refetchingHeld: true, succeeded: false, completion: completion)
                 }
             case .failure(let error):
-                SwiftMessages.show(message: "😓 Reaction failed", style: .error(error))
+                SwiftMessages.show(message: String(localized: "😓 Reaction failed"), style: .error(error))
                 completion?(false)
             }
         }
@@ -265,14 +265,14 @@ final class MediaReactionsManager {
                 do {
                     _ = try moyaResponse.filterSuccessfulStatusCodes()
                     self.heldReactions.setValue(held.filter { !ids.contains($0.id) }, forKey: target)
-                    SwiftMessages.show(message: "👍 Reaction removed")
+                    SwiftMessages.show(message: String(localized: "👍 Reaction removed"))
                     self.sync(target, refetchingHeld: false, succeeded: true, completion: completion)
                 } catch {
-                    SwiftMessages.show(message: "😓 Reaction failed", style: .error(error))
+                    SwiftMessages.show(message: String(localized: "😓 Reaction failed"), style: .error(error))
                     self.sync(target, refetchingHeld: true, succeeded: false, completion: completion)
                 }
             case .failure(let error):
-                SwiftMessages.show(message: "😓 Reaction failed", style: .error(error))
+                SwiftMessages.show(message: String(localized: "😓 Reaction failed"), style: .error(error))
                 self.sync(target, refetchingHeld: true, succeeded: false, completion: completion)
             }
         }

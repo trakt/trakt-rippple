@@ -31,10 +31,10 @@ struct LibrarySyncLogView: View {
     var body: some View {
         RipppleForm {
             Section {
-                LibrarySyncInfoCell(symbol: "clock.arrow.circlepath", title: "About the Activity Log", paragraphs: [
-                    "Everything Rippple adds to or removes from your Trakt Library is listed here for one month.",
-                    "Changed your mind? Undo an addition to take the item out of your Trakt Library. Its file is then left out of the next scans.",
-                    "Undo a removal to put the item back with its original date. Switch to Add Only first, or it would be removed again."
+                LibrarySyncInfoCell(symbol: "clock.arrow.circlepath", title: String(localized: "About the Activity Log"), paragraphs: [
+                    String(localized: "Everything Rippple adds to or removes from your Trakt Library is listed here for one month."),
+                    String(localized: "Changed your mind? Undo an addition to take the item out of your Trakt Library. Its file is then left out of the next scans."),
+                    String(localized: "Undo a removal to put the item back with its original date. Switch to Add Only first, or it would be removed again.")
                 ])
             }
 
@@ -68,7 +68,7 @@ struct LibrarySyncLogView: View {
     }
 
     static func makeFilter() -> LibrarySyncFilter {
-        LibrarySyncFilter(accessibilityLabel: "Filter Activity", options: Filter.allCases.map { filter in
+        LibrarySyncFilter(accessibilityLabel: String(localized: "Filter Activity"), options: Filter.allCases.map { filter in
             LibrarySyncFilter.Option(id: filter.rawValue, title: filter.rawValue) {
                 LibrarySyncManager.shared.snapshot.log.filter { Filter($0.action) == filter }.count
             }
@@ -94,12 +94,12 @@ struct LibrarySyncLogView: View {
 
     private func label(for action: LibrarySyncLogEntry.Action) -> String {
         switch action {
-        case .added: return "Added to Library"
-        case .removed: return "Removed from Library"
-        case .undidAdd: return "Addition undone"
-        case .undidRemove: return "Removal undone"
-        case .redated: return "Dates updated"
-        case .failed: return "Failed"
+        case .added: return String(localized: "Added to Library")
+        case .removed: return String(localized: "Removed from Library")
+        case .undidAdd: return String(localized: "Addition undone")
+        case .undidRemove: return String(localized: "Removal undone")
+        case .redated: return String(localized: "Dates updated")
+        case .failed: return String(localized: "Failed")
         }
     }
 

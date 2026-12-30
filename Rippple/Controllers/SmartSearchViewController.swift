@@ -27,10 +27,10 @@ final class SmartSearchViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Smart Searches"
+        title = String(localized: "Smart Searches")
         navigationItem.style = .browser
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Edit", style: .plain, target: self, action: #selector(toggleEditing))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: String(localized: "Edit"), style: .plain, target: self, action: #selector(toggleEditing))
         tableView.dataSource = self
         tableView.delegate = self
         tableView.separatorStyle = .none
@@ -99,13 +99,13 @@ final class SmartSearchViewController: UITableViewController {
         let header = tableView.dequeueReusableHeaderFooterView(withIdentifier: "header") as! SearchHeaderView
         header.button.removeTarget(self, action: nil, for: .touchUpInside)
         header.button.isHidden = isEditing
-        header.button.setTitle("Add Smart Search", for: .normal)
+        header.button.setTitle(String(localized: "Add Smart Search"), for: .normal)
         switch sections[section] {
         case .movies:
-            header.title.text = "📽 Movies"
+            header.title.text = String(localized: "📽 Movies")
             header.button.addTarget(self, action: #selector(addMovieSearch), for: .touchUpInside)
         case .shows:
-            header.title.text = "📺 TV Shows"
+            header.title.text = String(localized: "📺 TV Shows")
             header.button.addTarget(self, action: #selector(addShowSearch), for: .touchUpInside)
         }
         return header
@@ -157,7 +157,7 @@ final class SmartSearchViewController: UITableViewController {
         }
         // UIKit queries the displayed rows while changing editing mode; keep their section mapping until it finishes.
         super.setEditing(editing, animated: animated)
-        navigationItem.rightBarButtonItem?.title = editing ? "Done" : "Edit"
+        navigationItem.rightBarButtonItem?.title = editing ? String(localized: "Done") : String(localized: "Edit")
         reloadSearches()
     }
 
@@ -187,7 +187,7 @@ final class SmartSearchViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, leadingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
         guard !isEditing, let search = smartSearch(at: indexPath) else { return nil }
-        let edit = UIContextualAction(style: .normal, title: "Edit") { [weak self] _, _, completion in
+        let edit = UIContextualAction(style: .normal, title: String(localized: "Edit")) { [weak self] _, _, completion in
             guard let self = self else { completion(false); return }
             self.editSearch(search)
             completion(true)
@@ -199,7 +199,7 @@ final class SmartSearchViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
         guard !isEditing, PurchaseManager.shared.purchased, let search = smartSearch(at: indexPath) else { return nil }
-        let remove = UIContextualAction(style: .destructive, title: "Delete") { _, _, completion in
+        let remove = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { _, _, completion in
             search.delete()
             completion(true)
         }

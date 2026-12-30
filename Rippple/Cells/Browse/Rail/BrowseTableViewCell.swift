@@ -936,7 +936,7 @@ extension BrowseTableViewCell: UICollectionViewDelegate {
                         }
                     }
                 }
-                return UIMenu(title: "Up Next", image: nil, children: [dynamicAction])
+                return UIMenu(title: String(localized: "Up Next"), image: nil, children: [dynamicAction])
             })
         }
 

@@ -207,10 +207,10 @@ final class BrowseViewController: UITableViewController {
             let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
             cell.topSpacing.constant = 140
             cell.emoji.text = "🪴"
-            cell.title.text = "Your Shelf is Empty"
+            cell.title.text = String(localized: "Your Shelf is Empty")
             cell.subtitle.text = ""
             cell.subtitle.isHidden = true
-            cell.body.text = "Add something to your Shelf, find it back here. \nYou build your Shelf the way you want to, \nyou're in charge!"
+            cell.body.text = String(localized: "Add something to your Shelf, find it back here. \nYou build your Shelf the way you want to, \nyou're in charge!")
             cell.action.isHidden = true
             return cell
         case .content(let identifier, let filter, let moduleType):
@@ -239,12 +239,12 @@ final class BrowseViewController: UITableViewController {
                 let cell = tableView.dequeueReusableCell(withIdentifier: "empty") as! EmptyTableViewCell
                 cell.topSpacing.constant = 12
                 cell.emoji.text = "✨"
-                cell.title.text = "Update Rippple"
+                cell.title.text = String(localized: "Update Rippple")
                 cell.subtitle.text = ""
                 cell.subtitle.isHidden = true
                 cell.body.text = filter.name.isEmpty
                     ? "This row was made with a newer version of Rippple.\nUpdate Rippple to see it."
-                    : "“\(filter.name)” was made with a newer version of Rippple. Update Rippple to see it."
+                    : String(format: NSLocalizedString("“%@” was made with a newer version of Rippple. Update Rippple to see it.", comment: ""), "\(filter.name)")
                 cell.action.isHidden = true
                 return cell
             }
@@ -293,9 +293,9 @@ final class BrowseViewController: UITableViewController {
         dataSource.defaultRowAnimation = .fade
 
         navigationItem.style = .browser
-        title = "Browse"
+        title = String(localized: "Browse")
         if menuBarButtonItem != nil {
-            navigationItem.subtitle = "Loading..."
+            navigationItem.subtitle = String(localized: "Loading...")
         }
         configureProfileBarButtonItem()
 
@@ -574,7 +574,7 @@ final class BrowseViewController: UITableViewController {
               case .header(_, _, let moduleType) = dataSource.itemIdentifier(for: indexPath) else { return }
 
         if ShelfManager.shared.hasRowsFromNewerVersion {
-            SwiftMessages.show(message: "Update Rippple to edit this Shelf")
+            SwiftMessages.show(message: String(localized: "Update Rippple to edit this Shelf"))
             return
         }
 
@@ -598,27 +598,27 @@ final class BrowseViewController: UITableViewController {
     }
 
     private func menu() -> UIMenu {
-        let home = UIAction(title: "Home", image: nil, state: (BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.defaultConfig || BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.freeConfig) ? .on : .off) { _ in
+        let home = UIAction(title: String(localized: "Home"), image: nil, state: (BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.defaultConfig || BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.freeConfig) ? .on : .off) { _ in
             BrowseConfigManager.shared.currentConfig = BrowseConfigManager.shared.defaultConfig
         }
 
-        let tv = UIAction(title: "TV Shows", image: nil, state: BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.showsConfig ? .on : .off) { _ in
+        let tv = UIAction(title: String(localized: "TV Shows"), image: nil, state: BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.showsConfig ? .on : .off) { _ in
             BrowseConfigManager.shared.currentConfig = BrowseConfigManager.shared.showsConfig
         }
 
-        let movie = UIAction(title: "Movies", image: nil, state: BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.moviesConfig ? .on : .off) { _ in
+        let movie = UIAction(title: String(localized: "Movies"), image: nil, state: BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.moviesConfig ? .on : .off) { _ in
             BrowseConfigManager.shared.currentConfig = BrowseConfigManager.shared.moviesConfig
         }
 
-        let new = UIAction(title: "This Week", image: nil, state: BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.newAndHot ? .on : .off) { _ in
+        let new = UIAction(title: String(localized: "This Week"), image: nil, state: BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.newAndHot ? .on : .off) { _ in
             BrowseConfigManager.shared.currentConfig = BrowseConfigManager.shared.newAndHot
         }
 
-        let shelf = UIAction(title: "Shelf", image: nil, state: BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.shelfConfig ? .on : .off) { _ in
+        let shelf = UIAction(title: String(localized: "Shelf"), image: nil, state: BrowseConfigManager.shared.currentConfig == BrowseConfigManager.shared.shelfConfig ? .on : .off) { _ in
             BrowseConfigManager.shared.currentConfig = BrowseConfigManager.shared.shelfConfig
         }
 
-        return UIMenu(title: "What do you want to browse?",
+        return UIMenu(title: String(localized: "What do you want to browse?"),
                       children: [home, tv, movie, new, shelf])
     }
 
@@ -636,10 +636,10 @@ final class BrowseViewController: UITableViewController {
             let first = moduleTypes.remove(at: 0)
             let isShelf = first.module == "Shelf"
             if isShelf, menuBarButtonItem == nil {
-                navigationItem.title = "Shelf"
+                navigationItem.title = String(localized: "Shelf")
                 navigationItem.subtitle = nil
             } else {
-                navigationItem.subtitle = serviceFilter.map { StreamingServicesManager.shared.displayName(of: $0) } ?? (first.module == "Browse" ? "Home" : first.module)
+                navigationItem.subtitle = serviceFilter.map { StreamingServicesManager.shared.displayName(of: $0, name: $0.browseTitle) } ?? (first.module == "Browse" ? String(localized: "Home") : NSLocalizedString("browse." + first.module, value: first.module.localizedMediaMetadata, comment: ""))
             }
 
             // Home opens like a feed: the social activity, then a mix of titles, both without a title.
@@ -677,7 +677,7 @@ final class BrowseViewController: UITableViewController {
             print("\(error)")
         }
 
-        if navigationItem.title == "Shelf" || navigationItem.subtitle == "Shelf" {
+        if isDisplayingShelf || navigationItem.title == "Shelf" || navigationItem.subtitle == "Shelf" {
             let customizeShelf = UIBarButtonItem(image: UIImage(systemName: "slider.horizontal.3"),
                                                  primaryAction: UIAction { [weak self] _ in
                                                      guard let self = self else { return }
@@ -726,7 +726,7 @@ final class BrowseViewController: UITableViewController {
             var structureActions = [UIAction]()
 
             if tabBarController?.isTabBarHidden == true {
-                structureActions.append(UIAction(title: "Customize Tabs",
+                structureActions.append(UIAction(title: String(localized: "Customize Tabs"),
                                                  image: UIImage(systemName: "slider.horizontal.3"),
                                                  handler: { _ in
                                                      if let tabBarController = self.tabBarController as? MainTabBarController {
@@ -740,35 +740,35 @@ final class BrowseViewController: UITableViewController {
             var navigationMenu = UIMenu()
             var navigationActions = [UIAction]()
 
-            let toWatch = UIAction(title: "To Watch",
+            let toWatch = UIAction(title: String(localized: "To Watch"),
                                    image: UIImage(systemName: "checklist"),
                                    handler: { _ in
                                        self.performSegue(withIdentifier: "to watch", sender: nil)
                                    })
             navigationActions.append(toWatch)
 
-            let history = UIAction(title: "History",
+            let history = UIAction(title: String(localized: "History"),
                                    image: UIImage(systemName: "memories"),
                                    handler: { _ in
                                        self.performSegue(withIdentifier: "history", sender: nil)
                                    })
             navigationActions.append(history)
 
-            let lists = UIAction(title: "Lists",
+            let lists = UIAction(title: String(localized: "Lists"),
                                  image: UIImage(systemName: "text.justify.left"),
                                  handler: { _ in
                                      self.performSegue(withIdentifier: "lists", sender: nil)
                                  })
             navigationActions.append(lists)
 
-            let calendar = UIAction(title: "Calendar",
+            let calendar = UIAction(title: String(localized: "Calendar"),
                                     image: UIImage(systemName: "calendar.day.timeline.left"),
                                     handler: { _ in
                                         self.performSegue(withIdentifier: "calendar", sender: nil)
                                     })
             navigationActions.append(calendar)
 
-            let search = UIAction(title: "Search",
+            let search = UIAction(title: String(localized: "Search"),
                                   image: UIImage(systemName: "magnifyingglass"),
                                   handler: { _ in
                                       self.performSegue(withIdentifier: "search", sender: nil)
@@ -871,6 +871,7 @@ final class BrowseViewController: UITableViewController {
         if let gridViewController = segue.destination as? GridViewController,
            let savedFilter = sender as? SavedFilter {
             gridViewController.savedFilter = savedFilter
+            gridViewController.filterTitle = isDisplayingShelf ? savedFilter.name : savedFilter.browseTitle
         }
 
         if let commentsBrowseViewController = segue.destination as? CommentsBrowseViewController,
@@ -958,7 +959,8 @@ extension BrowseViewController {
 
     /// A service page's title already marks the US catalogue, so its own rails aren't marked again.
     private func headerTitle(for filter: SavedFilter) -> String {
-        serviceFilter != nil ? filter.name : StreamingServicesManager.shared.displayName(of: filter)
+        let name = isDisplayingShelf ? filter.name : filter.browseTitle
+        return serviceFilter != nil ? name : StreamingServicesManager.shared.displayName(of: filter, name: name)
     }
 }
 

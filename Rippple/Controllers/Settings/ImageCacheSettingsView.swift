@@ -75,8 +75,8 @@ struct ImageCacheSettingsView: View {
                             .tag(ImagesManager.CacheMode.alwaysFresh)
                     }.pickerStyle(.segmented)
 
-                    statRow(title: "Memory Expiration", value: stats.memoryExpirationDescription)
-                    statRow(title: "Disk Expiration", value: stats.diskExpirationDescription)
+                    statRow(title: String(localized: "Memory Expiration"), value: stats.memoryExpirationDescription)
+                    statRow(title: String(localized: "Disk Expiration"), value: stats.diskExpirationDescription)
                 } else {
                     Text("Loading...")
                         .foregroundColor(.secondary)
@@ -109,7 +109,7 @@ struct ImageCacheSettingsView: View {
     private func cacheSizeProgressRow(diskSize: UInt, diskLimit: UInt) -> some View {
         let limit = max(diskLimit, 1)
         let progress = min(Double(diskSize) / Double(limit), 1.0)
-        let ratioText = "\(byteString(bytes: diskSize)) of \(byteString(bytes: diskLimit))"
+        let ratioText = String(format: NSLocalizedString("%@ of %@", comment: ""), "\(byteString(bytes: diskSize))", "\(byteString(bytes: diskLimit))")
 
         return HStack {
             Text(ratioText)

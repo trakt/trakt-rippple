@@ -22,19 +22,19 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
     private var migrationLoadingTimer: Timer?
 
     private var migrationLoadingMessages = [
-        "Snapping data into place...",
-        "Crossing multiverses...",
-        "Entering the next phase...",
-        "Loading the sequel...",
-        "Rewriting the canon...",
-        "Refactoring reality...",
-        "Balancing the Force...",
-        "Consulting the Jedi Council...",
-        "Adjusting the Matrix...",
-        "Following the white rabbit...",
-        "Executing Order 66... just kidding.",
-        "No data was harmed...",
-        "Restoring the Sacred Timeline..."
+        String(localized: "Snapping data into place..."),
+        String(localized: "Crossing multiverses..."),
+        String(localized: "Entering the next phase..."),
+        String(localized: "Loading the sequel..."),
+        String(localized: "Rewriting the canon..."),
+        String(localized: "Refactoring reality..."),
+        String(localized: "Balancing the Force..."),
+        String(localized: "Consulting the Jedi Council..."),
+        String(localized: "Adjusting the Matrix..."),
+        String(localized: "Following the white rabbit..."),
+        String(localized: "Executing Order 66... just kidding."),
+        String(localized: "No data was harmed..."),
+        String(localized: "Restoring the Sacred Timeline...")
     ]
 
     private var migrationLoadingMessageQueue: [String] = []
@@ -115,7 +115,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
     private func process(deeplink: DeeplinkType) {
         switch deeplink {
         case .show(let id):
-            loadingLabel.text = "Looking for show..."
+            loadingLabel.text = String(localized: "Looking for show...")
             TraktAPIProvider.provider.request(TraktAPIService.show(id: id, extended: .full),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -142,7 +142,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             }
             return
         case .season(let showId, let seasonNumber):
-            loadingLabel.text = "Looking for season..."
+            loadingLabel.text = String(localized: "Looking for season...")
             TraktAPIProvider.provider.request(TraktAPIService.show(id: showId, extended: .full),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -204,7 +204,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             }
             return
         case .episode(let showId, let season, let episode):
-            loadingLabel.text = "Looking for episode..."
+            loadingLabel.text = String(localized: "Looking for episode...")
             TraktAPIProvider.provider.request(TraktAPIService.show(id: showId, extended: .full),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -253,7 +253,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             }
             return
         case .movie(let id):
-            loadingLabel.text = "Looking for movie..."
+            loadingLabel.text = String(localized: "Looking for movie...")
             TraktAPIProvider.provider.request(TraktAPIService.movie(id: id, extended: .full),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -284,7 +284,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             openComment(with: id)
             return
         case .user(let id):
-            loadingLabel.text = "Looking for user..."
+            loadingLabel.text = String(localized: "Looking for user...")
             TraktAPIProvider.fetchUser(with: id,
                                        callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -317,7 +317,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             }
             return
         case .people(let slug):
-            loadingLabel.text = "Looking for people..."
+            loadingLabel.text = String(localized: "Looking for people...")
             TraktAPIProvider.provider.request(TraktAPIService.peopleSlug(slug: slug),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -353,7 +353,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
         case .whatsNew:
             performSegue(withIdentifier: "what's new", sender: nil)
         case .tmdbShow(let tmdbShowId):
-            loadingLabel.text = "Looking for show..."
+            loadingLabel.text = String(localized: "Looking for show...")
             TraktAPIProvider.provider.request(.lookup(tmdbID: tmdbShowId, type: .show),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -385,7 +385,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             }
             return
         case .tmdbSeason(let tmdbShowId, let season):
-            loadingLabel.text = "Looking for season..."
+            loadingLabel.text = String(localized: "Looking for season...")
             TraktAPIProvider.provider.request(.lookup(tmdbID: tmdbShowId, type: .show),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -417,7 +417,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             }
             return
         case .tmdbEpisode(let tmdbShowId, let season, let episode):
-            loadingLabel.text = "Looking for episode..."
+            loadingLabel.text = String(localized: "Looking for episode...")
             TraktAPIProvider.provider.request(.lookup(tmdbID: tmdbShowId, type: .show),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -449,7 +449,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             }
             return
         case .tmdbPeople(let peopleId):
-            loadingLabel.text = "Looking for people..."
+            loadingLabel.text = String(localized: "Looking for people...")
             TraktAPIProvider.provider.request(.lookup(tmdbID: peopleId, type: .person),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -477,7 +477,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
             }
             return
         case .tmdbMovie(let id):
-            loadingLabel.text = "Looking for movie..."
+            loadingLabel.text = String(localized: "Looking for movie...")
             TraktAPIProvider.provider.request(.lookup(tmdbID: id, type: .movie),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -524,7 +524,7 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
         case .search(let query):
             performSegue(withIdentifier: "search", sender: query)
         case .list(let userSlug, let listSlug):
-            loadingLabel.text = "Looking for list..."
+            loadingLabel.text = String(localized: "Looking for list...")
             TraktAPIProvider.provider.request(.customList(userSlug: userSlug, listSlug: listSlug),
                                               callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
                 guard let self = self else { return }
@@ -601,11 +601,11 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
     }
 
     private func backToMainApp(withError error: DeeplinkError) {
-        let alertController = UIAlertController(title: "Oooops",
+        let alertController = UIAlertController(title: String(localized: "Oooops"),
                                                 message: nil,
                                                 preferredStyle: .alert)
 
-        let ok = UIAlertAction(title: "Okay", style: .cancel) { _ in
+        let ok = UIAlertAction(title: String(localized: "Okay"), style: .cancel) { _ in
             self.dismiss(animated: true, completion: nil)
         }
         alertController.addAction(ok)
@@ -613,19 +613,19 @@ final class DeeplinkLoadingViewController: UIViewController, UINavigationControl
         switch error {
         case .parsingError(let error), .fetchingError(let error):
             print("Deeplink underlying error: \(error)")
-            title = "Error"
-            alertController.message = "An error occurred while loading your content. Please try again later. If the problem persists, please contact us (@ripppleapp) with a way to reproduce the issue."
+            title = String(localized: "Error")
+            alertController.message = String(localized: "An error occurred while loading your content. Please try again later. If the problem persists, please contact us (@ripppleapp) with a way to reproduce the issue.")
         case .unsupportedLinkError:
-            alertController.message = "Sorry, this type of link is not supported by Rippple."
+            alertController.message = String(localized: "Sorry, this type of link is not supported by Rippple.")
         case .deeplinkNotFoundError:
-            alertController.message = "Sorry, something impossible happened when trying to open something in Rippple."
+            alertController.message = String(localized: "Sorry, something impossible happened when trying to open something in Rippple.")
         }
 
         present(alertController, animated: true)
     }
 
     private func openComment(with id: Int64) {
-        loadingLabel.text = "Opening comment..."
+        loadingLabel.text = String(localized: "Opening comment...")
         TraktAPIProvider.provider.request(TraktAPIService.commentMediaItem(id: id),
                                           callbackQueue: DispatchQueue.global(qos: .userInitiated)) { [weak self] result in
             guard let self = self else { return }

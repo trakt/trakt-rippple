@@ -64,7 +64,7 @@ final class TriviaViewController: UITableViewController {
         super.viewDidLoad()
 
         navigationItem.style = .browser
-        navigationItem.title = "Trivia"
+        navigationItem.title = String(localized: "Trivia")
         navigationItem.subtitle = media?.mediaTitle
         navigationItem.largeTitleDisplayMode = .never
 
@@ -152,10 +152,10 @@ final class TriviaViewController: UITableViewController {
 
     private var emptyState: Wrapper? {
         if triviaFailed {
-            return .empty(emoji: "😓", title: "Unable to Load", subtitle: "Trivia could not be loaded", body: "Please try again later.")
+            return .empty(emoji: "😓", title: String(localized: "Unable to Load"), subtitle: String(localized: "Trivia could not be loaded"), body: String(localized: "Please try again later."))
         }
         guard let trivia = trivia, trivia.summary.isEmpty == false || trivia.items.isEmpty == false else {
-            return .empty(emoji: "💡", title: "No Trivia Yet", subtitle: "There is no trivia for this title yet", body: "When trivia is available, you will find it here.")
+            return .empty(emoji: "💡", title: String(localized: "No Trivia Yet"), subtitle: String(localized: "There is no trivia for this title yet"), body: String(localized: "When trivia is available, you will find it here."))
         }
         return nil
     }
@@ -170,7 +170,7 @@ final class TriviaViewController: UITableViewController {
             let cell = tableView.dequeueReusableCell(withIdentifier: "trivia", for: indexPath) as! TriviaTableViewCell
             let summary = (trivia?.summary ?? []).map { "• \($0)" }.joined(separator: "\n")
             let visibility: TriviaTableViewCell.Visibility = revealedItems.contains(item) ? .spoilerRevealed : .visible
-            cell.configure(header: "Trivia Highlights", icon: "lightbulb", text: summary, meta: [], visibility: visibility)
+            cell.configure(header: String(localized: "Trivia Highlights"), icon: "lightbulb", text: summary, meta: [], visibility: visibility)
             return cell
         case .fact(let id):
             let cell = tableView.dequeueReusableCell(withIdentifier: "trivia", for: indexPath) as! TriviaTableViewCell
@@ -178,7 +178,7 @@ final class TriviaViewController: UITableViewController {
             let isRevealed = revealedItems.contains(item)
             if fact.spoiler {
                 cell.configure(header: nil, icon: nil, text: fact.text, meta: ["Spoiler Alert!"], visibility: isRevealed ? .spoilerRevealed : .spoilerHidden)
-                cell.accessibilityHint = isRevealed ? nil : "Reveals the spoiler"
+                cell.accessibilityHint = isRevealed ? nil : String(localized: "Reveals the spoiler")
             } else {
                 cell.configure(header: nil, icon: nil, text: fact.text, meta: [], visibility: isRevealed ? .spoilerRevealed : .visible)
             }

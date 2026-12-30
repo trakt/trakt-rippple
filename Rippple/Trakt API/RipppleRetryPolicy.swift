@@ -328,14 +328,14 @@ final class RipppleRetryPolicy: RequestInterceptor {
         if let retry = request.response?.allHeaderFields["x-ratelimit"] as? String, !retry.localizedStandardContains("API_POST_LIMIT"),
            let retryAfter = request.response?.value(forHTTPHeaderField: "retry-after").flatMap({ Int($0) }) {
             DispatchQueue.main.async {
-                SwiftMessages.show(message: "Rate Limit Reached", style: .retry(retryAfter))
+                SwiftMessages.show(message: String(localized: "Rate Limit Reached"), style: .retry(retryAfter))
             }
         } else if let response = request.response, response.statusCode == 429,
                   response.value(forHTTPHeaderField: "server") == "cloudflare",
                   let retryAfter = response.value(forHTTPHeaderField: "retry-after").flatMap({ Int($0) }) {
             // Cloudflare's per-IP limit has no x-ratelimit header but still sends retry-after.
             DispatchQueue.main.async {
-                SwiftMessages.show(message: "Rate Limit Reached", style: .retry(retryAfter))
+                SwiftMessages.show(message: String(localized: "Rate Limit Reached"), style: .retry(retryAfter))
             }
         }
 
@@ -354,7 +354,7 @@ final class RipppleRetryPolicy: RequestInterceptor {
                 completion(.retryWithDelay(pow(Double(exponentialBackoffBase), Double(request.retryCount)) * exponentialBackoffScale))
             } else {
                 if TraktAPIProvider.source.isRefreshing {
-                    SwiftMessages.show(message: "Refreshing your session...", style: .retry(60))
+                    SwiftMessages.show(message: String(localized: "Refreshing your session..."), style: .retry(60))
                 }
                 completion(.retryWithDelay(TimeInterval(60)))
             }

@@ -33,7 +33,7 @@ struct LibrarySyncOwnerSection: View {
                 ? "Add and Remove is on: whatever is not in the folders scanned on that Mac is removed from your Trakt Library, so Add to Library and Remove from Library are turned off in Rippple on all your devices."
                 : "Add Only is on: nothing is removed from your Trakt Library. An item you remove comes back while its file is in a scanned folder.")
         }
-        .alert("Turn off Library Sync on \(owner.deviceName)?", isPresented: $isConfirmingTurnOff) {
+        .alert(String(format: NSLocalizedString("Turn off Library Sync on %@?", comment: ""), "\(owner.deviceName)"), isPresented: $isConfirmingTurnOff) {
             Button("Turn Off", role: .destructive) {
                 LibrarySyncLock.shared.turnOff()
             }
@@ -44,9 +44,9 @@ struct LibrarySyncOwnerSection: View {
     }
 
     private var lastSync: String {
-        guard let lastSync = owner.lastSync else { return "Not scanned yet" }
+        guard let lastSync = owner.lastSync else { return String(localized: "Not scanned yet") }
         let ago = Date().timeIntervalSince(lastSync) < 60 ? "just now" : lastSync.formatted(.relative(presentation: .numeric))
-        return "Last scan \(ago)"
+        return String(format: NSLocalizedString("Last scan %@", comment: ""), "\(ago)")
     }
 }
 

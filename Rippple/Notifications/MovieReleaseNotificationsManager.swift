@@ -79,7 +79,7 @@ final class ToWatchMovieReleaseNotificationsManager {
 
     private func scheduleNotification(for movieCalendarItem: MovieCalendarItem) {
         let content = UNMutableNotificationContent()
-        content.body = "\(movieCalendarItem.movie.title) is released today."
+        content.body = String(format: NSLocalizedString("%@ is released today.", comment: ""), "\(movieCalendarItem.movie.title)")
 
         print("scheduleNotification for movie \(movieCalendarItem.movie.title)")
 

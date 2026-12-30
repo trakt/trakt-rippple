@@ -14,7 +14,7 @@ final class EpisodeTableViewCell: TintedCanvasTableViewCell {
 
     var episode: (show: Show, episode: Episode)! {
         didSet {
-            episodeTitleLabel.text = "Episode \(episode.episode.number)"
+            episodeTitleLabel.text = String(format: NSLocalizedString("Episode %@", comment: ""), "\(episode.episode.number)")
 
             commentsLabel.media = .episode(episode.episode, episode.show)
         }

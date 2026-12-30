@@ -216,7 +216,7 @@ final class SeasonsRatingsGridAdapter {
     private func accessibilityLabel(for episode: Episode,
                                     value: String,
                                     source: String?) -> String {
-        let prefix = "Season \(episode.season), episode \(episode.number)"
+        let prefix = String(format: NSLocalizedString("Season %@, episode %@", comment: ""), "\(episode.season)", "\(episode.number)")
         guard let source = source else {
             return "\(prefix), \(value)"
         }

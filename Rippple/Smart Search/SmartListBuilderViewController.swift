@@ -93,7 +93,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
         guard canCreate() else { return }
         let match = SmartListAssistant.Match(range: 0..<0, condition: .people([slug], role: role), titles: [person.name])
         let heard = SmartListAssistant.sentence(mediaType: draft.mediaType, source: draft.source, matches: [match])
-        let reply = [SmartListAssistant.Line(kind: .kept, text: "Got it, \(heard).")]
+        let reply = [SmartListAssistant.Line(kind: .kept, text: String(format: NSLocalizedString("Got it, %@.", comment: ""), "\(heard)"))]
         let prompt = SmartListPromptViewController(prompt: SmartListAssistant.label(of: match), draft: draft, reply: reply)
         controller.present(UINavigationController(rootViewController: prompt), animated: true)
     }
@@ -137,7 +137,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
 
         sentenceLabel.isUserInteractionEnabled = true
         addConditionButton.showsMenuAsPrimaryAction = true
-        emptyLabel.text = "Nothing matches these conditions right now.\nTry removing one."
+        emptyLabel.text = String(localized: "Nothing matches these conditions right now.\nTry removing one.")
         if let header = sentenceLabel.superview {
             // Replacing a table's header removes the previous one from its superview: the conversation's container
             // takes the sentence's header directly.
@@ -227,7 +227,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
     // MARK: - Sentence
 
     private func draftDidChange() {
-        title = draft.name.isEmpty ? (list == nil ? "Smart List" : list?.name) : draft.name
+        title = draft.name.isEmpty ? (list == nil ? String(localized: "Smart List") : list?.name) : draft.name
         saveButton.isEnabled = isSaving == false
         addConditionButton.menu = conditionsMenu()
         sentenceLabel.attributedText = sentence()
@@ -301,11 +301,11 @@ final class SmartListBuilderViewController: SearchResultsViewController {
         case .personRole:
             return personRoleMenu()
         case .watchNowCountry:
-            return removeMenu(title: "Use Your Country", image: UIImage(systemName: "arrow.uturn.backward"), attributes: []) { $0.watchnowCountry = nil }
+            return removeMenu(title: String(localized: "Use Your Country"), image: UIImage(systemName: "arrow.uturn.backward"), attributes: []) { $0.watchnowCountry = nil }
         case .minimum(let condition, let value):
             return minimumMenu(value, of: condition)
         case .releasedWithin(let days):
-            return UIMenu(title: "Released Within", children: releasedWithinElements(selected: days))
+            return UIMenu(title: String(localized: "Released Within"), children: releasedWithinElements(selected: days))
         case .singleValue(let condition, let value):
             return singleValueMenu(value, of: condition)
         case .lowerBound(let condition, let lower, let upper):
@@ -315,7 +315,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
                     condition.set(&self.draft.filters, [value, upper])
                 }
             }
-            return UIMenu(title: "From", children: [UIMenu(options: .displayInline, children: values), removeRangeAction(condition)])
+            return UIMenu(title: String(localized: "From"), children: [UIMenu(options: .displayInline, children: values), removeRangeAction(condition)])
         case .upperBound(let condition, let lower, let upper):
             let values = condition.values.filter { $0 >= lower }.reversed().map { value in
                 UIAction(title: condition.format(value), state: value == upper ? .on : .off) { [weak self] _ in
@@ -323,31 +323,31 @@ final class SmartListBuilderViewController: SearchResultsViewController {
                     condition.set(&self.draft.filters, [lower, value])
                 }
             }
-            return UIMenu(title: "To", children: [UIMenu(options: .displayInline, children: values), removeRangeAction(condition)])
+            return UIMenu(title: String(localized: "To"), children: [UIMenu(options: .displayInline, children: values), removeRangeAction(condition)])
         case .parental(let condition, let level):
             return parentalMenu(level: level, of: condition)
         case .includeUnrated:
-            return removeMenu(title: "Only Titles With a Parents Guide") { $0.parentalIncludeUnrated = nil }
+            return removeMenu(title: String(localized: "Only Titles With a Parents Guide")) { $0.parentalIncludeUnrated = nil }
         case .hidden(let condition):
-            return removeMenu(title: "Remove “\(condition.token)”") { $0[keyPath: condition.keyPath] = nil }
+            return removeMenu(title: String(format: NSLocalizedString("Remove “%@”", comment: ""), "\(condition.token)")) { $0[keyPath: condition.keyPath] = nil }
         }
     }
 
     private func valueMenu(_ value: String, of condition: SmartListConditions.ValueCondition) -> UIMenu {
         let title = name(of: value, in: condition)
         let isExcluded = SmartListConditions.isExcluded(value)
-        let exclusion = UIAction(title: isExcluded ? "Include \(title)" : "Exclude \(title)",
+        let exclusion = UIAction(title: isExcluded ? String(format: NSLocalizedString("Include %@", comment: ""), "\(title)") : String(format: NSLocalizedString("Exclude %@", comment: ""), "\(title)"),
                                  image: UIImage(systemName: isExcluded ? "checkmark.circle" : "nosign")) { [weak self] _ in
             guard let self = self else { return }
             self.setExcluded(isExcluded == false, [value], of: condition)
         }
-        let remove = UIAction(title: "Remove \(title)", image: UIImage(systemName: "minus.circle"), attributes: .destructive) { [weak self] _ in
+        let remove = UIAction(title: String(format: NSLocalizedString("Remove %@", comment: ""), "\(title)"), image: UIImage(systemName: "minus.circle"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
             self.toggle(value, of: condition)
         }
         var children: [UIMenuElement] = [UIMenu(options: .displayInline, children: [exclusion, remove])]
         if condition.load != nil {
-            children.insert(UIMenu(title: "Add \(condition.title)", image: UIImage(systemName: "plus.circle"), children: pickElements(for: condition)), at: 0)
+            children.insert(UIMenu(title: String(format: NSLocalizedString("Add %@", comment: ""), "\(condition.title)"), image: UIImage(systemName: "plus.circle"), children: pickElements(for: condition)), at: 0)
         } else if condition.search != nil {
             children.insert(contentsOf: pickElements(for: condition), at: 0)
         }
@@ -362,7 +362,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
     /// "not" applies to every excluded value of the condition: removing it includes them again.
     private func negationMenu(of condition: SmartListConditions.ValueCondition) -> UIMenu {
         let excluded = (draft.filters[keyPath: condition.keyPath] ?? []).filter(SmartListConditions.isExcluded)
-        let title = excluded.count == 1 ? "Include \(name(of: excluded[0], in: condition))" : "Include All"
+        let title = excluded.count == 1 ? String(format: NSLocalizedString("Include %@", comment: ""), "\(name(of: excluded[0], in: condition))") : String(localized: "Include All")
         return UIMenu(children: [UIAction(title: title, image: UIImage(systemName: "checkmark.circle")) { [weak self] _ in
             guard let self = self else { return }
             self.setExcluded(false, excluded, of: condition)
@@ -376,7 +376,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
             elements.append(UIMenu(options: .displayInline, children: [choicesMenuElement(for: condition, load: load)]))
         }
         if let search = condition.search {
-            let searchAction = UIAction(title: "Search \(condition.searchTitle ?? condition.title)…", image: UIImage(systemName: "magnifyingglass")) { [weak self] _ in
+            let searchAction = UIAction(title: String(format: NSLocalizedString("Search %@…", comment: ""), "\(condition.searchTitle ?? condition.title)"), image: UIImage(systemName: "magnifyingglass")) { [weak self] _ in
                 guard let self = self else { return }
                 self.presentSearch(search, of: condition)
             }
@@ -425,7 +425,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
         let current = draft.filters.peopleRole ?? .any
         let roles: [(SmartListFilters.PersonRole, String)] = [(.any, "Any Role"), (.cast, "Cast"), (.directing, "Directing"),
                                                               (.writing, "Writing"), (.producing, "Producing")]
-        return UIMenu(title: "Credited For", children: roles.map { role, title in
+        return UIMenu(title: String(localized: "Credited For"), children: roles.map { role, title in
             UIAction(title: title, state: role == current ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.draft.filters.peopleRole = role == .any ? nil : role
@@ -440,22 +440,22 @@ final class SmartListBuilderViewController: SearchResultsViewController {
                 self.draft.filters[keyPath: condition.keyPath] = [step, SmartListConditions.votesCeiling]
             }
         }
-        let remove = UIAction(title: "Remove Condition", image: UIImage(systemName: "minus.circle"), attributes: .destructive) { [weak self] _ in
+        let remove = UIAction(title: String(localized: "Remove Condition"), image: UIImage(systemName: "minus.circle"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
             self.draft.filters[keyPath: condition.keyPath] = nil
         }
-        return UIMenu(title: "Minimum \(condition.title)", children: [UIMenu(options: .displayInline, children: steps), remove])
+        return UIMenu(title: String(format: NSLocalizedString("Minimum %@", comment: ""), "\(condition.title)"), children: [UIMenu(options: .displayInline, children: steps), remove])
     }
 
     private func releasedWithinElements(selected: Int?) -> [UIMenuElement] {
         var elements: [UIMenuElement] = SmartListConditions.releaseWindows.map { days in
-            UIAction(title: "Last \(SmartListConditions.releaseWindow(days).capitalized)", state: days == selected ? .on : .off) { [weak self] _ in
+            UIAction(title: String(format: NSLocalizedString("Last %@", comment: ""), "\(SmartListConditions.releaseWindow(days).capitalized)"), state: days == selected ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.draft.filters.releasedWithinDays = days
             }
         }
         if selected != nil {
-            let remove = UIAction(title: "Remove Condition", image: UIImage(systemName: "minus.circle"), attributes: .destructive) { [weak self] _ in
+            let remove = UIAction(title: String(localized: "Remove Condition"), image: UIImage(systemName: "minus.circle"), attributes: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 self.draft.filters.releasedWithinDays = nil
             }
@@ -471,15 +471,15 @@ final class SmartListBuilderViewController: SearchResultsViewController {
                 condition.set(&self.draft.filters, [candidate, candidate])
             }
         })
-        let makeRange = UIAction(title: "Set a Range", image: UIImage(systemName: "arrow.left.and.right")) { [weak self] _ in
+        let makeRange = UIAction(title: String(localized: "Set a Range"), image: UIImage(systemName: "arrow.left.and.right")) { [weak self] _ in
             guard let self = self, let maximum = condition.values.last else { return }
             condition.set(&self.draft.filters, [value, max(value, maximum)])
         }
-        return UIMenu(title: condition.title, children: [makeRange, UIMenu(title: "Values", children: [values]), removeRangeAction(condition)])
+        return UIMenu(title: condition.title, children: [makeRange, UIMenu(title: String(localized: "Values"), children: [values]), removeRangeAction(condition)])
     }
 
     private func removeRangeAction(_ condition: SmartListConditions.RangeCondition) -> UIAction {
-        UIAction(title: "Remove Condition", image: UIImage(systemName: "minus.circle"), attributes: .destructive) { [weak self] _ in
+        UIAction(title: String(localized: "Remove Condition"), image: UIImage(systemName: "minus.circle"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
             condition.set(&self.draft.filters, nil)
         }
@@ -493,7 +493,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
                 self.draft.filters[keyPath: condition.keyPath] = [0, Double(index)]
             }
         }
-        let remove = UIAction(title: "Remove Condition", image: UIImage(systemName: "minus.circle"), attributes: .destructive) { [weak self] _ in
+        let remove = UIAction(title: String(localized: "Remove Condition"), image: UIImage(systemName: "minus.circle"), attributes: .destructive) { [weak self] _ in
             guard let self = self else { return }
             self.draft.filters[keyPath: condition.keyPath] = nil
         }
@@ -531,12 +531,12 @@ final class SmartListBuilderViewController: SearchResultsViewController {
 
     private func operatorMenu(_ keyPath: WritableKeyPath<SmartListFilters, SmartListFilters.Operator?>) -> UIMenu {
         let matchesAll = draft.filters[keyPath: keyPath] == .and
-        return UIMenu(title: "Titles Must Match", children: [
-            UIAction(title: "Any of These", state: matchesAll ? .off : .on) { [weak self] _ in
+        return UIMenu(title: String(localized: "Titles Must Match"), children: [
+            UIAction(title: String(localized: "Any of These"), state: matchesAll ? .off : .on) { [weak self] _ in
                 guard let self = self else { return }
                 self.draft.filters[keyPath: keyPath] = nil
             },
-            UIAction(title: "All of These", state: matchesAll ? .on : .off) { [weak self] _ in
+            UIAction(title: String(localized: "All of These"), state: matchesAll ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.draft.filters[keyPath: keyPath] = .and
             }
@@ -568,13 +568,13 @@ final class SmartListBuilderViewController: SearchResultsViewController {
         }
         let minimums = SmartListConditions.minimums.map { condition -> UIMenuElement in
             let isActive = draft.filters[keyPath: condition.keyPath] != nil
-            return UIAction(title: "Minimum \(condition.title)", state: isActive ? .on : .off) { [weak self] _ in
+            return UIAction(title: String(format: NSLocalizedString("Minimum %@", comment: ""), "\(condition.title)"), state: isActive ? .on : .off) { [weak self] _ in
                 guard let self = self else { return }
                 self.draft.filters[keyPath: condition.keyPath] = isActive ? nil : [condition.initial, SmartListConditions.votesCeiling]
             }
         }
-        let releaseDates = UIMenu(title: "Release Date", image: UIImage(systemName: "calendar"), children: releaseDateElements())
-        let ratings = UIMenu(title: "Runtime & Ratings", image: UIImage(systemName: "star"),
+        let releaseDates = UIMenu(title: String(localized: "Release Date"), image: UIImage(systemName: "calendar"), children: releaseDateElements())
+        let ratings = UIMenu(title: String(localized: "Runtime & Ratings"), image: UIImage(systemName: "star"),
                              children: Array(ranges.dropFirst()) + [UIMenu(options: .displayInline, children: minimums)])
 
         let parental = SmartListConditions.parental.map { condition -> UIMenuElement in
@@ -584,12 +584,12 @@ final class SmartListBuilderViewController: SearchResultsViewController {
                 self.draft.filters[keyPath: condition.keyPath] = isActive ? nil : [0, 1]
             }
         }
-        let includeUnrated = UIAction(title: "Include Titles Without a Parents Guide",
+        let includeUnrated = UIAction(title: String(localized: "Include Titles Without a Parents Guide"),
                                       state: draft.filters.parentalIncludeUnrated == true ? .on : .off) { [weak self] _ in
             guard let self = self else { return }
             self.draft.filters.parentalIncludeUnrated = self.draft.filters.parentalIncludeUnrated == true ? nil : true
         }
-        let parentsGuide = UIMenu(title: "Parents Guide", image: UIImage(systemName: "figure.and.child.holdinghands"),
+        let parentsGuide = UIMenu(title: String(localized: "Parents Guide"), image: UIImage(systemName: "figure.and.child.holdinghands"),
                                   children: parental + [UIMenu(options: .displayInline, children: [includeUnrated])])
 
         let hidden = SmartListConditions.hidden
@@ -601,7 +601,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
                     self.draft.filters[keyPath: condition.keyPath] = isActive ? nil : true
                 }
             }
-        let hide = UIMenu(title: "Hide", image: UIImage(systemName: "eye.slash"), children: hidden)
+        let hide = UIMenu(title: String(localized: "Hide"), image: UIImage(systemName: "eye.slash"), children: hidden)
 
         return UIMenu(children: [UIMenu(options: .displayInline, children: values),
                                  UIMenu(options: .displayInline, children: [releaseDates, ratings, parentsGuide]),
@@ -618,15 +618,15 @@ final class SmartListBuilderViewController: SearchResultsViewController {
             }
         }
         let current = years.get(draft.filters)
-        let thisYear = UIAction(title: "This Year (\(Int(year)))", state: current == [year, year] ? .on : .off, handler: set([year, year]))
+        let thisYear = UIAction(title: String(format: NSLocalizedString("This Year (%@)", comment: ""), "\(Int(year))"), state: current == [year, year] ? .on : .off, handler: set([year, year]))
         let decades = stride(from: 2020, through: 1950, by: -10).map { decade -> UIAction in
             let range = [Double(decade), Double(decade + 9)]
             return UIAction(title: "\(decade)s", state: current == range ? .on : .off, handler: set(range))
         }
-        var elements: [UIMenuElement] = [thisYear, UIMenu(title: "Decades", children: decades),
-                                         UIMenu(title: "Recently Released", children: releasedWithinElements(selected: draft.filters.releasedWithinDays))]
+        var elements: [UIMenuElement] = [thisYear, UIMenu(title: String(localized: "Decades"), children: decades),
+                                         UIMenu(title: String(localized: "Recently Released"), children: releasedWithinElements(selected: draft.filters.releasedWithinDays))]
         if current != nil {
-            elements.append(UIAction(title: "Remove Release Years", image: UIImage(systemName: "minus.circle"), attributes: .destructive, handler: set([])))
+            elements.append(UIAction(title: String(localized: "Remove Release Years"), image: UIImage(systemName: "minus.circle"), attributes: .destructive, handler: set([])))
         }
         return elements
     }
@@ -642,7 +642,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
                     return
                 }
                 guard let choices = try? await load(mediaType), choices.isEmpty == false else {
-                    completion([UIAction(title: "Couldn’t Load \(condition.title)", attributes: .disabled) { _ in }])
+                    completion([UIAction(title: String(format: NSLocalizedString("Couldn’t Load %@", comment: ""), "\(condition.title)"), attributes: .disabled) { _ in }])
                     return
                 }
                 let selected = self.draft.filters[keyPath: condition.keyPath] ?? []
@@ -878,7 +878,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
                 button.showsMenuAsPrimaryAction = true
                 button.menu = self.tokenMenus[index]
                 button.accessibilityLabel = word
-                button.accessibilityHint = "Opens options for this condition."
+                button.accessibilityHint = String(localized: "Opens options for this condition.")
                 let baseline = lineRect.minY + layoutManager.location(forGlyphAt: wordGlyphs.location).y
                 button.layer.addSublayer(self.dots(width: rect.width, y: baseline + dotsOffset - rect.minY))
                 self.sentenceLabel.addSubview(button)
@@ -918,7 +918,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
         guard isSaving == false, SessionManager.shared.isLoggedIn else { return }
         isSaving = true
         saveButton.isEnabled = false
-        SwiftMessages.show(message: "Saving Smart List...", style: .loading)
+        SwiftMessages.show(message: String(localized: "Saving Smart List..."), style: .loading)
 
         let draft = self.draft
         if let slug = list?.smartListSlug {
@@ -931,7 +931,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
                 }
                 DispatchQueue.main.async { [weak self] in
                     guard let self = self else { return }
-                    self.didSave(updated, message: "👍 Your Smart List has been updated")
+                    self.didSave(updated, message: String(localized: "👍 Your Smart List has been updated"))
                 }
             }
             return
@@ -948,7 +948,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
             }
             DispatchQueue.main.async { [weak self] in
                 guard let self = self else { return }
-                self.didSave(created, message: "✨ Your Smart List has been created")
+                self.didSave(created, message: String(localized: "✨ Your Smart List has been created"))
             }
         }
     }
@@ -966,7 +966,7 @@ final class SmartListBuilderViewController: SearchResultsViewController {
             detailsViewController?.didFailToSave()
             // Account limits are presented by the retry policy.
             if (error as? MoyaError)?.response?.statusCode != 420 {
-                SwiftMessages.show(message: "😓 Couldn’t save your Smart List", style: .error(error))
+                SwiftMessages.show(message: String(localized: "😓 Couldn’t save your Smart List"), style: .error(error))
             }
             return
         }
@@ -1042,10 +1042,10 @@ private final class SmartListDetailsViewController: UITableViewController, UITex
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = isNew ? "Add a smart list" : "Update your smart list"
+        title = isNew ? String(localized: "Add a smart list") : String(localized: "Update your smart list")
         navigationItem.rightBarButtonItem = saveItem
 
-        nameField.placeholder = "Name your list"
+        nameField.placeholder = String(localized: "Name your list")
         nameField.font = .preferredFont(forTextStyle: .body)
         nameField.adjustsFontForContentSizeCategory = true
         nameField.autocapitalizationType = .sentences
@@ -1315,7 +1315,7 @@ private final class SmartListSearchViewController: UITableViewController, UISear
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
         searchController.hidesNavigationBarDuringPresentation = false
-        searchController.searchBar.placeholder = "Search \(title?.lowercased() ?? "")"
+        searchController.searchBar.placeholder = String(format: NSLocalizedString("Search %@", comment: ""), "\(title?.lowercased() ?? "")")
         searchController.searchBar.autocapitalizationType = .none
         navigationItem.searchController = searchController
         navigationItem.hidesSearchBarWhenScrolling = false
@@ -1358,19 +1358,19 @@ private final class SmartListSearchViewController: UITableViewController, UISear
             configuration = .loading()
         case .results(let choices) where choices.isEmpty:
             configuration = .search()
-            configuration?.text = "No Matches"
-            configuration?.secondaryText = "Try another spelling."
+            configuration?.text = String(localized: "No Matches")
+            configuration?.secondaryText = String(localized: "Try another spelling.")
         // Values already picked stay listed rather than hidden behind the error.
         case .failed where rows.isEmpty:
             configuration = .empty()
             configuration?.image = UIImage(systemName: "wifi.exclamationmark")
-            configuration?.text = "Couldn’t Search \(title ?? "")"
-            configuration?.secondaryText = "Check your connection and try again."
+            configuration?.text = String(format: NSLocalizedString("Couldn’t Search %@", comment: ""), "\(title ?? "")")
+            configuration?.secondaryText = String(localized: "Check your connection and try again.")
         case .hint where rows.isEmpty:
             configuration = .empty()
             configuration?.image = UIImage(systemName: "magnifyingglass")
-            configuration?.text = "Search \(title ?? "")"
-            configuration?.secondaryText = minimumQueryLength > 1 ? "Type at least \(minimumQueryLength) characters." : nil
+            configuration?.text = String(format: NSLocalizedString("Search %@", comment: ""), "\(title ?? "")")
+            configuration?.secondaryText = minimumQueryLength > 1 ? String(format: NSLocalizedString("Type at least %@ characters.", comment: ""), "\(minimumQueryLength)") : nil
         case .hint, .results, .failed:
             configuration = nil
         }
@@ -1491,13 +1491,13 @@ private enum SmartListNameSuggestion {
 private extension SmartListSource {
     var details: String {
         switch self {
-        case .trending: return "Titles people are watching right now"
-        case .popular: return "The most popular titles on Trakt"
-        case .anticipated: return "The most awaited upcoming titles"
-        case .recommendations: return "Titles recommended for you"
-        case .discover: return "Every title on Trakt, narrowed by your conditions"
-        case .watchlist: return "Titles on your watchlist"
-        case .library: return "Titles in your library"
+        case .trending: return String(localized: "Titles people are watching right now")
+        case .popular: return String(localized: "The most popular titles on Trakt")
+        case .anticipated: return String(localized: "The most awaited upcoming titles")
+        case .recommendations: return String(localized: "Titles recommended for you")
+        case .discover: return String(localized: "Every title on Trakt, narrowed by your conditions")
+        case .watchlist: return String(localized: "Titles on your watchlist")
+        case .library: return String(localized: "Titles in your library")
         case .unknown: return ""
         }
     }

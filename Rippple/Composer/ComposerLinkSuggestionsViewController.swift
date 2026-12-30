@@ -9,8 +9,8 @@
 import UIKit
 
 final class ComposerLinkSuggestionsViewController: UIViewController, UITableViewDataSource, UITableViewDelegate {
-    var hint = "Type to search people"
-    var castTitle = "Cast"
+    var hint = String(localized: "Type to search people")
+    var castTitle = String(localized: "Cast")
     var resultsTitle: String?
 
     var scrollView: UIScrollView {
@@ -62,22 +62,22 @@ final class ComposerLinkSuggestionsViewController: UIViewController, UITableView
     }
 
     private func resultsHeader(for query: String) -> ComposerSectionHeader.Status? {
-        let searching = ComposerSectionHeader.Status(text: "Searching Trakt…", isLoading: true)
+        let searching = ComposerSectionHeader.Status(text: String(localized: "Searching Trakt…"), isLoading: true)
         guard let resultsTitle = resultsTitle, query.count >= 2 else {
             guard suggestions.cast.isEmpty else { return nil }
             if suggestions.isLoadingCast {
                 return searching
             }
-            return ComposerSectionHeader.Status(text: query.isEmpty || resultsTitle != nil ? hint : "No match for “\(query)”")
+            return ComposerSectionHeader.Status(text: query.isEmpty || resultsTitle != nil ? hint : String(format: NSLocalizedString("No match for “%@”", comment: ""), "\(query)"))
         }
         if suggestions.isSearching {
             return searching
         }
         if suggestions.didFail {
-            return ComposerSectionHeader.Status(text: "Error searching for “\(query)” on Trakt", isRetryable: true)
+            return ComposerSectionHeader.Status(text: String(format: NSLocalizedString("Error searching for “%@” on Trakt", comment: ""), "\(query)"), isRetryable: true)
         }
         if suggestions.results.isEmpty {
-            return suggestions.cast.isEmpty ? ComposerSectionHeader.Status(text: "No match for “\(query)”") : nil
+            return suggestions.cast.isEmpty ? ComposerSectionHeader.Status(text: String(format: NSLocalizedString("No match for “%@”", comment: ""), "\(query)")) : nil
         }
         return ComposerSectionHeader.Status(text: resultsTitle)
     }
@@ -221,7 +221,7 @@ final class ComposerSectionHeader: UIControl {
         isUserInteractionEnabled = status.isRetryable
         accessibilityLabel = status.text
         accessibilityTraits = status.isRetryable ? [.header, .button] : .header
-        accessibilityHint = status.isRetryable ? "Double-tap to try again." : nil
+        accessibilityHint = status.isRetryable ? String(localized: "Double-tap to try again.") : nil
     }
 }
 
@@ -321,7 +321,7 @@ final class ComposerLinkSuggestionCell: UITableViewCell {
         titleLabel.text = link.title
         detailLabel.text = link.detail
         accessibilityLabel = "\(link.title), \(link.detail)"
-        accessibilityHint = "Inserts a link."
+        accessibilityHint = String(localized: "Inserts a link.")
 
         if let person = link.person {
             poster.isHidden = true

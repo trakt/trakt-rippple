@@ -330,6 +330,10 @@ enum ActivityPunchcardWidgetStorage {
     }
 }
 
+extension Locale {
+    static let ripppleDisplay = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+}
+
 enum CalendarRelativeDateFormatter {
     static func string(for date: Date,
                        relativeTo referenceDate: Date = Date(),
@@ -337,12 +341,12 @@ enum CalendarRelativeDateFormatter {
                        uppercaseFirstLetter: Bool = false) -> String {
         let interval = date.timeIntervalSince(referenceDate)
         guard abs(interval) >= 1 else {
-            return uppercaseFirstLetter ? "Now" : "now"
+            return uppercaseFirstLetter ? String(localized: "Now") : String(localized: "now")
         }
 
         let component = completedComponent(for: date, relativeTo: referenceDate)
         let value = formattedValue(component.value, unit: component.unit, unitsStyle: unitsStyle)
-        let formattedString = interval < 0 ? "\(value) ago" : "in \(value)"
+        let formattedString = interval < 0 ? String(format: NSLocalizedString("%@ ago", comment: ""), "\(value)") : String(format: NSLocalizedString("in %@", comment: ""), "\(value)")
 
         guard uppercaseFirstLetter else { return formattedString }
         return formattedString.prefix(1).uppercased() + String(formattedString.dropFirst())
@@ -392,7 +396,7 @@ enum CalendarRelativeDateFormatter {
         formatter.unitsStyle = unitsStyle
 
         var calendar = Calendar.current
-        calendar.locale = Locale(identifier: "en_US")
+        calendar.locale = .ripppleDisplay
         formatter.calendar = calendar
 
         var components = DateComponents()
