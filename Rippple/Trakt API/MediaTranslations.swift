@@ -128,7 +128,6 @@ final class MediaTranslations {
         primary = nil
         child = nil
         let locale = ContentLanguage.locale
-        if locale.language.languageCode == .english { return }
 
         func translation(_ target: TranslationTarget, child: Bool = false) -> Translation? {
             let requested = media
@@ -159,7 +158,6 @@ final class MediaTranslations {
 
     static func cachedTitle(for media: MediaModel) -> String? {
         let locale = ContentLanguage.locale
-        if locale.language.languageCode == .english { return nil }
         let target = media.movie?.identifiers.trakt.map(TranslationTarget.movie) ?? media.show?.identifiers.trakt.map(TranslationTarget.show)
         guard let target = target, let values = TranslationStore.shared.cached(target) else { return nil }
         return Translation.preferred(in: values, locale: locale).title
