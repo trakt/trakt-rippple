@@ -19,6 +19,7 @@ final class PeopleMediaTableViewCell: TintedCanvasTableViewCell {
         case showCast(Cast)
         case showCrew(Job)
         case showMedia(MediaItem)
+        case showEpisodes(Show)
     }
 
     weak var delegate: PeopleMediaTableViewCellDelegate?
@@ -47,6 +48,8 @@ final class PeopleMediaTableViewCell: TintedCanvasTableViewCell {
 
     var isRecentlyWatched = false
     var watchedEpisodes = [Int64: WatchedEpisodesWithPerson]()
+    var personName: String?
+    var loadOnlyEpisode: ((Show) async -> Episode?)?
 
     var casts: [Cast]? {
         didSet {
@@ -107,8 +110,21 @@ extension PeopleMediaTableViewCell: UICollectionViewDelegate {
         return UIContextMenuConfiguration(identifier: nil, previewProvider: {
             self.contextMenu.previewViewController
         }, actionProvider: { _ in
-            self.contextMenu.menu
+            let menu = self.contextMenu.menu
+            guard let episodesAction = self.episodesAction(at: indexPath) else { return menu }
+            return menu.replacingChildren([UIMenu(options: .displayInline, children: [episodesAction])] + menu.children)
         })
+    }
+
+    private func episodesAction(at indexPath: IndexPath) -> UIAction? {
+        guard let casts = casts, casts.indices.contains(indexPath.row) else { return nil }
+        let cast = casts[indexPath.row]
+        guard let show = cast.show, let episodeCount = cast.episodeCount, episodeCount > 0, let personName = personName else { return nil }
+
+        return UIAction(title: "Episodes with \(personName)", image: UIImage(systemName: "list.and.film")) { [weak self] _ in
+            guard let self = self else { return }
+            self.delegate?.cell(self, action: .showEpisodes(show))
+        }
     }
 
     func collectionView(_ collectionView: UICollectionView, previewForHighlightingContextMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
@@ -151,6 +167,7 @@ extension PeopleMediaTableViewCell: UICollectionViewDataSource {
         if let casts = casts {
             cell.isRecentlyWatched = isRecentlyWatched
             cell.watchedEpisodes = casts[indexPath.row].show?.identifiers.trakt.flatMap { watchedEpisodes[$0] }
+            cell.loadOnlyEpisode = loadOnlyEpisode
             cell.cast = casts[indexPath.row]
         } else if let crews = crews {
             cell.crew = crews[indexPath.row]

@@ -400,7 +400,7 @@ enum TraktAPIService {
 
     case peopleMovies(id: Int64)
     case peopleShows(id: Int64)
-    case personShowEpisodes(id: Int64, showId: Int64, pageInfo: PageInfo)
+    case personShowEpisodes(id: Int64, showId: Int64, pageInfo: PageInfo, extended: Extended? = nil)
     case knownFor(id: Int64)
 
     case customLists(slug: String = "me", pageInfo: PageInfo = PageInfo.firstPage(with: 100))
@@ -928,7 +928,7 @@ extension TraktAPIService: AuthorizedTargetType {
             return "/people/\(peopleId)/movies"
         case .peopleShows(let peopleId):
             return "/people/\(peopleId)/shows"
-        case .personShowEpisodes(let peopleId, let showId, _):
+        case .personShowEpisodes(let peopleId, let showId, _, _):
             return "/people/\(peopleId)/shows/\(showId)/episodes"
         case .customLists(let slug, _):
             return "/users/\(slug)/lists"
@@ -1880,9 +1880,13 @@ extension TraktAPIService: AuthorizedTargetType {
         case .peopleSlug, .peopleShows, .peopleMovies:
             return .requestParameters(parameters: ["extended": "full"],
                                       encoding: URLEncoding.default)
-        case .personShowEpisodes(_, _, let pageInfo):
-            return .requestParameters(parameters: ["page": "\(pageInfo.page)",
-                                                   "limit": "\(pageInfo.limit)"],
+        case .personShowEpisodes(_, _, let pageInfo, let extended):
+            var parameters = ["page": "\(pageInfo.page)",
+                              "limit": "\(pageInfo.limit)"]
+            if let extended = extended {
+                parameters["extended"] = extended.rawValue
+            }
+            return .requestParameters(parameters: parameters,
                                       encoding: URLEncoding.default)
         case .customLists(_, let pageInfo):
             return .requestParameters(parameters: ["page": "\(pageInfo.page)",

@@ -39,6 +39,8 @@ final class MediaCollectionViewCell: UICollectionViewCell {
 
     var isRecentlyWatched = false
     var watchedEpisodes: WatchedEpisodesWithPerson?
+    /// Loads the episode a person appears in when it's their only one in the show. Needs to be set before `cast`.
+    var loadOnlyEpisode: ((Show) async -> Episode?)?
 
     private let dateComponentsFormatter = DateComponentsFormatter()
     private let disposeBag = DisposeBag()
@@ -112,6 +114,9 @@ final class MediaCollectionViewCell: UICollectionViewCell {
                         }
                     } else if let episodeCount = cast.episodeCount {
                         displayActorEpisodeCount(episodeCount)
+                        if episodeCount == 1 {
+                            displayOnlyEpisode(of: show, for: cast)
+                        }
                     }
                 }
             }
@@ -179,6 +184,16 @@ final class MediaCollectionViewCell: UICollectionViewCell {
         additionalInfoLabel.isRedactedByDefault = UserDefaults.standard.bool(forKey: "GeneralSettings.actorEpisodeCountSpoilers")
         additionalInfoLabel.text = episodeCount <= 1 ? "\(episodeCount) episode" : "\(episodeCount) episodes"
         additionalInfoLabel.isHidden = false
+    }
+
+    /// Replaces "1 episode" with the episode's number once it's known. The count stays if it can't be found.
+    private func displayOnlyEpisode(of show: Show, for requestedCast: Cast) {
+        guard let loadOnlyEpisode = loadOnlyEpisode else { return }
+        Task { @MainActor [weak self] in
+            guard let episode = await loadOnlyEpisode(show) else { return }
+            guard let self = self, self.cast == requestedCast, self.isDisplayingActorEpisodeCount else { return }
+            self.additionalInfoLabel.text = episode.localizedEpisodeNumber
+        }
     }
 }
 
