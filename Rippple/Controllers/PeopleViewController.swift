@@ -69,6 +69,7 @@ final class PeopleViewController: UITableViewController {
     private var shows: People? {
         didSet {
             historyEpisodes = nil
+            onlyEpisodeTasks.removeAll()
             fetchHistoryEpisodes()
         }
     }
@@ -79,6 +80,9 @@ final class PeopleViewController: UITableViewController {
             isFinished()
         }
     }
+
+    /// Requests for the only episode they act in, per show Trakt id. Kept so that scrolling back doesn't ask again.
+    private var onlyEpisodeTasks = [Int64: Task<Episode?, Never>]()
 
     private var castInHistory: [Cast] {
         guard let movies = movies, let shows = shows else { return [] }
@@ -579,6 +583,19 @@ final class PeopleViewController: UITableViewController {
         }
     }
 
+    private func loadOnlyEpisode(of show: Show) async -> Episode? {
+        guard let personId = person?.ids.trakt, let showId = show.identifiers.trakt else { return nil }
+        if let task = onlyEpisodeTasks[showId] { return await task.value }
+
+        let task = Task { () -> Episode? in
+            guard let credits = try? await TraktAPIProvider.fetchAllPersonShowEpisodes(personId: personId, showId: showId) else { return nil }
+            let episodes = credits.filter { !$0.characters.isEmpty }.map { $0.episode }
+            return episodes.count == 1 ? episodes.first : nil
+        }
+        onlyEpisodeTasks[showId] = task
+        return await task.value
+    }
+
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         if let mediaViewController = segue.destination as? MediaViewController {
             if let movie = sender as? Movie {
@@ -663,6 +680,11 @@ extension PeopleViewController {
 
             cell.isRecentlyWatched = job.isRecentlyWatched
             cell.watchedEpisodes = job.isRecentlyWatched ? historyEpisodes ?? [:] : [:]
+            cell.personName = person?.name
+            cell.loadOnlyEpisode = { [weak self] show in
+                guard let self = self else { return nil }
+                return await self.loadOnlyEpisode(of: show)
+            }
             cell.title.text = job.title
             cell.casts = job.cast
             cell.crews = job.crew
@@ -827,6 +849,9 @@ extension PeopleViewController: PeopleMediaTableViewCellDelegate {
             performSegue(withIdentifier: "media", sender: job.movie != nil ? job.movie! : job.show!)
         case .showMedia(let mediaItem):
             performSegue(withIdentifier: "media", sender: mediaItem.movie != nil ? mediaItem.movie! : mediaItem.show!)
+        case .showEpisodes(let show):
+            guard let person = person else { return }
+            navigationController?.show(PersonEpisodesViewController(person: person, show: show), sender: self)
         }
     }
 }
